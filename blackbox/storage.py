@@ -155,6 +155,41 @@ MIGRATIONS: list[tuple[int, str]] = [
         );
         """,
     ),
+    (
+        3,
+        """
+        ALTER TABLE projects ADD COLUMN source_type TEXT NOT NULL DEFAULT 'local';
+        ALTER TABLE projects ADD COLUMN source_ref TEXT;
+        ALTER TABLE projects ADD COLUMN authorized_by TEXT;
+        ALTER TABLE projects ADD COLUMN authorized_at TEXT;
+        ALTER TABLE projects ADD COLUMN license_detected TEXT;
+        ALTER TABLE projects ADD COLUMN workspace_path TEXT;
+        ALTER TABLE projects ADD COLUMN removed_at TEXT;
+        ALTER TABLE scans ADD COLUMN commit_sha TEXT;
+
+        CREATE TABLE IF NOT EXISTS repo_snapshots (
+            id INTEGER PRIMARY KEY,
+            project_id INTEGER NOT NULL REFERENCES projects(id),
+            commit_sha TEXT NOT NULL,
+            ref TEXT,
+            fetched_at TEXT NOT NULL,
+            origin_url_redacted TEXT NOT NULL,
+            depth INTEGER,
+            submodules_skipped INTEGER NOT NULL DEFAULT 0,
+            lfs_pointers INTEGER NOT NULL DEFAULT 0,
+            scan_id INTEGER REFERENCES scans(id),
+            UNIQUE(project_id, commit_sha)
+        );
+        CREATE TABLE IF NOT EXISTS precheck_findings (
+            id INTEGER PRIMARY KEY,
+            snapshot_id INTEGER NOT NULL REFERENCES repo_snapshots(id),
+            kind TEXT NOT NULL,
+            path TEXT NOT NULL,
+            detail TEXT NOT NULL,
+            severity INTEGER NOT NULL CHECK (severity BETWEEN 1 AND 5)
+        );
+        """,
+    ),
 ]
 
 
@@ -249,14 +284,16 @@ def create_scan(
     project_id: int,
     root_path: str,
     checkpoint_every: int,
+    *,
+    commit_sha: str | None = None,
 ) -> int:
     cur = conn.execute(
         """
         INSERT INTO scans(
-            project_id, root_path, started_at, status, checkpoint_every
-        ) VALUES (?, ?, ?, 'running', ?)
+            project_id, root_path, started_at, status, checkpoint_every, commit_sha
+        ) VALUES (?, ?, ?, 'running', ?, ?)
         """,
-        (project_id, root_path, utc_now(), checkpoint_every),
+        (project_id, root_path, utc_now(), checkpoint_every, commit_sha),
     )
     conn.commit()
     return int(cur.lastrowid)
@@ -628,3 +665,160 @@ def set_scan_ledger_status(
 
 def get_scan(conn: sqlite3.Connection, scan_id: int) -> sqlite3.Row | None:
     return conn.execute("SELECT * FROM scans WHERE id = ?", (scan_id,)).fetchone()
+
+
+def create_repo_project(
+    conn: sqlite3.Connection,
+    *,
+    name: str,
+    root_path: str,
+    source_type: str,
+    source_ref: str | None,
+    authorized_by: str | None,
+    authorized_at: str | None,
+    license_detected: str | None,
+    workspace_path: str | None,
+) -> int:
+    existing = get_project(conn, name)
+    if existing:
+        raise ValueError(f"Project already exists: {name}")
+    cur = conn.execute(
+        """
+        INSERT INTO projects(
+            name, root_path, created_at, source_type, source_ref,
+            authorized_by, authorized_at, license_detected, workspace_path, removed_at
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL)
+        """,
+        (
+            name, root_path, utc_now(), source_type, source_ref,
+            authorized_by, authorized_at, license_detected, workspace_path,
+        ),
+    )
+    conn.commit()
+    return int(cur.lastrowid)
+
+
+def update_repo_project_metadata(
+    conn: sqlite3.Connection,
+    project_id: int,
+    *,
+    source_ref: str | None = None,
+    license_detected: str | None = None,
+    workspace_path: str | None = None,
+    root_path: str | None = None,
+    commit_sha: str | None = None,
+) -> None:
+    # Only update fields explicitly provided; never clobber others.
+    fields = []
+    values: list[Any] = []
+    mapping = {
+        "source_ref": source_ref,
+        "license_detected": license_detected,
+        "workspace_path": workspace_path,
+        "root_path": root_path,
+    }
+    for k, v in mapping.items():
+        if v is not None:
+            fields.append(f"{k} = ?")
+            values.append(v)
+    if not fields:
+        return
+    values.append(project_id)
+    conn.execute(f"UPDATE projects SET {', '.join(fields)} WHERE id = ?", values)
+    conn.commit()
+
+
+def mark_project_removed(conn: sqlite3.Connection, project_id: int) -> None:
+    conn.execute(
+        "UPDATE projects SET removed_at = ? WHERE id = ?",
+        (utc_now(), project_id),
+    )
+    conn.commit()
+
+
+def record_repo_snapshot(
+    conn: sqlite3.Connection,
+    *,
+    project_id: int,
+    commit_sha: str,
+    ref: str | None,
+    origin_url_redacted: str,
+    depth: int | None,
+    submodules_skipped: int = 0,
+    lfs_pointers: int = 0,
+    scan_id: int | None = None,
+) -> int:
+    cur = conn.execute(
+        """
+        INSERT OR IGNORE INTO repo_snapshots(
+            project_id, commit_sha, ref, fetched_at, origin_url_redacted,
+            depth, submodules_skipped, lfs_pointers, scan_id
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (
+            project_id, commit_sha, ref, utc_now(), origin_url_redacted,
+            depth, submodules_skipped, lfs_pointers, scan_id,
+        ),
+    )
+    if cur.lastrowid:
+        conn.commit()
+        return int(cur.lastrowid)
+    row = conn.execute(
+        "SELECT id FROM repo_snapshots WHERE project_id = ? AND commit_sha = ?",
+        (project_id, commit_sha),
+    ).fetchone()
+    conn.commit()
+    return int(row["id"])
+
+
+def link_snapshot_scan(conn: sqlite3.Connection, snapshot_id: int, scan_id: int) -> None:
+    conn.execute("UPDATE repo_snapshots SET scan_id = ? WHERE id = ?", (scan_id, snapshot_id))
+    conn.commit()
+
+
+def get_latest_snapshot(conn: sqlite3.Connection, project_id: int) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT * FROM repo_snapshots WHERE project_id = ? ORDER BY id DESC LIMIT 1",
+        (project_id,),
+    ).fetchone()
+
+
+def record_precheck_finding(
+    conn: sqlite3.Connection,
+    *,
+    snapshot_id: int,
+    kind: str,
+    path: str,
+    detail: str,
+    severity: int,
+) -> None:
+    conn.execute(
+        """
+        INSERT INTO precheck_findings(snapshot_id, kind, path, detail, severity)
+        VALUES (?, ?, ?, ?, ?)
+        """,
+        (snapshot_id, kind, path, detail, severity),
+    )
+    conn.commit()
+
+
+def list_precheck_findings(conn: sqlite3.Connection, snapshot_id: int) -> list[dict[str, Any]]:
+    rows = conn.execute(
+        "SELECT * FROM precheck_findings WHERE snapshot_id = ? ORDER BY kind, path, id",
+        (snapshot_id,),
+    ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def list_repo_projects(conn: sqlite3.Connection) -> list[dict[str, Any]]:
+    rows = conn.execute(
+        """
+        SELECT p.*, 
+               (SELECT commit_sha FROM repo_snapshots rs WHERE rs.project_id = p.id ORDER BY rs.id DESC LIMIT 1) AS last_commit,
+               (SELECT MAX(id) FROM scans s WHERE s.project_id = p.id AND s.status='completed') AS last_scan_id
+        FROM projects p
+        WHERE p.source_type IN ('git','archive')
+        ORDER BY p.name
+        """
+    ).fetchall()
+    return [dict(r) for r in rows]
