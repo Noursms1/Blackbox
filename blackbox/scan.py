@@ -11,18 +11,11 @@ from blackbox.reader import read_text
 from blackbox.scanner import IGNORED_DIRECTORIES, sha256_file
 from blackbox import storage
 from blackbox.ledger.engine import reconcile_scan_ledger
+from blackbox.paths import collect_source_files
 
 
-def _collect_paths(project_path: Path) -> list[Path]:
-    return sorted(
-        (
-            path
-            for path in project_path.rglob("*")
-            if path.is_file()
-            and not any(part in IGNORED_DIRECTORIES for part in path.parts)
-        ),
-        key=lambda value: str(value).lower(),
-    )
+def _collect_paths(project_path: Path) -> tuple[list[Path], list[str]]:
+    return collect_source_files(project_path)
 
 
 def _dependency_to_row(dep: Any) -> dict[str, Any]:
@@ -61,6 +54,7 @@ def scan_project(
     db: str | Path | None = None,
     resume: bool = False,
     checkpoint_every: int = 100,
+    commit_sha: str | None = None,
 ) -> dict[str, Any]:
     if checkpoint_every < 1:
         raise ValueError("checkpoint_every must be >= 1")
@@ -105,6 +99,8 @@ def scan_project(
                         "status": "completed",
                         "ledger_status": "completed",
                         "ledger_error": None,
+                        "commit_sha": row["commit_sha"] if "commit_sha" in row.keys() else None,
+                        "skipped_outside_root": 0,
                         "db": str(storage.resolve_db_path(db)),
                     }
                     result.update(ledger)
@@ -127,12 +123,13 @@ def scan_project(
                 project_id,
                 str(project_path),
                 checkpoint_every,
+                commit_sha=commit_sha,
             )
             next_index = 0
             analysed_files = 0
             skipped_files = 0
 
-        paths = _collect_paths(project_path)
+        paths, skipped_outside_root = _collect_paths(project_path)
         total_files = len(paths)
         storage.update_scan_counts(conn, scan_id, total_files=total_files)
         seen_paths: set[str] = set()
@@ -281,6 +278,8 @@ def scan_project(
             "status": "completed",
             "ledger_status": ledger_status,
             "ledger_error": ledger_error,
+            "commit_sha": commit_sha,
+            "skipped_outside_root": len(skipped_outside_root),
             "db": str(storage.resolve_db_path(db)),
             **ledger,
         }

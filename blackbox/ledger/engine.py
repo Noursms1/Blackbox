@@ -24,6 +24,7 @@ from blackbox.ledger.state import UpdateStatus, can_auto_reopen
 from blackbox.models import FileRecord, serialise
 from blackbox.reader import read_text
 from blackbox.scanner import IGNORED_DIRECTORIES, sha256_file
+from blackbox.paths import collect_source_files
 
 Clock = Callable[[], str]
 
@@ -60,15 +61,8 @@ def resolve_actor(explicit_actor: str | None = None) -> str:
 
 
 def _collect_paths(project_path: Path) -> list[Path]:
-    return sorted(
-        (
-            path
-            for path in project_path.rglob("*")
-            if path.is_file()
-            and not any(part in IGNORED_DIRECTORIES for part in path.parts)
-        ),
-        key=lambda value: str(value).lower(),
-    )
+    paths, _skipped = collect_source_files(project_path)
+    return paths
 
 
 def _line_at(text: str, line_no: int) -> str:

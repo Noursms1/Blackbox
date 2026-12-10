@@ -1,0 +1,217 @@
+from __future__ import annotations
+
+import os
+import re
+import shutil
+import subprocess
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Sequence
+
+SAFE_GIT_CONFIGS: list[tuple[str, str]] = [
+    ("core.hooksPath", ""),  # placeholder replaced at runtime
+    ("filter.lfs.smudge", ""),
+    ("filter.lfs.required", "false"),
+    ("core.fsmonitor", "false"),
+    ("core.autocrlf", "false"),
+    ("protocol.ext.allow", "never"),
+    ("protocol.allow", "user"),
+]
+
+URL_SECRET_RE = re.compile(r"(https?://)([^@\s/]+)@")
+# also redact user:token@ in general
+URL_CRED_RE = re.compile(r"(?P<scheme>[a-zA-Z][a-zA-Z0-9+.-]*://)(?P<cred>[^/\s@]+)@")
+
+
+class GitError(RuntimeError):
+    def __init__(self, message: str, *, exit_code: int = 5, stderr: str = ""):
+        super().__init__(message)
+        self.exit_code = exit_code
+        self.stderr = stderr
+
+
+@dataclass
+class GitResult:
+    args: list[str]
+    returncode: int
+    stdout: str
+    stderr: str
+    duration_ms: int
+
+
+def redact_url(text: str) -> str:
+    if not text:
+        return text
+    # redact credentials in URLs
+    def repl(m: re.Match[str]) -> str:
+        return m.group("scheme") + "***@"
+
+    return URL_CRED_RE.sub(repl, text)
+
+
+def redact_text(text: str) -> str:
+    # Redact URLs with creds and common token patterns.
+    text = redact_url(text)
+    # Basic token-like patterns (avoid leaking env tokens)
+    token = os.environ.get("BLACKBOX_GIT_TOKEN")
+    if token:
+        text = text.replace(token, "[REDACTED]")
+    return text
+
+
+def ensure_empty_hooks(home: Path) -> Path:
+    hooks = home / "empty-hooks"
+    hooks.mkdir(parents=True, exist_ok=True)
+    # ensure it's empty (best-effort; do not delete arbitrary files outside)
+    return hooks
+
+
+def _git_executable() -> str:
+    git = shutil.which("git")
+    if not git:
+        raise GitError("git was not found in PATH. Install git to use 'blackbox repo ...'.", exit_code=1)
+    return git
+
+
+def _safe_base_args(home: Path, *, allow_file_protocol: bool = False) -> list[str]:
+    hooks = ensure_empty_hooks(home)
+    args = [_git_executable()]
+    for k, v in SAFE_GIT_CONFIGS:
+        if k == "core.hooksPath":
+            v = str(hooks)
+        args.extend(["-c", f"{k}={v}"])
+    # protocol safety: only allow safe protocols for this invocation
+    allow = "https:ssh"
+    if allow_file_protocol:
+        allow = "https:ssh:file"
+    # We pass env GIT_ALLOW_PROTOCOL too; keep -c protocol.allow=user as contract requires.
+    return args, allow
+
+
+def _log_result(home: Path, result: GitResult) -> None:
+    try:
+        logs = home / "workspaces"
+        # logs are per-workspace; but runner may not know workspace. Also store a global log.
+        global_logs = home / "logs"
+        global_logs.mkdir(parents=True, exist_ok=True)
+        ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+        name = f"git-{ts}.log"
+        content = (
+            f"args: {redact_text(' '.join(result.args))}\n"
+            f"returncode: {result.returncode}\n"
+            f"duration_ms: {result.duration_ms}\n"
+            f"--- stdout ---\n{redact_text(result.stdout)}\n"
+            f"--- stderr ---\n{redact_text(result.stderr)}\n"
+        )
+        (global_logs / name).write_text(content, encoding="utf-8")
+    except Exception:
+        pass
+
+
+def run_git(
+    args: Sequence[str],
+    *,
+    cwd: Path | None = None,
+    timeout: int = 600,
+    home: Path,
+    allow_file_protocol: bool = False,
+    extra_env: dict[str, str] | None = None,
+    log_dir: Path | None = None,
+) -> GitResult:
+    if timeout <= 0:
+        raise GitError("git timeout must be > 0", exit_code=2)
+    base, allow_proto = _safe_base_args(home, allow_file_protocol=allow_file_protocol)
+    cmd = base + [str(a) for a in args]
+
+    env = os.environ.copy()
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    env["GIT_ALLOW_PROTOCOL"] = allow_proto
+    # Prevent git from reading system/global config that could re-enable hooks or helpers.
+    env["GIT_CONFIG_NOSYSTEM"] = "1"
+    env.setdefault("GIT_CONFIG_GLOBAL", os.devnull)
+    # Never pass token through argv; for https token we use GIT_ASKPASS helper if needed.
+    if extra_env:
+        for k, v in extra_env.items():
+            env[k] = v
+
+    start = datetime.now(timezone.utc)
+    try:
+        proc = subprocess.run(
+            cmd,
+            cwd=str(cwd) if cwd else None,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+            env=env,
+            shell=False,
+        )
+        duration_ms = int((datetime.now(timezone.utc) - start).total_seconds() * 1000)
+        result = GitResult(
+            args=[redact_text(x) for x in cmd],
+            returncode=proc.returncode,
+            stdout=proc.stdout or "",
+            stderr=proc.stderr or "",
+            duration_ms=duration_ms,
+        )
+    except subprocess.TimeoutExpired as exc:
+        duration_ms = int((datetime.now(timezone.utc) - start).total_seconds() * 1000)
+        out = (exc.stdout or "") if isinstance(exc.stdout, str) else (exc.stdout or b"").decode("utf-8", "replace")
+        err = (exc.stderr or "") if isinstance(exc.stderr, str) else (exc.stderr or b"").decode("utf-8", "replace")
+        result = GitResult(
+            args=[redact_text(x) for x in cmd],
+            returncode=124,
+            stdout=out,
+            stderr=err + "\n[blackbox] git command timed out",
+            duration_ms=duration_ms,
+        )
+        _log_result(home, result)
+        if log_dir:
+            _log_to_dir(log_dir, result)
+        raise GitError(
+            f"git command timed out after {timeout}s: {redact_text(' '.join(str(a) for a in args[:2]))}",
+            exit_code=5,
+            stderr=_tail(result.stderr),
+        ) from exc
+    except FileNotFoundError as exc:
+        raise GitError("git was not found in PATH. Install git to use 'blackbox repo ...'.", exit_code=1) from exc
+
+    _log_result(home, result)
+    if log_dir:
+        _log_to_dir(log_dir, result)
+
+    if result.returncode != 0:
+        msg = _tail(result.stderr) or _tail(result.stdout) or f"git exited with code {result.returncode}"
+        raise GitError(
+            f"git failed (exit {result.returncode}): {redact_text(msg)}",
+            exit_code=5,
+            stderr=_tail(result.stderr),
+        )
+    return result
+
+
+def _tail(text: str, lines: int = 20) -> str:
+    text = redact_text(text or "").strip()
+    if not text:
+        return ""
+    parts = text.splitlines()
+    return "\n".join(parts[-lines:])
+
+
+def _log_to_dir(log_dir: Path, result: GitResult) -> None:
+    try:
+        log_dir.mkdir(parents=True, exist_ok=True)
+        ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S.%fZ")
+        name = f"git-{ts}.log"
+        content = (
+            f"args: {redact_text(' '.join(result.args))}\n"
+            f"returncode: {result.returncode}\n"
+            f"duration_ms: {result.duration_ms}\n"
+            f"--- stdout ---\n{redact_text(result.stdout)}\n"
+            f"--- stderr ---\n{redact_text(result.stderr)}\n"
+        )
+        (log_dir / name).write_text(content, encoding="utf-8")
+    except Exception:
+        pass

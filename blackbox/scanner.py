@@ -62,15 +62,10 @@ def analyse_project(
     unreadable = []
     analysis_errors = []
 
-    paths = sorted(
-        (
-            path
-            for path in project_path.rglob("*")
-            if path.is_file()
-            and not any(part in IGNORED_DIRECTORIES for part in path.parts)
-        ),
-        key=lambda value: str(value).lower(),
-    )
+    from blackbox.paths import collect_source_files
+    paths, skipped_outside_root = collect_source_files(project_path)
+    for skipped in skipped_outside_root:
+        unreadable.append({"path": skipped, "error": "skipped_outside_root"})
 
     for path in paths:
         relative = path.relative_to(project_path).as_posix()
