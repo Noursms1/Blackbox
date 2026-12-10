@@ -441,7 +441,7 @@ def test_golden_ledger_json(tmp_path: Path):
     items = list_items(conn, project_name="legacy-sample")
     conn.close()
     from blackbox.ledger.export import export_json
-    export_json(items, project="legacy-sample", out=out, generated_at="2026-01-01T00:00:00Z", filters={"project": "legacy-sample"})
+    export_json(items, project="legacy-sample", out=out, exported_at="2026-01-01T00:00:00Z", filters={"project": "legacy-sample"})
     got = json.loads(out.read_text())
     expected = json.loads((REPO_ROOT / "tests/golden/ledger_list.json").read_text())
     assert got == expected

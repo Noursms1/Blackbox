@@ -409,7 +409,7 @@ def _run_ledger(argv: list[str]) -> int:
             if args.format == "csv":
                 export_csv(items, project=args.project, out=out)
             elif args.format == "json":
-                export_json(items, project=args.project, out=out, generated_at=storage.utc_now(), filters=filters)
+                export_json(items, project=args.project, out=out, exported_at=storage.utc_now(), filters=filters)
             elif args.format == "sarif":
                 export_sarif(items, project=args.project, out=out)
             else:

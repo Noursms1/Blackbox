@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from blackbox import __version__ as BLACKBOX_VERSION
 from blackbox.ledger.mapping import redact_secret
 from blackbox.ledger.reasons import get_reason_def, ReasonCode
 
@@ -84,16 +85,17 @@ def export_json(
     *,
     project: str,
     out: Path,
-    generated_at: str,
+    exported_at: str,
     filters: dict[str, Any] | None = None,
 ) -> None:
     out.parent.mkdir(parents=True, exist_ok=True)
     rows = [_item_row(i, project) for i in _sorted_items(items)]
     rows = [r for r in rows if r["status"] not in DEFAULT_EXPORT_EXCLUDE]
     payload = {
+        "blackbox_version": BLACKBOX_VERSION,
         "schema_version": 1,
         "project": project,
-        "generated_at": generated_at,
+        "exported_at": exported_at,
         "filters": filters or {},
         "items": rows,
     }
