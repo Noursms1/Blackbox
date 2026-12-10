@@ -143,11 +143,29 @@ def _collect_findings_for_project(
         except Exception:
             pass
 
-        if record.binary or record.language == "Unknown":
+        if record.binary:
             continue
 
         text, error = read_text(path)
-        if error is not None:
+        if error is not None or text is None:
+            continue
+
+        # SEC-SECRET in text files (precheck + v0.4 mapping; same pattern).
+        if len(text.encode("utf-8", errors="replace")) <= 1024 * 1024:
+            for sec in iter_secret_findings(text):
+                findings.append(
+                    Finding(
+                        file_path=relative,
+                        reason_code=ReasonCode.SEC_SECRET,
+                        title=get_reason_def(ReasonCode.SEC_SECRET).title,
+                        severity=get_reason_def(ReasonCode.SEC_SECRET).default_severity,
+                        confidence=1.0,
+                        line=sec["line"],
+                        excerpt=sec["excerpt"],  # already redacted
+                    )
+                )
+
+        if record.language == "Unknown":
             continue
 
         # Compatibility findings -> mapped reason codes.
@@ -192,21 +210,6 @@ def _collect_findings_for_project(
             else:
                 # rule findings are not mapped to ledger reason codes in v0.4
                 unmapped += 1
-
-        # SEC-SECRET in text files (precheck + v0.4 mapping; same pattern).
-        if len(text.encode("utf-8", errors="replace")) <= 1024 * 1024:
-            for sec in iter_secret_findings(text):
-                findings.append(
-                    Finding(
-                        file_path=relative,
-                        reason_code=ReasonCode.SEC_SECRET,
-                        title=get_reason_def(ReasonCode.SEC_SECRET).title,
-                        severity=get_reason_def(ReasonCode.SEC_SECRET).default_severity,
-                        confidence=1.0,
-                        line=sec["line"],
-                        excerpt=sec["excerpt"],  # already redacted
-                    )
-                )
 
     # Graph / centrality / cycles.
     graph = build_dependency_graph(files, all_deps)

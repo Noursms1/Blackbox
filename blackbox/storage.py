@@ -783,6 +783,13 @@ def get_latest_snapshot(conn: sqlite3.Connection, project_id: int) -> sqlite3.Ro
     ).fetchone()
 
 
+def get_latest_scan(conn: sqlite3.Connection, project_id: int) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT * FROM scans WHERE project_id = ? ORDER BY id DESC LIMIT 1",
+        (project_id,),
+    ).fetchone()
+
+
 def record_precheck_finding(
     conn: sqlite3.Connection,
     *,

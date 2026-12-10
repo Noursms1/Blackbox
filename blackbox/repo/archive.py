@@ -84,10 +84,10 @@ def import_zip_archive(archive_path: Path, dest_source: Path) -> dict[str, int]:
                 if total + size > MAX_TOTAL_BYTES:
                     raise WorkspaceError("Archive exceeds total unpacked size limit (2GB)", exit_code=2)
                 ratio = (size / comp) if comp > 0 else float("inf")
-                if ratio > MAX_RATIO and size > 1024 * 1024:  # guard against tiny header quirks
+                if ratio > MAX_RATIO and size >= 1024 * 1024:
                     raise WorkspaceError(f"Archive compression ratio too high: {name}", exit_code=2)
                 # also detect obvious bomb when compress_size is tiny but file_size huge
-                if comp <= 1024 and size > MAX_RATIO * 1024:
+                if comp > 0 and size / comp > MAX_RATIO and size > 64 * 1024:
                     raise WorkspaceError(f"Archive compression ratio too high: {name}", exit_code=2)
 
                 target = (tmp / clean).resolve()
