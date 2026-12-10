@@ -1,0 +1,226 @@
+from __future__ import annotations
+
+from collections import Counter
+
+from blackbox.models import FileRecord
+
+STRATEGIES = {
+    "Visual Basic 6": {
+        "match": ("Visual Basic 6",),
+        "risk": "high",
+        "target_options": [
+            "Stabilise the existing VB6 runtime",
+            "Wrap stable COM modules behind controlled APIs",
+            "Migrate selected modules to current .NET",
+            "Replace the UI after capturing behaviour",
+        ],
+        "required_evidence": [
+            "VBP project graph",
+            "Forms and event handlers",
+            "COM and ActiveX inventory",
+            "Database access map",
+            "Golden-master scenarios",
+        ],
+    },
+    "Delphi": {
+        "match": ("Delphi",),
+        "risk": "high",
+        "target_options": [
+            "Upgrade to a supported Delphi toolchain",
+            "Replace BDE or obsolete data-access components",
+            "Extract domain logic from forms",
+            "Move selected services to current .NET or Java",
+        ],
+        "required_evidence": [
+            "DPR and PAS unit graph",
+            "DFM form inventory",
+            "Data-module map",
+            "Third-party component inventory",
+            "Regression outputs",
+        ],
+    },
+    "Visual FoxPro": {
+        "match": ("Visual FoxPro", "DBF Database"),
+        "risk": "high",
+        "target_options": [
+            "Preserve the application while documenting DBF behaviour",
+            "Migrate data to a transactional relational database",
+            "Extract rules and reports before replacing the UI",
+            "Replace modules incrementally behind APIs",
+        ],
+        "required_evidence": [
+            "PRG procedure inventory",
+            "SCX and VCX exports",
+            "DBF schema and index metadata",
+            "Report samples",
+            "Data-conversion tests",
+        ],
+    },
+    "COBOL": {
+        "match": ("COBOL", "Mainframe JCL"),
+        "risk": "high",
+        "target_options": [
+            "Rehost with minimal behavioural change",
+            "Expose selected transactions as services",
+            "Refactor bounded modules",
+            "Rewrite only after differential testing is available",
+        ],
+        "required_evidence": [
+            "Program and copybook graph",
+            "JCL batch workflow",
+            "File and record layouts",
+            "Transaction boundaries",
+            "Golden-master batch outputs",
+        ],
+    },
+    "Oracle Forms and Reports": {
+        "match": ("Oracle Forms", "Oracle Reports", "Oracle Forms Library"),
+        "risk": "high",
+        "target_options": [
+            "Export binary modules through authorised Oracle tooling",
+            "Replace UI separately from database logic",
+            "Preserve validated PL/SQL packages initially",
+            "Rebuild reports with output comparison",
+        ],
+        "required_evidence": [
+            "Forms XML exports",
+            "Data-block and trigger map",
+            "PLL dependency graph",
+            "Report output samples",
+            "PL/SQL object dependencies",
+        ],
+    },
+    "PL/SQL": {
+        "match": ("Oracle PL/SQL",),
+        "risk": "medium-high",
+        "target_options": [
+            "Preserve stable database rules",
+            "Remove dynamic SQL where risk justifies it",
+            "Move selected rules only when transaction semantics are proven",
+            "Introduce package-level regression tests",
+        ],
+        "required_evidence": [
+            "Package specifications and bodies",
+            "Table and view dependencies",
+            "Triggers",
+            "Transaction behaviour",
+            "Representative data fixtures",
+        ],
+    },
+    "Classic ASP": {
+        "match": ("Classic ASP",),
+        "risk": "high",
+        "target_options": [
+            "Stabilise authentication and input handling",
+            "Map include chains and session state",
+            "Migrate endpoints incrementally",
+            "Compare HTTP responses and database side effects",
+        ],
+        "required_evidence": [
+            "Include graph",
+            "Routes and query parameters",
+            "Session and application state",
+            "ADO providers",
+            "HTTP golden-master cases",
+        ],
+    },
+    "Legacy .NET": {
+        "match": (".NET",),
+        "risk": "medium-high",
+        "target_options": [
+            "Upgrade packages on the existing framework",
+            "Assess migration to current .NET",
+            "Separate Windows-specific UI from domain logic",
+            "Replace obsolete WCF or remoting interfaces incrementally",
+        ],
+        "required_evidence": [
+            "Solution and project graph",
+            "Target frameworks",
+            "NuGet and assembly inventory",
+            "Configuration transforms",
+            "Platform compatibility tests",
+        ],
+    },
+    "C and C++": {
+        "match": ("C", "C++"),
+        "risk": "medium-high",
+        "target_options": [
+            "Upgrade compiler and dependency chain",
+            "Preserve ABI boundaries",
+            "Wrap stable native components",
+            "Replace unsafe modules after memory and behaviour tests",
+        ],
+        "required_evidence": [
+            "Header and library graph",
+            "Compiler flags",
+            "Platform APIs",
+            "Binary interfaces",
+            "Memory-safety test baseline",
+        ],
+    },
+    "Legacy PHP": {
+        "match": ("PHP",),
+        "risk": "medium",
+        "target_options": [
+            "Identify the current PHP version",
+            "Upgrade runtime and extensions incrementally",
+            "Replace removed APIs and direct SQL hotspots",
+            "Introduce endpoint and database-state tests",
+        ],
+        "required_evidence": [
+            "Include graph",
+            "Extension inventory",
+            "Database calls",
+            "Session behaviour",
+            "HTTP regression cases",
+        ],
+    },
+}
+
+def create_plan(files: list[FileRecord]) -> dict[str, object]:
+    languages = Counter(item.language for item in files)
+    plans = []
+
+    for name, strategy in STRATEGIES.items():
+        matched = {
+            language: count
+            for language, count in languages.items()
+            if any(token.lower() in language.lower() for token in strategy["match"])
+        }
+
+        if not matched:
+            continue
+
+        plans.append(
+            {
+                "technology_family": name,
+                "detected_files": sum(matched.values()),
+                "detected_types": matched,
+                "migration_risk": strategy["risk"],
+                "target_options": strategy["target_options"],
+                "required_evidence": strategy["required_evidence"],
+                "decision": (
+                    "Assessment required. No automatic transformation is approved "
+                    "by this report."
+                ),
+            }
+        )
+
+    return {
+        "principle": (
+            "Understand first. Document second. Assess third. "
+            "Modify fourth. Verify always."
+        ),
+        "recommended_approach": "Incremental modernisation with behavioural baselines.",
+        "automatic_source_modification": False,
+        "plans": plans,
+        "global_gates": [
+            "Capture a reproducible build or runtime baseline.",
+            "Approve the scope and target architecture.",
+            "Create representative golden-master cases.",
+            "Transform one bounded component.",
+            "Compare outputs and database state.",
+            "Record differences and obtain owner approval.",
+            "Retain a tested rollback path.",
+        ],
+    }

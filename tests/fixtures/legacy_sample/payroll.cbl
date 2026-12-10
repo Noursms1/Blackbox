@@ -1,0 +1,13 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. PAYROLL.
+
+       DATA DIVISION.
+       WORKING-STORAGE SECTION.
+       01 SALARY-AMOUNT PIC 9(7)V99.
+
+       PROCEDURE DIVISION.
+           COPY EMPLOYEE.
+           IF SALARY-AMOUNT > 10000
+               CALL "CALCTAX"
+           END-IF.
+           STOP RUN.

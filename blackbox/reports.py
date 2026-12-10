@@ -1,0 +1,310 @@
+from __future__ import annotations
+
+import csv
+import json
+from html import escape
+from pathlib import Path
+from typing import Any
+
+def write_json(report: dict[str, Any], output: Path) -> None:
+    output.write_text(
+        json.dumps(report, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+
+def write_csv(
+    rows: list[dict[str, Any]],
+    output: Path,
+    fields: list[str],
+) -> None:
+    with output.open("w", newline="", encoding="utf-8-sig") as stream:
+        writer = csv.DictWriter(
+            stream,
+            fieldnames=fields,
+            extrasaction="ignore",
+        )
+        writer.writeheader()
+
+        for row in rows:
+            flattened = dict(row)
+
+            for key, value in flattened.items():
+                if isinstance(value, (dict, list)):
+                    flattened[key] = json.dumps(value, ensure_ascii=False)
+
+            writer.writerow(flattened)
+
+def _table(headers: list[str], rows: list[list[Any]]) -> str:
+    head = "".join(f"<th>{escape(str(item))}</th>" for item in headers)
+    body = ""
+
+    for row in rows:
+        cells = "".join(
+            f"<td>{escape(str(value if value is not None else ''))}</td>"
+            for value in row
+        )
+        body += f"<tr>{cells}</tr>"
+
+    if not rows:
+        body = (
+            f'<tr><td colspan="{len(headers)}" class="empty">'
+            "No findings</td></tr>"
+        )
+
+    return (
+        '<div class="table-wrap"><table>'
+        f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody>"
+        "</table></div>"
+    )
+
+def write_html(report: dict[str, Any], output: Path) -> None:
+    summary = report["summary"]
+
+    metrics = [
+        ("Files", summary["total_files"]),
+        ("Legacy files", summary["legacy_files"]),
+        ("Dependencies", summary["dependencies"]),
+        ("Symbols", summary["symbols"]),
+        ("Rule candidates", summary["business_rule_candidates"]),
+        ("Risks", summary["risks"]),
+    ]
+
+    metric_html = "".join(
+        f"""
+        <article class="metric">
+            <span>{escape(label)}</span>
+            <strong>{value}</strong>
+        </article>
+        """
+        for label, value in metrics
+    )
+
+    languages = _table(
+        ["Technology", "Files"],
+        [[name, count] for name, count in summary["languages"].items()],
+    )
+
+    dependencies = _table(
+        ["Source", "Target", "Type", "Language", "Confidence"],
+        [
+            [
+                item["source"],
+                item["target"],
+                item["dependency_type"],
+                item["language"],
+                item["confidence"],
+            ]
+            for item in report["dependencies"][:1000]
+        ],
+    )
+
+    rules = _table(
+        ["Type", "Description", "File", "Line", "Status", "Confidence"],
+        [
+            [
+                item["rule_type"],
+                item["description"],
+                item["evidence"]["file"],
+                item["evidence"]["line"],
+                item["status"],
+                item["confidence"],
+            ]
+            for item in report["business_rules"][:1000]
+        ],
+    )
+
+    compatibility = _table(
+        ["Finding", "Technology", "Severity", "File", "Line", "Recommendation"],
+        [
+            [
+                item["title"],
+                item["technology"],
+                item["severity"],
+                item["evidence"]["file"],
+                item["evidence"]["line"],
+                item["recommendation"],
+            ]
+            for item in report["compatibility"][:1000]
+        ],
+    )
+
+    risks = _table(
+        ["Risk", "Severity", "Likelihood", "Confidence", "Recommendation"],
+        [
+            [
+                item["title"],
+                item["severity"],
+                item["likelihood"],
+                item["confidence"],
+                item["recommendation"],
+            ]
+            for item in report["risks"]
+        ],
+    )
+
+    plans = ""
+
+    for plan in report["modernization"]["plans"]:
+        options = "".join(
+            f"<li>{escape(item)}</li>"
+            for item in plan["target_options"]
+        )
+        evidence = "".join(
+            f"<li>{escape(item)}</li>"
+            for item in plan["required_evidence"]
+        )
+        plans += f"""
+        <article class="plan">
+            <h3>{escape(plan["technology_family"])}</h3>
+            <p>
+                <b>Detected files:</b> {plan["detected_files"]}
+                &nbsp; <b>Migration risk:</b>
+                {escape(plan["migration_risk"])}
+            </p>
+            <h4>Target options</h4>
+            <ul>{options}</ul>
+            <h4>Required evidence</h4>
+            <ul>{evidence}</ul>
+        </article>
+        """
+
+    if not plans:
+        plans = '<p class="empty">No technology-specific plan generated.</p>'
+
+    limitations = "".join(
+        f"<li>{escape(item)}</li>" for item in report["limitations"]
+    )
+
+    html = f"""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLACKBOX Engineering Report</title>
+<style>
+:root {{
+    color-scheme: dark;
+    --background: #070b14;
+    --panel: #111827;
+    --border: #263247;
+    --text: #e5e7eb;
+    --muted: #9ca3af;
+    --blue: #4d90fe;
+    --purple: #603b76;
+    --red: #e20909;
+}}
+* {{ box-sizing: border-box; }}
+body {{
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+    line-height: 1.55;
+}}
+header {{
+    padding: 44px max(24px, 6vw);
+    background: linear-gradient(135deg, #111827, #172554);
+    border-bottom: 3px solid var(--blue);
+}}
+header h1 {{
+    margin: 0;
+    font-family: "Courier New", monospace;
+    font-size: clamp(36px, 7vw, 72px);
+}}
+header p {{ color: #bfdbfe; margin-bottom: 0; }}
+main {{ max-width: 1500px; margin: auto; padding: 28px; }}
+section {{
+    margin: 24px 0;
+    padding: 24px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+}}
+h2 {{ color: #93c5fd; }}
+h3 {{ color: #c4b5fd; }}
+.metrics {{
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 14px;
+}}
+.metric {{
+    padding: 18px;
+    background: #0b1220;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}}
+.metric span {{ display: block; color: var(--muted); }}
+.metric strong {{
+    display: block;
+    margin-top: 8px;
+    color: #60a5fa;
+    font-size: 30px;
+}}
+.table-wrap {{ overflow-x: auto; }}
+table {{ width: 100%; border-collapse: collapse; }}
+th, td {{
+    padding: 10px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border);
+}}
+th {{ color: #93c5fd; background: #0b1220; }}
+.plan {{
+    margin: 14px 0;
+    padding: 18px;
+    background: #0b1220;
+    border-left: 4px solid var(--purple);
+    border-radius: 8px;
+}}
+.empty {{ color: var(--muted); }}
+.warning {{
+    padding: 14px;
+    border-left: 4px solid var(--red);
+    background: #240b0b;
+}}
+footer {{
+    padding: 24px;
+    color: var(--muted);
+    text-align: center;
+}}
+</style>
+</head>
+<body>
+<header>
+    <h1>BLACKBOX</h1>
+    <p>Legacy System Intelligence &amp; Modernization Engineering</p>
+</header>
+<main>
+    <section>
+        <h2>Executive summary</h2>
+        <p>
+            Project: {escape(report["analysis"]["project_path"])}<br>
+            Generated: {escape(report["analysis"]["generated_at_utc"])}<br>
+            Analysis mode: read-only static analysis
+        </p>
+        <div class="metrics">{metric_html}</div>
+    </section>
+    <section><h2>Detected technologies</h2>{languages}</section>
+    <section><h2>Dependency evidence</h2>{dependencies}</section>
+    <section><h2>Business-rule candidates</h2>{rules}</section>
+    <section><h2>Compatibility findings</h2>{compatibility}</section>
+    <section><h2>Risk assessment</h2>{risks}</section>
+    <section><h2>Modernization plans</h2>{plans}</section>
+    <section>
+        <h2>Limitations</h2>
+        <div class="warning">
+            This report does not prove behavioural equivalence and does not
+            authorise automatic source transformation.
+        </div>
+        <ul>{limitations}</ul>
+    </section>
+</main>
+<footer>
+    BLACKBOX v0.1.0 · Understand the system. Preserve its knowledge.
+    Modernize with evidence.
+</footer>
+</body>
+</html>
+"""
+
+    output.write_text(html, encoding="utf-8")

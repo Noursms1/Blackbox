@@ -1,0 +1,6 @@
+Type=Exe
+Form=Main.frm
+Reference=*\G{00000205-0000-0010-8000-00AA006D2EA4}#2.8#0#C:\Windows\System32\stdole2.tlb#OLE Automation
+Module=Payments; Payments.bas
+Startup="Main"
+Name="LegacyERP"
