@@ -67,6 +67,8 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         ("Symbols", summary["symbols"]),
         ("Rule candidates", summary["business_rule_candidates"]),
         ("Risks", summary["risks"]),
+        ("Graph edges", summary.get("graph_edges", 0)),
+        ("Evidence items", summary.get("evidence_items", 0)),
     ]
 
     metric_html = "".join(

@@ -6,15 +6,14 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-from blackbox.business_rules import extract_business_rules
+from blackbox.adapters import AdapterRegistry, default_registry
 from blackbox.compatibility import analyse_compatibility
-from blackbox.dependencies import extract_dependencies
 from blackbox.detector import detect_file
+from blackbox.graph import build_dependency_graph, build_evidence_index, graph_to_json, graph_to_mermaid
 from blackbox.models import FileRecord, serialise
 from blackbox.modernization import create_plan
 from blackbox.reader import read_text
 from blackbox.risks import assess_risks
-from blackbox.symbols import extract_symbols
 
 IGNORED_DIRECTORIES = {
     ".git",
@@ -42,8 +41,12 @@ def sha256_file(path: Path) -> str:
 
     return digest.hexdigest()
 
-def analyse_project(project_path: Path) -> dict[str, object]:
+def analyse_project(
+    project_path: Path,
+    registry: AdapterRegistry | None = None,
+) -> dict[str, object]:
     project_path = project_path.resolve()
+    registry = registry or default_registry()
 
     if not project_path.exists():
         raise FileNotFoundError(f"Project path does not exist: {project_path}")
@@ -96,14 +99,15 @@ def analyse_project(project_path: Path) -> dict[str, object]:
                 unreadable.append({"path": relative, "error": error})
                 continue
 
+            adapter = registry.resolve(record.language)
             dependencies.extend(
-                extract_dependencies(relative, record.language, text)
+                adapter.extract_dependencies(relative, record.language, text)
             )
             symbols.extend(
-                extract_symbols(relative, record.language, text)
+                adapter.extract_symbols(relative, record.language, text)
             )
             rules.extend(
-                extract_business_rules(relative, record.language, text)
+                adapter.extract_business_rules(relative, record.language, text)
             )
             compatibility.extend(
                 analyse_compatibility(relative, record.language, text)
@@ -127,13 +131,18 @@ def analyse_project(project_path: Path) -> dict[str, object]:
         unreadable=unreadable,
     )
 
+    graph = build_dependency_graph(files, dependencies)
+    evidence_index = build_evidence_index(graph)
+    dependency_graph_json = graph_to_json(graph)
+    dependency_graph_mermaid = graph_to_mermaid(graph)
+
     language_counts = Counter(item.language for item in files)
     maturity_counts = Counter(item.maturity for item in files)
 
     report = {
         "product": {
             "name": "BLACKBOX",
-            "version": "0.1.0",
+            "version": "0.2.0",
             "owner": "Nour Samir Mohamed El-Sayed Omar",
             "mode": "read-only static analysis",
         },
@@ -157,6 +166,9 @@ def analyse_project(project_path: Path) -> dict[str, object]:
             "risks": len(risks),
             "unreadable_files": len(unreadable),
             "analysis_errors": len(analysis_errors),
+            "graph_nodes": graph["stats"]["node_count"],
+            "graph_edges": graph["stats"]["edge_count"],
+            "evidence_items": evidence_index["evidence_count"],
             "languages": dict(language_counts.most_common()),
             "adapter_maturity": dict(maturity_counts.most_common()),
         },
@@ -166,11 +178,14 @@ def analyse_project(project_path: Path) -> dict[str, object]:
         "business_rules": serialise(rules),
         "compatibility": serialise(compatibility),
         "risks": serialise(risks),
+        "dependency_graph": dependency_graph_json,
+        "dependency_graph_mermaid": dependency_graph_mermaid,
+        "evidence_index": evidence_index,
         "modernization": create_plan(files),
         "unreadable_files": unreadable,
         "analysis_errors": analysis_errors,
         "limitations": [
-            "Language support in v0.1 is primarily heuristic.",
+            "Language support in v0.2 is primarily heuristic (L1) via adapters.",
             "Binary Oracle Forms, Reports and FoxPro artefacts require authorised exports for deep analysis.",
             "Business-rule findings are candidates, not verified business facts.",
             "Dependencies extracted by regular expressions may contain false positives or omissions.",

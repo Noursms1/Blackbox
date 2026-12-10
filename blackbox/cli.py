@@ -35,7 +35,7 @@ def main(argv: list[str] | None = None) -> int:
         output = args.out.resolve()
         output.mkdir(parents=True, exist_ok=True)
 
-        print("BLACKBOX v0.1.0")
+        print("BLACKBOX v0.2.0")
         print(f"Analysing: {args.project.resolve()}")
         print("Safety mode: read-only; imported source will not be executed.")
 
@@ -43,6 +43,12 @@ def main(argv: list[str] | None = None) -> int:
 
         write_json(report, output / "report.json")
         write_html(report, output / "report.html")
+        write_json(report["dependency_graph"], output / "dependency_graph.json")
+        (output / "dependency_graph.mmd").write_text(
+            report["dependency_graph_mermaid"],
+            encoding="utf-8",
+        )
+        write_json(report["evidence_index"], output / "evidence_index.json")
 
         write_csv(
             report["files"],
@@ -97,8 +103,13 @@ def main(argv: list[str] | None = None) -> int:
         print(f"Dependencies: {summary['dependencies']}")
         print(f"Rule candidates: {summary['business_rule_candidates']}")
         print(f"Risks: {summary['risks']}")
+        print(f"Graph edges: {summary['graph_edges']}")
+        print(f"Evidence items: {summary['evidence_items']}")
         print(f"HTML report: {output / 'report.html'}")
         print(f"JSON report: {output / 'report.json'}")
+        print(f"Dependency graph: {output / 'dependency_graph.json'}")
+        print(f"Mermaid graph: {output / 'dependency_graph.mmd'}")
+        print(f"Evidence index: {output / 'evidence_index.json'}")
 
         return 0
 
