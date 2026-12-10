@@ -11,6 +11,9 @@ from blackbox import storage
 from blackbox.ledger import store as ledger_store
 from blackbox.ledger.export import export_csv, export_json, export_sarif
 from blackbox.ledger.state import TransitionError
+from blackbox.repo.gitrunner import GitError
+from blackbox.repo.workspace import WorkspaceError
+from blackbox.repo import service as repo_service
 
 
 def _add_db_arg(parser: argparse.ArgumentParser) -> None:
@@ -424,6 +427,171 @@ def _run_ledger(argv: list[str]) -> int:
         conn.close()
 
 
+def _run_repo(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="blackbox repo")
+    sub = parser.add_subparsers(dest="repo_command")
+
+    add = sub.add_parser("add", help="Add a repository workspace.")
+    add.add_argument("name")
+    add.add_argument("source")
+    add.add_argument("--allow-local", action="store_true")
+    add.add_argument("--authorized-by")
+    add.add_argument("--ref")
+    add.add_argument("--depth", type=int, default=1)
+    _add_db_arg(add)
+
+    ls = sub.add_parser("list", help="List repository workspaces.")
+    _add_db_arg(ls)
+
+    show = sub.add_parser("show", help="Show repository workspace.")
+    show.add_argument("name")
+    _add_db_arg(show)
+
+    scan = sub.add_parser("scan", help="Scan a repository workspace.")
+    scan.add_argument("name")
+    scan.add_argument("--resume", action="store_true")
+    scan.add_argument("--checkpoint-every", type=int, default=100)
+    _add_db_arg(scan)
+
+    sync = sub.add_parser("sync", help="Sync a git repository workspace.")
+    sync.add_argument("name")
+    sync.add_argument("--allow-local", action="store_true")
+    _add_db_arg(sync)
+
+    rm = sub.add_parser("remove", help="Remove a repository workspace.")
+    rm.add_argument("name")
+    rm.add_argument("--purge", action="store_true")
+    rm.add_argument("--yes", action="store_true")
+    _add_db_arg(rm)
+
+    args = parser.parse_args(argv)
+    cmd = args.repo_command
+    try:
+        if cmd == "add":
+            res = repo_service.add_repo(
+                name=args.name,
+                source=args.source,
+                allow_local=args.allow_local,
+                authorized_by=args.authorized_by,
+                ref=args.ref,
+                depth=args.depth,
+                db=args.db,
+            )
+            print(f"Added repository: {res['name']}")
+            print(f"Workspace: {res['workspace']}")
+            print(f"Source: {res['source_ref']}")
+            print(f"Commit: {res.get('commit_sha') or '-'}")
+            print(f"License: {res.get('license_detected') or 'unknown'}")
+            counts = res.get('precheck_counts', {})
+            if counts:
+                summary = ", ".join(f"{k}={v}" for k, v in sorted(counts.items()))
+                print(f"Prechecks: {summary}")
+            else:
+                print("Prechecks: none")
+            if res.get('read_only_warning'):
+                print(f"Warning: {res['read_only_warning']}")
+            return 0
+
+        if cmd == "list":
+            rows = repo_service.list_repos(db=args.db)
+            if not rows:
+                print("No repositories.")
+                return 0
+            print(f"{'NAME':<20} {'TYPE':<8} {'LAST_COMMIT':<14} {'LAST_SCAN':<10} STATUS")
+            for r in rows:
+                status = 'removed' if r.get('removed_at') else 'active'
+                commit = (r.get('last_commit') or '-')[:12]
+                scan_id = str(r.get('last_scan_id') or '-')
+                print(f"{r['name']:<20} {str(r.get('source_type') or '-'):<8} {commit:<14} {scan_id:<10} {status}")
+            return 0
+
+        if cmd == "show":
+            res = repo_service.show_repo(args.name, db=args.db)
+            meta = res.get('meta') or {}
+            snap = res.get('last_snapshot') or {}
+            scan = res.get('last_scan') or {}
+            name = res['name']
+            source = meta.get('source_ref') or (res.get('project') or {}).get('source_ref') or '-'
+            commit = meta.get('commit_sha') or snap.get('commit_sha') or '-'
+            license_detected = meta.get('license_detected') or (res.get('project') or {}).get('license_detected') or 'unknown'
+            print(f"Name: {name}")
+            print(f"Source: {source}")
+            print(f"Commit: {commit}")
+            print(f"License: {license_detected}")
+            print(f"Last scan: {scan.get('id') or '-'}")
+            counts = {}
+            for f in res.get('precheck_findings', []):
+                k = f['kind']
+                counts[k] = counts.get(k, 0) + 1
+            summary = ", ".join(f"{k}={v}" for k, v in sorted(counts.items())) if counts else 'none'
+            print(f"Prechecks: {summary}")
+            return 0
+
+        if cmd == "scan":
+            res = repo_service.scan_repo(args.name, db=args.db, resume=args.resume, checkpoint_every=args.checkpoint_every)
+            print(f"Scan completed: {res['project']}")
+            print(f"Scan ID: {res['scan_id']}")
+            print(f"Commit: {res.get('commit_sha') or '-'}")
+            print(f"Files: {res['total_files']}")
+            print(f"Analysed: {res['analysed_files']}")
+            print(f"Skipped: {res['skipped_files']}")
+            print(f"Removed files: {res.get('removed_files', 0)}")
+            print(f"Status: {res.get('status', 'completed')}")
+            print(f"Ledger status: {res.get('ledger_status', '-')}")
+            print(f"Ledger new: {res.get('ledger_new', 0)}")
+            print(f"Ledger reopened: {res.get('ledger_reopened', 0)}")
+            print(f"Ledger recheck: {res.get('ledger_recheck', 0)}")
+            print(f"Ledger resolved: {res.get('ledger_resolved', 0)}")
+            print(f"Ledger removed: {res.get('ledger_removed', 0)}")
+            print(f"Unmapped findings: {res.get('unmapped_findings', 0)}")
+            if res.get('ledger_error'):
+                print(f"Ledger error: {res['ledger_error']}")
+            return 1 if res.get('ledger_status') == 'failed' else 0
+
+        if cmd == "sync":
+            res = repo_service.sync_repo(args.name, db=args.db, allow_local=args.allow_local)
+            if res.get('status') == 'up_to_date':
+                print(res.get('message') or f"Up to date at {res.get('commit_sha')}")
+                return 0
+            if res.get('status') == 'unsupported':
+                print(res.get('message', 'Sync not supported for this source type.'))
+                return 2
+            print(f"Synced: {res['name']}")
+            print(f"From: {res['from']}")
+            print(f"To: {res['to']}")
+            print(f"Scan ID: {res.get('scan_id')}")
+            print(f"Ledger new: {res.get('ledger_new', 0)}")
+            print(f"Ledger reopened: {res.get('ledger_reopened', 0)}")
+            print(f"Ledger recheck: {res.get('ledger_recheck', 0)}")
+            print(f"Ledger resolved: {res.get('ledger_resolved', 0)}")
+            print(f"Ledger removed: {res.get('ledger_removed', 0)}")
+            return 0
+
+        if cmd == "remove":
+            # confirm for --purge unless --yes
+            if args.purge and not args.yes:
+                answer = input(f"Purge workspace for '{args.name}'? This deletes workspace files only (DB kept). [y/N]: ")
+                if answer.strip().lower() not in {"y", "yes"}:
+                    print("Aborted.")
+                    return 2
+            res = repo_service.remove_repo(args.name, db=args.db, purge=args.purge, yes=True if args.purge else args.yes)
+            print(f"Removed: {res['name']}")
+            print(f"Workspace purged: {'yes' if res.get('purged') else 'no'}")
+            return 0
+
+        parser.print_help()
+        return 2
+    except WorkspaceError as exc:
+        print(str(exc), file=sys.stderr)
+        return exc.exit_code
+    except GitError as exc:
+        print(str(exc), file=sys.stderr)
+        return exc.exit_code
+    except KeyError as exc:
+        print(f"Not found: {exc}", file=sys.stderr)
+        return 2
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
 
@@ -434,6 +602,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_scans(argv[1:])
         if argv and argv[0] == "ledger":
             return _run_ledger(argv[1:])
+        if argv and argv[0] == "repo":
+            return _run_repo(argv[1:])
 
         # Legacy mode (including --help / -h)
         if not argv or argv[0] in {"-h", "--help"}:
@@ -454,6 +624,14 @@ def main(argv: list[str] | None = None) -> int:
             print("  blackbox ledger set <id> --status <STATUS> [--owner <name>] [--note \"...\"] [--actor <name>] [--db <file>]")
             print("  blackbox ledger drift --project <name> --since-scan <id> [--until-scan <id>] [--db <file>]")
             print("  blackbox ledger export --project <name> --format csv|json|sarif --out <file> [--db <file>]")
+            print("")
+            print("Repo mode:")
+            print("  blackbox repo add <name> <source> [--allow-local] [--db <file>]")
+            print("  blackbox repo list [--db <file>]")
+            print("  blackbox repo show <name> [--db <file>]")
+            print("  blackbox repo scan <name> [--resume] [--db <file>]")
+            print("  blackbox repo sync <name> [--db <file>]")
+            print("  blackbox repo remove <name> [--purge] [--yes] [--db <file>]")
             return 0
 
         args = _legacy_parser().parse_args(argv)

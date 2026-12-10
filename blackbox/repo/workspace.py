@@ -132,6 +132,22 @@ def read_meta(ws: Path) -> dict[str, Any]:
     return json.loads(p.read_text(encoding="utf-8"))
 
 
+def make_writable_best_effort(root: Path) -> None:
+    if not root.exists():
+        return
+    for p in root.rglob("*"):
+        try:
+            mode = p.stat().st_mode
+            p.chmod(mode | stat.S_IWUSR | stat.S_IXUSR)
+        except Exception:
+            pass
+    try:
+        mode = root.stat().st_mode
+        root.chmod(mode | stat.S_IWUSR | stat.S_IXUSR)
+    except Exception:
+        pass
+
+
 def make_readonly_best_effort(root: Path) -> str | None:
     """Best-effort chmod read-only. Returns warning message on failure."""
     try:
@@ -145,6 +161,11 @@ def make_readonly_best_effort(root: Path) -> str | None:
                     p.chmod(mode & ~stat.S_IWUSR & ~stat.S_IWGRP & ~stat.S_IWOTH | stat.S_IXUSR)
             except Exception:
                 pass
+        try:
+            mode = root.stat().st_mode
+            root.chmod(mode & ~stat.S_IWUSR & ~stat.S_IWGRP & ~stat.S_IWOTH | stat.S_IXUSR)
+        except Exception:
+            pass
         return None
     except Exception as exc:
         return f"read-only chmod not fully applied: {exc}"
