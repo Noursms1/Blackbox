@@ -1,0 +1,655 @@
+from __future__ import annotations
+
+import getpass
+import os
+import sqlite3
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any, Callable
+
+from blackbox.adapters import default_registry
+from blackbox.compatibility import analyse_compatibility
+from blackbox.detector import detect_file
+from blackbox.graph import build_dependency_graph
+from blackbox.ledger.fingerprint import compute_fingerprint
+from blackbox.ledger.mapping import (
+    is_config_file,
+    is_sec_inject_rule,
+    iter_secret_findings,
+    map_compatibility_finding,
+    redact_secret,
+)
+from blackbox.ledger.reasons import ReasonCode, get_reason_def
+from blackbox.ledger.state import UpdateStatus, can_auto_reopen
+from blackbox.models import FileRecord, serialise
+from blackbox.reader import read_text
+from blackbox.scanner import IGNORED_DIRECTORIES, sha256_file
+
+Clock = Callable[[], str]
+
+
+@dataclass
+class Finding:
+    file_path: str
+    reason_code: ReasonCode
+    title: str
+    severity: int
+    confidence: float
+    line: int | None
+    excerpt: str
+    evidence_id: str | None = None
+
+
+def default_actor() -> str:
+    for value in (os.environ.get("BLACKBOX_ACTOR"),):
+        if value and value.strip():
+            return value.strip()
+    try:
+        name = getpass.getuser()
+        if name:
+            return name
+    except Exception:
+        pass
+    return "unknown"
+
+
+def resolve_actor(explicit_actor: str | None = None) -> str:
+    if explicit_actor and explicit_actor.strip():
+        return explicit_actor.strip()
+    return default_actor()
+
+
+def _collect_paths(project_path: Path) -> list[Path]:
+    return sorted(
+        (
+            path
+            for path in project_path.rglob("*")
+            if path.is_file()
+            and not any(part in IGNORED_DIRECTORIES for part in path.parts)
+        ),
+        key=lambda value: str(value).lower(),
+    )
+
+
+def _line_at(text: str, line_no: int) -> str:
+    lines = text.splitlines()
+    if 1 <= line_no <= len(lines):
+        return " ".join(lines[line_no - 1].strip().split())[:180]
+    return ""
+
+
+def _collect_findings_for_project(
+    project_path: Path,
+) -> tuple[list[Finding], dict[str, dict[str, Any]], dict[str, int], int]:
+    """Return (findings, file_meta_by_path, in_degree_by_path, unmapped_count)."""
+    registry = default_registry()
+    paths = _collect_paths(project_path)
+    files: list[FileRecord] = []
+    findings: list[Finding] = []
+    unmapped = 0
+    file_meta: dict[str, dict[str, Any]] = {}
+    all_deps = []
+
+    # First pass: collect file metadata and per-file findings.
+    for path in paths:
+        relative = path.relative_to(project_path).as_posix()
+        detection = detect_file(path)
+        record = FileRecord(
+            path=relative,
+            extension=str(detection["extension"]),
+            language=str(detection["language"]),
+            category=str(detection["category"]),
+            size_bytes=path.stat().st_size,
+            legacy=bool(detection["legacy"]),
+            binary=bool(detection["binary"]),
+            maturity=str(detection["maturity"]),
+            sha256=sha256_file(path),
+        )
+        files.append(record)
+        file_meta[relative] = {
+            "path": relative,
+            "language": record.language,
+            "category": record.category,
+            "legacy": record.legacy,
+            "binary": record.binary,
+            "sha256": record.sha256,
+            "size_bytes": record.size_bytes,
+        }
+
+        # BIN-OPAQUE: one per legacy binary file.
+        if record.binary and record.legacy:
+            findings.append(
+                Finding(
+                    file_path=relative,
+                    reason_code=ReasonCode.BIN_OPAQUE,
+                    title=get_reason_def(ReasonCode.BIN_OPAQUE).title,
+                    severity=get_reason_def(ReasonCode.BIN_OPAQUE).default_severity,
+                    confidence=1.0,
+                    line=None,
+                    excerpt=f"Binary legacy artifact: {relative}",
+                )
+            )
+
+        if record.binary or record.language == "Unknown":
+            continue
+
+        text, error = read_text(path)
+        if error is not None:
+            continue
+
+        # Compatibility findings -> mapped reason codes.
+        for comp in analyse_compatibility(relative, record.language, text):
+            c = serialise(comp)
+            reason = map_compatibility_finding(c)
+            if reason is None:
+                unmapped += 1
+                continue
+            findings.append(
+                Finding(
+                    file_path=relative,
+                    reason_code=reason,
+                    title=str(c["title"]),
+                    severity=get_reason_def(reason).default_severity,
+                    confidence=float(c.get("confidence", 0.82)),
+                    line=(c.get("evidence") or {}).get("line"),
+                    excerpt=str((c.get("evidence") or {}).get("excerpt", "")),
+                )
+            )
+
+        adapter = registry.resolve(record.language)
+        deps = adapter.extract_dependencies(relative, record.language, text)
+        all_deps.extend(deps)
+
+        rules = adapter.extract_business_rules(relative, record.language, text)
+        for rule in rules:
+            r = serialise(rule)
+            if is_sec_inject_rule(r):
+                excerpt = str((r.get("evidence") or {}).get("excerpt", ""))
+                findings.append(
+                    Finding(
+                        file_path=relative,
+                        reason_code=ReasonCode.SEC_INJECT,
+                        title=get_reason_def(ReasonCode.SEC_INJECT).title,
+                        severity=get_reason_def(ReasonCode.SEC_INJECT).default_severity,
+                        confidence=float(r.get("confidence", 0.55)),
+                        line=(r.get("evidence") or {}).get("line"),
+                        excerpt=redact_secret(excerpt),
+                    )
+                )
+            else:
+                # rule findings are not mapped to ledger reason codes in v0.4
+                unmapped += 1
+
+        # SEC-SECRET in config files.
+        if is_config_file(record.language, record.category):
+            for sec in iter_secret_findings(text):
+                findings.append(
+                    Finding(
+                        file_path=relative,
+                        reason_code=ReasonCode.SEC_SECRET,
+                        title=get_reason_def(ReasonCode.SEC_SECRET).title,
+                        severity=get_reason_def(ReasonCode.SEC_SECRET).default_severity,
+                        confidence=1.0,
+                        line=sec["line"],
+                        excerpt=sec["excerpt"],  # already redacted
+                    )
+                )
+
+    # Graph / centrality / cycles.
+    graph = build_dependency_graph(files, all_deps)
+    in_degree: dict[str, int] = {f.path: 0 for f in files}
+    for edge in graph["edges"]:
+        # edge source/target are node keys like file:... / ext:...
+        target_key = str(edge.get("target", ""))
+        if target_key.startswith("file:"):
+            target_path = target_key[len("file:") :]
+            if target_path in in_degree:
+                in_degree[target_path] = in_degree.get(target_path, 0) + 1
+
+    # ARCH-COUPLING cycles
+    for cycle_paths in _detect_cycles(graph):
+        canonical = sorted(cycle_paths)
+        anchor = canonical[0]
+        excerpt = " -> ".join(cycle_paths + [cycle_paths[0]])
+        findings.append(
+            Finding(
+                file_path=anchor,
+                reason_code=ReasonCode.ARCH_COUPLING,
+                title=get_reason_def(ReasonCode.ARCH_COUPLING).title,
+                severity=get_reason_def(ReasonCode.ARCH_COUPLING).default_severity,
+                confidence=1.0,
+                line=None,
+                excerpt=excerpt,
+            )
+        )
+
+    return findings, file_meta, in_degree, unmapped
+
+
+def _detect_cycles(graph: dict[str, Any]) -> list[list[str]]:
+    """Detect simple cycles in directed dependency graph; return file path cycles."""
+    adj: dict[str, list[str]] = {}
+    for node in graph.get("nodes", []):
+        if node.get("kind") == "file":
+            adj[str(node["id"])] = []
+    for edge in graph.get("edges", []):
+        src = str(edge.get("source"))
+        tgt = str(edge.get("target"))
+        if src in adj and tgt in adj:
+            adj.setdefault(src, []).append(tgt)
+
+    # Deterministic traversal.
+    for k in adj:
+        adj[k] = sorted(set(adj[k]))
+
+    WHITE, GRAY, BLACK = 0, 1, 2
+    color: dict[str, int] = {k: WHITE for k in adj}
+    stack: list[str] = []
+    pos: dict[str, int] = {}
+    cycles: list[list[str]] = []
+    seen: set[tuple[str, ...]] = set()
+
+    def dfs(u: str) -> None:
+        color[u] = GRAY
+        pos[u] = len(stack)
+        stack.append(u)
+        for v in adj.get(u, []):
+            if color.get(v, WHITE) == WHITE:
+                dfs(v)
+            elif color.get(v) == GRAY:
+                cycle_nodes = stack[pos[v] :]
+                # normalize for dedupe: rotate so smallest node first, keep direction
+                if cycle_nodes:
+                    norm = _normalize_cycle(cycle_nodes)
+                    if norm not in seen:
+                        seen.add(norm)
+                        cycles.append([n[len("file:") :] if n.startswith("file:") else n for n in cycle_nodes])
+        stack.pop()
+        color[u] = BLACK
+
+    for node in sorted(adj.keys()):
+        if color[node] == WHITE:
+            dfs(node)
+    return cycles
+
+
+def _normalize_cycle(nodes: list[str]) -> tuple[str, ...]:
+    # Rotate to smallest element for stable dedupe (direction preserved).
+    if not nodes:
+        return tuple()
+    m = min(range(len(nodes)), key=lambda i: nodes[i])
+    rotated = nodes[m:] + nodes[:m]
+    return tuple(rotated)
+
+
+def _exposure_for(language: str, category: str) -> int:
+    if language in {"Classic ASP", "Classic ASP Application", "PHP", "JavaScript", "TypeScript"}:
+        return 3
+    if category in {"configuration", "script"}:
+        return 1
+    return 2
+
+
+def _centrality_for(path: str, in_degree: dict[str, int]) -> int:
+    deg = in_degree.get(path, 0)
+    if deg <= 0:
+        base = 1
+    else:
+        base = 2
+    # Top 10% (at least one file) get 3.
+    if not in_degree:
+        return base
+    values = sorted(in_degree.values(), reverse=True)
+    n = len(values)
+    top_k = max(1, (n + 9) // 10)  # ceil(n*0.1)
+    threshold = values[top_k - 1]
+    if deg >= threshold and deg > 0:
+        return 3
+    return base
+
+
+def _priority(severity: int, exposure: int, centrality: int, confidence: float) -> float:
+    return round(severity * exposure * centrality * confidence, 2)
+
+
+def _get_file_id(conn: sqlite3.Connection, project_id: int, path: str) -> int | None:
+    row = conn.execute(
+        "SELECT id FROM files WHERE project_id = ? AND path = ?",
+        (project_id, path),
+    ).fetchone()
+    return int(row["id"]) if row else None
+
+
+def _insert_audit(
+    conn: sqlite3.Connection,
+    *,
+    at: str,
+    actor: str,
+    action: str,
+    target_type: str,
+    target_id: int | None,
+    from_value: str | None,
+    to_value: str | None,
+    detail: str | None,
+    scan_id: int | None,
+) -> None:
+    conn.execute(
+        """
+        INSERT INTO audit_log(at, actor, action, target_type, target_id, from_value, to_value, detail, scan_id)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (at, actor, action, target_type, target_id, from_value, to_value, detail, scan_id),
+    )
+
+
+def _fetch_existing_items(conn: sqlite3.Connection, project_id: int) -> dict[str, sqlite3.Row]:
+    rows = conn.execute(
+        "SELECT * FROM update_items WHERE project_id = ?",
+        (project_id,),
+    ).fetchall()
+    return {str(r["fingerprint"]): r for r in rows}
+
+
+def _file_changed_this_scan(conn: sqlite3.Connection, project_id: int, path: str, scan_id: int) -> bool:
+    row = conn.execute(
+        "SELECT last_analyzed_scan_id FROM files WHERE project_id = ? AND path = ?",
+        (project_id, path),
+    ).fetchone()
+    if not row:
+        return False
+    return int(row["last_analyzed_scan_id"] or 0) == scan_id
+
+
+def reconcile_ledger(
+    conn: sqlite3.Connection,
+    *,
+    project_id: int,
+    project_path: Path,
+    scan_id: int,
+    actor: str = "scan",
+    clock: Clock | None = None,
+    fail_after_first_write: bool = False,
+) -> dict[str, int]:
+    """Reconcile update_items/audit_log atomically for a completed core scan.
+
+    Must be called inside orchestration that controls the transaction.
+    This function does NOT commit/rollback.
+    """
+    clock = clock or (lambda: __import__("blackbox.storage", fromlist=["utc_now"]).utc_now())
+    now = clock()
+
+    findings, file_meta, in_degree, unmapped = _collect_findings_for_project(project_path)
+
+    # Build desired fingerprints.
+    desired: dict[str, dict[str, Any]] = {}
+    for finding in findings:
+        fp = compute_fingerprint(finding.reason_code.value, finding.file_path, finding.excerpt)
+        # If same fingerprint appears multiple times, keep first but it's unlikely.
+        if fp not in desired:
+            desired[fp] = {
+                "finding": finding,
+                "fingerprint": fp,
+            }
+
+    existing = _fetch_existing_items(conn, project_id)
+    seen_now = set(desired.keys())
+
+    counters = {
+        "ledger_new": 0,
+        "ledger_reopened": 0,
+        "ledger_recheck": 0,
+        "ledger_resolved": 0,
+        "ledger_removed": 0,
+        "unmapped_findings": unmapped,
+    }
+    writes = 0
+
+    # Upsert seen items.
+    for fp, item in desired.items():
+        finding: Finding = item["finding"]
+        file_id = _get_file_id(conn, project_id, finding.file_path)
+        if file_id is None:
+            # Should not happen after core scan, but skip safely.
+            counters["unmapped_findings"] += 1
+            continue
+        meta = file_meta.get(finding.file_path, {})
+        exposure = _exposure_for(str(meta.get("language", "")), str(meta.get("category", "")))
+        centrality = _centrality_for(finding.file_path, in_degree)
+        priority = _priority(finding.severity, exposure, centrality, finding.confidence)
+        excerpt = redact_secret(finding.excerpt)
+
+        if fp in existing:
+            row = existing[fp]
+            old_status = str(row["status"])
+            new_status = old_status
+            action = "seen"
+            detail = None
+
+            if old_status in {UpdateStatus.CLOSED.value, UpdateStatus.FILE_REMOVED.value}:
+                new_status = UpdateStatus.DETECTED.value
+                action = "reopened"
+                counters["ledger_reopened"] += 1
+            elif old_status == UpdateStatus.MERGED.value:
+                # Seen again after merge: treat as reopened for review.
+                new_status = UpdateStatus.DETECTED.value
+                action = "reopened"
+                counters["ledger_reopened"] += 1
+            elif _file_changed_this_scan(conn, project_id, finding.file_path, scan_id):
+                # Active item seen but source file changed in this scan.
+                if old_status not in {UpdateStatus.CLOSED.value, UpdateStatus.FILE_REMOVED.value}:
+                    if old_status != UpdateStatus.NEEDS_RECHECK.value:
+                        new_status = UpdateStatus.NEEDS_RECHECK.value
+                        action = "auto_recheck"
+                        counters["ledger_recheck"] += 1
+                        detail = "file content changed (sha256 changed) but item fingerprint still present"
+                    else:
+                        action = "seen_recheck"
+                else:
+                    action = "seen"
+            else:
+                # unchanged scan / unchanged file; just update last_seen_scan
+                action = "seen"
+
+            conn.execute(
+                """
+                UPDATE update_items SET
+                    file_id = ?, title = ?, severity = ?, exposure = ?, centrality = ?,
+                    confidence = ?, priority_score = ?, status = ?, last_seen_scan = ?,
+                    last_line = ?, last_excerpt = ?, evidence_id = ?, updated_at = ?
+                WHERE id = ?
+                """,
+                (
+                    file_id,
+                    finding.title,
+                    finding.severity,
+                    exposure,
+                    centrality,
+                    finding.confidence,
+                    priority,
+                    new_status,
+                    scan_id,
+                    finding.line,
+                    excerpt,
+                    finding.evidence_id,
+                    now,
+                    int(row["id"]),
+                ),
+            )
+            writes += 1
+
+            if action in {"reopened", "auto_recheck"}:
+                _insert_audit(
+                    conn,
+                    at=now,
+                    actor=actor,
+                    action=action,
+                    target_type="update_item",
+                    target_id=int(row["id"]),
+                    from_value=old_status,
+                    to_value=new_status,
+                    detail=detail,
+                    scan_id=scan_id,
+                )
+                writes += 1
+
+        else:
+            conn.execute(
+                """
+                INSERT INTO update_items(
+                    project_id, file_id, fingerprint, reason_code, title,
+                    severity, exposure, centrality, confidence, priority_score,
+                    status, owner, decision_note, first_seen_scan, last_seen_scan,
+                    last_line, last_excerpt, evidence_id, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'DETECTED', NULL, NULL, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    project_id,
+                    file_id,
+                    fp,
+                    finding.reason_code.value,
+                    finding.title,
+                    finding.severity,
+                    exposure,
+                    centrality,
+                    finding.confidence,
+                    priority,
+                    scan_id,
+                    scan_id,
+                    finding.line,
+                    excerpt,
+                    finding.evidence_id,
+                    now,
+                    now,
+                ),
+            )
+            item_id = int(conn.execute("SELECT last_insert_rowid() AS id").fetchone()["id"])
+            _insert_audit(
+                conn,
+                at=now,
+                actor=actor,
+                action="detected",
+                target_type="update_item",
+                target_id=item_id,
+                from_value=None,
+                to_value=UpdateStatus.DETECTED.value,
+                detail=None,
+                scan_id=scan_id,
+            )
+            counters["ledger_new"] += 1
+            writes += 2
+
+        if fail_after_first_write and writes >= 2:
+            raise RuntimeError("Injected ledger reconciliation failure after first write")
+
+    # Handle disappeared items.
+    active_file_rows = conn.execute(
+        "SELECT path, status FROM files WHERE project_id = ?",
+        (project_id,),
+    ).fetchall()
+    file_status = {str(r["path"]): str(r["status"]) for r in active_file_rows}
+
+    for fp, row in existing.items():
+        if fp in seen_now:
+            continue
+        old_status = str(row["status"])
+        if old_status in {UpdateStatus.CLOSED.value, UpdateStatus.FILE_REMOVED.value}:
+            continue
+        # Find file path for this item.
+        frow = conn.execute("SELECT path, status FROM files WHERE id = ?", (int(row["file_id"]),)).fetchone()
+        fpath = str(frow["path"]) if frow else ""
+        fstatus = str(frow["status"]) if frow else file_status.get(fpath, "removed")
+
+        if fstatus == "removed":
+            new_status = UpdateStatus.FILE_REMOVED.value
+            action = "auto_file_removed"
+            counters["ledger_removed"] += 1
+            detail = "source file removed"
+        elif old_status == UpdateStatus.MERGED.value:
+            new_status = UpdateStatus.CLOSED.value
+            action = "auto_closed"
+            counters["ledger_resolved"] += 1
+            detail = "pattern no longer present after merge"
+        else:
+            new_status = UpdateStatus.RESOLVED_EXTERNALLY.value
+            action = "auto_resolved_externally"
+            counters["ledger_resolved"] += 1
+            detail = "pattern no longer present"
+
+        conn.execute(
+            """
+            UPDATE update_items SET status = ?, last_seen_scan = ?, updated_at = ?
+            WHERE id = ?
+            """,
+            (new_status, scan_id, now, int(row["id"])),
+        )
+        _insert_audit(
+            conn,
+            at=now,
+            actor=actor,
+            action=action,
+            target_type="update_item",
+            target_id=int(row["id"]),
+            from_value=old_status,
+            to_value=new_status,
+            detail=detail,
+            scan_id=scan_id,
+        )
+        if fail_after_first_write and writes >= 1:
+            # This path is unlikely for first-write injection but keep safe.
+            pass
+
+    return counters
+
+
+
+def reconcile_scan_ledger(
+    conn: sqlite3.Connection,
+    *,
+    project_id: int,
+    project_path: Path,
+    scan_id: int,
+    actor: str = "scan",
+    clock: Clock | None = None,
+    fail_after_first_write: bool = False,
+) -> dict[str, int]:
+    """Atomic ledger reconciliation transaction (option 2).
+
+    Commits/rolls back only the ledger reconciliation scope.
+    """
+    try:
+        conn.execute("BEGIN IMMEDIATE")
+        counters = reconcile_ledger(
+            conn,
+            project_id=project_id,
+            project_path=project_path,
+            scan_id=scan_id,
+            actor=actor,
+            clock=clock,
+            fail_after_first_write=fail_after_first_write,
+        )
+        conn.execute(
+            "UPDATE scans SET ledger_status = ?, ledger_error = NULL WHERE id = ?",
+            ("completed", scan_id),
+        )
+        conn.commit()
+        return counters
+    except Exception as exc:
+        try:
+            conn.rollback()
+        except Exception:
+            pass
+        # Record failure in a separate short transaction (core scan data remains).
+        try:
+            conn.execute("BEGIN IMMEDIATE")
+            msg = f"ledger reconciliation failed: {type(exc).__name__}"
+            conn.execute(
+                "UPDATE scans SET ledger_status = ?, ledger_error = ? WHERE id = ?",
+                ("failed", msg[:200], scan_id),
+            )
+            conn.commit()
+        except Exception:
+            try:
+                conn.rollback()
+            except Exception:
+                pass
+        raise

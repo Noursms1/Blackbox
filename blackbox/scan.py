@@ -10,6 +10,7 @@ from blackbox.models import serialise
 from blackbox.reader import read_text
 from blackbox.scanner import IGNORED_DIRECTORIES, sha256_file
 from blackbox import storage
+from blackbox.ledger.engine import reconcile_scan_ledger
 
 
 def _collect_paths(project_path: Path) -> list[Path]:
@@ -79,6 +80,35 @@ def scan_project(
         if resume:
             scan_row = storage.get_incomplete_scan(conn, project_id)
             if not scan_row:
+                # v0.4: allow safe retry of ledger reconciliation after ledger failure.
+                last = storage.get_latest_completed_scan(conn, project_id)
+                if last and str(last["ledger_status"] or "pending") == "failed":
+                    ledger = reconcile_scan_ledger(
+                        conn,
+                        project_id=project_id,
+                        project_path=project_path,
+                        scan_id=int(last["id"]),
+                        actor="scan",
+                    )
+                    # Refresh counts from stored scan row.
+                    row = storage.show_scan(conn, int(last["id"]))
+                    result = {
+                        "project": project_name,
+                        "project_id": project_id,
+                        "scan_id": int(last["id"]),
+                        "total_files": int(row["total_files"] or 0),
+                        "analysed_files": int(row["analysed_files"] or 0),
+                        "skipped_files": int(row["skipped_files"] or 0),
+                        "removed_files": int(row["removed_files"] or 0),
+                        "dependencies": int(row["dependencies_count"] or 0),
+                        "evidence_items": int(row["evidence_count"] or 0),
+                        "status": "completed",
+                        "ledger_status": "completed",
+                        "ledger_error": None,
+                        "db": str(storage.resolve_db_path(db)),
+                    }
+                    result.update(ledger)
+                    return result
                 raise RuntimeError(
                     f"No incomplete scan to resume for project '{project_name}'."
                 )
@@ -214,6 +244,30 @@ def scan_project(
             evidence_count=evidence_count,
         )
 
+        # Ledger reconciliation (atomic, separate transaction) — option 2.
+        ledger = {
+            "ledger_new": 0,
+            "ledger_reopened": 0,
+            "ledger_recheck": 0,
+            "ledger_resolved": 0,
+            "ledger_removed": 0,
+            "unmapped_findings": 0,
+        }
+        ledger_status = "pending"
+        ledger_error = None
+        try:
+            ledger = reconcile_scan_ledger(
+                conn,
+                project_id=project_id,
+                project_path=project_path,
+                scan_id=scan_id,
+                actor="scan",
+            )
+            ledger_status = "completed"
+        except Exception as exc:
+            ledger_status = "failed"
+            ledger_error = f"ledger reconciliation failed: {type(exc).__name__}"[:200]
+
         return {
             "project": project_name,
             "project_id": project_id,
@@ -225,7 +279,10 @@ def scan_project(
             "dependencies": dependencies_count,
             "evidence_items": evidence_count,
             "status": "completed",
+            "ledger_status": ledger_status,
+            "ledger_error": ledger_error,
             "db": str(storage.resolve_db_path(db)),
+            **ledger,
         }
     except Exception:
         # Best effort: mark running scan as failed if it exists.
