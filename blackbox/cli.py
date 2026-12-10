@@ -8,6 +8,9 @@ from blackbox.reports import write_csv, write_html, write_json
 from blackbox.scanner import analyse_project
 from blackbox.scan import scan_project
 from blackbox import storage
+from blackbox.ledger import store as ledger_store
+from blackbox.ledger.export import export_csv, export_json, export_sarif
+from blackbox.ledger.state import TransitionError
 
 
 def _add_db_arg(parser: argparse.ArgumentParser) -> None:
@@ -171,7 +174,20 @@ def _run_scan(argv: list[str]) -> int:
     print(f"Dependencies: {result['dependencies']}")
     print(f"Evidence items: {result['evidence_items']}")
     print(f"Status: {result['status']}")
+    # v0.4 ledger counters (additive)
+    if 'ledger_status' in result:
+        print(f"Ledger status: {result['ledger_status']}")
+        print(f"Ledger new: {result.get('ledger_new', 0)}")
+        print(f"Ledger reopened: {result.get('ledger_reopened', 0)}")
+        print(f"Ledger recheck: {result.get('ledger_recheck', 0)}")
+        print(f"Ledger resolved: {result.get('ledger_resolved', 0)}")
+        print(f"Ledger removed: {result.get('ledger_removed', 0)}")
+        print(f"Unmapped findings: {result.get('unmapped_findings', 0)}")
+        if result.get('ledger_error'):
+            print(f"Ledger error: {result['ledger_error']}")
     print(f"Database: {result['db']}")
+    if result.get('ledger_status') == 'failed':
+        return 1
     return 0
 
 
@@ -230,6 +246,184 @@ def _run_scans(argv: list[str]) -> int:
     return 2
 
 
+def _ledger_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="blackbox ledger")
+    sub = parser.add_subparsers(dest="ledger_command")
+
+    p_list = sub.add_parser("list", help="List update items for a project.")
+    p_list.add_argument("--project", required=True)
+    p_list.add_argument("--status")
+    p_list.add_argument("--reason")
+    p_list.add_argument("--min-priority", type=float)
+    p_list.add_argument("--owner")
+    p_list.add_argument("--format", choices=["table", "json"], default="table")
+    _add_db_arg(p_list)
+
+    p_show = sub.add_parser("show", help="Show one update item.")
+    p_show.add_argument("id", type=int)
+    _add_db_arg(p_show)
+
+    p_set = sub.add_parser("set", help="Set status/owner for an update item.")
+    p_set.add_argument("id", type=int)
+    p_set.add_argument("--status", required=True)
+    p_set.add_argument("--owner")
+    p_set.add_argument("--note")
+    p_set.add_argument("--actor")
+    _add_db_arg(p_set)
+
+    p_drift = sub.add_parser("drift", help="Show drift between two scans.")
+    p_drift.add_argument("--project", required=True)
+    p_drift.add_argument("--since-scan", type=int, required=True)
+    p_drift.add_argument("--until-scan", type=int)
+    p_drift.add_argument("--format", choices=["table", "json"], default="table")
+    _add_db_arg(p_drift)
+
+    p_export = sub.add_parser("export", help="Export update items.")
+    p_export.add_argument("--project", required=True)
+    p_export.add_argument("--format", choices=["csv", "json", "sarif"], required=True)
+    p_export.add_argument("--out", type=Path, required=True)
+    _add_db_arg(p_export)
+
+    return parser
+
+
+def _print_items_table(items: list[dict[str, Any]]) -> None:
+    if not items:
+        print("No update items found.")
+        return
+    for item in items:
+        owner = item.get("owner") or "-"
+        print(
+            f"- #{item['id']} [{item['status']}] p={item['priority_score']} "
+            f"{item['reason_code']} {item['path']} (owner={owner})"
+        )
+
+
+def _run_ledger(argv: list[str]) -> int:
+    args = _ledger_parser().parse_args(argv)
+    cmd = args.ledger_command
+    if not cmd:
+        _ledger_parser().print_help()
+        return 2
+
+    conn = storage.open_db(getattr(args, "db", None))
+    try:
+        if cmd == "list":
+            statuses = [s.strip() for s in args.status.split(",") if s.strip()] if args.status else None
+            reasons = [s.strip() for s in args.reason.split(",") if s.strip()] if args.reason else None
+            try:
+                items = ledger_store.list_items(
+                    conn,
+                    project_name=args.project,
+                    statuses=statuses,
+                    reasons=reasons,
+                    min_priority=args.min_priority,
+                    owner=args.owner,
+                )
+            except KeyError:
+                print(f"Project not found: {args.project}", file=sys.stderr)
+                return 2
+            if args.format == "json":
+                import json
+                print(json.dumps(items, ensure_ascii=False, indent=2, default=str))
+            else:
+                print(f"Update items for project: {args.project}")
+                _print_items_table(items)
+            return 0
+
+        if cmd == "show":
+            row = ledger_store.get_item(conn, args.id)
+            if not row:
+                print(f"Update item not found: {args.id}", file=sys.stderr)
+                return 2
+            item = dict(row)
+            for key in [
+                "id", "project_name", "path", "reason_code", "title", "severity",
+                "exposure", "centrality", "confidence", "priority_score", "status",
+                "owner", "decision_note", "first_seen_scan", "last_seen_scan",
+                "last_line", "last_excerpt", "fingerprint", "created_at", "updated_at",
+            ]:
+                print(f"{key}: {item.get(key)}")
+            return 0
+
+        if cmd == "set":
+            try:
+                result = ledger_store.set_item_status(
+                    conn,
+                    item_id=args.id,
+                    to_status=args.status,
+                    owner=args.owner,
+                    note=args.note,
+                    actor_explicit=args.actor,
+                    now=storage.utc_now(),
+                )
+            except KeyError:
+                print(f"Update item not found: {args.id}", file=sys.stderr)
+                return 2
+            except TransitionError as exc:
+                print(str(exc), file=sys.stderr)
+                return exc.code
+            print(f"Update item #{result['id']}: {result['from_status']} -> {result['to_status']}")
+            print(f"Actor: {result['actor']}")
+            if result.get("owner"):
+                print(f"Owner: {result['owner']}")
+            return 0
+
+        if cmd == "drift":
+            try:
+                result = ledger_store.drift_items(
+                    conn,
+                    project_name=args.project,
+                    since_scan=args.since_scan,
+                    until_scan=args.until_scan,
+                )
+            except KeyError:
+                print(f"Project not found: {args.project}", file=sys.stderr)
+                return 2
+            except LookupError as exc:
+                print(f"Scan not found: {exc}", file=sys.stderr)
+                return 2
+            if args.format == "json":
+                import json
+                print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
+            else:
+                print(f"Drift for project: {result['project']}")
+                print(f"Since scan: {result['since_scan']}")
+                print(f"Until scan: {result['until_scan']}")
+                print(f"New: {len(result['new'])}")
+                print(f"Reopened: {len(result['reopened'])}")
+                print(f"Needs recheck: {len(result['recheck'])}")
+                print(f"Resolved: {len(result['resolved'])}")
+                print(f"Removed: {len(result['removed'])}")
+                print(f"Unchanged: {result['unchanged_count']}")
+            return 0
+
+        if cmd == "export":
+            try:
+                items = ledger_store.list_items(conn, project_name=args.project)
+            except KeyError:
+                print(f"Project not found: {args.project}", file=sys.stderr)
+                return 2
+            out = args.out.resolve()
+            filters = {"project": args.project}
+            if args.format == "csv":
+                export_csv(items, project=args.project, out=out)
+            elif args.format == "json":
+                export_json(items, project=args.project, out=out, generated_at=storage.utc_now(), filters=filters)
+            elif args.format == "sarif":
+                export_sarif(items, project=args.project, out=out)
+            else:
+                print(f"Unsupported format: {args.format}", file=sys.stderr)
+                return 2
+            print(f"Exported {args.format.upper()} ledger: {out}")
+            return 0
+
+        _ledger_parser().print_help()
+        return 2
+    finally:
+        conn.close()
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
 
@@ -238,6 +432,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_scan(argv[1:])
         if argv and argv[0] == "scans":
             return _run_scans(argv[1:])
+        if argv and argv[0] == "ledger":
+            return _run_ledger(argv[1:])
 
         # Legacy mode (including --help / -h)
         if not argv or argv[0] in {"-h", "--help"}:
@@ -251,6 +447,13 @@ def main(argv: list[str] | None = None) -> int:
             print("  blackbox scan <path> --project <name> [--resume] [--db <file>] [--checkpoint-every N]")
             print("  blackbox scans list --project <name> [--db <file>]")
             print("  blackbox scans show <scan_id> [--db <file>]")
+            print("")
+            print("Ledger mode:")
+            print("  blackbox ledger list --project <name> [--status A,B] [--min-priority N] [--format table|json] [--db <file>]")
+            print("  blackbox ledger show <id> [--db <file>]")
+            print("  blackbox ledger set <id> --status <STATUS> [--owner <name>] [--note \"...\"] [--actor <name>] [--db <file>]")
+            print("  blackbox ledger drift --project <name> --since-scan <id> [--until-scan <id>] [--db <file>]")
+            print("  blackbox ledger export --project <name> --format csv|json|sarif --out <file> [--db <file>]")
             return 0
 
         args = _legacy_parser().parse_args(argv)
