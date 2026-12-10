@@ -107,7 +107,54 @@ MIGRATIONS: list[tuple[int, str]] = [
         CREATE INDEX IF NOT EXISTS idx_evidence_file ON evidence(file_id);
         CREATE INDEX IF NOT EXISTS idx_evidence_project ON evidence(project_id);
         """,
-    )
+    ),
+    (
+        2,
+        """
+        ALTER TABLE scans ADD COLUMN ledger_status TEXT NOT NULL DEFAULT 'pending';
+        ALTER TABLE scans ADD COLUMN ledger_error TEXT;
+
+        CREATE TABLE IF NOT EXISTS update_items (
+            id INTEGER PRIMARY KEY,
+            project_id INTEGER NOT NULL REFERENCES projects(id),
+            file_id INTEGER NOT NULL REFERENCES files(id),
+            fingerprint TEXT NOT NULL,
+            reason_code TEXT NOT NULL,
+            title TEXT NOT NULL,
+            severity INTEGER NOT NULL CHECK (severity BETWEEN 1 AND 5),
+            exposure INTEGER NOT NULL CHECK (exposure BETWEEN 1 AND 3),
+            centrality INTEGER NOT NULL CHECK (centrality BETWEEN 1 AND 3),
+            confidence REAL NOT NULL CHECK (confidence BETWEEN 0 AND 1),
+            priority_score REAL NOT NULL,
+            status TEXT NOT NULL DEFAULT 'DETECTED',
+            owner TEXT,
+            decision_note TEXT,
+            first_seen_scan INTEGER NOT NULL REFERENCES scans(id),
+            last_seen_scan INTEGER NOT NULL REFERENCES scans(id),
+            last_line INTEGER,
+            last_excerpt TEXT,
+            evidence_id TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE(project_id, fingerprint)
+        );
+        CREATE INDEX IF NOT EXISTS idx_update_items_project_status ON update_items(project_id, status);
+        CREATE INDEX IF NOT EXISTS idx_update_items_reason ON update_items(project_id, reason_code);
+
+        CREATE TABLE IF NOT EXISTS audit_log (
+            id INTEGER PRIMARY KEY,
+            at TEXT NOT NULL,
+            actor TEXT NOT NULL,
+            action TEXT NOT NULL,
+            target_type TEXT NOT NULL,
+            target_id INTEGER,
+            from_value TEXT,
+            to_value TEXT,
+            detail TEXT,
+            scan_id INTEGER REFERENCES scans(id)
+        );
+        """,
+    ),
 ]
 
 
@@ -563,3 +610,21 @@ def show_scan(conn: sqlite3.Connection, scan_id: int) -> dict[str, Any] | None:
     checkpoint = get_checkpoint(conn, scan_id)
     data["checkpoint"] = dict(checkpoint) if checkpoint else None
     return data
+
+
+def set_scan_ledger_status(
+    conn: sqlite3.Connection,
+    scan_id: int,
+    *,
+    ledger_status: str,
+    ledger_error: str | None = None,
+) -> None:
+    conn.execute(
+        "UPDATE scans SET ledger_status = ?, ledger_error = ? WHERE id = ?",
+        (ledger_status, ledger_error, scan_id),
+    )
+    conn.commit()
+
+
+def get_scan(conn: sqlite3.Connection, scan_id: int) -> sqlite3.Row | None:
+    return conn.execute("SELECT * FROM scans WHERE id = ?", (scan_id,)).fetchone()
