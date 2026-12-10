@@ -124,6 +124,25 @@ def _collect_findings_for_project(
                 )
             )
 
+        # LFS pointer => BIN-OPAQUE (not downloaded / opaque)
+        try:
+            with path.open("rb") as _f:
+                _head = _f.read(200)
+            if _head.startswith(b"version https://git-lfs.github.com/spec/v1"):
+                findings.append(
+                    Finding(
+                        file_path=relative,
+                        reason_code=ReasonCode.BIN_OPAQUE,
+                        title="Git LFS pointer (not imported)",
+                        severity=get_reason_def(ReasonCode.BIN_OPAQUE).default_severity,
+                        confidence=1.0,
+                        line=None,
+                        excerpt=f"LFS pointer: {relative}",
+                    )
+                )
+        except Exception:
+            pass
+
         if record.binary or record.language == "Unknown":
             continue
 
@@ -174,8 +193,8 @@ def _collect_findings_for_project(
                 # rule findings are not mapped to ledger reason codes in v0.4
                 unmapped += 1
 
-        # SEC-SECRET in config files.
-        if is_config_file(record.language, record.category):
+        # SEC-SECRET in text files (precheck + v0.4 mapping; same pattern).
+        if len(text.encode("utf-8", errors="replace")) <= 1024 * 1024:
             for sec in iter_secret_findings(text):
                 findings.append(
                     Finding(
