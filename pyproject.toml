@@ -1,14 +1,14 @@
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "blackbox-engineering"
-version = "0.2.0"
+version = "0.3.0"
 description = "Legacy System Intelligence and Modernization Engineering Platform"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "Proprietary" }
+license = "LicenseRef-Proprietary"
 authors = [
     { name = "Nour Samir Mohamed El-Sayed Omar" }
 ]

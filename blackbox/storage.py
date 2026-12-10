@@ -1,0 +1,565 @@
+from __future__ import annotations
+
+import json
+import os
+import sqlite3
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+DEFAULT_DB_DIR = Path.home() / ".blackbox"
+DEFAULT_DB_NAME = "blackbox.db"
+
+MIGRATIONS: list[tuple[int, str]] = [
+    (
+        1,
+        """
+        CREATE TABLE IF NOT EXISTS schema_version (
+            version INTEGER PRIMARY KEY,
+            applied_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS projects (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL UNIQUE,
+            root_path TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS scans (
+            id INTEGER PRIMARY KEY,
+            project_id INTEGER NOT NULL REFERENCES projects(id),
+            root_path TEXT NOT NULL,
+            started_at TEXT NOT NULL,
+            finished_at TEXT,
+            status TEXT NOT NULL,
+            total_files INTEGER NOT NULL DEFAULT 0,
+            analysed_files INTEGER NOT NULL DEFAULT 0,
+            skipped_files INTEGER NOT NULL DEFAULT 0,
+            removed_files INTEGER NOT NULL DEFAULT 0,
+            dependencies_count INTEGER NOT NULL DEFAULT 0,
+            evidence_count INTEGER NOT NULL DEFAULT 0,
+            checkpoint_every INTEGER NOT NULL DEFAULT 100
+        );
+
+        CREATE TABLE IF NOT EXISTS files (
+            id INTEGER PRIMARY KEY,
+            project_id INTEGER NOT NULL REFERENCES projects(id),
+            path TEXT NOT NULL,
+            sha256 TEXT,
+            size_bytes INTEGER,
+            extension TEXT,
+            language TEXT,
+            category TEXT,
+            legacy INTEGER,
+            binary INTEGER,
+            maturity TEXT,
+            status TEXT NOT NULL DEFAULT 'active',
+            first_seen_scan_id INTEGER REFERENCES scans(id),
+            last_seen_scan_id INTEGER REFERENCES scans(id),
+            last_analyzed_scan_id INTEGER REFERENCES scans(id),
+            UNIQUE(project_id, path)
+        );
+
+        CREATE TABLE IF NOT EXISTS dependencies (
+            id INTEGER PRIMARY KEY,
+            project_id INTEGER NOT NULL REFERENCES projects(id),
+            file_id INTEGER NOT NULL REFERENCES files(id),
+            scan_id INTEGER NOT NULL REFERENCES scans(id),
+            source TEXT NOT NULL,
+            target TEXT NOT NULL,
+            dependency_type TEXT NOT NULL,
+            language TEXT NOT NULL,
+            confidence REAL NOT NULL,
+            evidence_file TEXT,
+            evidence_line INTEGER,
+            evidence_excerpt TEXT,
+            evidence_method TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS evidence (
+            id INTEGER PRIMARY KEY,
+            project_id INTEGER NOT NULL REFERENCES projects(id),
+            file_id INTEGER NOT NULL REFERENCES files(id),
+            scan_id INTEGER NOT NULL REFERENCES scans(id),
+            kind TEXT NOT NULL,
+            evidence_key TEXT NOT NULL,
+            source_file TEXT,
+            line INTEGER,
+            excerpt TEXT,
+            method TEXT,
+            payload_json TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS scan_checkpoints (
+            scan_id INTEGER PRIMARY KEY REFERENCES scans(id),
+            next_index INTEGER NOT NULL DEFAULT 0,
+            analysed_files INTEGER NOT NULL DEFAULT 0,
+            skipped_files INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_scans_project ON scans(project_id, id);
+        CREATE INDEX IF NOT EXISTS idx_files_project_path ON files(project_id, path);
+        CREATE INDEX IF NOT EXISTS idx_files_project_status ON files(project_id, status);
+        CREATE INDEX IF NOT EXISTS idx_deps_file ON dependencies(file_id);
+        CREATE INDEX IF NOT EXISTS idx_deps_project ON dependencies(project_id);
+        CREATE INDEX IF NOT EXISTS idx_evidence_file ON evidence(file_id);
+        CREATE INDEX IF NOT EXISTS idx_evidence_project ON evidence(project_id);
+        """,
+    )
+]
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def resolve_db_path(db: str | Path | None = None) -> Path:
+    if db:
+        return Path(db).expanduser().resolve()
+    env = os.environ.get("BLACKBOX_HOME")
+    if env:
+        return Path(env).expanduser().resolve() / DEFAULT_DB_NAME
+    return (DEFAULT_DB_DIR / DEFAULT_DB_NAME).resolve()
+
+
+def connect(db: str | Path | None = None) -> sqlite3.Connection:
+    db_path = resolve_db_path(db)
+    db_path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(str(db_path))
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 5000")
+    return conn
+
+
+def _applied_versions(conn: sqlite3.Connection) -> set[int]:
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS schema_version ("
+        "version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)"
+    )
+    rows = conn.execute("SELECT version FROM schema_version").fetchall()
+    return {int(row["version"]) for row in rows}
+
+
+def migrate(conn: sqlite3.Connection) -> None:
+    applied = _applied_versions(conn)
+    for version, sql in MIGRATIONS:
+        if version in applied:
+            continue
+        conn.executescript(sql)
+        conn.execute(
+            "INSERT INTO schema_version(version, applied_at) VALUES (?, ?)",
+            (version, utc_now()),
+        )
+        conn.commit()
+
+
+def open_db(db: str | Path | None = None) -> sqlite3.Connection:
+    conn = connect(db)
+    migrate(conn)
+    return conn
+
+
+def get_or_create_project(conn: sqlite3.Connection, name: str, root_path: str) -> int:
+    row = conn.execute("SELECT id FROM projects WHERE name = ?", (name,)).fetchone()
+    if row:
+        conn.execute(
+            "UPDATE projects SET root_path = ? WHERE id = ?",
+            (root_path, int(row["id"])),
+        )
+        conn.commit()
+        return int(row["id"])
+    cur = conn.execute(
+        "INSERT INTO projects(name, root_path, created_at) VALUES (?, ?, ?)",
+        (name, root_path, utc_now()),
+    )
+    conn.commit()
+    return int(cur.lastrowid)
+
+
+def get_project(conn: sqlite3.Connection, name: str) -> sqlite3.Row | None:
+    return conn.execute("SELECT * FROM projects WHERE name = ?", (name,)).fetchone()
+
+
+def get_latest_completed_scan(conn: sqlite3.Connection, project_id: int) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT * FROM scans WHERE project_id = ? AND status = 'completed' ORDER BY id DESC LIMIT 1",
+        (project_id,),
+    ).fetchone()
+
+
+def get_incomplete_scan(conn: sqlite3.Connection, project_id: int) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT * FROM scans WHERE project_id = ? AND status = 'running' ORDER BY id DESC LIMIT 1",
+        (project_id,),
+    ).fetchone()
+
+
+def create_scan(
+    conn: sqlite3.Connection,
+    project_id: int,
+    root_path: str,
+    checkpoint_every: int,
+) -> int:
+    cur = conn.execute(
+        """
+        INSERT INTO scans(
+            project_id, root_path, started_at, status, checkpoint_every
+        ) VALUES (?, ?, ?, 'running', ?)
+        """,
+        (project_id, root_path, utc_now(), checkpoint_every),
+    )
+    conn.commit()
+    return int(cur.lastrowid)
+
+
+def update_scan_counts(
+    conn: sqlite3.Connection,
+    scan_id: int,
+    *,
+    total_files: int | None = None,
+    analysed_files: int | None = None,
+    skipped_files: int | None = None,
+    removed_files: int | None = None,
+    dependencies_count: int | None = None,
+    evidence_count: int | None = None,
+) -> None:
+    fields: list[str] = []
+    values: list[Any] = []
+    mapping = {
+        "total_files": total_files,
+        "analysed_files": analysed_files,
+        "skipped_files": skipped_files,
+        "removed_files": removed_files,
+        "dependencies_count": dependencies_count,
+        "evidence_count": evidence_count,
+    }
+    for key, value in mapping.items():
+        if value is not None:
+            fields.append(f"{key} = ?")
+            values.append(value)
+    if not fields:
+        return
+    values.append(scan_id)
+    conn.execute(f"UPDATE scans SET {', '.join(fields)} WHERE id = ?", values)
+    conn.commit()
+
+
+def complete_scan(
+    conn: sqlite3.Connection,
+    scan_id: int,
+    *,
+    total_files: int,
+    analysed_files: int,
+    skipped_files: int,
+    removed_files: int,
+    dependencies_count: int,
+    evidence_count: int,
+) -> None:
+    conn.execute(
+        """
+        UPDATE scans
+        SET status = 'completed', finished_at = ?,
+            total_files = ?, analysed_files = ?, skipped_files = ?,
+            removed_files = ?, dependencies_count = ?, evidence_count = ?
+        WHERE id = ?
+        """,
+        (
+            utc_now(),
+            total_files,
+            analysed_files,
+            skipped_files,
+            removed_files,
+            dependencies_count,
+            evidence_count,
+            scan_id,
+        ),
+    )
+    conn.execute("DELETE FROM scan_checkpoints WHERE scan_id = ?", (scan_id,))
+    conn.commit()
+
+
+def fail_scan(conn: sqlite3.Connection, scan_id: int) -> None:
+    conn.execute(
+        "UPDATE scans SET status = 'failed', finished_at = ? WHERE id = ? AND status = 'running'",
+        (utc_now(), scan_id),
+    )
+    conn.commit()
+
+
+def save_checkpoint(
+    conn: sqlite3.Connection,
+    scan_id: int,
+    *,
+    next_index: int,
+    analysed_files: int,
+    skipped_files: int,
+) -> None:
+    conn.execute(
+        """
+        INSERT INTO scan_checkpoints(scan_id, next_index, analysed_files, skipped_files, updated_at)
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(scan_id) DO UPDATE SET
+            next_index = excluded.next_index,
+            analysed_files = excluded.analysed_files,
+            skipped_files = excluded.skipped_files,
+            updated_at = excluded.updated_at
+        """,
+        (scan_id, next_index, analysed_files, skipped_files, utc_now()),
+    )
+    conn.commit()
+
+
+def get_checkpoint(conn: sqlite3.Connection, scan_id: int) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT * FROM scan_checkpoints WHERE scan_id = ?",
+        (scan_id,),
+    ).fetchone()
+
+
+def get_file_record(conn: sqlite3.Connection, project_id: int, path: str) -> sqlite3.Row | None:
+    return conn.execute(
+        "SELECT * FROM files WHERE project_id = ? AND path = ?",
+        (project_id, path),
+    ).fetchone()
+
+
+def get_active_file_hashes(conn: sqlite3.Connection, project_id: int) -> dict[str, str]:
+    rows = conn.execute(
+        "SELECT path, sha256 FROM files WHERE project_id = ? AND status = 'active'",
+        (project_id,),
+    ).fetchall()
+    return {str(row["path"]): str(row["sha256"] or "") for row in rows}
+
+
+def upsert_file(
+    conn: sqlite3.Connection,
+    *,
+    project_id: int,
+    path: str,
+    sha256: str,
+    size_bytes: int,
+    extension: str,
+    language: str,
+    category: str,
+    legacy: bool,
+    binary: bool,
+    maturity: str,
+    scan_id: int,
+    analyzed: bool,
+) -> int:
+    existing = get_file_record(conn, project_id, path)
+    if existing:
+        conn.execute(
+            """
+            UPDATE files SET
+                sha256 = ?, size_bytes = ?, extension = ?, language = ?,
+                category = ?, legacy = ?, binary = ?, maturity = ?,
+                status = 'active', last_seen_scan_id = ?,
+                last_analyzed_scan_id = CASE WHEN ? THEN ? ELSE last_analyzed_scan_id END
+            WHERE id = ?
+            """,
+            (
+                sha256,
+                size_bytes,
+                extension,
+                language,
+                category,
+                int(legacy),
+                int(binary),
+                maturity,
+                scan_id,
+                int(analyzed),
+                scan_id,
+                int(existing["id"]),
+            ),
+        )
+        file_id = int(existing["id"])
+    else:
+        cur = conn.execute(
+            """
+            INSERT INTO files(
+                project_id, path, sha256, size_bytes, extension, language, category,
+                legacy, binary, maturity, status, first_seen_scan_id, last_seen_scan_id,
+                last_analyzed_scan_id
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?)
+            """,
+            (
+                project_id,
+                path,
+                sha256,
+                size_bytes,
+                extension,
+                language,
+                category,
+                int(legacy),
+                int(binary),
+                maturity,
+                scan_id,
+                scan_id,
+                scan_id if analyzed else None,
+            ),
+        )
+        file_id = int(cur.lastrowid)
+    conn.commit()
+    return file_id
+
+
+def mark_seen_unchanged(conn: sqlite3.Connection, file_id: int, scan_id: int) -> None:
+    conn.execute(
+        "UPDATE files SET status = 'active', last_seen_scan_id = ? WHERE id = ?",
+        (scan_id, file_id),
+    )
+    conn.commit()
+
+
+def replace_file_dependencies(
+    conn: sqlite3.Connection,
+    *,
+    project_id: int,
+    file_id: int,
+    scan_id: int,
+    dependencies: list[dict[str, Any]],
+) -> None:
+    conn.execute("DELETE FROM dependencies WHERE file_id = ?", (file_id,))
+    for dep in dependencies:
+        evidence = dep.get("evidence") or {}
+        conn.execute(
+            """
+            INSERT INTO dependencies(
+                project_id, file_id, scan_id, source, target, dependency_type,
+                language, confidence, evidence_file, evidence_line, evidence_excerpt, evidence_method
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                project_id,
+                file_id,
+                scan_id,
+                dep["source"],
+                dep["target"],
+                dep["dependency_type"],
+                dep["language"],
+                float(dep["confidence"]),
+                evidence.get("file"),
+                evidence.get("line"),
+                evidence.get("excerpt"),
+                evidence.get("method"),
+            ),
+        )
+    conn.commit()
+
+
+def replace_file_evidence(
+    conn: sqlite3.Connection,
+    *,
+    project_id: int,
+    file_id: int,
+    scan_id: int,
+    evidence_items: list[dict[str, Any]],
+) -> None:
+    conn.execute("DELETE FROM evidence WHERE file_id = ?", (file_id,))
+    for item in evidence_items:
+        conn.execute(
+            """
+            INSERT INTO evidence(
+                project_id, file_id, scan_id, kind, evidence_key,
+                source_file, line, excerpt, method, payload_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                project_id,
+                file_id,
+                scan_id,
+                item.get("kind", "dependency"),
+                item["evidence_key"],
+                item.get("source_file"),
+                item.get("line"),
+                item.get("excerpt"),
+                item.get("method"),
+                json.dumps(item, ensure_ascii=False),
+            ),
+        )
+    conn.commit()
+
+
+def mark_removed_files(
+    conn: sqlite3.Connection,
+    *,
+    project_id: int,
+    scan_id: int,
+    seen_paths: set[str],
+) -> int:
+    rows = conn.execute(
+        "SELECT id, path FROM files WHERE project_id = ? AND status = 'active'",
+        (project_id,),
+    ).fetchall()
+    removed = 0
+    for row in rows:
+        if str(row["path"]) not in seen_paths:
+            conn.execute(
+                "UPDATE files SET status = 'removed', last_seen_scan_id = ? WHERE id = ?",
+                (scan_id, int(row["id"])),
+            )
+            removed += 1
+    conn.commit()
+    return removed
+
+
+def count_project_dependencies(conn: sqlite3.Connection, project_id: int) -> int:
+    row = conn.execute(
+        """
+        SELECT COUNT(*) AS c
+        FROM dependencies d
+        JOIN files f ON f.id = d.file_id
+        WHERE d.project_id = ? AND f.status = 'active'
+        """,
+        (project_id,),
+    ).fetchone()
+    return int(row["c"] if row else 0)
+
+
+def count_project_evidence(conn: sqlite3.Connection, project_id: int) -> int:
+    row = conn.execute(
+        """
+        SELECT COUNT(*) AS c
+        FROM evidence e
+        JOIN files f ON f.id = e.file_id
+        WHERE e.project_id = ? AND f.status = 'active'
+        """,
+        (project_id,),
+    ).fetchone()
+    return int(row["c"] if row else 0)
+
+
+def list_scans(conn: sqlite3.Connection, project_name: str) -> list[dict[str, Any]]:
+    project = get_project(conn, project_name)
+    if not project:
+        return []
+    rows = conn.execute(
+        """
+        SELECT id, status, started_at, finished_at, total_files, analysed_files,
+               skipped_files, removed_files, dependencies_count, evidence_count
+        FROM scans WHERE project_id = ? ORDER BY id DESC
+        """,
+        (int(project["id"]),),
+    ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def show_scan(conn: sqlite3.Connection, scan_id: int) -> dict[str, Any] | None:
+    row = conn.execute(
+        """
+        SELECT s.*, p.name AS project_name
+        FROM scans s JOIN projects p ON p.id = s.project_id
+        WHERE s.id = ?
+        """,
+        (scan_id,),
+    ).fetchone()
+    if not row:
+        return None
+    data = dict(row)
+    checkpoint = get_checkpoint(conn, scan_id)
+    data["checkpoint"] = dict(checkpoint) if checkpoint else None
+    return data

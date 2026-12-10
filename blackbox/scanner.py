@@ -142,7 +142,7 @@ def analyse_project(
     report = {
         "product": {
             "name": "BLACKBOX",
-            "version": "0.2.0",
+            "version": "0.3.0",
             "owner": "Nour Samir Mohamed El-Sayed Omar",
             "mode": "read-only static analysis",
         },
