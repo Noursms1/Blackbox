@@ -77,7 +77,7 @@ def _run_legacy(project: Path, out: Path) -> int:
     output = out.resolve()
     output.mkdir(parents=True, exist_ok=True)
 
-    print("BLACKBOX v0.3.0")
+    print("BLACKBOX v0.4.0")
     print(f"Analysing: {project.resolve()}")
     print("Safety mode: read-only; imported source will not be executed.")
 
@@ -164,7 +164,7 @@ def _run_scan(argv: list[str]) -> int:
         resume=args.resume,
         checkpoint_every=args.checkpoint_every,
     )
-    print("BLACKBOX v0.3.0")
+    print("BLACKBOX v0.4.0")
     print(f"Project: {result['project']}")
     print(f"Scan ID: {result['scan_id']}")
     print(f"Total files: {result['total_files']}")
@@ -438,7 +438,7 @@ def main(argv: list[str] | None = None) -> int:
         # Legacy mode (including --help / -h)
         if not argv or argv[0] in {"-h", "--help"}:
             # Show combined help.
-            print("BLACKBOX v0.3.0")
+            print("BLACKBOX v0.4.0")
             print("")
             print("Legacy mode:")
             print("  blackbox <path> --out <dir>")
