@@ -1,0 +1,180 @@
+{
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "BLACKBOX",
+          "version": "0.4.0",
+          "rules": [
+            {
+              "id": "BIT-32",
+              "name": "32-bitassumption",
+              "shortDescription": {
+                "text": "32-bit assumption"
+              },
+              "fullDescription": {
+                "text": "Code assumes a 32-bit runtime or platform."
+              },
+              "defaultConfiguration": {
+                "level": "note"
+              }
+            },
+            {
+              "id": "COM-ACTIVEX",
+              "name": "COM/ActiveXdependency",
+              "shortDescription": {
+                "text": "COM/ActiveX dependency"
+              },
+              "fullDescription": {
+                "text": "Code depends on COM/ActiveX components."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "ENC-LEGACY",
+              "name": "Legacytextencoding",
+              "shortDescription": {
+                "text": "Legacy text encoding"
+              },
+              "fullDescription": {
+                "text": "Legacy encoding may corrupt text (including Arabic) during migration."
+              },
+              "defaultConfiguration": {
+                "level": "warning"
+              }
+            },
+            {
+              "id": "SEC-INJECT",
+              "name": "Potentialinjectionrisk",
+              "shortDescription": {
+                "text": "Potential injection risk"
+              },
+              "fullDescription": {
+                "text": "User input may be concatenated into a query/command."
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              }
+            }
+          ]
+        }
+      },
+      "results": [
+        {
+          "ruleId": "COM-ACTIVEX",
+          "level": "warning",
+          "message": {
+            "text": "Set Connection = CreateObject(\"ADODB.Connection\")"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Main.frm"
+                },
+                "region": {
+                  "startLine": 13
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "blackboxFingerprint/v1": "110936835340c0d7fbdc266d4670d0355e2c245139d774d0dac3a046acf63cfc"
+          }
+        },
+        {
+          "ruleId": "SEC-INJECT",
+          "level": "error",
+          "message": {
+            "text": "If Request.QueryString(\"id\") <> \"\" Then"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "customer.asp"
+                },
+                "region": {
+                  "startLine": 5
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "blackboxFingerprint/v1": "b83f108015b0e8441e76b4bd3193a84ff118442df74ff665de0d983ac415b188"
+          }
+        },
+        {
+          "ruleId": "COM-ACTIVEX",
+          "level": "warning",
+          "message": {
+            "text": "Set Connection = Server.CreateObject(\"ADODB.Connection\")"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "customer.asp"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "blackboxFingerprint/v1": "5ec185b5298c9e4af916fc87408d141d4b790ce1193ed897cfa0f1a66d38457c"
+          }
+        },
+        {
+          "ruleId": "ENC-LEGACY",
+          "level": "warning",
+          "message": {
+            "text": "Encoding=CP1256"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "settings.ini"
+                },
+                "region": {
+                  "startLine": 4
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "blackboxFingerprint/v1": "ec4394cce6fed73de9ab41a4f91b3f26d24e3ce640c43cbc2b584e5f6fa11034"
+          }
+        },
+        {
+          "ruleId": "BIT-32",
+          "level": "note",
+          "message": {
+            "text": "Platform=Win32"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "settings.ini"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "blackboxFingerprint/v1": "f33f1f06fc8693d6b08f27cd89d30a50b87dc970a3f18643ffd86ae12c32a9b8"
+          }
+        }
+      ]
+    }
+  ]
+}
