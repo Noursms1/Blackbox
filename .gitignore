@@ -12,3 +12,6 @@ Thumbs.db
 blackbox-output*/
 ledger.*
 instinct-opencode-gateway/
+
+# local venv (sdcard cannot host symlinks)
+.venv/

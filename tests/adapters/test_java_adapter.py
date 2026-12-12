@@ -104,3 +104,10 @@ def test_secret_rule_fires_and_redacts() -> None:
     assert len(secs) >= 1
     assert "sk_live_abc123" not in secs[0]["excerpt"]
     assert "REDACTED" in secs[0]["excerpt"]
+
+
+def test_secret_safe_indirection_not_flagged() -> None:
+    a = JavaAdapter()
+    findings = a.extract_security_findings("secret_safe.java", _text("secret_safe.java"))
+    secs = [f for f in findings if f["rule"] == "SEC-JAVA-SECRET"]
+    assert secs == []
