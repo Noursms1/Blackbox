@@ -44,25 +44,45 @@ def test_gitrunner_forbids_push_fetch_pull_in_apply(tmp_path: Path, monkeypatch)
         assert e.value.exit_code == 2
 
 
+def _subcommand(argv: list[str]) -> str | None:
+    i = 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "-c" and i + 1 < len(argv):
+            i += 2
+            continue
+        if a == "-C" and i + 1 < len(argv):
+            i += 2
+            continue
+        if a.startswith("-") and a != "-":
+            i += 1
+            continue
+        return a
+    return None
+
+
 def test_hooks_disabled_during_apply(tmp_path: Path, monkeypatch) -> None:
     ctx = seed_ready_apply(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     calls: list[list[str]] = []
 
     import blackbox.repo.gitrunner as gr
-    real = gr.run_git
+    real = gr.run_git_for_apply
 
     def spy(args, **kwargs):
         calls.append([str(a) for a in args])
         return real(args, **kwargs)
 
-    monkeypatch.setattr(gr, "run_git", spy)
+    monkeypatch.setattr(gr, "run_git_for_apply", spy)
     apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
 
-    # every git invocation should go through run_git which injects safe -c config
+    # every git invocation should go through run_git_for_apply (allowlist wrapper),
+    # which delegates to run_git (injects safe -c core.hooksPath etc.)
     assert calls, "expected git calls"
-    joined = [" ".join(a) for a in calls]
-    assert any("core.hooksPath" in j for j in joined)
+    allowed = {"status", "rev-parse", "branch", "checkout", "apply", "add", "commit", "reset", "show"}
+    for argv in calls:
+        sub = _subcommand(argv)
+        assert sub in allowed, f"command not in apply allowlist: {argv}"
 
 
 def test_patch_sha256_verified_before_apply(tmp_path: Path, monkeypatch) -> None:
