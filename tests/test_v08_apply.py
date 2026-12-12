@@ -10,7 +10,7 @@ import pytest
 
 from blackbox import storage
 from blackbox.cli import main
-from blackbox.repo.apply import ApplyError
+from blackbox.repo.apply import ApplyError, apply_proposal
 from tests.test_v08_helpers import (
     fixed_patch,
     git,
