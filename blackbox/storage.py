@@ -225,6 +225,35 @@ MIGRATIONS: list[tuple[int, str]] = [
         CREATE INDEX IF NOT EXISTS idx_verifications_project_item ON verifications(project_id, item_id, id);
         """,
     ),
+    (
+        5,
+        """
+        CREATE TABLE IF NOT EXISTS applied_proposals (
+            id INTEGER PRIMARY KEY,
+            project_id INTEGER NOT NULL REFERENCES projects(id),
+            proposal_id INTEGER NOT NULL REFERENCES proposals(id),
+            item_id INTEGER NOT NULL REFERENCES update_items(id),
+            verification_id INTEGER REFERENCES verifications(id),
+            created_at TEXT NOT NULL,
+            finished_at TEXT,
+            status TEXT NOT NULL,
+            branch_name TEXT NOT NULL,
+            base_sha TEXT NOT NULL,
+            apply_commit_sha TEXT,
+            rollback_commit_sha TEXT,
+            patch_sha256 TEXT NOT NULL,
+            source_hash_before TEXT,
+            source_hash_after TEXT,
+            summary TEXT NOT NULL,
+            error TEXT,
+            actor TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_applied_proposals_project ON applied_proposals(project_id, id);
+        CREATE INDEX IF NOT EXISTS idx_applied_proposals_proposal ON applied_proposals(proposal_id, id);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_applied_proposals_one_applied
+            ON applied_proposals(proposal_id) WHERE status = 'applied';
+        """,
+    ),
 ]
 
 
