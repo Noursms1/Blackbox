@@ -190,6 +190,41 @@ MIGRATIONS: list[tuple[int, str]] = [
         );
         """,
     ),
+    (
+        4,
+        """
+        CREATE TABLE IF NOT EXISTS proposals (
+            id INTEGER PRIMARY KEY,
+            project_id INTEGER NOT NULL REFERENCES projects(id),
+            item_id INTEGER NOT NULL REFERENCES update_items(id),
+            scan_id INTEGER REFERENCES scans(id),
+            created_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT 'proposed',
+            patch_path TEXT,
+            patch_sha256 TEXT,
+            summary TEXT NOT NULL,
+            risk_note TEXT,
+            actor TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_proposals_project_item ON proposals(project_id, item_id, id);
+
+        CREATE TABLE IF NOT EXISTS verifications (
+            id INTEGER PRIMARY KEY,
+            proposal_id INTEGER REFERENCES proposals(id),
+            project_id INTEGER NOT NULL REFERENCES projects(id),
+            item_id INTEGER REFERENCES update_items(id),
+            scan_id_before INTEGER REFERENCES scans(id),
+            scan_id_after INTEGER,
+            created_at TEXT NOT NULL,
+            result TEXT NOT NULL,
+            exit_code INTEGER NOT NULL,
+            summary TEXT NOT NULL,
+            details_json TEXT NOT NULL DEFAULT '{}',
+            actor TEXT NOT NULL
+        );
+        CREATE INDEX IF NOT EXISTS idx_verifications_project_item ON verifications(project_id, item_id, id);
+        """,
+    ),
 ]
 
 

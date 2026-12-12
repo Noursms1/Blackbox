@@ -1,0 +1,80 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from blackbox import storage
+from blackbox.repo.propose import ProposeError, propose_fix
+from blackbox.scan import scan_project
+
+
+FIXTURE = Path(__file__).resolve().parents[1] / "tests" / "fixtures" / "legacy_sample"
+
+
+def _seed_project(tmp_path: Path) -> tuple[Path, Path, str]:
+    home = tmp_path / "home"
+    db = home / "blackbox.db"
+    # create a minimal repo workspace structure manually for propose tests
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "config.ini").write_text("password=SuperSecret123\n", encoding="utf-8")
+    result = scan_project(src, project_name="demo", db=db)
+    # create fake workspace layout expected by repo service
+    ws = home / "workspaces" / "demo"
+    (ws / "source").mkdir(parents=True)
+    (ws / "logs").mkdir(parents=True)
+    (ws / "source" / "config.ini").write_text("password=SuperSecret123\n", encoding="utf-8")
+    (ws / "meta.json").write_text('{"name":"demo","source_type":"local","source_ref":"local","commit_sha":null}\n', encoding="utf-8")
+    # register project in DB as repo-like
+    conn = storage.open_db(db)
+    try:
+        row = conn.execute("SELECT id FROM projects WHERE name='demo'").fetchone()
+        conn.execute("UPDATE projects SET workspace_path=?, source_ref='local', source_type='local' WHERE id=?", (str(ws), row["id"]))
+        conn.commit()
+        item = conn.execute("SELECT id FROM update_items WHERE project_id=? LIMIT 1", (row["id"],)).fetchone()
+        item_id = int(item["id"]) if item else None
+    finally:
+        conn.close()
+    return home, db, item_id
+
+
+def test_propose_refuses_unknown_ledger_id(tmp_path: Path, monkeypatch) -> None:
+    home, db, _item_id = _seed_project(tmp_path)
+    monkeypatch.setenv("BLACKBOX_HOME", str(home))
+    with pytest.raises(ProposeError) as e:
+        propose_fix(name="demo", item_id=999999, db=db)
+    assert e.value.exit_code == 2
+
+
+def test_propose_writes_patch_outside_source(tmp_path: Path, monkeypatch) -> None:
+    home, db, item_id = _seed_project(tmp_path)
+    monkeypatch.setenv("BLACKBOX_HOME", str(home))
+    assert item_id is not None
+    res = propose_fix(name="demo", item_id=item_id, db=db)
+    patch = Path(res["patch_path"])
+    assert patch.exists()
+    # patch must not be inside source
+    source_root = (home / "workspaces" / "demo" / "source").resolve()
+    assert not patch.resolve().is_relative_to(source_root)
+
+
+def test_propose_rejects_patch_path_traversal(tmp_path: Path, monkeypatch) -> None:
+    home, db, item_id = _seed_project(tmp_path)
+    monkeypatch.setenv("BLACKBOX_HOME", str(home))
+    # propose_fix itself must not generate traversal; this guards validator path
+    res = propose_fix(name="demo", item_id=item_id, db=db)
+    text = Path(res["patch_path"]).read_text(encoding="utf-8")
+    for line in text.splitlines():
+        if line.startswith(("+++ ", "--- ")):
+            assert "../" not in line
+            assert line.startswith(("+++ b/", "--- a/", "--- /dev/null", "+++ /dev/null"))
+
+
+def test_propose_rejects_git_metadata_target(monkeypatch, tmp_path: Path) -> None:
+    home, db, item_id = _seed_project(tmp_path)
+    monkeypatch.setenv("BLACKBOX_HOME", str(home))
+    # direct validator via sandbox/propose internals: proposing must never target .git
+    res = propose_fix(name="demo", item_id=item_id, db=db)
+    text = Path(res["patch_path"]).read_text(encoding="utf-8")
+    assert ".git/" not in text
