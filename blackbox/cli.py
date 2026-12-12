@@ -13,6 +13,7 @@ from blackbox.ledger.export import export_csv, export_json, export_sarif
 from blackbox.ledger.state import TransitionError
 from blackbox.repo.apply import ApplyError, apply_proposal, rollback_proposal
 from blackbox.repo.gitrunner import GitError
+from blackbox.repo.propose import ProposeError, propose_fix
 from blackbox.repo.workspace import WorkspaceError
 from blackbox.repo import service as repo_service
 
@@ -479,6 +480,12 @@ def _run_repo(argv: list[str]) -> int:
     rollback_p.add_argument("--yes", action="store_true", help="Non-interactive confirmation (required if not a TTY).")
     _add_db_arg(rollback_p)
 
+    propose_p = sub.add_parser("propose", help="Propose a fix for a ledger item (writes patch outside source).")
+    propose_p.add_argument("name")
+    propose_p.add_argument("--item", type=int, required=True, help="Ledger item ID to propose a fix for.")
+    propose_p.add_argument("--out", type=Path, default=None, help="Patch output path (default: workspace proposals dir).")
+    _add_db_arg(propose_p)
+
     args = parser.parse_args(argv)
     cmd = args.repo_command
     try:
@@ -632,6 +639,22 @@ def _run_repo(argv: list[str]) -> int:
             print(f"Base SHA: {res['base_sha']}")
             print(f"Status: {res['status']}")
             print("NOTE: base branch unchanged; apply commit removed from apply branch.")
+            return 0
+
+        if cmd == "propose":
+            try:
+                res = propose_fix(
+                    name=args.name,
+                    item_id=args.item,
+                    out=args.out,
+                    db=args.db,
+                )
+            except ProposeError as exc:
+                print(str(exc), file=sys.stderr)
+                return exc.exit_code
+            print(f"Patch: {res['patch_path']}")
+            print(f"SHA-256: {res['sha256']}")
+            print(f"Item: {res['item_id']}")
             return 0
 
         parser.print_help()
