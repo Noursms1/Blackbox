@@ -627,6 +627,7 @@ def _run_repo(argv: list[str]) -> int:
             print(f"Commit: {res['apply_commit_sha']}")
             print(f"Patch SHA-256: {res['patch_sha256']}")
             print(f"Status: {res['status']}")
+            print(f"applied_id: {res['applied_id']}")
             print("NOTE: base branch unchanged; merge the apply branch manually when ready.")
             return 0
 
