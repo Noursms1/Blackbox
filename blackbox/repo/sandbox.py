@@ -1,7 +1,14 @@
 from __future__ import annotations
 
+import os
+import shutil
+import stat
+import uuid
 from pathlib import Path
 from typing import Any
+
+from blackbox.repo.gitrunner import run_git, GitError
+from blackbox.repo.workspace import make_writable_best_effort, resolve_home
 
 
 class SandboxError(RuntimeError):
@@ -10,26 +17,126 @@ class SandboxError(RuntimeError):
         self.exit_code = exit_code
 
 
+def _parse_patch_paths(patch_text: str) -> list[str]:
+    paths: list[str] = []
+    for line in patch_text.splitlines():
+        if line.startswith(("+++ ", "--- ")):
+            raw = line[4:].strip()
+            if raw == "/dev/null":
+                continue
+            # strip a/ b/ prefixes
+            if raw.startswith("a/") or raw.startswith("b/"):
+                raw = raw[2:]
+            paths.append(raw)
+    return paths
+
+
+def _validate_patch_paths(paths: list[str], root: Path) -> None:
+    root_resolved = root.resolve()
+    for p in paths:
+        if not p or "\x00" in p:
+            raise SandboxError("Invalid patch path", exit_code=2)
+        # normalize separators
+        norm = p.replace("\\", "/")
+        if norm.startswith("/") or norm.startswith("..") or "/../" in f"/{norm}/" or norm == "..":
+            raise SandboxError(f"Patch path escapes sandbox root: {p}", exit_code=2)
+        if norm == ".git" or norm.startswith(".git/") or "/.git/" in f"/{norm}/":
+            raise SandboxError(f"Patch touches forbidden .git path: {p}", exit_code=2)
+        target = (root_resolved / norm).resolve()
+        try:
+            target.relative_to(root_resolved)
+        except Exception as exc:
+            raise SandboxError(f"Patch path escapes sandbox root: {p}", exit_code=2) from exc
+
+
+def _chmod_readonly(root: Path) -> None:
+    for p in root.rglob("*"):
+        try:
+            mode = p.stat().st_mode
+            if p.is_file():
+                p.chmod(mode & ~stat.S_IWUSR & ~stat.S_IWGRP & ~stat.S_IWOTH)
+            elif p.is_dir():
+                p.chmod(mode & ~stat.S_IWUSR & ~stat.S_IWGRP & ~stat.S_IWOTH | stat.S_IXUSR)
+        except Exception:
+            pass
+    try:
+        mode = root.stat().st_mode
+        root.chmod(mode & ~stat.S_IWUSR & ~stat.S_IWGRP & ~stat.S_IWOTH | stat.S_IXUSR)
+    except Exception:
+        pass
+
+
 class Sandbox:
     def __init__(self, source_root: Path, *, home: Path | None = None):
         self.source_root = Path(source_root)
-        self.home = home
+        self.home = Path(home) if home is not None else resolve_home()
         self.path: Path | None = None
 
     def __enter__(self) -> "Sandbox":
-        raise NotImplementedError("v0.6 sandbox not implemented yet")
+        self.create()
+        return self
 
     def __exit__(self, exc_type, exc, tb) -> None:
         self.cleanup()
 
     def create(self) -> Path:
-        raise NotImplementedError("v0.6 sandbox not implemented yet")
+        base = self.home / "sandboxes"
+        base.mkdir(parents=True, exist_ok=True)
+        temp = (base / f"sandbox-{uuid.uuid4().hex}").resolve()
+        # copytree with symlinks=False; fail if target exists
+        shutil.copytree(self.source_root, temp, symlinks=False)
+        try:
+            os.chmod(temp, 0o700)
+        except Exception:
+            pass
+        # Initialize a local git repo so `git apply` works reliably in the sandbox.
+        # No remote, no network. All git calls go through gitrunner.
+        run_git(["-C", str(temp), "init"], home=self.home, cwd=temp)
+        run_git(["-C", str(temp), "config", "user.email", "blackbox@localhost"], home=self.home, cwd=temp)
+        run_git(["-C", str(temp), "config", "user.name", "Blackbox Sandbox"], home=self.home, cwd=temp)
+        run_git(["-C", str(temp), "add", "-A"], home=self.home, cwd=temp)
+        run_git(["-C", str(temp), "commit", "-m", "sandbox baseline", "--no-gpg-sign"], home=self.home, cwd=temp)
+        _chmod_readonly(temp)
+        self.path = temp
+        return temp
 
     def apply_patch(self, patch_path: Path) -> None:
-        raise NotImplementedError("v0.6 sandbox not implemented yet")
+        if self.path is None:
+            raise SandboxError("Sandbox not created", exit_code=2)
+        patch_path = Path(patch_path)
+        text = patch_path.read_text(encoding="utf-8", errors="replace")
+        paths = _parse_patch_paths(text)
+        if not paths:
+            # still allow but require at least parseable patch; git apply --check will decide
+            pass
+        _validate_patch_paths(paths, self.path)
+
+        # allow writes for patch apply
+        make_writable_best_effort(self.path)
+        try:
+            # validate then apply via gitrunner
+            run_git(["-C", str(self.path), "apply", "--check", "--whitespace=nowarn", str(patch_path.resolve())],
+                    home=self.home, cwd=self.path)
+            run_git(["-C", str(self.path), "apply", "--whitespace=nowarn", str(patch_path.resolve())],
+                    home=self.home, cwd=self.path)
+        except GitError as exc:
+            raise SandboxError(f"Patch apply failed: {exc}", exit_code=2) from exc
+        finally:
+            _chmod_readonly(self.path)
 
     def scan(self, *, db: Path | None = None, project_name: str = "sandbox") -> dict[str, Any]:
-        raise NotImplementedError("v0.6 sandbox not implemented yet")
+        if self.path is None:
+            raise SandboxError("Sandbox not created", exit_code=2)
+        from blackbox.scan import scan_project
+        return scan_project(self.path, project_name=project_name, db=db)
 
     def cleanup(self) -> None:
-        raise NotImplementedError("v0.6 sandbox not implemented yet")
+        if self.path is None:
+            return
+        path = self.path
+        self.path = None
+        try:
+            make_writable_best_effort(path)
+        except Exception:
+            pass
+        shutil.rmtree(path, ignore_errors=True)

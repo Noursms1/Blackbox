@@ -52,7 +52,7 @@ def test_verify_fixed_on_temp_copy_source_unchanged(tmp_path: Path, monkeypatch)
 +++ b/config.ini
 @@ -1 +1 @@
 -password=SuperSecret123
-+password=${DB_PASSWORD}
++password=
 """,
         encoding="utf-8",
     )
@@ -109,7 +109,7 @@ def test_verify_timeout_exit_5_and_temp_cleaned(tmp_path: Path, monkeypatch) -> 
 +++ b/config.ini
 @@ -1 +1 @@
 -password=SuperSecret123
-+password=${DB_PASSWORD}
++password=
 """,
         encoding="utf-8",
     )
