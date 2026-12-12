@@ -8,6 +8,7 @@ import pytest
 from blackbox import storage
 from blackbox.repo.apply import ApplyError, apply_proposal, rollback_proposal
 from tests.test_v08_helpers import seed_ready_apply
+from blackbox.repo.workspace import make_writable_best_effort
 
 
 def _head(src: Path) -> str:
@@ -51,6 +52,7 @@ def test_rollback_refuses_dirty_tree(tmp_path: Path, monkeypatch) -> None:
     ctx = seed_ready_apply(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     applied = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    make_writable_best_effort(ctx["src"])
     (ctx["src"] / "dirty.txt").write_text("x\n", encoding="utf-8")
     subprocess.run(["git", "add", "dirty.txt"], cwd=ctx["src"], check=True, capture_output=True)
     with pytest.raises(ApplyError) as e:
@@ -79,6 +81,7 @@ def test_rollback_refuses_head_mismatch(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     applied = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     # create another commit on top
+    make_writable_best_effort(ctx["src"])
     (ctx["src"] / "extra.txt").write_text("extra\n", encoding="utf-8")
     subprocess.run(["git", "add", "-A"], cwd=ctx["src"], check=True, capture_output=True)
     subprocess.run(["git", "commit", "-m", "extra", "--no-gpg-sign"], cwd=ctx["src"], check=True, capture_output=True)
@@ -92,6 +95,7 @@ def test_rollback_refuses_wrong_branch(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     applied = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     # switch to base branch
+    make_writable_best_effort(ctx["src"])
     subprocess.run(["git", "checkout", "master"], cwd=ctx["src"], check=True, capture_output=True)
     with pytest.raises(ApplyError) as e:
         rollback_proposal(name=ctx["name"], applied_id=applied["applied_id"], yes=True, db=ctx["db"])
