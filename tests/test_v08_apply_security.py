@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import subprocess
 from pathlib import Path
+from unittest.mock import patch
 
 import pytest
 
@@ -61,28 +62,71 @@ def _subcommand(argv: list[str]) -> str | None:
     return None
 
 
-def test_hooks_disabled_during_apply(tmp_path: Path, monkeypatch) -> None:
+def test_apply_uses_allowlist_and_disables_hooks(tmp_path: Path, monkeypatch) -> None:
     ctx = seed_ready_apply(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
+    wrapper_calls: list[list[str]] = []
+    popen_cmds: list[list[str]] = []
+
+    import blackbox.repo.gitrunner as gr
+
+    real_wrapper = gr.run_git_for_apply
+
+    def wrapper_spy(args, **kwargs):
+        wrapper_calls.append([str(a) for a in args])
+        return real_wrapper(args, **kwargs)
+
+    monkeypatch.setattr(gr, "run_git_for_apply", wrapper_spy)
+
+    # Spy on Popen to see the final command (includes base safe configs injected by run_git)
+    real_popen = subprocess.Popen
+
+    def popen_spy(*args, **kwargs):
+        if args and isinstance(args[0], list):
+            popen_cmds.append(list(args[0]))
+        return real_popen(*args, **kwargs)
+
+    monkeypatch.setattr(subprocess, "Popen", popen_spy)
+
+    apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+
+    # allowlist: every command through the wrapper must be an allowed subcommand
+    assert wrapper_calls, "expected wrapper git calls"
+    allowed = {"status", "rev-parse", "branch", "checkout", "apply", "add", "commit", "reset", "show"}
+    for argv in wrapper_calls:
+        sub = _subcommand(argv)
+        assert sub in allowed, f"command not in apply allowlist: {argv}"
+
+    # hooks: Popen final command must carry -c core.hooksPath= (and core.symlinks=false)
+    assert popen_cmds, "expected Popen invocations"
+    hooks_seen = False
+    symlinks_seen = False
+    for cmd in popen_cmds:
+        if "-c" in cmd and any("core.hooksPath" in a for a in cmd):
+            hooks_seen = True
+        if any("core.symlinks=false" in a for a in cmd):
+            symlinks_seen = True
+    assert hooks_seen, "no Popen command carried -c core.hooksPath= (hooks not disabled)"
+    assert symlinks_seen, "no Popen command carried core.symlinks=false"
+
+
+def test_run_git_for_apply_delegates_to_run_git(tmp_path: Path, monkeypatch) -> None:
+    # run_git_for_apply must delegate to run_git with the same args
+    from blackbox.repo.gitrunner import run_git_for_apply
+
     calls: list[list[str]] = []
 
     import blackbox.repo.gitrunner as gr
-    real = gr.run_git_for_apply
 
     def spy(args, **kwargs):
         calls.append([str(a) for a in args])
-        return real(args, **kwargs)
+        return gr.GitResult(args=args, returncode=0, stdout="", stderr="", duration_ms=0)
 
-    monkeypatch.setattr(gr, "run_git_for_apply", spy)
-    apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    monkeypatch.setattr(gr, "run_git", spy)
+    run_git_for_apply(["status", "--porcelain"], home=tmp_path, cwd=tmp_path)
 
-    # every git invocation should go through run_git_for_apply (allowlist wrapper),
-    # which delegates to run_git (injects safe -c core.hooksPath etc.)
-    assert calls, "expected git calls"
-    allowed = {"status", "rev-parse", "branch", "checkout", "apply", "add", "commit", "reset", "show"}
-    for argv in calls:
-        sub = _subcommand(argv)
-        assert sub in allowed, f"command not in apply allowlist: {argv}"
+    assert calls, "run_git was not called by run_git_for_apply"
+    assert calls[0] == ["status", "--porcelain"], f"args not passed through: {calls[0]}"
 
 
 def test_patch_sha256_verified_before_apply(tmp_path: Path, monkeypatch) -> None:

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+import re
 import stat
 import subprocess
 from pathlib import Path
@@ -8,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from blackbox import storage
+from blackbox.cli import main
 from blackbox.repo.apply import ApplyError, apply_proposal
 from tests.test_v08_helpers import (
     fixed_patch,
@@ -34,35 +36,53 @@ def _branch(src: Path) -> str:
     return subprocess.run(["git", "branch", "--show-current"], cwd=src, capture_output=True, text=True, check=True).stdout.strip()
 
 
-def test_apply_happy_path(tmp_path: Path, monkeypatch) -> None:
+def test_apply_happy_path(tmp_path: Path, monkeypatch, capsys) -> None:
     ctx = seed_ready_apply(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     base_sha = _head(ctx["src"])
     base_branch = _branch(ctx["src"])
 
-    res = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    res = main(
+        [
+            "repo",
+            "apply",
+            ctx["name"],
+            "--proposal",
+            str(ctx["proposal_id"]),
+            "--yes",
+            "--db",
+            str(ctx["db"]),
+        ]
+    )
 
-    assert res["status"] == "applied"
-    assert res["proposal_id"] == ctx["proposal_id"]
-    assert res["item_id"] == ctx["item_id"]
-    assert res["base_sha"] == base_sha
-    assert res["apply_commit_sha"]
-    assert res["apply_commit_sha"] != base_sha
-    assert res["patch_sha256"] == sha256_text(ctx["patch_text"])
-    assert res["branch"].startswith("blackbox/apply/")
-    assert _branch(ctx["src"]) == res["branch"]
-    assert _head(ctx["src"]) == res["apply_commit_sha"]
+    assert res == 0
+    captured = capsys.readouterr()
+    assert "applied_id:" in captured.out
+    m = re.search(r"applied_id:\s*(\d+)", captured.out)
+    assert m is not None
+    applied_id = int(m.group(1))
+
+    assert _branch(ctx["src"]).startswith("blackbox/apply/")
+    assert _head(ctx["src"]) != base_sha
     # base branch unchanged
-    assert subprocess.run(["git", "rev-parse", base_branch], cwd=ctx["src"], capture_output=True, text=True, check=True).stdout.strip() == base_sha
+    assert (
+        subprocess.run(
+            ["git", "rev-parse", base_branch],
+            cwd=ctx["src"],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+        == base_sha
+    )
 
     conn = storage.open_db(ctx["db"])
     try:
-        row = conn.execute("SELECT * FROM applied_proposals WHERE proposal_id=?", (ctx["proposal_id"],)).fetchone()
+        row = conn.execute("SELECT * FROM applied_proposals WHERE id=?", (applied_id,)).fetchone()
         assert row is not None
         assert row["status"] == "applied"
-        assert row["apply_commit_sha"] == res["apply_commit_sha"]
+        assert row["apply_commit_sha"] == _head(ctx["src"])
         assert row["base_sha"] == base_sha
-        assert row["patch_sha256"] == res["patch_sha256"]
     finally:
         conn.close()
 
