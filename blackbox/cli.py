@@ -7,7 +7,7 @@ from pathlib import Path
 from blackbox.reports import write_csv, write_html, write_json
 from blackbox.scanner import analyse_project
 from blackbox.scan import scan_project
-from blackbox import storage
+from blackbox import __version__, storage
 from blackbox.ledger import store as ledger_store
 from blackbox.ledger.export import export_csv, export_json, export_sarif
 from blackbox.ledger.state import TransitionError
@@ -83,7 +83,7 @@ def _run_legacy(project: Path, out: Path) -> int:
     output = out.resolve()
     output.mkdir(parents=True, exist_ok=True)
 
-    print("BLACKBOX v0.5.0")
+    print(f"BLACKBOX v{__version__}")
     print(f"Analysing: {project.resolve()}")
     print("Safety mode: read-only; imported source will not be executed.")
 
@@ -170,7 +170,7 @@ def _run_scan(argv: list[str]) -> int:
         resume=args.resume,
         checkpoint_every=args.checkpoint_every,
     )
-    print("BLACKBOX v0.5.0")
+    print(f"BLACKBOX v{__version__}")
     print(f"Project: {result['project']}")
     print(f"Scan ID: {result['scan_id']}")
     print(f"Total files: {result['total_files']}")
@@ -706,6 +706,10 @@ def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
 
     try:
+        if argv and argv[0] == "--version":
+            print(f"BLACKBOX v{__version__}")
+            return 0
+
         if argv and argv[0] == "scan":
             return _run_scan(argv[1:])
         if argv and argv[0] == "scans":
@@ -718,7 +722,7 @@ def main(argv: list[str] | None = None) -> int:
         # Legacy mode (including --help / -h)
         if not argv or argv[0] in {"-h", "--help"}:
             # Show combined help.
-            print("BLACKBOX v0.5.0")
+            print(f"BLACKBOX v{__version__}")
             print("")
             print("Legacy mode:")
             print("  blackbox <path> --out <dir>")
