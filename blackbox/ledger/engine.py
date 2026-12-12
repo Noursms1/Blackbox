@@ -211,6 +211,30 @@ def _collect_findings_for_project(
                 # rule findings are not mapped to ledger reason codes in v0.4
                 unmapped += 1
 
+        # Adapter-specific security findings (v0.7+ Java etc.).
+        extract_security = getattr(adapter, "extract_security_findings", None)
+        if callable(extract_security):
+            try:
+                sec_findings = extract_security(relative, text)
+            except Exception:
+                sec_findings = []
+            for sf in sec_findings:
+                rc = ReasonCode(str(sf.get("reason_code", "")))
+                # Generic secret scanner already covers SEC-SECRET for text files.
+                if rc == ReasonCode.SEC_SECRET:
+                    continue
+                findings.append(
+                    Finding(
+                        file_path=relative,
+                        reason_code=rc,
+                        title=get_reason_def(rc).title,
+                        severity=get_reason_def(rc).default_severity,
+                        confidence=float(sf.get("confidence", 0.8)),
+                        line=sf.get("line"),
+                        excerpt=redact_secret(str(sf.get("excerpt", ""))),
+                    )
+                )
+
     # Graph / centrality / cycles.
     graph = build_dependency_graph(files, all_deps)
     in_degree: dict[str, int] = {f.path: 0 for f in files}

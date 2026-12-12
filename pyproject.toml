@@ -12,7 +12,10 @@ license = "LicenseRef-Proprietary"
 authors = [
     { name = "Nour Samir Mohamed El-Sayed Omar" }
 ]
-dependencies = []
+dependencies = [
+    "tree-sitter==0.27.0",
+    "tree-sitter-java==0.23.5",
+]
 
 [project.optional-dependencies]
 dev = [

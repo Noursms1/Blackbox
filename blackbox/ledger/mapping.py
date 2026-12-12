@@ -23,8 +23,31 @@ SECRET_REDACT = re.compile(
     r"(?i)((?:password|pwd|secret|api[_-]?key|token)\s*=\s*)(\S+)"
 )
 
+# Safe-indirection allowlist (full-value match only, after trim).
+# Quoted wrappers are accepted only when the inner value is a pure indirection.
+_SAFE_INDIRECTION_VALUE = re.compile(
+    r"(?:"
+    r"\$\{[A-Za-z_][A-Za-z0-9_]*\}"                       # ${VAR}
+    r"|\$[A-Za-z_][A-Za-z0-9_]*"                           # $VAR
+    r"|\{\{\s*secrets\.[A-Za-z0-9_.]+\s*\}\}"           # {{ secrets.NAME }}
+    r"|os\.environ\[[\"\'][A-Za-z_][A-Za-z0-9_]*[\"\']\]"    # os.environ["VAR"]
+    r"|os\.environ\.get\([\"\'][A-Za-z_][A-Za-z0-9_]*[\"\']\)" # os.environ.get("VAR")
+    r"|env\([\"\'][A-Za-z_][A-Za-z0-9_]*[\"\']\)"          # env("VAR")
+    r"|secret://[A-Za-z0-9._/-]+"                          # secret://path
+    r")"
+)
+
 CLASSIC_ASP_LANGUAGES = {"Classic ASP", "Classic ASP Application"}
 CONFIG_CATEGORIES = {"configuration"}
+
+
+def _is_safe_indirection_value(value: str) -> bool:
+    """True only for full-value safe indirection (no partial/concat)."""
+    v = (value or "").strip()
+    # Accept quoted wrappers only when inner value is pure indirection.
+    if len(v) >= 2 and v[0] == v[-1] and v[0] in ("'", '"'):
+        v = v[1:-1].strip()
+    return bool(_SAFE_INDIRECTION_VALUE.fullmatch(v))
 
 
 def redact_secret(text: str) -> str:
@@ -46,10 +69,42 @@ def is_sec_inject_rule(rule: dict[str, Any]) -> bool:
     return "request." in excerpt.lower()
 
 
+def _extract_value_for_match(text: str, match: re.Match[str]) -> str:
+    """Extract value after '=' for whitelist check (handles spaces like {{ secrets.X }})."""
+    g2 = match.group(2)
+    g2_stripped = g2.lstrip("'\"")
+    # Fast path: no spaces and not a split '{{ ... }}' token.
+    if " " not in g2 and "\t" not in g2 and not (g2_stripped.startswith("{{") and "}}" not in g2_stripped):
+        return g2
+    # Slow path: value may be "{{ secrets.X }}" (spaces inside braces).
+    # Look for closing "}}" if g2 starts with "{{" (or quoted "{{").
+    if g2_stripped.startswith("{{"):
+        line_start = text.rfind("\n", 0, match.start()) + 1
+        line_end = text.find("\n", match.start())
+        if line_end == -1:
+            line_end = len(text)
+        line = text[line_start:line_end]
+        eq = line.find("=", match.start() - line_start)
+        if eq == -1:
+            return g2
+        rest = line[eq + 1:].strip()
+        end = rest.find("}}")
+        if end != -1:
+            candidate = rest[:end + 2]
+            # include closing quote if it was a quoted wrapper
+            if rest[:1] in ("'", '"') and len(rest) > end + 2 and rest[end + 2] == rest[0]:
+                candidate = rest[:end + 3]
+            return candidate
+    return g2
+
+
 def iter_secret_findings(text: str) -> list[dict[str, Any]]:
     """Return redacted secret findings from file text."""
     findings: list[dict[str, Any]] = []
     for match in SECRET_PATTERN.finditer(text):
+        value = _extract_value_for_match(text, match)
+        if _is_safe_indirection_value(value):
+            continue
         raw_line = _line_at(text, match.start())
         findings.append(
             {
