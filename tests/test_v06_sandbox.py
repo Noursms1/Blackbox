@@ -92,3 +92,38 @@ def test_sandbox_rejects_patch_touching_git(tmp_path: Path) -> None:
     with Sandbox(src, home=tmp_path / "home") as sb:
         with pytest.raises(SandboxError):
             sb.apply_patch(patch)
+
+
+def test_sandbox_git_init_has_no_template_and_fixed_identity(tmp_path: Path, monkeypatch) -> None:
+    src = tmp_path / "src"
+    src.mkdir()
+    (src / "a.txt").write_text("hello\n", encoding="utf-8")
+
+    calls: list[list[str]] = []
+
+    def fake_run_git(args, **kwargs):
+        calls.append([str(a) for a in args])
+        class R:
+            stdout = ""
+            stderr = ""
+            returncode = 0
+        return R()
+
+    monkeypatch.setattr("blackbox.repo.sandbox.run_git", fake_run_git)
+    sb = Sandbox(src, home=tmp_path / "home")
+    sb.create()
+    try:
+        # flatten for assertions
+        all_argv = [" ".join(c) for c in calls]
+        joined = "\n".join(all_argv)
+        assert any("init" in c and "--template=" in c for c in calls), all_argv
+        assert any("--quiet" in c and "init" in c for c in calls), all_argv
+        assert "user.email=blackbox@localhost" in joined, all_argv
+        assert "user.name=blackbox" in joined, all_argv
+        # confirm commit used the fixed identity
+        commit_calls = [c for c in calls if "commit" in c]
+        assert commit_calls, all_argv
+        assert any("user.email=blackbox@localhost" in part for c in commit_calls for part in c), commit_calls
+        assert any("user.name=blackbox" in part for c in commit_calls for part in c), commit_calls
+    finally:
+        sb.cleanup()

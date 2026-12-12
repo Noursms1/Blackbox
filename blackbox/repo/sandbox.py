@@ -91,11 +91,14 @@ class Sandbox:
             pass
         # Initialize a local git repo so `git apply` works reliably in the sandbox.
         # No remote, no network. All git calls go through gitrunner.
-        run_git(["-C", str(temp), "init"], home=self.home, cwd=temp)
-        run_git(["-C", str(temp), "config", "user.email", "blackbox@localhost"], home=self.home, cwd=temp)
-        run_git(["-C", str(temp), "config", "user.name", "Blackbox Sandbox"], home=self.home, cwd=temp)
+        run_git(["-C", str(temp), "init", "--template=", "--quiet"], home=self.home, cwd=temp)
         run_git(["-C", str(temp), "add", "-A"], home=self.home, cwd=temp)
-        run_git(["-C", str(temp), "commit", "-m", "sandbox baseline", "--no-gpg-sign"], home=self.home, cwd=temp)
+        run_git(
+            ["-c", "user.name=blackbox", "-c", "user.email=blackbox@localhost",
+             "-C", str(temp), "commit", "-m", "sandbox baseline", "--no-gpg-sign"],
+            home=self.home,
+            cwd=temp,
+        )
         _chmod_readonly(temp)
         self.path = temp
         return temp
