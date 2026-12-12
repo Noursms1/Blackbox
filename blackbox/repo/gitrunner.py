@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import signal
 import subprocess
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -11,6 +12,7 @@ from typing import Sequence
 
 SAFE_GIT_CONFIGS: list[tuple[str, str]] = [
     ("core.hooksPath", ""),  # placeholder replaced at runtime
+    ("core.symlinks", "false"),
     ("filter.lfs.smudge", ""),
     ("filter.lfs.required", "false"),
     ("core.fsmonitor", "false"),
@@ -137,46 +139,53 @@ def run_git(
 
     start = datetime.now(timezone.utc)
     try:
-        proc = subprocess.run(
+        proc = subprocess.Popen(
             cmd,
             cwd=str(cwd) if cwd else None,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=timeout,
             env=env,
             shell=False,
+            start_new_session=True,
         )
+        try:
+            stdout, stderr = proc.communicate(timeout=timeout)
+            returncode = proc.returncode
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(os.getpgid(proc.pid), signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            stdout, stderr = proc.communicate()
+            returncode = 124
+
         duration_ms = int((datetime.now(timezone.utc) - start).total_seconds() * 1000)
         result = GitResult(
             args=[redact_text(x) for x in cmd],
-            returncode=proc.returncode,
-            stdout=proc.stdout or "",
-            stderr=proc.stderr or "",
+            returncode=returncode,
+            stdout=stdout or "",
+            stderr=stderr or "",
             duration_ms=duration_ms,
         )
-    except subprocess.TimeoutExpired as exc:
-        duration_ms = int((datetime.now(timezone.utc) - start).total_seconds() * 1000)
-        out = (exc.stdout or "") if isinstance(exc.stdout, str) else (exc.stdout or b"").decode("utf-8", "replace")
-        err = (exc.stderr or "") if isinstance(exc.stderr, str) else (exc.stderr or b"").decode("utf-8", "replace")
-        result = GitResult(
-            args=[redact_text(x) for x in cmd],
-            returncode=124,
-            stdout=out,
-            stderr=err + "\n[blackbox] git command timed out",
-            duration_ms=duration_ms,
-        )
-        _log_result(home, result)
-        if log_dir:
-            _log_to_dir(log_dir, result)
-        raise GitError(
-            f"git command timed out after {timeout}s: {redact_text(' '.join(str(a) for a in args[:2]))}",
-            exit_code=5,
-            stderr=_tail(result.stderr),
-        ) from exc
+
+        if returncode == 124:
+            _log_result(home, result)
+            if log_dir:
+                _log_to_dir(log_dir, result)
+            raise GitError(
+                f"git command timed out after {timeout}s: "
+                f"{redact_text(' '.join(str(a) for a in args[:2]))}",
+                exit_code=5,
+                stderr=_tail(result.stderr),
+            )
     except FileNotFoundError as exc:
-        raise GitError("git was not found in PATH. Install git to use 'blackbox repo ...'.", exit_code=1) from exc
+        raise GitError(
+            "git was not found in PATH. Install git to use 'blackbox repo ...'.",
+            exit_code=1,
+        ) from exc
 
     _log_result(home, result)
     if log_dir:

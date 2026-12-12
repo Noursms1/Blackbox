@@ -321,14 +321,26 @@ def test_t14_weird_filenames_safe(tmp_path: Path) -> None:
 
 
 def test_t15_git_timeout_exit_5(monkeypatch, tmp_path: Path) -> None:
-    # unit-style timeout test (no real sleep command; monkeypatch subprocess.run)
+    # unit-style timeout test (no real sleep command; monkeypatch subprocess.Popen)
     from blackbox.repo.gitrunner import run_git, GitError
     import subprocess as sp
 
-    def fake_run(*args, **kwargs):
-        raise sp.TimeoutExpired(cmd=args[0], timeout=kwargs.get("timeout", 1), output="out", stderr="err")
+    class FakeProc:
+        pid = 999999
+        returncode = None
+        def __init__(self):
+            self.calls = 0
+        def communicate(self, timeout=None):
+            self.calls += 1
+            if self.calls == 1:
+                raise sp.TimeoutExpired(cmd="git", timeout=timeout, output="out", stderr="err")
+            return ("out", "err")
+        def kill(self):
+            return None
 
-    monkeypatch.setattr("blackbox.repo.gitrunner.subprocess.run", fake_run)
+    monkeypatch.setattr("blackbox.repo.gitrunner.subprocess.Popen", lambda *a, **k: FakeProc())
+    monkeypatch.setattr("blackbox.repo.gitrunner.os.killpg", lambda *a, **k: None)
+    monkeypatch.setattr("blackbox.repo.gitrunner.os.getpgid", lambda pid: pid)
     with pytest.raises(GitError) as e:
         run_git(["status"], home=tmp_path, timeout=1)
     assert e.value.exit_code == 5
@@ -372,3 +384,58 @@ def test_t18_remove_without_purge_keeps_workspace(tmp_path: Path) -> None:
     r = run_bb(["repo", "remove", "keepws"], home=home)
     assert r.returncode == 0, r.stdout + r.stderr
     assert ws.exists()  # not purged
+
+
+def test_t19_git_argv_contains_symlinks_and_lfs_flags(tmp_path: Path) -> None:
+    """All safety -c flags must be present in every git invocation."""
+    from blackbox.repo.gitrunner import _safe_base_args
+    args, allowed = _safe_base_args(tmp_path / "home")
+    joined = " ".join(args)
+    assert "core.hooksPath=" in joined
+    assert "core.symlinks=false" in joined
+    assert "filter.lfs.smudge=" in joined
+    assert "filter.lfs.required=false" in joined
+    assert "core.fsmonitor=false" in joined
+    assert "core.autocrlf=false" in joined
+    assert "protocol.ext.allow=never" in joined
+    assert allowed == "https:ssh"
+
+
+def test_t20_timeout_kills_process_group(tmp_path: Path) -> None:
+    """On timeout, the entire process group must be killed, not just git."""
+    import os, signal, time
+    import pytest as _pytest
+    from blackbox.repo.gitrunner import run_git, GitError
+
+    home = tmp_path / "home"
+    home.mkdir()
+    fake_git = tmp_path / "fakegit"
+    fake_git.write_text(
+        "#!/bin/sh\n"
+        "sleep 60 &\n"
+        f"echo $! > {tmp_path}/child.pid\n"
+        "sleep 60\n"
+    )
+    fake_git.chmod(0o755)
+
+    import blackbox.repo.gitrunner as gr
+    orig = gr._git_executable
+    gr._git_executable = lambda: str(fake_git)
+    try:
+        with _pytest.raises(GitError) as ei:
+            run_git(["dummy"], home=home, timeout=2)
+        assert ei.value.exit_code == 5
+        assert "timed out" in str(ei.value)
+        time.sleep(0.5)
+        child_pid_file = tmp_path / "child.pid"
+        assert child_pid_file.exists()
+        child_pid = int(child_pid_file.read_text().strip())
+        try:
+            os.kill(child_pid, 0)
+        except ProcessLookupError:
+            pass
+        else:
+            os.kill(child_pid, signal.SIGKILL)
+            _pytest.fail("child process survived timeout kill")
+    finally:
+        gr._git_executable = orig
