@@ -14,7 +14,9 @@
 | v0.8.2 | v0.8.2 | 284ac0b | Docs-only: fix CHANGELOG v0.8.1 row (tag, test count) | 147 | Docs-only release. No code, schema, or test changes. |
 | v0.8.3 | v0.8.3 | a1db839 | Bugfix: Sandbox writable by default + rollback tests writable + pytest pythonpath | 147 | Non-root test fixes; no changes to apply/rollback logic. |
 | v0.8.4 | v0.8.4 | acb5da8 | Root guard: fail-fast on root env to prevent chmod false positives (tests-only) | 152 | Test-only; no production code. |
+| v0.8.5 | v0.8.5 | a2ab541 | Docs-only: add v0.8.3/v0.8.4 changelog entries and correct ordering/counts | — | No code, schema, or test changes. |
+| v0.8.6 | — (unreleased) | — | Hygiene: align version metadata and CLI, clarify README safety and test requirements | — | No behavior or schema changes; awaiting owner review. |
 
 Test counts are totals (passed + skipped): v0.8.3 = 134 passed + 13 skipped; v0.8.4 = 139 passed + 13 skipped. All counts verified on non-root (Termux, Python 3.14).
 
-v0.8.4 is the current release. All v0.8.x tags must not be modified.
+v0.8.5 is the latest tagged release. Existing v0.8.x tags must not be modified.
