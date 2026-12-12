@@ -56,7 +56,8 @@ def test_t2_migration_v3_idempotent(tmp_path: Path) -> None:
     conn2 = storage.open_db(db)
     try:
         version = conn2.execute("SELECT MAX(version) FROM schema_version").fetchone()[0]
-        assert version == 3
+        # v0.6 adds migration v4; keep idempotency assertion forward-compatible.
+        assert version == 4
     finally:
         conn2.close()
 
