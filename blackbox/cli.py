@@ -11,6 +11,7 @@ from blackbox import storage
 from blackbox.ledger import store as ledger_store
 from blackbox.ledger.export import export_csv, export_json, export_sarif
 from blackbox.ledger.state import TransitionError
+from blackbox.repo.apply import ApplyError, apply_proposal, rollback_proposal
 from blackbox.repo.gitrunner import GitError
 from blackbox.repo.workspace import WorkspaceError
 from blackbox.repo import service as repo_service
@@ -464,6 +465,20 @@ def _run_repo(argv: list[str]) -> int:
     rm.add_argument("--yes", action="store_true")
     _add_db_arg(rm)
 
+    apply_p = sub.add_parser("apply", help="Apply a stored proposal to workspace source.")
+    apply_p.add_argument("name")
+    apply_p.add_argument("--proposal", type=int, required=True, help="Proposal ID to apply.")
+    apply_p.add_argument("--item", type=int, default=None, help="Ledger item ID (defaults to proposal item).")
+    apply_p.add_argument("--yes", action="store_true", help="Non-interactive confirmation (required if not a TTY).")
+    apply_p.add_argument("--verify-timeout", type=int, default=600, help="Sandbox re-verify timeout in seconds (default: 600).")
+    _add_db_arg(apply_p)
+
+    rollback_p = sub.add_parser("rollback", help="Rollback an applied proposal on its apply branch.")
+    rollback_p.add_argument("name")
+    rollback_p.add_argument("--rollback", type=int, required=True, dest="rollback_id", help="Applied proposal ID to rollback.")
+    rollback_p.add_argument("--yes", action="store_true", help="Non-interactive confirmation (required if not a TTY).")
+    _add_db_arg(rollback_p)
+
     args = parser.parse_args(argv)
     cmd = args.repo_command
     try:
@@ -579,12 +594,55 @@ def _run_repo(argv: list[str]) -> int:
             print(f"Workspace purged: {'yes' if res.get('purged') else 'no'}")
             return 0
 
+        if cmd == "apply":
+            try:
+                res = apply_proposal(
+                    name=args.name,
+                    proposal_id=args.proposal,
+                    item_id=args.item,
+                    yes=args.yes,
+                    db=args.db,
+                    verify_timeout=args.verify_timeout,
+                )
+            except ApplyError as exc:
+                print(str(exc), file=sys.stderr)
+                return exc.exit_code
+            print(f"Applied proposal #{res['proposal_id']} item #{res['item_id']} for project {args.name}.")
+            print(f"Branch: {res['branch']}")
+            print(f"Base SHA: {res['base_sha']}")
+            print(f"Commit: {res['apply_commit_sha']}")
+            print(f"Patch SHA-256: {res['patch_sha256']}")
+            print(f"Status: {res['status']}")
+            print("NOTE: base branch unchanged; merge the apply branch manually when ready.")
+            return 0
+
+        if cmd == "rollback":
+            try:
+                res = rollback_proposal(
+                    name=args.name,
+                    applied_id=args.rollback_id,
+                    yes=args.yes,
+                    db=args.db,
+                )
+            except ApplyError as exc:
+                print(str(exc), file=sys.stderr)
+                return exc.exit_code
+            print(f"Rolled back applied proposal #{res['applied_id']}.")
+            print(f"Branch: {res['branch']}")
+            print(f"Base SHA: {res['base_sha']}")
+            print(f"Status: {res['status']}")
+            print("NOTE: base branch unchanged; apply commit removed from apply branch.")
+            return 0
+
         parser.print_help()
         return 2
     except WorkspaceError as exc:
         print(str(exc), file=sys.stderr)
         return exc.exit_code
     except GitError as exc:
+        print(str(exc), file=sys.stderr)
+        return exc.exit_code
+    except ApplyError as exc:
         print(str(exc), file=sys.stderr)
         return exc.exit_code
     except KeyError as exc:
@@ -632,6 +690,8 @@ def main(argv: list[str] | None = None) -> int:
             print("  blackbox repo scan <name> [--resume] [--db <file>]")
             print("  blackbox repo sync <name> [--db <file>]")
             print("  blackbox repo remove <name> [--purge] [--yes] [--db <file>]")
+            print("  blackbox repo apply <name> --proposal <id> [--item <id>] [--yes] [--verify-timeout N] [--db <file>]")
+            print("  blackbox repo rollback <name> --rollback <id> [--yes] [--db <file>]")
             return 0
 
         args = _legacy_parser().parse_args(argv)

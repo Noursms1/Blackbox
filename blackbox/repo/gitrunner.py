@@ -201,6 +201,83 @@ def run_git(
     return result
 
 
+_APPLY_ALLOWLIST_COMMANDS = {
+    "status", "rev-parse", "branch", "checkout", "apply",
+    "add", "commit", "reset", "show",
+}
+_APPLY_FORBIDDEN_COMMANDS = {
+    "push", "fetch", "pull", "remote", "clean", "rebase",
+    "merge", "submodule", "clone",
+}
+_APPLY_FORBIDDEN_CHECKOUT_ARGS = {"--"}  # checkout -- . is forbidden
+
+
+def _find_subcommand(args: Sequence[str]) -> str | None:
+    """Find the first non-option git subcommand in args."""
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a.startswith("-") and a != "-":
+            # skip option and possibly its value
+            if a == "-c" and i + 1 < len(args):
+                i += 2
+                continue
+            if a == "-C" and i + 1 < len(args):
+                i += 2
+                continue
+            i += 1
+            continue
+        return a
+    return None
+
+
+def run_git_for_apply(
+    args: Sequence[str],
+    *,
+    cwd: Path | None = None,
+    timeout: int = 600,
+    home: Path,
+    allow_file_protocol: bool = False,
+    extra_env: dict[str, str] | None = None,
+    log_dir: Path | None = None,
+) -> GitResult:
+    """Wrapper around run_git for the v0.8 apply path.
+
+    Validates the git subcommand against the apply allowlist (§H) BEFORE
+    delegating to run_git. Forbidden commands raise GitError(exit_code=2)
+    without invoking git.
+    """
+    sub = _find_subcommand([str(a) for a in args])
+    if sub is None:
+        raise GitError("No git subcommand found", exit_code=2)
+    if sub in _APPLY_FORBIDDEN_COMMANDS:
+        raise GitError(f"Forbidden git command in apply path: {sub}", exit_code=2)
+    if sub not in _APPLY_ALLOWLIST_COMMANDS:
+        raise GitError(f"Git command not in apply allowlist: {sub}", exit_code=2)
+
+    # Additional argument-level guards
+    if sub == "checkout":
+        for a in args:
+            if str(a) in _APPLY_FORBIDDEN_CHECKOUT_ARGS:
+                raise GitError("checkout -- pathspec is forbidden in apply path", exit_code=2)
+
+    if sub == "reset":
+        # reset --hard only allowed; no --hard-less reset
+        has_hard = any(str(a) == "--hard" for a in args)
+        if not has_hard:
+            raise GitError("Only 'reset --hard' is allowed in apply path", exit_code=2)
+
+    return run_git(
+        args,
+        cwd=cwd,
+        timeout=timeout,
+        home=home,
+        allow_file_protocol=allow_file_protocol,
+        extra_env=extra_env,
+        log_dir=log_dir,
+    )
+
+
 def _tail(text: str, lines: int = 20) -> str:
     text = redact_text(text or "").strip()
     if not text:
