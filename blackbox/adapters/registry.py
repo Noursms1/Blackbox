@@ -35,4 +35,12 @@ def default_registry() -> AdapterRegistry:
     # v0.2 ships with the generic heuristic adapter as the stable baseline.
     # Language-specific adapters are added in later versions without changing
     # the registry contract.
-    return AdapterRegistry()
+    registry = AdapterRegistry()
+    try:
+        from blackbox.adapters.java_adapter import JavaAdapter, _TS_AVAILABLE
+        if _TS_AVAILABLE:
+            registry.register(JavaAdapter())
+    except Exception:
+        # tree-sitter-java may be unavailable on some platforms; keep core working.
+        pass
+    return registry
