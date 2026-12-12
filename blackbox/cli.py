@@ -14,6 +14,7 @@ from blackbox.ledger.state import TransitionError
 from blackbox.repo.apply import ApplyError, apply_proposal, rollback_proposal
 from blackbox.repo.gitrunner import GitError
 from blackbox.repo.propose import ProposeError, propose_fix
+from blackbox.repo.verify import VerifyError, verify_patch
 from blackbox.repo.workspace import WorkspaceError
 from blackbox.repo import service as repo_service
 
@@ -486,6 +487,12 @@ def _run_repo(argv: list[str]) -> int:
     propose_p.add_argument("--out", type=Path, default=None, help="Patch output path (default: workspace proposals dir).")
     _add_db_arg(propose_p)
 
+    verify_p = sub.add_parser("verify", help="Verify a patch in a sandbox (read-only).")
+    verify_p.add_argument("name")
+    verify_p.add_argument("--patch", type=Path, required=True, help="Patch file to verify.")
+    verify_p.add_argument("--item", type=int, default=None, help="Ledger item ID to verify against.")
+    _add_db_arg(verify_p)
+
     args = parser.parse_args(argv)
     cmd = args.repo_command
     try:
@@ -656,6 +663,27 @@ def _run_repo(argv: list[str]) -> int:
             print(f"SHA-256: {res['sha256']}")
             print(f"Item: {res['item_id']}")
             return 0
+
+        if cmd == "verify":
+            try:
+                res = verify_patch(
+                    name=args.name,
+                    patch_path=args.patch,
+                    against_item_id=args.item,
+                    db=args.db,
+                )
+            except VerifyError as exc:
+                print(str(exc), file=sys.stderr)
+                return exc.exit_code
+            result = res.get("result", "not_fixed")
+            print(f"Result: {result}")
+            print(f"New findings: {len(res.get('new_findings', []))}")
+            print(f"Removed findings: {len(res.get('removed_findings', []))}")
+            if result == "fixed":
+                return 0
+            if result == "regressed":
+                return 3
+            return 2
 
         parser.print_help()
         return 2
