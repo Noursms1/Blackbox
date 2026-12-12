@@ -84,7 +84,12 @@ class Sandbox:
         base.mkdir(parents=True, exist_ok=True)
         temp = (base / f"sandbox-{uuid.uuid4().hex}").resolve()
         # copytree with symlinks=False; fail if target exists
-        shutil.copytree(self.source_root, temp, symlinks=False)
+        # Exclude .git from sandbox copy (sandbox creates its own baseline repo).
+        def _ignore(d, names):
+            if Path(d).resolve() == self.source_root.resolve():
+                return [n for n in names if n == ".git"]
+            return []
+        shutil.copytree(self.source_root, temp, symlinks=False, ignore=_ignore)
         try:
             os.chmod(temp, 0o700)
         except Exception:
