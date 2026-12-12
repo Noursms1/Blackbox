@@ -67,10 +67,11 @@ def _chmod_readonly(root: Path) -> None:
 
 
 class Sandbox:
-    def __init__(self, source_root: Path, *, home: Path | None = None):
+    def __init__(self, source_root: Path, *, home: Path | None = None, readonly: bool = False):
         self.source_root = Path(source_root)
         self.home = Path(home) if home is not None else resolve_home()
         self.path: Path | None = None
+        self.readonly = readonly
 
     def __enter__(self) -> "Sandbox":
         self.create()
@@ -104,7 +105,8 @@ class Sandbox:
             home=self.home,
             cwd=temp,
         )
-        _chmod_readonly(temp)
+        if self.readonly:
+            _chmod_readonly(temp)
         self.path = temp
         return temp
 
