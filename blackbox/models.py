@@ -58,6 +58,9 @@ class CompatibilityFinding:
     consequence: str
     recommendation: str
     evidence: Evidence
+    # Collapsed signatures keep one finding per file; this says how many
+    # occurrences that one row stands for.
+    occurrences: int = 1
 
 @dataclass
 class Risk:

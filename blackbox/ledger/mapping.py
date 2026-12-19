@@ -14,6 +14,16 @@ COMPATIBILITY_TITLE_MAP: dict[str, ReasonCode] = {
     "Explicit 32-bit assumption": ReasonCode.BIT_32,
     "Legacy character encoding": ReasonCode.ENC_LEGACY,
     "Older .NET Framework target": ReasonCode.RT_EOL,
+    "Legacy OLEDB provider in a connection string": ReasonCode.COM_ACTIVEX,
+    "App.Path / App.ExeName relative file IO": ReasonCode.ARCH_COUPLING,
+    "Environment variable read (Environ$)": ReasonCode.ARCH_COUPLING,
+    "Error suppression (On Error Resume Next)": ReasonCode.ARCH_COUPLING,
+    "Win32 API declaration (Declare Function)": ReasonCode.API_REMOVED,
+    "Classic ADO recordset usage": ReasonCode.COM_ACTIVEX,
+    "ADO cursor and locking constants": ReasonCode.COM_ACTIVEX,
+    "COM object instantiation (Set ... = New ...)": ReasonCode.COM_ACTIVEX,
+    "VB6 form definition (.frm)": ReasonCode.ARCH_COUPLING,
+    "VB6 project file (.vbp)": ReasonCode.ARCH_COUPLING,
 }
 
 SECRET_PATTERN = re.compile(
