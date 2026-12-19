@@ -495,7 +495,16 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             f"{counts.get('unchanged', 0)} did not change, "
             f"{counts.get('could_not_estimate', 0)} could not be estimated. "
             f"Severity changed: {counts.get('severity_changed', 0)}. "
-            f"Priority bands changed: {counts.get('bands_changed', 0)}."
+            f"Priority bands changed: {counts.get('bands_changed', 0)}. "
+            f"The {counts.get('findings', 0)} findings rest on "
+            f"{counts.get('evidence_nodes', 0)} independent pieces of evidence: "
+            f"{counts.get('findings_on_shared_evidence', 0)} finding(s) cite "
+            "evidence another finding already states, so that evidence is "
+            "counted once. The score if every finding were priced separately "
+            f"would be "
+            f"{counts.get('total_if_each_finding_counted_separately', 0)}, "
+            f"against {counts.get('total_proposed_score', 0)} when each piece of "
+            "evidence is counted once."
         )
         score_rows = [
             [
@@ -517,6 +526,16 @@ def write_html(report: dict[str, Any], output: Path) -> None:
                 "not estimated"
                 if item.get("proposed_score") is None
                 else item["proposed_score"],
+                (
+                    "not estimated"
+                    if item.get("node_score") is None
+                    else (
+                        item["node_score"]
+                        if item.get("evidence_role") == "primary"
+                        else f"0.00, counted under "
+                        f"{escape(str(item.get('derived_from') or ''))}"
+                    )
+                ),
             ]
             for item in probability["items"]
         ]
@@ -559,9 +578,50 @@ def write_html(report: dict[str, Any], output: Path) -> None:
                     "Probability",
                     "Confidence in the estimate",
                     "Proposed score",
+                    "Counted once",
                 ],
                 score_rows,
                 raw_columns={0},
+            )
+            + "<h3>The evidence nodes</h3>"
+            + '<p class="empty">Each row is one independent piece of evidence: '
+            "a file, a line range and the statement at it. Findings that cite "
+            "the same evidence share one row and are scored once, so the node "
+            "score is what enters the total.</p>"
+            + _table(
+                [
+                    "Evidence",
+                    "File and line",
+                    "Rules that cite it",
+                    "Findings",
+                    "Probability",
+                    "Confidence",
+                    "Node score",
+                ],
+                [
+                    [
+                        escape(str(node.get("evidence_id") or "")),
+                        f'{escape(str(node.get("file") or ""))}'
+                        f':{escape(str(node.get("line") or ""))}',
+                        "".join(
+                            f"<div>{escape(str(rule))}</div>"
+                            for rule in node.get("rules") or []
+                        ),
+                        ", ".join(
+                            escape(str(finding))
+                            for finding in node.get("finding_ids") or []
+                        ),
+                        "Unknown"
+                        if node.get("probability") is None
+                        else node["probability"],
+                        node.get("confidence", ""),
+                        "not estimated"
+                        if node.get("node_score") is None
+                        else node["node_score"],
+                    ]
+                    for node in probability.get("evidence_nodes") or []
+                ],
+                raw_columns={0, 2, 3},
             )
             + "<h3>The evidence behind each estimate</h3>"
             + _table(

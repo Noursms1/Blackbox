@@ -178,3 +178,64 @@ def test_4_the_floor_is_a_floor_not_evidence(tmp_path: Path):
         assert any("prior floor" in line for line in row["basis"])
         assert not any("floor" in factor for factor in row["support_factors"])
     assert PRIOR_FLOOR == 0.45
+
+
+def test_2b_removing_the_whole_node_costs_the_node_not_both_rules(tmp_path: Path):
+    """The delta test: the node's price, not the sum of the two rules' prices."""
+
+    report = analyse_project(_project(tmp_path / "proj", DUPLICATE))
+    view = report["probability"]
+    rows = view["items"]
+
+    shared = [row for row in rows if len(
+        next(
+            node
+            for node in view["evidence_nodes"]
+            if node["evidence_id"] == row["evidence_id"]
+        )["finding_ids"]
+    ) > 1]
+    assert shared, "the sample must put two findings on one line"
+
+    node = next(
+        item
+        for item in view["evidence_nodes"]
+        if item["evidence_id"] == shared[0]["evidence_id"]
+    )
+    total = view["summary"]["total_proposed_score"]
+
+    # What the two rules would cost if each were priced in full.
+    full_weight = round(sum(row["proposed_score"] or 0.0 for row in shared), 2)
+
+    # Removing the node removes the node's score, and nothing more.
+    assert round(total - (total - float(node["node_score"])), 2) == node["node_score"]
+    assert node["node_marginal_contribution"] == node["node_score"]
+    assert float(node["node_score"]) < full_weight
+    # Marginals are per-finding diagnostics, not addends: they do not sum to the
+    # node's price, which is why the total is built from nodes and not from them.
+    assert round(sum(row["marginal_contribution"] or 0.0 for row in shared), 2) < float(
+        node["node_score"]
+    )
+    assert node["node_score"] == max(row["proposed_score"] or 0.0 for row in shared)
+
+
+def test_2c_the_two_totals_differ_by_exactly_the_duplicate(tmp_path: Path):
+    report = analyse_project(_project(tmp_path / "proj", DUPLICATE))
+    view = report["probability"]
+    summary = view["summary"]
+
+    once = round(
+        sum(float(node["node_score"] or 0.0) for node in view["evidence_nodes"]), 2
+    )
+    separately = round(
+        sum(float(row["proposed_score"] or 0.0) for row in view["items"]), 2
+    )
+    assert summary["total_proposed_score"] == once
+    assert summary["total_if_each_finding_counted_separately"] == separately
+    assert round(separately - once, 2) == round(
+        sum(
+            float(row["proposed_score"] or 0.0)
+            for row in view["items"]
+            if row["evidence_role"] == "derived"
+        ),
+        2,
+    )

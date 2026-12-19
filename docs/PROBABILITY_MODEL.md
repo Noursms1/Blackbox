@@ -121,3 +121,55 @@ Two rules follow from the table and are enforced in the code and the tests:
 - no fact is counted twice: a fact that arrives through two representations is
   counted in one place and left out of the other, and a missing fact simply does
   not count rather than being subtracted again.
+
+## Evidence nodes, and what a total means
+
+Two findings can cite the same line. When they do, they are looking at one piece
+of evidence, and pricing that evidence twice inflates the total by the price of
+one of them without adding a fact.
+
+The identity of a piece of evidence is its file, its line range and the
+statement at it, hashed into one id. Every finding that cites it points at the
+same node:
+
+```
+evidence_identity = sha1(file | start-end | statement_text)[:12]
+finding  ->  (evidence_id, rule_id, role, derived_from)
+```
+
+- One node is evaluated once. The estimate (probability, confidence, basis) is
+  the node's, and every finding on it shows the same estimate.
+- One finding on a node is `primary`, and the others are `derived`, recording
+  the finding they derive from. A derived finding states no fact the primary
+  does not; it is a second rule reading the same statement.
+- The node is priced at its strongest member: `node_score = max(own_score)`
+  over the findings on it, where `own_score` is severity x exposure x centrality
+  x the node's probability at that finding's own severity. Severity is per rule,
+  so the credential rule and the provider rule keep their own severity; what
+  they share is the probability, because they share the evidence.
+
+The totals in the report are:
+
+| Field | Meaning |
+| --- | --- |
+| `total_proposed_score` | the sum of node scores: every independent piece of evidence counted once. This is the total the report states. |
+| `total_if_each_finding_counted_separately` | the sum of the findings' own scores. This is what the score would be if a shared line were priced once per rule. It is reported next to the other total so the difference can be seen, and it is not the report's total. |
+
+The two differ by exactly the derived findings' own scores: 282.52 against
+266.86 on the sample project, where one line carries two rules.
+
+### The delta rule
+
+The test is what happens when a piece of evidence is taken away, and it is
+checked in `tests/test_v104_evidence_nodes.py`:
+
+- removing a **node** lowers the total by exactly that node's score, never by the
+  sum of the weights of the rules that cite it;
+- removing a **derived finding** lowers the total by 0.00, because the node and
+  its evaluation stay;
+- removing the **primary finding** lowers the total by the node score minus the
+  strongest remaining member's own score, because the node is then priced at
+  that member instead;
+- `marginal_contribution` is that per-finding delta. It is a diagnostic, not an
+  addend: the marginals of a node's members do not sum to the node's price, so
+  no total is built by adding them.

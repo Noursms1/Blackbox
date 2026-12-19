@@ -750,6 +750,7 @@ def build_probability_view(
                 "finding_ids": [item["finding"]["id"] for item in members],
                 "rules": [item["title"] for item in members],
                 "node_score": node_score,
+                "node_marginal_contribution": node_score,
             }
         )
 
@@ -848,11 +849,11 @@ def build_probability_view(
             ),
             2,
         ),
-        "total_marginal_score": round(
+        "total_if_each_finding_counted_separately": round(
             sum(
-                float(row["marginal_contribution"] or 0)
+                float(row["proposed_score"])
                 for row in rows
-                if row["evidence_role"] == "primary"
+                if row["proposed_score"] is not None
             ),
             2,
         ),
