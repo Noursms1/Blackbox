@@ -402,6 +402,31 @@ def test_t19_git_argv_contains_symlinks_and_lfs_flags(tmp_path: Path) -> None:
     assert allowed == "https:ssh"
 
 
+def _process_is_running(pid: int) -> bool:
+    """True only when the process is actually running.
+
+    os.kill(pid, 0) succeeds for a zombie: the entry stays in the process table
+    until something reaps it. Where PID 1 does not reap (containers, CI
+    sandboxes), a child that was killed correctly lingers as a zombie and that
+    call would report a working kill as a failure. On Linux, read the state from
+    /proc and treat Z as gone.
+    """
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    stat = Path(f"/proc/{pid}/stat")
+    if stat.exists():
+        try:
+            fields = stat.read_text().rsplit(")", 1)[1].split()
+            return fields[0] != "Z"
+        except (OSError, IndexError):
+            return True
+    return True
+
+
 def test_t20_timeout_kills_process_group(tmp_path: Path) -> None:
     """On timeout, the entire process group must be killed, not just git."""
     import os, signal, time
@@ -431,11 +456,7 @@ def test_t20_timeout_kills_process_group(tmp_path: Path) -> None:
         child_pid_file = tmp_path / "child.pid"
         assert child_pid_file.exists()
         child_pid = int(child_pid_file.read_text().strip())
-        try:
-            os.kill(child_pid, 0)
-        except ProcessLookupError:
-            pass
-        else:
+        if _process_is_running(child_pid):
             os.kill(child_pid, signal.SIGKILL)
             _pytest.fail("child process survived timeout kill")
     finally:
