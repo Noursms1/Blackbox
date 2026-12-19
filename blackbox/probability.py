@@ -897,7 +897,11 @@ def view_without(view: Mapping[str, Any], finding_id: str) -> dict[str, Any]:
     marginals can change.
     """
 
-    rows = [row for row in view.get("items") or [] if row["finding_id"] != finding_id]
+    # Copy each row: this helper must never change the view it was handed, or a
+    # caller comparing before and after would be reading its own edit.
+    rows = [
+        dict(row) for row in view.get("items") or [] if row["finding_id"] != finding_id
+    ]
     removed = [
         row for row in view.get("items") or [] if row["finding_id"] == finding_id
     ]

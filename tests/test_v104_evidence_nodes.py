@@ -239,3 +239,40 @@ def test_2c_the_two_totals_differ_by_exactly_the_duplicate(tmp_path: Path):
         ),
         2,
     )
+
+
+def test_3c_view_without_does_not_change_the_view_it_was_given(tmp_path: Path):
+    """A before/after comparison must not be reading its own edit."""
+
+    from blackbox.probability import view_without
+
+    report = analyse_project(_project(tmp_path / "proj", DUPLICATE))
+    view = report["probability"]
+
+    def snapshot(v: dict) -> list:
+        return [
+            (
+                row["finding_id"],
+                row["probability"],
+                row["confidence"],
+                row["proposed_score"],
+                row["node_score"],
+                row["marginal_contribution"],
+            )
+            for row in v["items"]
+        ]
+
+    before = snapshot(view)
+    nodes_before = [
+        (node["evidence_id"], node["node_score"], list(node["finding_ids"]))
+        for node in view["evidence_nodes"]
+    ]
+
+    for row in view["items"]:
+        view_without(view, row["finding_id"])
+
+    assert snapshot(view) == before
+    assert [
+        (node["evidence_id"], node["node_score"], list(node["finding_ids"]))
+        for node in view["evidence_nodes"]
+    ] == nodes_before
