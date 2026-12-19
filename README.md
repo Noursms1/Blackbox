@@ -2,6 +2,18 @@
 
 BLACKBOX is a local-first legacy system intelligence and modernization engineering platform.
 
+## Status: not complete
+
+BLACKBOX is not a finished product and this README does not claim it is. Every
+report it produces carries a criterion-status block that marks each of the six
+criteria met, partial or not met, with the measured reason.
+
+At v0.8.5 the likelihood criterion is **partial**: a path in the structure is not
+evidence that the path is taken, and the analysis collects no trace and no log,
+so a theoretical path never becomes an execution probability without evidence.
+Business impact, priority and the justification for it are partial wherever a
+finding sits outside every risk: those rows say UNKNOWN and give the reason.
+
 ## Current capabilities
 
 - Safe, read-only project discovery

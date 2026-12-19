@@ -1,5 +1,12 @@
 # The probability model
 
+Status: PARTIAL. The model separates structure, reachability, execution and
+occurrence, and it can only reach a probability of execution where something
+shows the path is used. No trace and no log are collected, so a theoretical path
+never becomes an execution probability without evidence. Every report carries a
+criterion-status block that states this on the artefact itself.
+
+
 Every finding carries an estimated probability that the problem it names is real
 and would bite, a confidence in that estimate, and the basis for both. This file
 is the model, written so a reader can check the arithmetic and argue with one

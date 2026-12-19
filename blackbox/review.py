@@ -175,3 +175,153 @@ def finding_review(report: Mapping[str, Any]) -> list[dict[str, Any]]:
             }
         )
     return review
+
+
+SIX_QUESTIONS = (
+    ("problem", "the problem"),
+    ("evidence", "the evidence and its location"),
+    ("probability", "the probability and what it rests on"),
+    ("impact", "the business impact"),
+    ("priority", "the severity and priority"),
+    ("justification", "the justification for that priority"),
+)
+
+
+def _answers(row: Mapping[str, Any]) -> dict[str, bool]:
+    impact = row.get("impact") or {}
+    probability = row.get("probability") or {}
+    priority = row.get("priority") or {}
+    evidence = row.get("evidence") or {}
+    return {
+        "problem": bool(str(row.get("problem") or "").strip())
+        and str(row.get("problem")) != UNKNOWN,
+        "evidence": bool(str(evidence.get("location") or ""))
+        and str(evidence.get("location")) != UNKNOWN
+        and bool(str(evidence.get("excerpt") or ""))
+        and str(evidence.get("excerpt")) != UNKNOWN,
+        "probability": probability.get("value") is not None
+        and bool(probability.get("rests_on")),
+        "impact": impact.get("state") == "known",
+        "priority": str(priority.get("value") or UNKNOWN) != UNKNOWN,
+        "justification": str(priority.get("justification") or "").strip()
+        not in {"", UNKNOWN}
+        and not str(priority.get("justification") or "").startswith(UNKNOWN),
+    }
+
+
+def _missing(row: Mapping[str, Any], answers: Mapping[str, bool]) -> list[dict[str, str]]:
+    impact = row.get("impact") or {}
+    priority = row.get("priority") or {}
+    probability = row.get("probability") or {}
+    missing: list[dict[str, str]] = []
+    for key, label in SIX_QUESTIONS:
+        if answers.get(key):
+            continue
+        if key in {"impact", "priority", "justification"}:
+            reason = str(
+                impact.get("reason")
+                or priority.get("justification")
+                or "no reason recorded"
+            )
+            if key != "impact" and priority.get("value") == UNKNOWN:
+                reason = str(priority.get("justification") or reason)
+        elif key == "probability":
+            reason = str(
+                " ".join(probability.get("rests_on") or [])
+                or "no estimate was produced"
+            )
+        else:
+            reason = "not stated for this finding"
+        missing.append({"field": label, "reason": reason})
+    return missing
+
+
+def six_question_check(report: Mapping[str, Any]) -> dict[str, Any]:
+    """One row per finding: which of the six it answers, and what is UNKNOWN."""
+
+    rows = []
+    for row in report.get("finding_review") or []:
+        answers = _answers(row)
+        rows.append(
+            {
+                "finding_id": row.get("finding_id"),
+                "answers": answers,
+                "answered": sum(1 for value in answers.values() if value),
+                "missing": _missing(row, answers),
+            }
+        )
+    return {
+        "total": len(rows),
+        "all_six": sum(1 for row in rows if row["answered"] == len(SIX_QUESTIONS)),
+        "rows": rows,
+    }
+
+
+def criteria_status(report: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The six criteria, each met, partial or not met, with the measured reason."""
+
+    check = report.get("six_question_check") or six_question_check(report)
+    rows = check.get("rows") or []
+    total = check.get("total") or 0
+    claims = {}
+    for item in (report.get("probability") or {}).get("items") or []:
+        claims[str(item.get("claim"))] = claims.get(str(item.get("claim")), 0) + 1
+
+    def count(key: str) -> int:
+        return sum(1 for row in rows if (row.get("answers") or {}).get(key))
+
+    def status_for(key: str) -> str:
+        answered = count(key)
+        if total and answered == total:
+            return "met"
+        if answered == 0:
+            return "not met"
+        return "partial"
+
+    criteria = []
+    for number, (key, label) in enumerate(SIX_QUESTIONS, start=1):
+        if key == "probability":
+            criteria.append(
+                {
+                    "number": number,
+                    "criterion": label,
+                    "status": "partial",
+                    "answered": f"{count('probability')} of {total}",
+                    "reason": (
+                        "A path in the structure is not evidence that the path is "
+                        "taken. The estimate separates structure, reachability, "
+                        "execution and occurrence, and it can only reach the "
+                        "probability of execution where something shows the path is "
+                        "used: the startup screen, a screen the user can open, or an "
+                        "observed occurrence. This analysis collects no trace and no "
+                        "log, so a theoretical path cannot become an execution "
+                        "probability without evidence, and the criterion stays "
+                        "partial. Measured on this project: "
+                        + ", ".join(
+                            f"{value} finding(s) {name}"
+                            for name, value in sorted(claims.items())
+                        )
+                        + "."
+                    ),
+                }
+            )
+            continue
+        status = status_for(key)
+        if status == "met":
+            reason = f"answered for all {total} findings"
+        else:
+            unknown = total - count(key)
+            reason = (
+                f"{unknown} finding(s) answer UNKNOWN: no risk aggregates them, so "
+                "there is nothing to state and nothing was borrowed from a neighbour"
+            )
+        criteria.append(
+            {
+                "number": number,
+                "criterion": label,
+                "status": status,
+                "answered": f"{count(key)} of {total}",
+                "reason": reason,
+            }
+        )
+    return criteria

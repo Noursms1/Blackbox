@@ -194,6 +194,93 @@ def _add_navigation(html: str) -> str:
     return html.replace("<main>", "<main>" + nav, 1)
 
 
+def _criteria_html(report: dict) -> str:
+    """The six criteria, each met, partial or not met, with the measured reason."""
+
+    criteria = report.get("criteria_status") or []
+    if not criteria:
+        return ""
+    rows = [
+        [
+            str(item.get("number")),
+            escape(str(item.get("criterion") or "")),
+            f"<b>{escape(str(item.get('status') or '').upper())}</b>",
+            escape(str(item.get("answered") or "")),
+            escape(str(item.get("reason") or "")),
+        ]
+        for item in criteria
+    ]
+    partial = [item for item in criteria if item.get("status") != "met"]
+    banner = (
+        "<p><b>This report is not a statement of completeness.</b> "
+        + (
+            f"{len(partial)} of the {len(criteria)} criteria are not met in full: "
+            + ", ".join(
+                f"{item.get('criterion')} ({item.get('status')})" for item in partial
+            )
+            + "."
+            if partial
+            else "All six criteria are met on this project."
+        )
+        + "</p>"
+    )
+    return banner + _table(
+        ["#", "Criterion", "Status", "Answered", "Why"],
+        rows,
+        raw_columns={2},
+        empty_text="No criterion was assessed.",
+    )
+
+
+def _six_question_html(report: dict) -> str:
+    """One row per finding: which of the six it answers, and what is UNKNOWN."""
+
+    check = report.get("six_question_check") or {}
+    rows = check.get("rows") or []
+    if not rows:
+        return ""
+    labels = (
+        ("problem", "problem"),
+        ("evidence", "evidence"),
+        ("probability", "probability"),
+        ("impact", "impact"),
+        ("priority", "priority"),
+        ("justification", "why"),
+    )
+    table_rows = []
+    for row in rows:
+        answers = row.get("answers") or {}
+        cells = [
+            "answered" if answers.get(key) else "<b>UNKNOWN</b>"
+            for key, _ in labels
+        ]
+        missing = "; ".join(
+            f"{item.get('field')}: {item.get('reason')}"
+            for item in row.get("missing") or []
+        )
+        table_rows.append(
+            [escape(str(row.get("finding_id") or ""))]
+            + cells
+            + [f"{row.get('answered')} of 6", escape(missing) or "nothing is UNKNOWN"]
+        )
+    total = check.get("total") or len(rows)
+    all_six = check.get("all_six") or 0
+    return (
+        f'<p><b>{all_six} of {total} findings answer all six questions.</b> '
+        f"{total - all_six} do not, and the row says which field is UNKNOWN and "
+        "why. UNKNOWN is an answer, not a gap: it says the evidence for that field "
+        "does not exist in this analysis, rather than filling it with a guess.</p>"
+        + _table(
+            ["Finding"]
+            + [label for _, label in labels]
+            + ["Answered", "What is UNKNOWN, and why"],
+            table_rows,
+            raw_columns=set(range(1, 7)),
+            empty_text="No finding to check.",
+        )
+    )
+
+
 def _table(
     headers: list[str],
     rows: list[list[Any]],
@@ -1017,6 +1104,10 @@ footer {{
 </header>
 <main>
     <section>
+        <h2>Criterion status</h2>
+        {_criteria_html(report)}
+    </section>
+    <section>
         <h2>Executive summary</h2>
         <p>
             Project: {escape(report["analysis"]["project_path"])}<br>
@@ -1041,6 +1132,7 @@ footer {{
     until the owner supplies it, left empty with the question stated. No cost and
     no downtime figure is estimated from the code.</p>
     {risk_html}{evidence_html}{needs_html}</section>
+    <section><h2>Six-question check, one row per finding</h2>{_six_question_html(report)}</section>
     <section><h2>Every finding, the six questions</h2>{review_html}</section>
     <section><h2>Probability estimate per finding</h2>{probability_html}</section>
     <section><h2>Priority list</h2>{priority_html}</section>

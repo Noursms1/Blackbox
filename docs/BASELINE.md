@@ -40,6 +40,15 @@ git rev-list --count HEAD
 git tag
 ```
 
+## What a report says about itself
+
+Every report opens with a criterion-status block: the six criteria, each marked
+met, partial or not met, with the measured reason. The likelihood criterion is
+partial at this version, because a path in the structure is not evidence that the
+path is taken and the analysis collects no trace and no log. The block also
+carries the six-question check, one row per finding, so a reader can see which
+questions each finding answers and which are UNKNOWN.
+
 ## How to read this state
 
 The active code, `blackbox/` and `tests/`, is the basis for judging what the
