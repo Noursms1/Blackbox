@@ -283,10 +283,12 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             continue
         impact = item.get("business_impact") or {}
         basis = "; ".join(str(line) for line in (impact.get("basis") or []))
+        why = str(item.get("justification") or "")
         evidence_blocks.append(
             f"<p><b>{escape(str(item.get('id', '')))} "
             f"{escape(str(item['title']))}</b> - "
             f"{escape(str(item.get('priority', '')))}</p>"
+            + (f'<p class="empty">{escape(why)}</p>' if why else "")
             + _table(["Finding", "Location", "Code"], rows)
             + (f'<p class="empty">{escape(basis)}</p>' if basis else "")
         )

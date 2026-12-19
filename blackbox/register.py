@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Mapping
 
 from blackbox.impact import analyse_impact
 from blackbox.models import CompatibilityFinding, Dependency, Risk, serialise
@@ -40,6 +40,54 @@ def priority_band(
     if severity == "medium":
         return "medium"
     return "low"
+
+
+CRITICAL_CATEGORIES = ("secret", "integrity", "security")
+
+
+def justification(
+    *,
+    priority: str,
+    severity: str,
+    likelihood: str,
+    category: str,
+    impact_level: str,
+    finding_count: int,
+) -> str:
+    """One line naming the factors that produced the band, with their values."""
+
+    severity = severity.lower()
+    likelihood = likelihood.lower()
+    category = category.lower()
+    findings = f"{finding_count} finding" + ("" if finding_count == 1 else "s")
+    factors = (
+        f"severity {severity}, likelihood {likelihood}, "
+        f"business impact {impact_level}, category {category}, {findings}"
+    )
+
+    if priority == "critical":
+        return (
+            f"Critical: {factors} - critical needs all four conditions, and all "
+            "four hold."
+        )
+
+    failed = []
+    if severity != "high":
+        failed.append(f"severity is {severity}, not high")
+    if likelihood != "confirmed":
+        failed.append(f"likelihood is {likelihood}, not confirmed")
+    if impact_level != "high":
+        failed.append(f"business impact is {impact_level}, not high")
+    if category not in CRITICAL_CATEGORIES:
+        failed.append(
+            f"category {category} is not one of "
+            f"{', '.join(CRITICAL_CATEGORIES)}"
+        )
+
+    band = priority.capitalize()
+    if not failed:
+        return f"{band}: {factors}."
+    return f"{band}: {factors} - not critical because " + "; ".join(failed) + "."
 
 
 def line_excerpt(texts: Mapping[str, str], file: str, line: Any) -> str:
@@ -194,6 +242,14 @@ def build_register(
             likelihood=str(row.get("likelihood", "")),
             category=str(row.get("category", "")),
             impact_level=impact["level"],
+        )
+        row["justification"] = justification(
+            priority=row["priority"],
+            severity=str(row.get("severity", "")),
+            likelihood=str(row.get("likelihood", "")),
+            category=str(row.get("category", "")),
+            impact_level=impact["level"],
+            finding_count=len(row.get("finding_ids") or []),
         )
 
     rows.sort(
