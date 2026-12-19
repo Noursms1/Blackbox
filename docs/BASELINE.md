@@ -5,23 +5,23 @@ releases against it.
 
 ## The numbers
 
-Measured at commit `5865e6f` on master, 2026-12-19. Build caches
+Measured at commit `9c1b854` on master, 2026-12-19. Build caches
 (`__pycache__`, `*.pyc`) are excluded from every count, and this file is
 excluded from the `docs/` count so the number stays the one it records.
 
 | Area | What is counted | Value |
 | --- | --- | --- |
-| `blackbox/` | files | 51 |
-| `blackbox/` | active Python files | 51 |
-| `blackbox/` | Python lines | 10,936 |
-| `tests/` | files | 57 |
-| `tests/` | passing tests | 244 |
+| `blackbox/` | files | 52 |
+| `blackbox/` | active Python files | 52 |
+| `blackbox/` | Python lines | 11,220 |
+| `tests/` | files | 58 |
+| `tests/` | passing tests | 251 |
 | `tests/` | run time | about 13 seconds, warm cache |
 | `docs/` | files | 8 |
 | `docs/` | lines | 922 |
 | `archive/` | files | 413 |
 | `archive/` | archived Python lines | 12,656 |
-| repository | commits | 106 |
+| repository | commits | 109 |
 | repository | tags | v0.2.0 through v0.8.5 |
 
 How each number is produced, so a later test measures the same thing:
@@ -45,7 +45,7 @@ git tag
 The active code, `blackbox/` and `tests/`, is the basis for judging what the
 product can do today. Nothing else is.
 
-The 244 tests prove covered behaviour. They are not evidence of commercial
+The 251 tests prove covered behaviour. They are not evidence of commercial
 value: they say which behaviours are checked, not whether the product is worth
 buying, complete, or correct about a system it has never seen.
 
@@ -100,7 +100,7 @@ discovery, migration risk assessment, a modernization roadmap, evidence for
 every conclusion, and business impact. Automatic code conversion and system
 rebuilds are out of scope.
 
-244 passing tests are not evidence that the product is commercially complete.
+251 passing tests are not evidence that the product is commercially complete.
 
 ## Provenance
 
@@ -112,9 +112,9 @@ rebuilds are out of scope.
 
 ## Which commit these numbers describe
 
-The counts above were measured at commit `5865e6f`, and that is the commit the
+The counts above were measured at commit `9c1b854`, and that is the commit the
 report in this baseline was built from: the report was produced from that
-tree, and `git diff 5865e6f HEAD --stat` shows no change to `blackbox/` or
+tree, and `git diff 9c1b854 HEAD --stat` shows no change to `blackbox/` or
 `tests/`. A later commit that touches only documentation leaves the numbers
 true; a later commit that touches code does not, and the numbers must be
 re-measured and this line changed with them.
@@ -129,7 +129,8 @@ re-measured and this line changed with them.
 
 لا يجوز تفسير الفرق بين الرقمين باعتباره انخفاضاً في حجم المشروع أو فقداناً للملفات.
 
-One note on that number: the table above now reads 51 because one module,
-`blackbox/probability.py`, was added after this note was written. The note
+One note on that number: the table above now reads 51 because two modules,
+`blackbox/probability.py` and `blackbox/statements.py`, were added after this
+note was written. The note
 explains the difference between the earlier 96 and the 50 it was written
 against; it is not a second change of counting scope.
