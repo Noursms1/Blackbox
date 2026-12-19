@@ -8,7 +8,7 @@ from pathlib import Path
 
 from blackbox import __version__
 from blackbox.adapters import AdapterRegistry, default_registry
-from blackbox.compatibility import analyse_compatibility
+from blackbox.compatibility import analyse_compatibility, rule_coverage
 from blackbox.detector import detect_file
 from blackbox.graph import build_dependency_graph, build_evidence_index, graph_to_json, graph_to_mermaid
 from blackbox.models import FileRecord, serialise
@@ -63,6 +63,8 @@ def analyse_project(
     unreadable = []
     analysis_errors = []
     analysed_files = 0
+    analysed_languages: Counter[str] = Counter()
+    unanalysed_languages: Counter[str] = Counter()
 
     from blackbox.paths import collect_source_files
     paths, skipped_outside_root = collect_source_files(project_path)
@@ -88,12 +90,14 @@ def analyse_project(
             files.append(record)
 
             if record.binary or record.language == "Unknown":
+                unanalysed_languages[record.language] += 1
                 continue
 
             text, error = read_text(path)
 
             if error:
                 unreadable.append({"path": relative, "error": error})
+                unanalysed_languages[record.language] += 1
                 continue
 
             adapter = registry.resolve(record.language)
@@ -107,6 +111,7 @@ def analyse_project(
                 analyse_compatibility(relative, record.language, text)
             )
             analysed_files += 1
+            analysed_languages[record.language] += 1
 
         except OSError as exc:
             unreadable.append({"path": relative, "error": str(exc)})
@@ -184,6 +189,10 @@ def analyse_project(
             "unknown_format": sum(1 for item in files if item.language == "Unknown"),
             "unreadable": len(unreadable),
             "analysis_errors": len(analysis_errors),
+            "compatibility_rules": rule_coverage(
+                analysed_languages,
+                unanalysed_languages,
+            ),
             "checks_run": [
                 "language and file inventory",
                 "symbols and dependency extraction where an adapter exists",

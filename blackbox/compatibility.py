@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import re
+from collections import Counter
 from dataclasses import dataclass
+from typing import Any, Iterable, Mapping
 
 from blackbox.models import CompatibilityFinding, Evidence
 from blackbox.reader import excerpt_at, line_number
@@ -19,6 +21,18 @@ VB6_LANGUAGES = frozenset(
         "Visual Basic 6 Control",
     }
 )
+
+TARGETED_LANGUAGES = VB6_LANGUAGES
+
+RULE_COVERAGE_NOTE = (
+    "Compatibility rules are written for Visual Basic 6 source, forms and "
+    "project files. Every other language is only checked by the "
+    "language-agnostic signatures (ADO/COM, 32-bit assumptions, legacy "
+    "encodings, older .NET targets). A zero count for a language listed under "
+    "limited or uncovered is a gap in the rule set, not evidence that the code "
+    "is compatible."
+)
+
 
 @dataclass(frozen=True)
 class Signal:
@@ -305,3 +319,44 @@ def analyse_compatibility(
 
     return findings
 
+
+def _entries(counts: Mapping[str, int]) -> list[dict[str, Any]]:
+    return [
+        {"language": language, "files": count}
+        for language, count in sorted(counts.items())
+        if count
+    ]
+
+
+def rule_coverage(
+    analysed_languages: Mapping[str, int] | Counter[str],
+    unanalysed_languages: Mapping[str, int] | Counter[str],
+) -> dict[str, Any]:
+    """State which detected languages the compatibility rules actually cover."""
+
+    targeted: list[dict[str, Any]] = []
+    limited: list[dict[str, Any]] = []
+
+    for entry in _entries(analysed_languages):
+        if entry["language"] in TARGETED_LANGUAGES:
+            targeted.append(entry)
+        else:
+            limited.append(entry)
+
+    return {
+        "targeted": targeted,
+        "limited": limited,
+        "uncovered": _entries(unanalysed_languages),
+        "note": RULE_COVERAGE_NOTE,
+    }
+
+
+def coverage_summary(coverage: Mapping[str, Any] | None) -> dict[str, int]:
+    """File counts per coverage level, for the report summary and the CLI."""
+
+    coverage = coverage or {}
+    return {
+        "targeted_files": sum(item["files"] for item in coverage.get("targeted", [])),
+        "limited_files": sum(item["files"] for item in coverage.get("limited", [])),
+        "uncovered_files": sum(item["files"] for item in coverage.get("uncovered", [])),
+    }

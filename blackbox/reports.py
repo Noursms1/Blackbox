@@ -34,7 +34,11 @@ def write_csv(
 
             writer.writerow(flattened)
 
-def _table(headers: list[str], rows: list[list[Any]]) -> str:
+def _table(
+    headers: list[str],
+    rows: list[list[Any]],
+    empty_text: str = "No findings",
+) -> str:
     head = "".join(f"<th>{escape(str(item))}</th>" for item in headers)
     body = ""
 
@@ -48,7 +52,7 @@ def _table(headers: list[str], rows: list[list[Any]]) -> str:
     if not rows:
         body = (
             f'<tr><td colspan="{len(headers)}" class="empty">'
-            "No findings</td></tr>"
+            f"{escape(empty_text)}</td></tr>"
         )
 
     return (
@@ -65,6 +69,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         ("Legacy files", summary["legacy_files"]),
         ("Dependencies", summary["dependencies"]),
         ("Symbols", summary["symbols"]),
+        ("Compatibility findings", summary["compatibility_findings"]),
         ("Risks", summary["risks"]),
         ("Graph edges", summary.get("graph_edges", 0)),
         ("Evidence items", summary.get("evidence_items", 0)),
@@ -121,7 +126,15 @@ def write_html(report: dict[str, Any], output: Path) -> None:
     )
 
     compatibility = _table(
-        ["Finding", "Technology", "Severity", "File", "Line", "Recommendation"],
+        [
+            "Finding",
+            "Technology",
+            "Severity",
+            "File",
+            "Line",
+            "Occurrences",
+            "Recommendation",
+        ],
         [
             [
                 item["title"],
@@ -129,11 +142,40 @@ def write_html(report: dict[str, Any], output: Path) -> None:
                 item["severity"],
                 item["evidence"]["file"],
                 item["evidence"]["line"],
+                item.get("occurrences", 1),
                 item["recommendation"],
             ]
             for item in report["compatibility"][:1000]
         ],
+        empty_text="No compatibility finding matched.",
     )
+
+    rules = (report.get("coverage") or {}).get("compatibility_rules") or {}
+    compat_rules_html = ""
+
+    if rules:
+        def _languages(entries: list[dict[str, Any]]) -> str:
+            if not entries:
+                return "none"
+            return ", ".join(
+                f"{item['language']} ({item['files']} "
+                f"{'file' if item['files'] == 1 else 'files'})"
+                for item in entries
+            )
+
+        limited_or_uncovered = bool(rules.get("limited") or rules.get("uncovered"))
+        css = ' class="warning"' if limited_or_uncovered else ""
+        compat_rules_html = f"""
+        <div{css}>
+            <p>
+                <b>Rule coverage.</b>
+                Targeted: {escape(_languages(rules.get("targeted", [])))}.
+                Limited: {escape(_languages(rules.get("limited", [])))}.
+                No rules: {escape(_languages(rules.get("uncovered", [])))}.
+            </p>
+            <p>{escape(str(rules.get("note", "")))}</p>
+        </div>
+        """
 
     risks = _table(
         ["Risk", "Severity", "Likelihood", "Confidence", "Recommendation"],
@@ -303,7 +345,11 @@ footer {{
     </section>
     <section><h2>Detected technologies</h2>{languages}</section>
     <section><h2>Dependency evidence</h2>{dependencies}</section>
-    <section><h2>Compatibility findings</h2>{compatibility}</section>
+    <section>
+        <h2>Compatibility findings</h2>
+        {compatibility}
+        {compat_rules_html}
+    </section>
     <section><h2>Risk assessment</h2>{risk_html}</section>
     <section><h2>Modernization plans</h2>{plans}</section>
     <section>

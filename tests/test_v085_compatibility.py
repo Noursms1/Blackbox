@@ -1,6 +1,17 @@
 from __future__ import annotations
 
-from blackbox.compatibility import analyse_compatibility
+from collections import Counter
+from pathlib import Path
+
+from blackbox.compatibility import (
+    RULE_COVERAGE_NOTE,
+    analyse_compatibility,
+    rule_coverage,
+)
+from blackbox.reports import write_html
+from blackbox.scanner import analyse_project
+
+FIXTURE = Path(__file__).parent / "fixtures" / "legacy_sample"
 
 VB_MODULE = '''Attribute VB_Name = "modDb"
 Option Explicit
@@ -113,3 +124,49 @@ def test_vb6_rules_do_not_fire_on_other_languages():
     titles = {finding.title for finding in findings}
     assert not (titles & VB_ONLY_TITLES)
 
+
+def test_rule_coverage_separates_targeted_and_limited_languages():
+    coverage = rule_coverage(
+        Counter({"Visual Basic 6 Module": 2, "COBOL": 3}),
+        Counter({"Unknown": 4}),
+    )
+
+    assert {"language": "Visual Basic 6 Module", "files": 2} in coverage["targeted"]
+    assert {"language": "COBOL", "files": 3} in coverage["limited"]
+    assert {"language": "Unknown", "files": 4} in coverage["uncovered"]
+    assert coverage["note"] == RULE_COVERAGE_NOTE
+
+
+def test_report_carries_rule_coverage():
+    report = analyse_project(FIXTURE)
+    coverage = report["coverage"]["compatibility_rules"]
+
+    assert coverage["targeted"]
+    assert coverage["note"]
+
+    out = Path("/tmp") / "bb-coverage-report.html"
+    write_html(report, out)
+    html = out.read_text(encoding="utf-8")
+    assert "Rule coverage." in html
+    assert "Targeted:" in html
+
+
+def test_zero_findings_are_qualified_by_coverage(tmp_path: Path):
+    """Silence is only a result when the rule set can be shown to fire."""
+    project = tmp_path / "cobol-only"
+    project.mkdir()
+    (project / "program.cob").write_text(
+        "       IDENTIFICATION DIVISION.\n       PROGRAM-ID. HELLO.\n",
+        encoding="utf-8",
+    )
+
+    report = analyse_project(project)
+    assert report["summary"]["compatibility_findings"] == 0
+    coverage = report["coverage"]["compatibility_rules"]
+    assert coverage["limited"] == [{"language": "COBOL", "files": 1}]
+
+    out = tmp_path / "report.html"
+    write_html(report, out)
+    html = out.read_text(encoding="utf-8")
+    assert "No compatibility finding matched." in html
+    assert "not evidence that the code is compatible" in html

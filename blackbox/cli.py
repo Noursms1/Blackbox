@@ -9,6 +9,7 @@ from blackbox.reports import write_csv, write_html, write_json
 from blackbox.scanner import analyse_project
 from blackbox.scan import scan_project
 from blackbox import storage
+from blackbox.compatibility import coverage_summary
 from blackbox.ledger import store as ledger_store
 from blackbox.ledger.export import export_csv, export_json, export_sarif
 from blackbox.ledger.state import TransitionError
@@ -150,6 +151,7 @@ def _run_legacy(project: Path, out: Path) -> int:
     print(f"Files: {summary['total_files']}")
     print(f"Legacy files: {summary['legacy_files']}")
     print(f"Dependencies: {summary['dependencies']}")
+    print(f"Compatibility findings: {summary['compatibility_findings']}")
     print(f"Risks: {summary['risks']}")
     coverage = report.get("coverage") or {}
     if coverage:
@@ -157,6 +159,18 @@ def _run_legacy(project: Path, out: Path) -> int:
             f"Coverage: {coverage.get('files_analysed', 0)} of {coverage.get('files_total', 0)} "
             f"files analysed, {coverage.get('files_not_analysed', 0)} not analysed"
         )
+        rule_counts = coverage_summary(coverage.get("compatibility_rules"))
+        print(
+            "Compatibility rule coverage: "
+            f"{rule_counts['targeted_files']} files in targeted languages, "
+            f"{rule_counts['limited_files']} with limited rules, "
+            f"{rule_counts['uncovered_files']} not analysed"
+        )
+        if summary["compatibility_findings"] == 0:
+            print(
+                "Zero compatibility findings means no rule matched, "
+                "not that the code is compatible."
+            )
     print(f"Graph edges: {summary['graph_edges']}")
     print(f"Evidence items: {summary['evidence_items']}")
     print(f"HTML report: {output / 'report.html'}")
