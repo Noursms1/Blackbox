@@ -5,7 +5,7 @@ releases against it.
 
 ## The numbers
 
-Measured at commit `f382ca7` on master, 2026-12-19. Build caches
+Measured at commit `b41e4e2` on master, 2026-12-20. Build caches
 (`__pycache__`, `*.pyc`) are excluded from every count, and this file is
 excluded from the `docs/` count so the number stays the one it records.
 
@@ -13,15 +13,15 @@ excluded from the `docs/` count so the number stays the one it records.
 | --- | --- | --- |
 | `blackbox/` | files | 59 |
 | `blackbox/` | active Python files | 59 |
-| `blackbox/` | Python lines | 14,454 |
-| `tests/` | files | 68 |
-| `tests/` | passing tests | 327 |
+| `blackbox/` | Python lines | 14,644 |
+| `tests/` | files | 69 |
+| `tests/` | passing tests | 333 |
 | `tests/` | run time | about 13 seconds, warm cache |
-| `docs/` | files | 12 |
-| `docs/` | lines | 1473 |
+| `docs/` | files | 12 (11 excluding this file) |
+| `docs/` | lines | 1,328 (excluding this file) |
 | `archive/` | files | 413 |
 | `archive/` | archived Python lines | 12,656 |
-| repository | commits | 138 |
+| repository | commits | 140 |
 | repository | tags | v0.2.0 through v0.8.5 |
 
 How each number is produced, so a later test measures the same thing:
@@ -33,7 +33,7 @@ find blackbox -name "*.py" -not -path "*__pycache__*" -print0 | xargs -0 cat | w
 find tests -type f -not -path "*__pycache__*" | wc -l
 python -m pytest
 find docs -type f | wc -l
-find docs -type f -print0 | xargs -0 cat | wc -l
+find docs -type f ! -name BASELINE.md -print0 | xargs -0 cat | wc -l
 find archive -type f | wc -l
 find archive -name "*.py" -print0 | xargs -0 cat | wc -l
 git rev-list --count HEAD
@@ -54,7 +54,7 @@ questions each finding answers and which are UNKNOWN.
 The active code, `blackbox/` and `tests/`, is the basis for judging what the
 product can do today. Nothing else is.
 
-The 327 tests prove covered behaviour. They are not evidence of commercial
+The 333 tests prove covered behaviour. They are not evidence of commercial
 value: they say which behaviours are checked, not whether the product is worth
 buying, complete, or correct about a system it has never seen.
 
@@ -109,11 +109,11 @@ discovery, migration risk assessment, a modernization roadmap, evidence for
 every conclusion, and business impact. Automatic code conversion and system
 rebuilds are out of scope.
 
-327 passing tests are not evidence that the product is commercially complete.
+333 passing tests are not evidence that the product is commercially complete.
 
 ## Provenance
 
-- Repository: `Noursms1/Blackbox`, branch `master`, commit `f382ca7`.
+- Repository: `Noursms1/Blackbox`, branch `master`, commit `b41e4e2`.
 - Tags present: v0.2.0, v0.3.0, v0.4.0, v0.5.0, v0.5.1, v0.6.0, v0.7.0,
   v0.8.0, v0.8.1, v0.8.2, v0.8.3, v0.8.4, v0.8.5.
 - The test suite runs as a non-root user; `conftest.py` aborts a root run
@@ -121,9 +121,9 @@ rebuilds are out of scope.
 
 ## Which commit these numbers describe
 
-The counts above were measured at commit `f382ca7`, and that is the commit the
+The counts above were measured at commit `b41e4e2`, and that is the commit the
 report in this baseline was built from: the report was produced from that
-tree, and `git diff f382ca7 HEAD --stat` shows no change to `blackbox/` or
+tree, and `git diff b41e4e2 HEAD --stat` shows no change to `blackbox/` or
 `tests/`. A later commit that touches only documentation leaves the numbers
 true; a later commit that touches code does not, and the numbers must be
 re-measured and this line changed with them.
@@ -143,3 +143,11 @@ One note on that number: the table above now reads 51 because two modules,
 note was written. The note
 explains the difference between the earlier 96 and the 50 it was written
 against; it is not a second change of counting scope.
+
+## Correction to the docs line count
+
+The earlier entry of 1,473 lines was measured over the whole of `docs/`,
+including this file, which contradicts the rule stated above that this file is
+excluded. Re-measured at `b41e4e2` under the stated rule it is 1,328 lines over
+the other 11 files. The earlier figure was not a change in the documentation; it
+was the wrong counting scope.
