@@ -185,10 +185,11 @@ def test_the_report_shows_the_table_counts_and_examples(tmp_path: Path):
         "Probability",
         "Confidence",
         "Proposed score",
-        "Change",
-        "Reason",
+        "why its score moves",
     ):
         assert header in html
+    for row in report["probability"]["items"]:
+        assert row["change_reason"][:40] in html
     assert "could not be estimated" in html
     assert "Severity changed: 0" in html
     assert "Priority bands changed: 0" in html

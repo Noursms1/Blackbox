@@ -71,14 +71,22 @@ def _table(
     headers: list[str],
     rows: list[list[Any]],
     empty_text: str = "No findings",
+    raw_columns: set[int] | None = None,
 ) -> str:
+    raw_columns = raw_columns or set()
     head = "".join(f"<th>{escape(str(item))}</th>" for item in headers)
     body = ""
 
     for row in rows:
         cells = "".join(
-            f"<td>{escape(str(value if value is not None else ''))}</td>"
-            for value in row
+            "<td>"
+            + (
+                str(value if value is not None else "")
+                if index in raw_columns
+                else escape(str(value if value is not None else ""))
+            )
+            + "</td>"
+            for index, value in enumerate(row)
         )
         body += f"<tr>{cells}</tr>"
 
@@ -489,15 +497,18 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         )
         rows = [
             [
-                item.get("finding_id", ""),
+                f"{escape(str(item.get('finding_id', '')))} "
+                f"{escape(str(item.get('title') or ''))}"
+                f'<br><span class="empty">{escape(str(item.get("file") or ""))}'
+                f":{escape(str(item.get('line') or ''))}</span>"
+                f'<br><span class="empty"><b>{escape(str(item.get("change") or ""))}</b> - '
+                f"{escape(str(item.get('change_reason') or ''))}</span>",
                 item.get("current_score", ""),
                 "Unknown" if item.get("probability") is None else item["probability"],
                 item.get("confidence", ""),
                 "not estimated"
                 if item.get("proposed_score") is None
                 else item["proposed_score"],
-                item.get("change", ""),
-                item.get("change_reason", ""),
             ]
             for item in probability["items"]
         ]
@@ -521,15 +532,14 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             f"<p><b>{escape(count_line)}</b></p>"
             + _table(
                 [
-                    "Finding",
+                    "Finding, and why its score moves",
                     "Current score",
                     "Probability",
                     "Confidence",
                     "Proposed score",
-                    "Change",
-                    "Reason",
                 ],
                 rows,
+                raw_columns={0},
             )
             + (f"<h3>Worked examples</h3>{examples_html}" if examples_html else "")
         )
