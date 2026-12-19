@@ -65,7 +65,6 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         ("Legacy files", summary["legacy_files"]),
         ("Dependencies", summary["dependencies"]),
         ("Symbols", summary["symbols"]),
-        ("Rule candidates", summary["business_rule_candidates"]),
         ("Risks", summary["risks"]),
         ("Graph edges", summary.get("graph_edges", 0)),
         ("Evidence items", summary.get("evidence_items", 0)),
@@ -97,21 +96,6 @@ def write_html(report: dict[str, Any], output: Path) -> None:
                 item["confidence"],
             ]
             for item in report["dependencies"][:1000]
-        ],
-    )
-
-    rules = _table(
-        ["Type", "Description", "File", "Line", "Status", "Confidence"],
-        [
-            [
-                item["rule_type"],
-                item["description"],
-                item["evidence"]["file"],
-                item["evidence"]["line"],
-                item["status"],
-                item["confidence"],
-            ]
-            for item in report["business_rules"][:1000]
         ],
     )
 
@@ -288,7 +272,6 @@ footer {{
     </section>
     <section><h2>Detected technologies</h2>{languages}</section>
     <section><h2>Dependency evidence</h2>{dependencies}</section>
-    <section><h2>Business-rule candidates</h2>{rules}</section>
     <section><h2>Compatibility findings</h2>{compatibility}</section>
     <section><h2>Risk assessment</h2>{risks}</section>
     <section><h2>Modernization plans</h2>{plans}</section>

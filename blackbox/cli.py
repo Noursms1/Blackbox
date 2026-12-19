@@ -150,7 +150,6 @@ def _run_legacy(project: Path, out: Path) -> int:
     print(f"Files: {summary['total_files']}")
     print(f"Legacy files: {summary['legacy_files']}")
     print(f"Dependencies: {summary['dependencies']}")
-    print(f"Rule candidates: {summary['business_rule_candidates']}")
     print(f"Risks: {summary['risks']}")
     print(f"Graph edges: {summary['graph_edges']}")
     print(f"Evidence items: {summary['evidence_items']}")

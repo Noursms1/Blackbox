@@ -102,9 +102,6 @@ def analyse_project(
             symbols.extend(
                 adapter.extract_symbols(relative, record.language, text)
             )
-            rules.extend(
-                adapter.extract_business_rules(relative, record.language, text)
-            )
             compatibility.extend(
                 analyse_compatibility(relative, record.language, text)
             )
@@ -157,7 +154,6 @@ def analyse_project(
             ),
             "dependencies": len(dependencies),
             "symbols": len(symbols),
-            "business_rule_candidates": len(rules),
             "compatibility_findings": len(compatibility),
             "risks": len(risks),
             "unreadable_files": len(unreadable),
@@ -171,7 +167,6 @@ def analyse_project(
         "files": serialise(files),
         "dependencies": serialise(dependencies),
         "symbols": serialise(symbols),
-        "business_rules": serialise(rules),
         "compatibility": serialise(compatibility),
         "risks": serialise(risks),
         "dependency_graph": dependency_graph_json,

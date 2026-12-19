@@ -124,4 +124,14 @@ def assess_risks(
             )
         )
 
-    return risks
+        # Two findings were generated for every project regardless of its content:
+    # a restatement of the language inventory, and a file-count of everything
+    # the detector did not recognise. Both read as risks without saying anything
+    # about the code, and the second listed LICENSE and README as artefacts
+    # needing adapters. The underlying facts stay in summary.languages and
+    # summary.unknown_files.
+    GENERIC_TITLES = {
+        "Legacy technology footprint",
+        "Unclassified project artefacts",
+    }
+    return [risk for risk in risks if risk.title not in GENERIC_TITLES]

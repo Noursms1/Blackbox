@@ -30,12 +30,17 @@ def test_dependencies_are_extracted_with_evidence():
     assert all(item["evidence"]["file"] for item in dependencies)
     assert all(item["evidence"]["line"] is not None for item in dependencies)
 
-def test_business_rule_candidates_are_not_marked_confirmed():
-    report = analyse_project(FIXTURE)
-    rules = report["business_rules"]
+def test_business_rule_candidates_are_not_reported():
+    """Keyword-hit "rule candidates" were removed from the report.
 
-    assert rules
-    assert all(item["status"] == "inferred" for item in rules)
+    They were one row per IF/VALIDATE/AMOUNT keyword with no rule content: 3,650
+    identical rows on a 35k-line VB6 project. The extractor still exists because
+    the ledger uses it for one security check, but nothing writes it to a report.
+    """
+    report = analyse_project(FIXTURE)
+
+    assert "business_rules" not in report
+    assert "business_rule_candidates" not in report["summary"]
 
 def test_modernization_plans_are_generated():
     report = analyse_project(FIXTURE)

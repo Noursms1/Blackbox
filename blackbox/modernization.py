@@ -6,7 +6,7 @@ from blackbox.models import FileRecord
 
 STRATEGIES = {
     "Visual Basic 6": {
-        "match": ("Visual Basic 6",),
+        "match": ("Visual Basic 6 Module", "Visual Basic 6 Form", "Visual Basic 6 Project", "Visual Basic Class", "Visual Basic 6 Control"),
         "risk": "high",
         "target_options": [
             "Stabilise the existing VB6 runtime",
@@ -23,7 +23,7 @@ STRATEGIES = {
         ],
     },
     "Delphi": {
-        "match": ("Delphi",),
+        "match": ("Delphi / Object Pascal",),
         "risk": "high",
         "target_options": [
             "Upgrade to a supported Delphi toolchain",
@@ -57,7 +57,7 @@ STRATEGIES = {
         ],
     },
     "COBOL": {
-        "match": ("COBOL", "Mainframe JCL"),
+        "match": ("COBOL", "COBOL Copybook", "Mainframe JCL"),
         "risk": "high",
         "target_options": [
             "Rehost with minimal behavioural change",
@@ -142,7 +142,7 @@ STRATEGIES = {
         ],
     },
     "C and C++": {
-        "match": ("C", "C++"),
+        "match": ("C", "C++", "C/C++ Header"),
         "risk": "medium-high",
         "target_options": [
             "Upgrade compiler and dependency chain",
@@ -182,10 +182,13 @@ def create_plan(files: list[FileRecord]) -> dict[str, object]:
     plans = []
 
     for name, strategy in STRATEGIES.items():
+        # Exact language-name matching. A substring test made "C" match "COBOL"
+        # and produced a C/C++ migration plan for a COBOL codebase.
+        wanted = {token.strip().lower() for token in strategy["match"]}
         matched = {
             language: count
             for language, count in languages.items()
-            if any(token.lower() in language.lower() for token in strategy["match"])
+            if language.strip().lower() in wanted
         }
 
         if not matched:
