@@ -105,8 +105,10 @@ it does, and whether the same evidence is already counted somewhere else.
 | Prior floor | 0.45 | floor | no data at all; it is the point an estimate starts from | keeps an unproven finding from being reported as impossible | not evidence, so it is outside the evidence chain and appears in the basis as a floor |
 | Construct visible | +0.30 | evidence | the joined statement's text, read by the construct reader: a credential assignment, a value the user controls concatenated into a statement, or a call into the old runtime or COM object | the problem is present in the code, not inferred | shares its text with the placeholder signal, which suppresses this weight instead of adding to it; shares its text with the shape component of context identity, which groups occurrences but carries no weight |
 | Format declaration | +0.20 | evidence | the same reader, when the line is the file's own declaration (VERSION, Type=Exe, Begin VB.) | the file's format is proven, but not that behaviour depends on the runtime | same text as above; it is the weaker of the two construct readings, never both |
-| Path found | +0.12 | evidence | the dependency graph: .vbp entries, symbol references to declared procedures, variables, types and forms, and .Show calls | the code can be reached from a screen or the startup path | the same edges give a context its screen, so the cited occurrence's own context is excluded from independence and this edge is priced once |
-| Independent contexts | +0.05 (one) / +0.08 (two or more) | evidence | the contexts of the other occurrences: screen from the graph, procedure and shape from the text | the construct recurs where a different entry point, procedure or construct shape carries it | derived in kind from the path and construct sources, but about different occurrences, so it states a different fact; the cited occurrence's context is never counted here |
+| Path found | +0.12 | evidence | the dependency graph: .vbp entries, symbol references to declared procedures, variables, types and forms, and .Show calls | raises **reachability** only; it never raises the probability of execution | the same edges give a context its screen, so the cited occurrence's own context is excluded from independence |
+| Execution evidence: startup path | +0.12 | evidence | the path starts at the startup screen | the code runs when the system launches | not counted as recurrence; the two are separate classes |
+| Execution evidence: screen call | +0.08 | evidence | the path starts at a screen the user can open and call from | the code runs if that screen is used | same; weaker than the startup path because it is conditional |
+| Independent contexts (occurrence) | +0.05 (one) / +0.08 (two or more) | evidence | the contexts of the other occurrences: screen from the graph, procedure and shape from the text | the construct recurs where a different entry point, procedure or construct shape carries it | derived in kind from the path and construct sources, but about different occurrences, so it states a different fact; the cited occurrence's context is never counted here |
 | Placeholder value | -0.25 | evidence | the value inside the same statement, matched against placeholder forms | the value may not be live, so the problem may not exist | same text as the construct reading, and it holds that reading at zero rather than being summed with it |
 | Confidence floor | 0.35 | floor | no data; the minimum confidence for an estimate with one support factor | keeps confidence from reaching zero when a single fact is known | not evidence; it is outside the support count |
 | Confidence per support factor | +0.12 | evidence-derived | the independent facts counted: statement read, path found, at least one further context, value not a placeholder | says how much the estimate rests on, not how likely the problem is | reads the same facts as the probability components, on purpose: probability answers "how likely", confidence answers "on how much" |
@@ -173,3 +175,52 @@ checked in `tests/test_v104_evidence_nodes.py`:
 - `marginal_contribution` is that per-finding delta. It is a diagnostic, not an
   addend: the marginals of a node's members do not sum to the node's price, so
   no total is built by adding them.
+
+## Four claims, kept apart
+
+A number is only as good as the question it answers. The model answers four
+different questions and says which one each row reports.
+
+| Class | The question | What it rests on | Where it appears |
+| --- | --- | --- | --- |
+| structure | does a path exist in the analysed graph at all? | an inbound edge from any file, including the project file | `structure.path_exists`, `structure.linked_from` |
+| reachability | does a path from an entry point reach the file? | a walk from a screen or the startup screen | `reachability`, `reachability_established`, `structure.entry_path` |
+| execution | is there evidence the path is taken? | the path starts at the startup screen (unconditional), or at a screen the user can open and call from (conditional), or a runtime observation, which this tool does not collect | `claim`, `execution`, `structure.entry_kind` |
+| occurrence | is there evidence it happens or recurs? | occurrences of the same construct in independent contexts | `occurrence` |
+
+`claim` on every row says what the number rests on, and is one of `execution`,
+`structure` (a path exists in the graph but no entry point reaches it) or `none`
+(no path was found at all, which is unproven rather than disproved). Reachability
+is reported beside it as its own fact, `reachability_established` with the entry
+path. The report prints the claim next to the number: "execution, startup path",
+"execution, screen call", "structure only: linked, but no entry point reaches
+it", "no path found: unproven, not disproved".
+
+### What each class may move
+
+- A path in the graph raises **reachability**, never the probability of
+  execution. A path in the structure is not a path taken.
+- Execution evidence is the only thing that raises the probability of
+  execution above the reachability baseline: +0.12 when the path starts at the
+  startup screen, +0.08 when it starts at a screen the user can open. The two
+  differ because the startup path runs on every launch and a screen call runs
+  only if that screen is opened.
+- Recurrence raises the probability as its own class, with its own weight
+  (+0.05 for one further independent context, +0.08 for two or more), and it is
+  never counted twice: the cited occurrence's own context is not counted as
+  recurrence of itself.
+- When nothing shows the path is taken, the probability of execution equals the
+  reachability estimate, and the confidence says it is about reachability, not
+  about the code running.
+
+Reachability is computed with the path weight in place of the execution weight,
+so it is always at or above the probability of execution, and equal to it
+exactly when there is no execution evidence.
+
+### What the model still cannot do
+
+It does not observe the system. There is no trace, no log and no runtime in the
+analysis, so the strongest evidence it can hold is that a path starts where the
+system starts. Where execution depends on a user opening a screen, the row says
+so, and where it depends on a condition the analysis did not read, the row says
+that instead of guessing.

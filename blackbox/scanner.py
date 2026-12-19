@@ -19,6 +19,7 @@ from blackbox.quality import analyse_quality
 from blackbox.redact import redact_text
 from blackbox.register import build_register, evidence_ids, owner_facts
 from blackbox.probability import build_probability_view
+from blackbox.review import finding_review
 from blackbox.roadmap import build_roadmap
 from blackbox.system import describe_form, parse_project_entry, parse_schema, read_document
 from blackbox.vb6 import VB6_CODE_LANGUAGES, build_reference_edges, companion_edges
@@ -329,4 +330,5 @@ def analyse_project(
         ],
     }
 
+    report["finding_review"] = finding_review(report)
     return report

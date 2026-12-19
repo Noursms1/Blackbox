@@ -143,6 +143,11 @@ BASE = PRIOR_FLOOR
 WEIGHT_CONSTRUCT = 0.30
 WEIGHT_FORMAT = 0.20
 WEIGHT_REACHABLE = 0.12
+# Execution evidence. A path in the graph proves reachability at most; these two
+# weights are the only ones that may raise the probability of execution, and each
+# names the evidence it needs.
+WEIGHT_EXEC_STARTUP = 0.12
+WEIGHT_EXEC_SCREEN = 0.08
 WEIGHT_REPEAT = 0.05
 WEIGHT_REPEAT_MANY = 0.08
 WEIGHT_REPEAT_SAME_FILE = 0.0
@@ -222,6 +227,32 @@ def reason_for(change: str, mechanism: str, higher: str, lower: str, note: str) 
     )
 
 
+def _path_kind(
+    path: list[str] | None, startup_file: str, screen_files: set[str] | None = None
+) -> str:
+    """Whether the path runs when the system starts, or only if a screen is opened.
+
+    The startup path is unconditional: the code on it runs when the system
+    launches. A path that passes through a screen the user has to open, or that
+    lands on such a screen, runs only if that screen is used. That difference is
+    the whole reason execution evidence is a separate signal from a path in the
+    graph.
+    """
+
+    if not path:
+        return ""
+    if not startup_file:
+        return "screen"
+    if path[-1] == startup_file:
+        return "startup"
+    if len(path) > 1 and path[-1] in (screen_files or set()):
+        return "screen"
+    screens_on_path = [
+        step for step in path[:-1] if step in (screen_files or {startup_file})
+    ]
+    return "startup" if screens_on_path and screens_on_path[-1] == startup_file else "screen"
+
+
 def estimate(
     *,
     finding: Mapping[str, Any],
@@ -232,7 +263,9 @@ def estimate(
     line: Any,
     statement: Statement | None,
     path: list[str] | None,
-    occurrences: list[dict[str, Any]],
+    path_kind: str = "",
+    structural_sources: list[str] | None = None,
+    occurrences: list[dict[str, Any]] | None = None,
     method_note: str,
     graph_files: int = 0,
     graph_edges: int = 0,
@@ -314,22 +347,68 @@ def estimate(
                 "would understate it"
             )
 
-    if path:
-        total += WEIGHT_REACHABLE
-        basis.append(
-            "execution path: " + " -> ".join(path) + " (dependency edges)"
+    # The four claims are kept apart, and the model says which one it reports.
+    #
+    #   structure    a path exists in the analysed graph at all
+    #   reachability a path from an entry point (a screen or the startup screen)
+    #                reaches the file
+    #   execution    there is evidence the path is taken: the startup screen runs
+    #                it, or a screen the user can open calls it
+    #   occurrence   evidence that the construct happens or recurs
+    #
+    # Only execution evidence may raise the probability of execution. A path in
+    # the structure is not a path taken, so it raises reachability and nothing
+    # else. Recurrence is evidence of how widespread the construct is, not of
+    # this line running, so it is reported and counted in confidence but never
+    # added to the probability.
+    structural_sources = sorted(set(structural_sources or []))
+    if path and not path_kind:
+        # A caller that hands over a path and no kind is describing a path from
+        # an entry point with no screen transition in it.
+        path_kind = "startup"
+    structure = {
+        "path_exists": bool(path or structural_sources),
+        "linked_from": structural_sources,
+        "entry_path": list(path or []),
+        "entry_kind": path_kind,
+    }
+
+    if path_kind == "startup" and path:
+        execution_weight = WEIGHT_EXEC_STARTUP
+        execution_note = (
+            f"the path starts at the startup screen {path[0]}, so it is taken when "
+            "the system starts"
         )
+        claim = "execution"
+    elif path_kind == "screen" and path:
+        execution_weight = WEIGHT_EXEC_SCREEN
+        execution_note = (
+            f"the path starts at {path[0]}, a screen the user can open and call it "
+            "from"
+        )
+        claim = "execution"
+    elif path or structural_sources:
+        execution_weight = 0.0
+        execution_note = (
+            "unproven: the graph links the file ("
+            + (", ".join((path or []) + structural_sources[:3]) or "no source")
+            + ") but no screen and no startup path reaches it, so a path in the "
+            "structure is not a path taken"
+        )
+        claim = "structure"
     else:
-        basis.append(
-            f"reachability: no path to {file} was found in the analysed dependency "
+        execution_weight = 0.0
+        execution_note = (
+            f"unproven: no path to {file} was found in the analysed dependency "
             f"graph ({graph_files} files, {graph_edges} edges, built from "
             f"{GRAPH_SOURCES}). That graph does not represent {GRAPH_LIMITS}. "
             "Reachability is unproven, not disproved"
         )
+        claim = "none"
 
-    occurrence_count = len(occurrences)
+    occurrence_count = len(occurrences or [])
     contexts: dict[tuple[str, str, str], list[str]] = {}
-    for item in occurrences:
+    for item in occurrences or []:
         key = (
             str(item.get("screen") or ""),
             str(item.get("procedure") or ""),
@@ -338,10 +417,8 @@ def estimate(
         contexts.setdefault(key, []).append(f"{item.get('file')}:{item.get('line')}")
     distinct_contexts = len(contexts)
 
-    # The cited occurrence's own context is already priced by the path signal:
-    # the path weight says the file is reachable, and that reachability is what
-    # puts the cited occurrence in its context. Only contexts beyond the cited
-    # one are independent evidence, so the same edge is never counted twice.
+    # The cited occurrence's own context is the occurrence being priced: only
+    # contexts beyond it are independent evidence of recurrence.
     further_contexts = max(0, distinct_contexts - 1)
     if further_contexts >= 2:
         recurrence_weight = WEIGHT_REPEAT_MANY
@@ -349,7 +426,80 @@ def estimate(
         recurrence_weight = WEIGHT_REPEAT
     else:
         recurrence_weight = WEIGHT_REPEAT_SAME_CONTEXT
-    total += recurrence_weight
+
+    occurrence = {
+        "count": occurrence_count,
+        "contexts": distinct_contexts,
+        "independent": further_contexts,
+        "systemic": further_contexts >= 1,
+        "weight": recurrence_weight,
+    }
+
+    construct_weight = (
+        WEIGHT_CONSTRUCT
+        if signals["direct"]
+        else (WEIGHT_FORMAT if signals["format"] else 0.0)
+    )
+    placeholder_weight = WEIGHT_PLACEHOLDER if signals["placeholder"] else 0.0
+
+    # Reachability is the same evidence with the path weight in place of the
+    # execution weight, so it is always at or above the probability of execution
+    # and is equal to it exactly when nothing shows the path is taken.
+    reachability_total = (
+        BASE
+        + construct_weight
+        + (WEIGHT_REACHABLE if path else 0.0)
+        + recurrence_weight
+        + placeholder_weight
+    )
+    # Probability of execution: the construct, evidence the path is taken, and
+    # recurrence. A path that exists but is not shown to be taken adds nothing.
+    execution_total = (
+        BASE
+        + construct_weight
+        + execution_weight
+        + recurrence_weight
+        + placeholder_weight
+    )
+
+    reachability = round(min(CEILING, max(FLOOR, reachability_total)), 2)
+    probability = round(min(CEILING, max(FLOOR, execution_total)), 2)
+    total = execution_total
+
+    evidence_classes = ["statement"]
+    if path:
+        evidence_classes.append("reachability")
+    if execution_weight:
+        evidence_classes.append("execution")
+    if recurrence_weight:
+        evidence_classes.append("occurrence")
+
+    basis.append(
+        "structure: "
+        + (
+            "a path exists in the graph: " + " -> ".join(path)
+            if path
+            else (
+                "the graph links the file from "
+                + ", ".join(structural_sources[:4])
+                + ", but no path from a screen was found"
+                if structural_sources
+                else "no path to the file was found in the analysed graph"
+            )
+        )
+    )
+    basis.append(
+        "reachability: "
+        + (
+            f"a path from an entry point reaches the file ({' -> '.join(path)})"
+            if path
+            else "not established: nothing from a screen or the startup screen "
+            "reaches the file"
+        )
+    )
+    basis.append(
+        f"execution evidence ({_signed(execution_weight)}): " + execution_note
+    )
 
     if occurrence_count > 1:
         screens = {key[0] for key in contexts}
@@ -371,48 +521,35 @@ def estimate(
             "the cited occurrence. Independence by dimension: "
             f"{len(screens)} screen or startup path(s), {len(procedures)} "
             f"procedure(s), {len(shapes)} construct shape(s). "
-            + (
-                "Differs: " + ", ".join(differed) + ". "
-                if differed
-                else ""
-            )
+            + ("Differs: " + ", ".join(differed) + ". " if differed else "")
             + (
                 "Does not differ: " + ", ".join(shared) + ", so the repeats are "
                 "not independent evidence. "
                 if shared
                 else ""
             )
-            + f"Weight {_signed(recurrence_weight)} "
+            + f"Occurrence weight {_signed(recurrence_weight)} "
             + (
                 "(one context, so repetition adds nothing)"
                 if recurrence_weight == 0.0
-                else "(independent contexts, so it is systemic)"
+                else "(independent contexts, so the construct is systemic)"
             )
         )
     else:
-        basis.append("recurrence: this is the only occurrence in the project")
-
-    if signals["placeholder"]:
-        total += WEIGHT_PLACEHOLDER
         basis.append(
-            f"value at {location} reads as a placeholder rather than a live secret"
+            "recurrence: this is the only occurrence in the project, so nothing "
+            "recurs"
         )
 
-    probability = round(min(CEILING, max(FLOOR, total)), 2)
-    deltas: list[float] = [BASE]
-    deltas.append(
-        WEIGHT_CONSTRUCT
-        if signals["direct"]
-        else (WEIGHT_FORMAT if signals["format"] else 0.0)
-    )
-    deltas.append(WEIGHT_REACHABLE if path else 0.0)
-    deltas.append(recurrence_weight)
+    deltas = [BASE, construct_weight, execution_weight, recurrence_weight]
     if signals["placeholder"]:
-        deltas.append(WEIGHT_PLACEHOLDER)
+        deltas.append(placeholder_weight)
     basis.append(
         "working: "
         + " ".join(_signed(delta) for delta in deltas)
-        + f" = {total:.2f}"
+        + f" = {execution_total:.2f} (probability of execution; classes: "
+        + ", ".join(evidence_classes)
+        + f"); reachability {reachability:.2f}"
         + (
             f", held at the {'ceiling' if total > CEILING else 'floor'} {probability}"
             if round(total, 2) != probability
@@ -427,6 +564,15 @@ def estimate(
     support: list[str] = ["the statement was read"]
     if path:
         support.append("a path from a screen or the startup path reaches the file")
+    if execution_weight:
+        support.append(
+            "execution evidence: "
+            + (
+                "the startup screen runs it on launch"
+                if path_kind == "startup"
+                else "a screen the user can open calls it"
+            )
+        )
     if further_contexts >= 1:
         support.append(
             f"{further_contexts} further independent context(s) carry the same "
@@ -438,7 +584,12 @@ def estimate(
     basis.append(
         f"confidence: {len(support)} independent support factor(s) - "
         + "; ".join(support)
-        + ("" if path else " (reachability unproven, so that factor is absent)")
+        + (
+            ""
+            if execution_weight
+            else " (no execution evidence, so this confidence is about "
+            "reachability, not about the code running)"
+        )
     )
 
     # The reason: why this evidence moves the score, in the direction it moved.
@@ -452,12 +603,23 @@ def estimate(
     strong: list[str] = []
     if signals["direct"]:
         strong.append("the cited line shows the problem itself")
-    if path:
-        strong.append("it sits on an execution path from a screen (" + " -> ".join(path) + ")")
-    if distinct_contexts > 1:
+    if path_kind == "startup":
         strong.append(
-            f"the same construction appears in {distinct_contexts} independent "
-            f"contexts"
+            "the execution path starts at the startup screen ("
+            + " -> ".join(path or [])
+            + "), "
+            "which is evidence the path is taken"
+        )
+    elif path_kind == "screen":
+        strong.append(
+            "the execution path starts at a screen the user can open ("
+            + " -> ".join(path or [])
+            + "), which is evidence the path can be taken"
+        )
+    if distinct_contexts > 1 and further_contexts >= 1:
+        strong.append(
+            f"the same construction appears in {further_contexts} independent "
+            "context(s)"
         )
 
     missing: list[str] = []
@@ -466,10 +628,14 @@ def estimate(
             "the cited line does not show the problem itself"
             + (" (it is the file's own format declaration)" if signals["format"] else "")
         )
-    if not path:
+    if not execution_weight:
         missing.append(
-            "reachability is unproven because the analysed graph found no path to "
-            "the file"
+            "no evidence shows the path is taken: the graph links the file but "
+            "nothing from a screen or the startup path reaches it, so execution "
+            "stays unproven"
+            if (path or structural_sources)
+            else "no path to the file was found in the analysed graph, which makes "
+            "reachability unproven rather than disproved"
         )
     if occurrence_count == 1:
         missing.append("the pattern appears only once")
@@ -479,18 +645,20 @@ def estimate(
             "is not independent evidence"
         )
 
-    if signals["direct"] and path:
-        higher = "a request that reaches the operation with no validation step in between"
-        lower = "a validation or parameterisation step the analysis did not read"
-    elif signals["direct"]:
-        higher = "a dependency edge that puts this file on a path from a screen"
-        lower = "evidence that the file is dead code"
-    elif path:
-        higher = "a cited line that shows the call itself, with the data it receives"
-        lower = "evidence that the reachable code never uses this line"
+    if execution_weight:
+        higher = (
+            "a runtime trace or a log showing the call actually happening"
+        )
+        lower = (
+            "a guard, a flag or a validation step between the entry point and this "
+            "line that the analysis did not read"
+        )
     else:
-        higher = "a dependency edge that puts the file on a path from a screen"
-        lower = "evidence that the file is not deployed at all"
+        higher = (
+            "a call from a screen, a startup path, or a runtime observation showing "
+            "the file is reached"
+        )
+        lower = "evidence that the file is not deployed or not called at all"
 
     placeholder_note = (
         ", and the value reads as a placeholder, which points to a sample rather "
@@ -520,14 +688,23 @@ def estimate(
         )
     else:
         reason = (
-            "The score did not move because the path that causes the risk did not "
-            "change and the evidence is what the detector already assumed: "
+            "The score did not move because the evidence is what the detector "
+            "already assumed: "
             + "; ".join(strong or missing)
             + ". No new evidence would justify reclassifying it."
         )
 
     return {
         "probability": probability,
+        "claim": claim,
+        "structure": structure,
+        "reachability_established": bool(path),
+        "reachability": reachability,
+        "execution": probability,
+        "execution_weight": execution_weight,
+        "execution_evidence": execution_note,
+        "occurrence": occurrence,
+        "evidence_classes": evidence_classes,
         "confidence": confidence,
         "status": "estimated",
         "basis": basis,
@@ -588,6 +765,15 @@ def build_probability_view(
     reachable, reach_paths = _reachable_files(
         system.get("screens") or [], dependency_list
     )
+    startup_name = str((system.get("entry_point") or {}).get("startup") or "")
+    startup_file = ""
+    for screen in system.get("screens") or []:
+        if screen.get("name") == startup_name:
+            startup_file = str(screen.get("file") or "")
+    inbound: dict[str, set[str]] = {}
+    for dependency in dependency_list:
+        if dependency.source != dependency.target:
+            inbound.setdefault(dependency.target, set()).add(dependency.source)
     occurrences_by_title: dict[str, list[dict[str, Any]]] = {}
     for finding in findings:
         occurrence_file = str(finding.get("file") or "")
@@ -703,6 +889,12 @@ def build_probability_view(
             line=primary["line"],
             statement=primary["statement"],
             path=reach_paths.get(primary["path"]),
+            path_kind=_path_kind(
+                reach_paths.get(primary["path"]),
+                startup_file,
+                {str(screen.get("file") or "") for screen in system.get("screens") or []},
+            ),
+            structural_sources=sorted(inbound.get(primary["path"], set())),
             occurrences=occurrences_by_title.get(
                 primary["title"],
                 [
@@ -746,6 +938,9 @@ def build_probability_view(
                     primary["statement"].describe() if primary["statement"] else ""
                 ),
                 "probability": probability,
+                "claim": estimate_row.get("claim", ""),
+                "reachability": estimate_row.get("reachability"),
+                "execution": estimate_row.get("execution"),
                 "confidence": estimate_row["confidence"],
                 "finding_ids": [item["finding"]["id"] for item in members],
                 "rules": [item["title"] for item in members],
@@ -801,6 +996,16 @@ def build_probability_view(
                     "centrality": item["centrality"],
                     "current_score": item["current_score"],
                     "probability": probability,
+                    "claim": estimate_row.get("claim", ""),
+                    "structure": estimate_row.get("structure", {}),
+                    "reachability_established": estimate_row.get(
+                        "reachability_established", False
+                    ),
+                    "reachability": estimate_row.get("reachability"),
+                    "execution": estimate_row.get("execution"),
+                    "occurrence": estimate_row.get("occurrence", {}),
+                    "evidence_classes": estimate_row.get("evidence_classes", []),
+                    "execution_weight": estimate_row.get("execution_weight"),
                     "confidence": estimate_row["confidence"],
                     "status": estimate_row["status"],
                     "proposed_score": item["own_score"],

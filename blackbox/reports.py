@@ -68,6 +68,24 @@ def _action_cell(item: dict[str, Any]) -> str:
     return f'<a href="#action-{anchor}" id="action-{anchor}">{anchor}</a><br><span class="empty">{phase_id}</span>'
 
 
+def _claim_label(item: dict) -> str:
+    """What the probability number is a probability of."""
+
+    claim = str(item.get("claim") or "")
+    kind = str((item.get("structure") or {}).get("entry_kind") or "")
+    if claim == "execution":
+        return (
+            "execution, startup path"
+            if kind == "startup"
+            else "execution, screen call"
+        )
+    if claim == "structure":
+        return "structure only: linked, but no entry point reaches it"
+    if claim == "none":
+        return "no path found: unproven, not disproved"
+    return ""
+
+
 def _impact_cell(item: dict) -> str:
     """One line per class: what was proven, what was inferred, what is unknown."""
 
@@ -139,6 +157,41 @@ def _impact_block(impact: dict) -> str:
         "They stay empty until the owner supplies the data.</p>"
     )
 
+
+
+def _add_navigation(html: str) -> str:
+    """Give every section an id and a nav list, so the file navigates offline.
+
+    The report is one local file: no stylesheet, no script, no font and no image
+    is loaded from anywhere. Navigation is in-page anchors and nothing else, so
+    it works with the network switched off.
+    """
+
+    sections = list(re.finditer(r"<section>\s*<h2>(.*?)</h2>", html, re.S))
+    if not sections:
+        return html
+    links = []
+    used: set[str] = set()
+    rebuilt = []
+    cursor = 0
+    for index, match in enumerate(sections, start=1):
+        heading = re.sub(r"<[^>]+>", "", match.group(1)).strip()
+        slug = re.sub(r"[^a-z0-9]+", "-", heading.lower()).strip("-") or f"section-{index}"
+        while slug in used:
+            slug = f"{slug}-{index}"
+        used.add(slug)
+        links.append(f'<li><a href="#{slug}">{escape(heading)}</a></li>')
+        rebuilt.append(html[cursor:match.start()])
+        rebuilt.append(f'<section id="{slug}">\n<h2>{match.group(1)}</h2>')
+        cursor = match.end()
+    rebuilt.append(html[cursor:])
+    html = "".join(rebuilt)
+    nav = (
+        '<nav class="toc"><p class="empty">Contents</p><ol>'
+        + "".join(links)
+        + "</ol></nav>"
+    )
+    return html.replace("<main>", "<main>" + nav, 1)
 
 
 def _table(
@@ -558,6 +611,78 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         {documents_html}
     """
 
+    review_rows = []
+    for item in report.get("finding_review") or []:
+        impact = item.get("impact") or {}
+        if impact.get("state") == "known":
+            impact_cell = (
+                f"<b>{escape(str(impact.get('level') or ''))}</b>"
+                + "<br><span class=\"empty\">proven: "
+                + escape("; ".join(str(line) for line in impact.get("proven") or []))
+                + "</span>"
+                + "<br><span class=\"empty\">unknown: "
+                + escape(", ".join(str(field) for field in impact.get("unknown") or []))
+                + "</span>"
+            )
+        else:
+            impact_cell = (
+                "<b>UNKNOWN</b><br><span class=\"empty\">"
+                + escape(str(impact.get("reason") or ""))
+                + "</span>"
+            )
+        probability = item.get("probability") or {}
+        review_rows.append(
+            [
+                escape(str(item.get("finding_id") or "")),
+                escape(str(item.get("problem") or "")),
+                f"{escape(str((item.get('evidence') or {}).get('location') or ''))}"
+                f"<br><span class=\"empty\">"
+                f"{escape(str((item.get('evidence') or {}).get('excerpt') or ''))}</span>",
+                f"<b>{escape(str(probability.get('value')))}</b>"
+                f"<br><span class=\"empty\">{escape(str(probability.get('claim') or ''))}"
+                f", confidence {escape(str(probability.get('confidence')))}</span>"
+                + "".join(
+                    f"<br><span class=\"empty\">{escape(str(line))}</span>"
+                    for line in probability.get("rests_on") or []
+                ),
+                impact_cell,
+                f"{escape(str((item.get('severity') or {}).get('value') or ''))}"
+                f" / {escape(str((item.get('priority') or {}).get('value') or ''))}",
+                escape(str((item.get('priority') or {}).get("justification") or "")),
+            ]
+        )
+    unknown_impact = sum(
+        1
+        for item in report.get("finding_review") or []
+        if (item.get("impact") or {}).get("state") != "known"
+    )
+    review_html = (
+        '<p class="empty">Every finding answers the six questions below, or says '
+        "UNKNOWN and gives the reason. A finding with no risk aggregating it has no "
+        "business impact and no priority band, and says so rather than borrowing "
+        "one from a neighbour.</p>"
+        + _table(
+            [
+                "Finding",
+                "The problem",
+                "The evidence",
+                "Probability, and what it rests on",
+                "Business impact",
+                "Severity / priority",
+                "Why that priority",
+            ],
+            review_rows,
+            raw_columns={0, 2, 3, 4},
+            empty_text="No finding to review.",
+        )
+        + (
+            f'<p class="empty">{unknown_impact} finding(s) carry UNKNOWN for business '
+            "impact and priority because no risk aggregates them.</p>"
+            if unknown_impact
+            else ""
+        )
+    )
+
     probability = report.get("probability") or {}
     probability_html = ""
     if probability.get("items"):
@@ -596,6 +721,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
                 item.get("current_score", ""),
                 "Unknown" if item.get("probability") is None else item["probability"],
                 item.get("confidence", ""),
+                escape(_claim_label(item)),
                 "not estimated"
                 if item.get("proposed_score") is None
                 else item["proposed_score"],
@@ -650,6 +776,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
                     "Current score",
                     "Probability",
                     "Confidence in the estimate",
+                    "What the number is",
                     "Proposed score",
                     "Counted once",
                 ],
@@ -914,6 +1041,7 @@ footer {{
     until the owner supplies it, left empty with the question stated. No cost and
     no downtime figure is estimated from the code.</p>
     {risk_html}{evidence_html}{needs_html}</section>
+    <section><h2>Every finding, the six questions</h2>{review_html}</section>
     <section><h2>Probability estimate per finding</h2>{probability_html}</section>
     <section><h2>Priority list</h2>{priority_html}</section>
     <section><h2>Roadmap</h2>{roadmap_html}</section>
@@ -935,6 +1063,7 @@ footer {{
 </html>
 """
 
+    html = _add_navigation(html)
     output.write_text(html, encoding="utf-8")
 
 
