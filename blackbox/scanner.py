@@ -205,7 +205,7 @@ def analyse_project(
             ],
         },
         "limitations": [
-            "Language support in v0.2 is primarily heuristic (L1) via adapters.",
+            f"Language support in v{__version__} is primarily heuristic (L1) via adapters.",
             "Binary Oracle Forms, Reports and FoxPro artefacts require authorised exports for deep analysis.",
             "Business-rule findings are candidates, not verified business facts.",
             "Dependencies extracted by regular expressions may contain false positives or omissions.",

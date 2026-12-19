@@ -362,8 +362,8 @@ footer {{
     </section>
 </main>
 <footer>
-    BLACKBOX v0.1.0 · Understand the system. Preserve its knowledge.
-    Modernize with evidence.
+    BLACKBOX v{escape(str(report["product"]["version"]))} · Understand the system.
+    Preserve its knowledge. Modernize with evidence.
 </footer>
 </body>
 </html>
