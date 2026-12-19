@@ -278,9 +278,43 @@ def criteria_status(report: Mapping[str, Any]) -> list[dict[str, Any]]:
             return "not met"
         return "partial"
 
+    trace = (report.get("analysis") or {}).get("execution_trace") or None
+    observed = sum(
+        1
+        for item in (report.get("probability") or {}).get("items") or []
+        if (item.get("observation") or {}).get("observed")
+    )
     criteria = []
     for number, (key, label) in enumerate(SIX_QUESTIONS, start=1):
         if key == "probability":
+            if trace:
+                status = "met" if observed and observed == total else "partial"
+                reason = (
+                    f"An execution trace was supplied ({trace.get('path')}, "
+                    f"{trace.get('records')} record(s)). It records execution for "
+                    f"{observed} of {total} findings, and those are reported as "
+                    "execution with the trace as the evidence. The rest keep the "
+                    "claim their static evidence supports: structure or "
+                    "reachability. The criterion reports what this run proves, not "
+                    "what the code might do."
+                    if status == "met"
+                    else f"An execution trace was supplied ({trace.get('path')}, "
+                    f"{trace.get('records')} record(s)) and it records execution "
+                    f"for {observed} of {total} findings. The other "
+                    f"{total - observed} keep the claim their static evidence "
+                    "supports, so the criterion is met only for the paths the "
+                    "trace shows and stays partial for the rest."
+                )
+                criteria.append(
+                    {
+                        "number": number,
+                        "criterion": label,
+                        "status": status,
+                        "answered": f"{observed} of {total} observed",
+                        "reason": reason,
+                    }
+                )
+                continue
             criteria.append(
                 {
                     "number": number,
@@ -296,7 +330,8 @@ def criteria_status(report: Mapping[str, Any]) -> list[dict[str, Any]]:
                         "observed occurrence. This analysis collects no trace and no "
                         "log, so a theoretical path cannot become an execution "
                         "probability without evidence, and the criterion stays "
-                        "partial. Measured on this project: "
+                        "partial. No execution trace was supplied, so nothing shows "
+                        "a path was taken. Measured on this project: "
                         + ", ".join(
                             f"{value} finding(s) {name}"
                             for name, value in sorted(claims.items())

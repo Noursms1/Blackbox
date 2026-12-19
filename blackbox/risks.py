@@ -189,6 +189,117 @@ def assess_risks(
             )
         )
 
+
+    # Four compatibility findings had no risk aggregating them, so their business
+    # impact, priority and justification were UNKNOWN. Each of these rules earns
+    # its place: it names a consequence that follows from the code, and it cites
+    # the lines that show it. A finding that no rule can honestly cover stays
+    # UNKNOWN rather than being swept into a bucket.
+    NAMED_RULES = (
+        {
+            "finding": "Environment variable read (Environ$)",
+            "title": "Configuration read from the process environment",
+            "severity": "medium",
+            "likelihood": "likely",
+            "confidence": 0.72,
+            "category": "configuration",
+            "consequence": (
+                "The value comes from the machine the process runs on. On a "
+                "different host, under a service account or inside a container the "
+                "variable may be absent or hold a different value, and the code "
+                "continues with an empty string instead of failing."
+            ),
+            "recommendation": (
+                "Move the value into explicit configuration and state what happens "
+                "when it is missing."
+            ),
+        },
+        {
+            "finding": "Error suppression (On Error Resume Next)",
+            "title": "Errors suppressed instead of handled",
+            "severity": "high",
+            "likelihood": "confirmed",
+            "confidence": 0.9,
+            "category": "integrity",
+            "consequence": (
+                "A failing statement is skipped and execution continues, so a failed "
+                "write or a failed query leaves a state nothing reports. The damage "
+                "appears later as wrong data rather than as an error."
+            ),
+            "recommendation": (
+                "Replace the suppression with handling that fails at the point of "
+                "failure, and audit every statement currently under it."
+            ),
+        },
+        {
+            "finding": "ADO cursor and locking constants",
+            "title": "Cursor and locking modes pinned to the old provider",
+            "severity": "medium",
+            "likelihood": "likely",
+            "confidence": 0.7,
+            "category": "integrity",
+            "consequence": (
+                "Cursor and lock types are provider-specific. On another provider "
+                "the same constants can mean a different level of concurrency, so "
+                "two users can overwrite each other's rows where the old provider "
+                "serialised them."
+            ),
+            "recommendation": (
+                "Re-verify each cursor and lock choice against the target provider "
+                "and test concurrent writes before migration."
+            ),
+        },
+        {
+            "finding": "App.Path / App.ExeName relative file IO",
+            "title": "File locations derived from where the executable was started",
+            "severity": "medium",
+            "likelihood": "likely",
+            "confidence": 0.74,
+            "category": "integrity",
+            "consequence": (
+                "App.Path is the directory the executable was started from. Under a "
+                "service, a shortcut, a mapped drive or a new deployment layout it "
+                "resolves somewhere else, so a read or write lands in a directory "
+                "that may not exist or may not be writable."
+            ),
+            "recommendation": (
+                "Resolve the directory explicitly and make it configurable, with a "
+                "stated failure when it is not writable."
+            ),
+        },
+    )
+
+    for rule in NAMED_RULES:
+        matches = [
+            finding for finding in compatibility if finding.title == rule["finding"]
+        ]
+        if not matches:
+            continue
+        risks.append(
+            Risk(
+                title=str(rule["title"]),
+                severity=str(rule["severity"]),
+                likelihood=str(rule["likelihood"]),
+                confidence=float(rule["confidence"]),
+                consequence=str(rule["consequence"]),
+                recommendation=str(rule["recommendation"]),
+                affected_components=sorted(
+                    {finding.evidence.file for finding in matches}
+                )[:100],
+                impact=str(rule["severity"]),
+                category=str(rule["category"]),
+                evidence=[
+                    {
+                        "title": finding.title,
+                        "file": finding.evidence.file,
+                        "line": finding.evidence.line,
+                        "excerpt": finding.evidence.excerpt,
+                    }
+                    for finding in matches[:50]
+                ],
+            )
+        )
+
     if len(files) >= 10 and not dependencies:
         risks.append(
             Risk(

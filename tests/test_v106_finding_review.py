@@ -58,16 +58,42 @@ def test_every_finding_answers_all_six(tmp_path: Path):
         assert row["priority"]["justification"]
 
 
-def test_a_finding_with_no_risk_says_unknown_and_gives_the_reason(tmp_path: Path):
-    report = _report(tmp_path)
-    orphan = [
-        row for row in report["finding_review"] if row["impact"]["state"] == "UNKNOWN"
-    ]
-    assert orphan, "the fixture must leave at least one finding outside a risk"
-    for row in orphan:
-        assert row["priority"]["value"] == "UNKNOWN"
-        assert "no risk aggregates this finding" in row["priority"]["justification"]
-        assert "no risk aggregates this finding" in row["impact"]["reason"]
+def test_a_finding_with_no_risk_says_unknown_and_gives_the_reason():
+    """The contract, on a finding no rule raised: UNKNOWN, with the reason."""
+
+    from blackbox.review import finding_review
+
+    report = {
+        "findings": [
+            {
+                "id": "F-9001",
+                "title": "A finding no rule raised",
+                "file": "Modules/modOrphan.bas",
+                "line": 7,
+                "severity": "low",
+            }
+        ],
+        "compatibility": [
+            {
+                "id": "F-9001",
+                "title": "A finding no rule raised",
+                "severity": "low",
+                "evidence": {
+                    "file": "Modules/modOrphan.bas",
+                    "line": 7,
+                    "excerpt": "x = 1",
+                },
+            }
+        ],
+        "risks": [],
+        "probability": {"items": []},
+    }
+
+    row = finding_review(report)[0]
+    assert row["impact"]["state"] == "UNKNOWN"
+    assert row["priority"]["value"] == "UNKNOWN"
+    assert "no risk aggregates this finding" in row["impact"]["reason"]
+    assert "no risk aggregates this finding" in row["priority"]["justification"]
 
 
 def test_the_review_carries_the_scores_and_the_change_reason(tmp_path: Path):

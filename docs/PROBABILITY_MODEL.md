@@ -231,3 +231,53 @@ analysis, so the strongest evidence it can hold is that a path starts where the
 system starts. Where execution depends on a user opening a screen, the row says
 so, and where it depends on a condition the analysis did not read, the row says
 that instead of guessing.
+
+## Execution evidence from a trace
+
+Static analysis cannot show that a path is taken. A trace can, and the report
+accepts one with `--trace`:
+
+```
+python -m blackbox /path/to/project --out /tmp/out --trace run.trace
+```
+
+### The format
+
+```
+blackbox-trace v1
+# a comment, ignored
+Modules/modDatabase.bas:12
+Forms/frmProducts.frm:49 3
+```
+
+- The first non-blank, non-comment line is the header, exactly
+  `blackbox-trace v1`.
+- Every record is `file:line`, optionally followed by a whole-number count.
+- `#` starts a comment; blank lines are ignored.
+- Paths are matched against the project as written, or by their tail when the
+  trace records an absolute path.
+
+Any run log, access log or profiler trace can be brought into this shape with a
+one-line conversion; the parser does not guess at other formats.
+
+### What it does, and what it refuses
+
+A finding whose cited statement the trace records is reported as
+`execution, observed in the trace`, with the trace path, the line and the file's
+sha256 written into the report so the claim can be checked. The probability of
+execution is then the same weight as a startup path, because both are evidence
+the path is taken; the difference is that one is observed and the other is
+inferred from the structure.
+
+A file the parser cannot interpret is refused whole: no header, a record without
+a line number, a count that is not a number, an extra column, or a header with no
+records. The run stops with the file and the line named, and no report is
+written. Half-reading a trace would put an unearned observation into the report,
+which is worse than having none.
+
+### What it does to the criterion
+
+With a trace, the likelihood criterion reports what that run proves: met when the
+trace records execution for every finding, partial otherwise, with the count of
+observed findings and the trace named. Without a trace nothing changes: the
+criterion stays partial and the reason says no trace was supplied.

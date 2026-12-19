@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import platform
 from collections import Counter
+from typing import Any
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -55,6 +56,7 @@ def sha256_file(path: Path) -> str:
 def analyse_project(
     project_path: Path,
     registry: AdapterRegistry | None = None,
+    trace: Any = None,
 ) -> dict[str, object]:
     project_path = project_path.resolve()
     registry = registry or default_registry()
@@ -236,6 +238,7 @@ def analyse_project(
         system=system,
         excerpts=excerpts,
         texts=vb6_texts,
+        trace=trace,
     )
 
     dependency_graph_json = graph_to_json(graph)
@@ -256,6 +259,7 @@ def analyse_project(
             "generated_at_utc": datetime.now(timezone.utc).isoformat(),
             "host_platform": platform.platform(),
             "source_execution_performed": False,
+            "execution_trace": trace.as_dict() if trace else None,
         },
         "summary": {
             "total_files": len(files),

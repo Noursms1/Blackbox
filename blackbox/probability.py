@@ -148,6 +148,7 @@ WEIGHT_REACHABLE = 0.12
 # names the evidence it needs.
 WEIGHT_EXEC_STARTUP = 0.12
 WEIGHT_EXEC_SCREEN = 0.08
+WEIGHT_EXEC_OBSERVED = 0.12
 WEIGHT_REPEAT = 0.05
 WEIGHT_REPEAT_MANY = 0.08
 WEIGHT_REPEAT_SAME_FILE = 0.0
@@ -265,6 +266,9 @@ def estimate(
     path: list[str] | None,
     path_kind: str = "",
     structural_sources: list[str] | None = None,
+    observed: bool = False,
+    observed_line: int | None = None,
+    trace_source: str = "",
     occurrences: list[dict[str, Any]] | None = None,
     method_note: str,
     graph_files: int = 0,
@@ -373,7 +377,15 @@ def estimate(
         "entry_kind": path_kind,
     }
 
-    if path_kind == "startup" and path:
+    if observed:
+        execution_weight = WEIGHT_EXEC_OBSERVED
+        execution_note = (
+            "observed: the trace "
+            + (trace_source or "supplied")
+            + f" records execution at {file}:{observed_line}"
+        )
+        claim = "execution"
+    elif path_kind == "startup" and path:
         execution_weight = WEIGHT_EXEC_STARTUP
         execution_note = (
             f"the path starts at the startup screen {path[0]}, so it is taken when "
@@ -466,11 +478,19 @@ def estimate(
     probability = round(min(CEILING, max(FLOOR, execution_total)), 2)
     total = execution_total
 
+    execution_kind = (
+        "observed"
+        if observed
+        else ("startup" if path_kind == "startup" and path else ("screen" if path_kind == "screen" and path else ""))
+    )
+
     evidence_classes = ["statement"]
     if path:
         evidence_classes.append("reachability")
     if execution_weight:
         evidence_classes.append("execution")
+    if observed:
+        evidence_classes.append("observation")
     if recurrence_weight:
         evidence_classes.append("occurrence")
 
@@ -564,7 +584,11 @@ def estimate(
     support: list[str] = ["the statement was read"]
     if path:
         support.append("a path from a screen or the startup path reaches the file")
-    if execution_weight:
+    if observed:
+        support.append(
+            f"observed execution: the trace records {file}:{observed_line}"
+        )
+    elif execution_weight:
         support.append(
             "execution evidence: "
             + (
@@ -603,7 +627,12 @@ def estimate(
     strong: list[str] = []
     if signals["direct"]:
         strong.append("the cited line shows the problem itself")
-    if path_kind == "startup":
+    if observed:
+        strong.append(
+            f"the trace records execution at {file}:{observed_line}, which is "
+            "evidence the path is taken"
+        )
+    elif path_kind == "startup":
         strong.append(
             "the execution path starts at the startup screen ("
             + " -> ".join(path or [])
@@ -705,6 +734,16 @@ def estimate(
         "execution_evidence": execution_note,
         "occurrence": occurrence,
         "evidence_classes": evidence_classes,
+        "execution_kind": execution_kind,
+        "observation": (
+            {
+                "observed": True,
+                "line": observed_line,
+                "source": trace_source,
+            }
+            if observed
+            else {"observed": False, "line": None, "source": trace_source}
+        ),
         "confidence": confidence,
         "status": "estimated",
         "basis": basis,
@@ -741,6 +780,7 @@ def build_probability_view(
     system: Mapping[str, Any],
     excerpts: Mapping[tuple[str, Any], str] | None = None,
     texts: Mapping[str, str] | None = None,
+    trace: Any = None,
 ) -> dict[str, Any]:
     """The before/after table, its counts, and worked examples."""
 
@@ -889,6 +929,20 @@ def build_probability_view(
             line=primary["line"],
             statement=primary["statement"],
             path=reach_paths.get(primary["path"]),
+            observed=bool(
+                trace
+                and trace.observed(
+                    primary["path"],
+                    primary.get("statement").start
+                    if primary.get("statement")
+                    else primary.get("line"),
+                    primary.get("statement").end
+                    if primary.get("statement")
+                    else primary.get("line"),
+                )
+            ),
+            observed_line=primary.get("line"),
+            trace_source=(trace.path if trace else ""),
             path_kind=_path_kind(
                 reach_paths.get(primary["path"]),
                 startup_file,
@@ -939,6 +993,7 @@ def build_probability_view(
                 ),
                 "probability": probability,
                 "claim": estimate_row.get("claim", ""),
+                "execution_kind": estimate_row.get("execution_kind", ""),
                 "reachability": estimate_row.get("reachability"),
                 "execution": estimate_row.get("execution"),
                 "confidence": estimate_row["confidence"],
@@ -1005,6 +1060,8 @@ def build_probability_view(
                     "execution": estimate_row.get("execution"),
                     "occurrence": estimate_row.get("occurrence", {}),
                     "evidence_classes": estimate_row.get("evidence_classes", []),
+                    "execution_kind": estimate_row.get("execution_kind", ""),
+                    "observation": estimate_row.get("observation", {}),
                     "execution_weight": estimate_row.get("execution_weight"),
                     "confidence": estimate_row["confidence"],
                     "status": estimate_row["status"],

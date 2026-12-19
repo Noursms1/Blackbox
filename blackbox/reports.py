@@ -74,6 +74,8 @@ def _claim_label(item: dict) -> str:
     claim = str(item.get("claim") or "")
     kind = str((item.get("structure") or {}).get("entry_kind") or "")
     if claim == "execution":
+        if str(item.get("execution_kind") or "") == "observed":
+            return "execution, observed in the trace"
         return (
             "execution, startup path"
             if kind == "startup"
@@ -210,11 +212,23 @@ def _criteria_html(report: dict) -> str:
         ]
         for item in criteria
     ]
+    trace = (report.get("analysis") or {}).get("execution_trace") or None
+    evidence_line = (
+        f"<p>Execution evidence: trace <code>{escape(str(trace.get('path')))}</code>, "
+        f"{trace.get('records')} record(s) over {trace.get('files')} file(s), "
+        f"sha256 {escape(str(trace.get('sha256'))[:16])}.</p>"
+        if trace
+        else "<p>Execution evidence: none supplied. Every estimate in this report "
+        "rests on static analysis alone, which is why the likelihood criterion "
+        "stays partial.</p>"
+    )
     partial = [item for item in criteria if item.get("status") != "met"]
     banner = (
         "<p><b>This report is not a statement of completeness.</b> "
         + (
-            f"{len(partial)} of the {len(criteria)} criteria are not met in full: "
+            f"{len(partial)} of the {len(criteria)} criteria "
+            + ("is" if len(partial) == 1 else "are")
+            + " not met in full: "
             + ", ".join(
                 f"{item.get('criterion')} ({item.get('status')})" for item in partial
             )
@@ -224,7 +238,7 @@ def _criteria_html(report: dict) -> str:
         )
         + "</p>"
     )
-    return banner + _table(
+    return banner + evidence_line + _table(
         ["#", "Criterion", "Status", "Answered", "Why"],
         rows,
         raw_columns={2},

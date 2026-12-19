@@ -19,6 +19,7 @@ from blackbox.repo.propose import ProposeError, propose_fix
 from blackbox.repo.verify import VerifyError, verify_patch
 from blackbox.repo.workspace import WorkspaceError
 from blackbox.repo import service as repo_service
+from blackbox.trace import TraceFormatError, load_trace
 
 
 def _add_db_arg(parser: argparse.ArgumentParser) -> None:
@@ -48,6 +49,16 @@ def _legacy_parser() -> argparse.ArgumentParser:
         type=Path,
         default=Path("blackbox-output"),
         help="Report directory. Default: blackbox-output",
+    )
+    parser.add_argument(
+        "--trace",
+        type=Path,
+        default=None,
+        help=(
+            "Optional execution trace (run log, access log or profiler trace) in "
+            "the blackbox-trace v1 format. It turns observed execution into "
+            "evidence; without it every estimate stays static."
+        ),
     )
     return parser
 
@@ -81,7 +92,7 @@ def _scans_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _run_legacy(project: Path, out: Path) -> int:
+def _run_legacy(project: Path, out: Path, trace_path: Path | None = None) -> int:
     output = out.resolve()
     output.mkdir(parents=True, exist_ok=True)
 
@@ -89,7 +100,20 @@ def _run_legacy(project: Path, out: Path) -> int:
     print(f"Analysing: {project.resolve()}")
     print("Safety mode: read-only; imported source will not be executed.")
 
-    report = analyse_project(project)
+    trace = None
+    if trace_path is not None:
+        try:
+            trace = load_trace(trace_path)
+        except TraceFormatError as error:
+            print(f"Trace refused: {error}", file=sys.stderr)
+            print("No report was written: a trace is either read whole or not at all.")
+            return 2
+        print(
+            f"Execution trace: {trace_path} ({trace.records} record(s), "
+            f"{len(trace.hits)} file(s))"
+        )
+
+    report = analyse_project(project, trace=trace)
 
     write_bundle(report, output)
 
@@ -723,7 +747,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         args = _legacy_parser().parse_args(argv)
-        return _run_legacy(args.project, args.out)
+        return _run_legacy(args.project, args.out, getattr(args, "trace", None))
 
     except (FileNotFoundError, NotADirectoryError, ValueError, RuntimeError) as exc:
         print(f"Input error: {exc}", file=sys.stderr)

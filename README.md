@@ -27,6 +27,18 @@ finding sits outside every risk: those rows say UNKNOWN and give the reason.
 - Technology-specific modernization planning
 - JSON, CSV and HTML reports
 
+### With an execution trace
+
+If you have a run log, an access log or a profiler trace, convert it to the
+`blackbox-trace v1` format and pass it in:
+
+    python -m blackbox "C:\Projects\LegacyERP" --out "C:\blackbox-output" --trace run.trace
+
+A finding the trace records is then reported as `execution, observed in the
+trace`; everything the trace does not mention keeps the claim its static evidence
+supports. Without a trace nothing changes. The format and the refusal rules are
+in `docs/PROBABILITY_MODEL.md`.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
