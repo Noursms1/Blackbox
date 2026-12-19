@@ -5,7 +5,7 @@ releases against it.
 
 ## The numbers
 
-Measured at commit `97cd836` on master, 2026-12-19. Build caches
+Measured at commit `39e3eae` on master, 2026-12-19. Build caches
 (`__pycache__`, `*.pyc`) are excluded from every count, and this file is
 excluded from the `docs/` count so the number stays the one it records.
 
@@ -13,15 +13,15 @@ excluded from the `docs/` count so the number stays the one it records.
 | --- | --- | --- |
 | `blackbox/` | files | 52 |
 | `blackbox/` | active Python files | 52 |
-| `blackbox/` | Python lines | 11,430 |
-| `tests/` | files | 58 |
-| `tests/` | passing tests | 257 |
+| `blackbox/` | Python lines | 11,394 |
+| `tests/` | files | 59 |
+| `tests/` | passing tests | 264 |
 | `tests/` | run time | about 13 seconds, warm cache |
-| `docs/` | files | 8 |
-| `docs/` | lines | 922 |
+| `docs/` | files | 9 |
+| `docs/` | lines | 1017 |
 | `archive/` | files | 413 |
 | `archive/` | archived Python lines | 12,656 |
-| repository | commits | 115 |
+| repository | commits | 119 |
 | repository | tags | v0.2.0 through v0.8.5 |
 
 How each number is produced, so a later test measures the same thing:
@@ -45,7 +45,7 @@ git tag
 The active code, `blackbox/` and `tests/`, is the basis for judging what the
 product can do today. Nothing else is.
 
-The 257 tests prove covered behaviour. They are not evidence of commercial
+The 264 tests prove covered behaviour. They are not evidence of commercial
 value: they say which behaviours are checked, not whether the product is worth
 buying, complete, or correct about a system it has never seen.
 
@@ -100,7 +100,7 @@ discovery, migration risk assessment, a modernization roadmap, evidence for
 every conclusion, and business impact. Automatic code conversion and system
 rebuilds are out of scope.
 
-257 passing tests are not evidence that the product is commercially complete.
+264 passing tests are not evidence that the product is commercially complete.
 
 ## Provenance
 
@@ -112,9 +112,9 @@ rebuilds are out of scope.
 
 ## Which commit these numbers describe
 
-The counts above were measured at commit `97cd836`, and that is the commit the
+The counts above were measured at commit `39e3eae`, and that is the commit the
 report in this baseline was built from: the report was produced from that
-tree, and `git diff 97cd836 HEAD --stat` shows no change to `blackbox/` or
+tree, and `git diff 39e3eae HEAD --stat` shows no change to `blackbox/` or
 `tests/`. A later commit that touches only documentation leaves the numbers
 true; a later commit that touches code does not, and the numbers must be
 re-measured and this line changed with them.
