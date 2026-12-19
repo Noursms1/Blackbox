@@ -122,7 +122,7 @@ def assess_risks(
                     for item in secrets[:50]
                 ],
                 impact="high",
-                category="security",
+                category="secret",
                 owner_action=SECRET_OWNER_ACTION,
             )
         )

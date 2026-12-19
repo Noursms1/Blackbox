@@ -23,10 +23,10 @@ def _project(root: Path) -> Path:
 def test_secret_findings_tell_the_owner_to_rotate(tmp_path: Path):
     report = analyse_project(_project(tmp_path / "proj"))
 
-    security = [risk for risk in report["risks"] if risk["category"] == "security"]
-    assert security
+    secrets = [risk for risk in report["risks"] if risk["category"] == "secret"]
+    assert secrets
 
-    for risk in security:
+    for risk in secrets:
         action = risk["owner_action"]
         assert "Rotate this credential" in action
         assert "protects the report, not the system" in action
@@ -36,6 +36,8 @@ def test_owner_action_is_not_part_of_the_evidence(tmp_path: Path):
     report = analyse_project(_project(tmp_path / "proj"))
 
     for risk in report["risks"]:
+        if risk["category"] == "secret":
+            assert risk["owner_action"]
         for item in risk["evidence"]:
             excerpt = str(item.get("excerpt", ""))
             assert "Rotate this credential" not in excerpt

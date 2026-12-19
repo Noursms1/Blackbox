@@ -83,7 +83,7 @@ def build_roadmap(
 
     items = []
     for risk in risks:
-        if risk.get("category") not in {"security", "integrity"}:
+        if risk.get("category") not in {"security", "integrity", "secret"}:
             continue
         evidence = risk.get("evidence") or []
         items.append(
