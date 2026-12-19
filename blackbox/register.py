@@ -146,6 +146,19 @@ def evidence_ids(
             ],
         }
 
+    for finding_id, finding in finding_map.items():
+        finding.setdefault("risk_ids", [])
+        if finding.get("risk_ids"):
+            continue
+        if finding.get("source") == "compatibility finding":
+            finding["unlinked_reason"] = (
+                "Not linked to a risk: compatibility findings are aggregated into a "
+                "risk only at high severity, and this one is "
+                f"{finding.get('severity')}."
+            )
+        else:
+            finding["unlinked_reason"] = "Not linked to a risk: no risk names it."
+
     ids = {finding_id: f"findings/{finding_id}" for finding_id in finding_map}
     ids.update({risk_id: f"risks/{risk_id}" for risk_id in risk_map})
     return {
@@ -211,7 +224,7 @@ def build_register(
                 finding_index.append(
                     {
                         "id": by_key[key]["id"],
-                        "title": item.get("title"),
+                        "title": item.get("title") or row.get("title"),
                         "file": item.get("file"),
                         "line": item.get("line"),
                         "severity": item.get("severity") or row.get("severity"),

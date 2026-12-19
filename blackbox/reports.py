@@ -58,6 +58,15 @@ def write_csv(
 
             writer.writerow(flattened)
 
+def _action_cell(item: dict[str, Any]) -> str:
+    action_id = item.get("action_id")
+    phase_id = escape(str(item.get("id", "")))
+    if not action_id:
+        return f'<span class="empty">{phase_id}</span>'
+    anchor = escape(str(action_id))
+    return f'<a href="#action-{anchor}" id="action-{anchor}">{anchor}</a><br><span class="empty">{phase_id}</span>'
+
+
 def _table(
     headers: list[str],
     rows: list[list[Any]],
@@ -241,6 +250,15 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             "for what was not analysed.</p>"
         )
 
+    actions_by_risk: dict[str, list[str]] = {}
+    for action in report.get("actions") or (report.get("roadmap") or {}).get(
+        "actions"
+    ) or []:
+        for risk_id in action.get("risk_ids") or []:
+            actions_by_risk.setdefault(str(risk_id), []).append(
+                str(action["action_id"])
+            )
+
     index = report.get("evidence_index") or {}
     findings_index = index.get("findings") or {}
     ids_at: dict[tuple[Any, Any], list[str]] = {}
@@ -284,13 +302,50 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         impact = item.get("business_impact") or {}
         basis = "; ".join(str(line) for line in (impact.get("basis") or []))
         why = str(item.get("justification") or "")
+        fixing = actions_by_risk.get(str(item.get("id")), [])
+        fix_line = (
+            '<p class="empty">Actions that fix this risk: '
+            + ", ".join(
+                f'<a href="#action-{action_id}">{escape(action_id)}</a>'
+                for action_id in fixing
+            )
+            + "</p>"
+            if fixing
+            else '<p class="empty">No action in the roadmap fixes this risk.</p>'
+        )
+        risk_anchor = f"risk-{item.get('id', '')}"
+        table_rows = ""
+        for finding_ids, location, code in rows:
+            linked = ", ".join(
+                f'<a href="#finding-{finding_id}" id="finding-{finding_id}">'
+                f"{escape(finding_id)}</a>"
+                for finding_id in [
+                    part.strip() for part in finding_ids.split(",") if part.strip()
+                ]
+            )
+            table_rows += (
+                "<tr>"
+                f"<td>{linked}</td>"
+                f"<td>{escape(str(location))}</td>"
+                f"<td>{escape(str(code))}</td>"
+                "</tr>"
+            )
+        evidence_table = (
+            '<div class="table-wrap"><table><thead><tr>'
+            "<th>Finding</th><th>Location</th><th>Code</th>"
+            f"</tr></thead><tbody>{table_rows}</tbody></table></div>"
+        )
         evidence_blocks.append(
-            f"<p><b>{escape(str(item.get('id', '')))} "
+            f'<article class="risk-block" id="{escape(risk_anchor)}">'
+            f"<p><b>"
+            f'<a href="#{escape(risk_anchor)}">{escape(str(item.get("id", "")))}</a> '
             f"{escape(str(item['title']))}</b> - "
             f"{escape(str(item.get('priority', '')))}</p>"
             + (f'<p class="empty">{escape(why)}</p>' if why else "")
-            + _table(["Finding", "Location", "Code"], rows)
+            + evidence_table
+            + fix_line
             + (f'<p class="empty">{escape(basis)}</p>' if basis else "")
+            + "</article>"
         )
 
     evidence_html = ""
@@ -423,12 +478,29 @@ def write_html(report: dict[str, Any], output: Path) -> None:
     roadmap = report.get("roadmap") or {}
     roadmap_html = ""
     for phase in roadmap.get("phases") or []:
+        def _fixes(entry: dict[str, Any]) -> str:
+            risk_ids = [str(risk_id) for risk_id in entry.get("risk_ids") or []]
+            if risk_ids:
+                return "Fixes " + ", ".join(
+                    f'<a href="#risk-{risk_id}">{escape(risk_id)}</a>'
+                    for risk_id in risk_ids
+                )
+            return escape(str(entry.get("risk_not_applicable") or ""))
+
         rows = "".join(
             "<tr>"
-            f"<td>{escape(str(item['id']))}</td>"
-            f"<td>{escape(str(item['title']))}<br><span class=\"empty\">{escape(str(item['why']))}</span></td>"
-            f"<td>{escape(', '.join(item['files']) or 'none')}</td>"
-            f"<td>{''.join('<div>' + escape(str(step)) + '</div>' for step in item['evidence_required'])}</td>"
+            '<td style="white-space: nowrap">'
+            + _action_cell(item)
+            + "</td>"
+            f"<td>{escape(str(item['title']))}"
+            f'<br><span class="empty">{escape(str(item["why"]))}</span>'
+            f'<br><span class="empty">{_fixes(item)}</span>'
+            f'<br><span class="empty">Files: {escape(", ".join(item["files"]) or "none")}</span>'
+            + "".join(
+                f'<br><span class="empty">Evidence: {escape(str(step))}</span>'
+                for step in item["evidence_required"]
+            )
+            + "</td>"
             f"<td>{escape(str(item['exit_criteria']))}</td>"
             "</tr>"
             for item in phase["items"]
@@ -438,7 +510,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             <h3>{escape(phase["id"])} {escape(phase["name"])}</h3>
             <p>{escape(phase["objective"])}</p>
             <div class="table-wrap"><table>
-                <thead><tr><th>ID</th><th>Work item</th><th>Files</th><th>Evidence to collect</th><th>Exit criteria</th></tr></thead>
+                <thead><tr><th>ID</th><th>Work item, files and evidence to collect</th><th>Exit criteria</th></tr></thead>
                 <tbody>{rows}</tbody>
             </table></div>
         </article>

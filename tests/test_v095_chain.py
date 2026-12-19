@@ -53,32 +53,23 @@ def test_every_finding_and_risk_has_an_id(tmp_path: Path):
 
 def test_every_finding_reaches_its_work_item_in_two_steps(tmp_path: Path):
     report = analyse_project(_project(tmp_path / "proj"))
-
+    findings = report["evidence_index"]["findings"]
     risks = {risk["id"]: risk for risk in report["risks"]}
-    items = [
-        item
-        for phase in report["roadmap"]["phases"]
-        for item in phase["items"]
-    ]
+    actions = report["actions"]
 
-    def work_items_for(finding_id: str) -> list[str]:
-        found = []
-        for risk in risks.values():
-            if finding_id in risk["finding_ids"]:
-                for item in items:
-                    if risk["id"] in item["source"]:
-                        found.append(item["id"])
-        for item in items:
-            if finding_id in item["source"]:
-                found.append(item["id"])
-        return sorted(set(found))
+    for finding_id, finding in findings.items():
+        for risk_id in finding.get("risk_ids") or []:
+            assert risk_id in risks, (finding_id, risk_id)
+            assert any(risk_id in action["risk_ids"] for action in actions), (
+                finding_id,
+                risk_id,
+            )
 
-    for finding in report["compatibility"]:
-        assert work_items_for(finding["id"]), finding["id"]
-
-    for item in items:
-        if item["source"].startswith("risk:"):
-            assert any(risk_id in item["source"] for risk_id in risks), item["source"]
+    # The link is by id: no action names a risk by its title.
+    for action in actions:
+        for risk_id in action["risk_ids"]:
+            assert risk_id in risks
+            assert risks[risk_id]["title"] not in action["source"]
 
 
 def test_every_risk_names_the_findings_it_aggregates(tmp_path: Path):

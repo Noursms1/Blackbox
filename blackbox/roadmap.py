@@ -14,6 +14,10 @@ def _item(
     evidence_required: list[str],
     exit_criteria: str,
     source: str,
+    *,
+    risk_ids: Iterable[str] = (),
+    finding_ids: Iterable[str] = (),
+    risk_not_applicable: str = "",
 ) -> dict[str, Any]:
     return {
         "id": f"{phase_id}-{number}",
@@ -23,6 +27,9 @@ def _item(
         "evidence_required": evidence_required,
         "exit_criteria": exit_criteria,
         "source": source,
+        "risk_ids": sorted({risk_id for risk_id in risk_ids if risk_id}),
+        "finding_ids": sorted({finding_id for finding_id in finding_ids if finding_id}),
+        "risk_not_applicable": risk_not_applicable,
     }
 
 
@@ -34,6 +41,13 @@ def build_roadmap(
     files: list[FileRecord],
 ) -> dict[str, Any]:
     """Phases and work items generated from what the analysis actually found."""
+
+    findings_to_risks: dict[str, list[str]] = {}
+    for risk in risks:
+        for finding_id in risk.get("finding_ids") or []:
+            findings_to_risks.setdefault(str(finding_id), []).append(
+                str(risk.get("id") or "")
+            )
 
     phases: list[dict[str, Any]] = []
     screens = system.get("screens") or []
@@ -54,6 +68,10 @@ def build_roadmap(
                 ],
                 "The current system runs from a recorded procedure on a clean machine.",
                 "legacy files",
+                risk_not_applicable=(
+                    "Not a risk fix: this action records the system as it behaves "
+                    "today, before anything changes."
+                ),
             )
         )
     for screen in screens:
@@ -69,6 +87,10 @@ def build_roadmap(
                 ],
                 "The screen's scenarios pass against the current system.",
                 f"screen: {screen['file']}",
+                risk_not_applicable=(
+                    "Not a risk fix: this action records the screen's behaviour "
+                    "so a replacement can be compared against it."
+                ),
             )
         )
     if items:
@@ -98,7 +120,9 @@ def build_roadmap(
                 ]
                 or ["the affected code no longer carries the risk"],
                 "The finding is gone from a fresh analysis and the behaviour it protected is unchanged.",
-                f"risk: {risk.get('id', '')} {risk['title']}".strip(),
+                f"risk {risk.get('id', '')}".strip(),
+                risk_ids=[str(risk.get("id") or "")],
+                finding_ids=list(risk.get("finding_ids") or []),
             )
         )
     if items:
@@ -130,7 +154,23 @@ def build_roadmap(
                     for finding in findings[:10]
                 ],
                 f"No compatibility finding for {technology} remains, and the replacement is proven on the baseline.",
-                f"technology: {technology} ({', '.join(str(f['id']) for f in findings)})",
+                f"technology: {technology}",
+                finding_ids=[str(finding["id"]) for finding in findings],
+                risk_ids=sorted(
+                    {
+                        risk_id
+                        for finding in findings
+                        for risk_id in findings_to_risks.get(str(finding["id"]), [])
+                    }
+                ),
+                risk_not_applicable=(
+                    ""
+                    if any(
+                        findings_to_risks.get(str(finding["id"]))
+                        for finding in findings
+                    )
+                    else "Not a risk fix: no risk names these compatibility findings."
+                ),
             )
         )
     if items:
@@ -157,6 +197,10 @@ def build_roadmap(
                 ],
                 "Every read and write of the table goes through the new path and matches the baseline.",
                 f"table: {table['name']}",
+                risk_not_applicable=(
+                    "Not a risk fix: this action rebuilds the data path, and no "
+                    "risk names this table on its own."
+                ),
             )
         )
     if items:
@@ -184,6 +228,10 @@ def build_roadmap(
                 ],
                 "The replacement screen passes the baseline scenarios for every handler.",
                 f"screen: {screen['file']}",
+                risk_not_applicable=(
+                    "Not a risk fix: this action replaces the screen, and no risk "
+                    "names this screen on its own."
+                ),
             )
         )
     if items:
@@ -207,6 +255,9 @@ def build_roadmap(
                 ["one comparison result per baseline scenario"],
                 "Every scenario matches, or each difference is recorded and accepted.",
                 "baseline scenarios",
+                risk_not_applicable=(
+                    "Not a risk fix: this action proves equivalence against the baseline."
+                ),
             )
         )
         items.append(
@@ -218,6 +269,10 @@ def build_roadmap(
                 ["the signed comparison report", "the rollback procedure"],
                 "The legacy runtime is no longer required to run the business.",
                 "legacy files",
+                risk_not_applicable=(
+                    "Not a risk fix: this action retires the old runtime after the "
+                    "comparison is signed off."
+                ),
             )
         )
         phases.append(
@@ -229,7 +284,31 @@ def build_roadmap(
             }
         )
 
+    # An action is a work item that fixes a named risk. Work items that fix no
+    # risk keep their phase id and say so; they are not given an action id, so
+    # every A-### in the report points at the risk it fixes.
+    actions: list[dict[str, Any]] = []
+    for phase in phases:
+        for item in phase["items"]:
+            if not item["risk_ids"]:
+                item["action_id"] = None
+                continue
+            actions.append(
+                {
+                    "action_id": f"A-{len(actions) + 1:03d}",
+                    "phase_id": phase["id"],
+                    "title": item["title"],
+                    "source": item["source"],
+                    "risk_ids": item["risk_ids"],
+                    "finding_ids": item["finding_ids"],
+                    "risk_not_applicable": item["risk_not_applicable"],
+                }
+            )
+            item["action_id"] = actions[-1]["action_id"]
+
     return {
         "phases": phases,
+        "actions": actions,
         "work_items": sum(len(phase["items"]) for phase in phases),
+        "action_count": len(actions),
     }

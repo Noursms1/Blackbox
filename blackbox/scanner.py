@@ -199,6 +199,12 @@ def analyse_project(
         texts=vb6_texts,
     )
     priorities = rank_compatibility_findings(compatibility, files, dependencies)
+    roadmap = build_roadmap(
+        risks=risk_rows,
+        compatibility=findings,
+        system=system,
+        files=files,
+    )
     graph = build_dependency_graph(files, dependencies)
     evidence_index = build_evidence_index(graph)
     evidence_index.update(evidence_ids(finding_index, risk_rows))
@@ -253,12 +259,8 @@ def analyse_project(
         "owner_facts_needed": owner_facts(risk_rows),
         "priorities": priorities,
         "system": system,
-        "roadmap": build_roadmap(
-            risks=risk_rows,
-            compatibility=findings,
-            system=system,
-            files=files,
-        ),
+        "roadmap": roadmap,
+        "actions": roadmap["actions"],
         "dependency_graph": dependency_graph_json,
         "dependency_graph_mermaid": dependency_graph_mermaid,
         "evidence_index": evidence_index,

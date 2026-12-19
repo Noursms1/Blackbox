@@ -96,4 +96,4 @@ def test_roadmap_is_in_the_report(tmp_path: Path):
 
     assert "Roadmap" in html
     assert "Contain security and integrity risk" in html
-    assert "Evidence to collect" in html
+    assert "evidence to collect" in html
