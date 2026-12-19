@@ -347,6 +347,32 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         {documents_html}
     """
 
+    roadmap = report.get("roadmap") or {}
+    roadmap_html = ""
+    for phase in roadmap.get("phases") or []:
+        rows = "".join(
+            "<tr>"
+            f"<td>{escape(str(item['id']))}</td>"
+            f"<td>{escape(str(item['title']))}<br><span class=\"empty\">{escape(str(item['why']))}</span></td>"
+            f"<td>{escape(', '.join(item['files']) or 'none')}</td>"
+            f"<td>{''.join('<div>' + escape(str(step)) + '</div>' for step in item['evidence_required'])}</td>"
+            f"<td>{escape(str(item['exit_criteria']))}</td>"
+            "</tr>"
+            for item in phase["items"]
+        )
+        roadmap_html += f"""
+        <article class="plan">
+            <h3>{escape(phase["id"])} {escape(phase["name"])}</h3>
+            <p>{escape(phase["objective"])}</p>
+            <div class="table-wrap"><table>
+                <thead><tr><th>ID</th><th>Work item</th><th>Files</th><th>Evidence to collect</th><th>Exit criteria</th></tr></thead>
+                <tbody>{rows}</tbody>
+            </table></div>
+        </article>
+        """
+    if not roadmap_html:
+        roadmap_html = '<p class="empty">No roadmap could be generated from this analysis.</p>'
+
     plans = ""
 
     for plan in report["modernization"]["plans"]:
@@ -500,6 +526,7 @@ footer {{
     </section>
     <section><h2>Risk assessment</h2>{risk_html}</section>
     <section><h2>Priority list</h2>{priority_html}</section>
+    <section><h2>Roadmap</h2>{roadmap_html}</section>
     <section><h2>Modernization plans</h2>{plans}</section>
     <section>
         <h2>Limitations</h2>

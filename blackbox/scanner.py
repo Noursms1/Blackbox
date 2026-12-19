@@ -17,6 +17,7 @@ from blackbox.modernization import create_plan
 from blackbox.priorities import rank_compatibility_findings
 from blackbox.quality import analyse_quality
 from blackbox.redact import redact_text
+from blackbox.roadmap import build_roadmap
 from blackbox.system import describe_form, parse_project_entry, parse_schema, read_document
 from blackbox.vb6 import VB6_CODE_LANGUAGES, build_reference_edges, companion_edges
 from blackbox.reader import read_text
@@ -241,6 +242,12 @@ def analyse_project(
         "risks": serialise(risks),
         "priorities": priorities,
         "system": system,
+        "roadmap": build_roadmap(
+            risks=serialise(risks),
+            compatibility=compatibility,
+            system=system,
+            files=files,
+        ),
         "dependency_graph": dependency_graph_json,
         "dependency_graph_mermaid": dependency_graph_mermaid,
         "evidence_index": evidence_index,
