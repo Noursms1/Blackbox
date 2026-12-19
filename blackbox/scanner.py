@@ -14,6 +14,7 @@ from blackbox.graph import build_dependency_graph, build_evidence_index, graph_t
 from blackbox.models import FileRecord, serialise
 from blackbox.modernization import create_plan
 from blackbox.priorities import rank_compatibility_findings
+from blackbox.vb6 import VB6_CODE_LANGUAGES, build_reference_edges, companion_edges
 from blackbox.reader import read_text
 from blackbox.risks import assess_risks
 
@@ -65,6 +66,8 @@ def analyse_project(
     analysis_errors = []
     analysed_files = 0
     analysed_languages: Counter[str] = Counter()
+    vb6_texts: dict[str, str] = {}
+    vb6_languages: dict[str, str] = {}
     unanalysed_languages: Counter[str] = Counter()
 
     from blackbox.paths import collect_source_files
@@ -114,6 +117,10 @@ def analyse_project(
             analysed_files += 1
             analysed_languages[record.language] += 1
 
+            if record.language in VB6_CODE_LANGUAGES or record.language == "Visual Basic 6 Project":
+                vb6_texts[relative] = text
+                vb6_languages[relative] = record.language
+
         except OSError as exc:
             unreadable.append({"path": relative, "error": str(exc)})
         except Exception as exc:
@@ -124,6 +131,28 @@ def analyse_project(
                     "error": str(exc),
                 }
             )
+
+    if vb6_texts:
+        project_paths = [record.path for record in files]
+        vb6_edges = build_reference_edges(vb6_texts, vb6_languages)
+        for vb6_path in sorted(vb6_texts):
+            vb6_edges.extend(
+                companion_edges(
+                    vb6_path,
+                    vb6_languages[vb6_path],
+                    vb6_texts[vb6_path],
+                    project_paths,
+                )
+            )
+        vb6_edges.sort(
+            key=lambda edge: (
+                edge.source,
+                edge.target,
+                edge.dependency_type,
+                edge.evidence.line or 0,
+            )
+        )
+        dependencies.extend(vb6_edges)
 
     risks = assess_risks(
         files=files,

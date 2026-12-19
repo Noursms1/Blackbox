@@ -29,6 +29,7 @@ from blackbox.scoring import (
     priority_score as _priority,
 )
 from blackbox.scanner import IGNORED_DIRECTORIES, sha256_file
+from blackbox.vb6 import VB6_CODE_LANGUAGES, build_reference_edges, companion_edges
 from blackbox.paths import collect_source_files
 
 Clock = Callable[[], str]
@@ -88,6 +89,8 @@ def _collect_findings_for_project(
     unmapped = 0
     file_meta: dict[str, dict[str, Any]] = {}
     all_deps = []
+    vb6_texts: dict[str, str] = {}
+    vb6_languages: dict[str, str] = {}
 
     # First pass: collect file metadata and per-file findings.
     for path in paths:
@@ -192,6 +195,10 @@ def _collect_findings_for_project(
                 )
             )
 
+        if record.language in VB6_CODE_LANGUAGES or record.language == "Visual Basic 6 Project":
+            vb6_texts[relative] = text
+            vb6_languages[relative] = record.language
+
         adapter = registry.resolve(record.language)
         deps = adapter.extract_dependencies(relative, record.language, text)
         all_deps.extend(deps)
@@ -241,6 +248,28 @@ def _collect_findings_for_project(
                 )
 
     # Graph / centrality / cycles.
+    if vb6_texts:
+        project_paths = [record.path for record in files]
+        vb6_edges = build_reference_edges(vb6_texts, vb6_languages)
+        for vb6_path in sorted(vb6_texts):
+            vb6_edges.extend(
+                companion_edges(
+                    vb6_path,
+                    vb6_languages[vb6_path],
+                    vb6_texts[vb6_path],
+                    project_paths,
+                )
+            )
+        vb6_edges.sort(
+            key=lambda edge: (
+                edge.source,
+                edge.target,
+                edge.dependency_type,
+                edge.evidence.line or 0,
+            )
+        )
+        all_deps.extend(vb6_edges)
+
     graph = build_dependency_graph(files, all_deps)
     in_degree: dict[str, int] = {f.path: 0 for f in files}
     for edge in graph["edges"]:

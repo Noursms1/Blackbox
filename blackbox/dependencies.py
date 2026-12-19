@@ -5,6 +5,7 @@ from pathlib import Path
 
 from blackbox.models import Dependency, Evidence
 from blackbox.reader import excerpt_at, line_number
+from blackbox.vb6 import parse_vbp
 
 PATTERNS: dict[str, list[tuple[str, str]]] = {
     "Python": [
@@ -49,10 +50,6 @@ PATTERNS: dict[str, list[tuple[str, str]]] = {
     ],
     "Delphi Project": [
         (r"(?is)\buses\s+([^;]+);", "unit"),
-    ],
-    "Visual Basic 6 Project": [
-        (r"(?im)^(?:Form|Module|Class|UserControl)=(.+)$", "project-item"),
-        (r"(?im)^Reference=.+#([^#\r\n]+)$", "com-reference"),
     ],
     "Visual Basic 6 Module": [
         (r"(?i)\bDeclare\s+(?:Function|Sub)\s+(\w+)", "external-call"),
@@ -107,6 +104,9 @@ def extract_dependencies(
     text: str,
 ) -> list[Dependency]:
     findings: list[Dependency] = []
+
+    if language == "Visual Basic 6 Project":
+        return parse_vbp(relative_path, text)
 
     for pattern, dependency_type in PATTERNS.get(language, []):
         for match in re.finditer(pattern, text):
