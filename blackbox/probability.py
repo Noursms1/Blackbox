@@ -91,27 +91,47 @@ def _evidence_signals(excerpt: str) -> dict[str, Any]:
 
 def _reachable_files(
     screens: Iterable[Mapping[str, Any]], dependencies: Iterable[Any]
-) -> set[str]:
+) -> tuple[set[str], dict[str, list[str]]]:
+    """Files a screen or the startup path reaches, and one path into each."""
+
     forward: dict[str, set[str]] = {}
     for dependency in dependencies:
         forward.setdefault(dependency.source, set()).add(dependency.target)
 
     reached: set[str] = set()
+    paths: dict[str, list[str]] = {}
     for screen in screens:
         start = str(screen.get("file") or "")
         if not start:
             continue
         reached.add(start)
+        paths.setdefault(start, [start])
         stack = [start]
         seen = {start}
         while stack:
             node = stack.pop()
             for neighbour in forward.get(node, set()):
-                if neighbour not in seen:
-                    seen.add(neighbour)
-                    stack.append(neighbour)
-                    reached.add(neighbour)
-    return reached
+                if neighbour in seen:
+                    continue
+                seen.add(neighbour)
+                reached.add(neighbour)
+                paths.setdefault(neighbour, paths.get(node, [node]) + [neighbour])
+                stack.append(neighbour)
+    return reached, paths
+
+
+BASE = 0.50
+WEIGHT_CONSTRUCT = 0.35
+WEIGHT_FORMAT = 0.25
+WEIGHT_REACHABLE = 0.15
+WEIGHT_REPEAT = 0.05
+WEIGHT_REPEAT_MANY = 0.10
+WEIGHT_PLACEHOLDER = -0.25
+FLOOR, CEILING = 0.05, 0.95
+
+
+def _signed(value: float) -> str:
+    return f"{value:+.2f}"
 
 
 def estimate(
@@ -120,87 +140,191 @@ def estimate(
     severity_value: int,
     detector_confidence: float,
     excerpt: str,
-    reachable: bool,
-    repeats: int,
-    occurrence_count: int,
+    file: str,
+    line: Any,
+    path: list[str] | None,
+    occurrences: list[str],
     method_note: str,
 ) -> dict[str, Any]:
-    """One row of the before/after table."""
+    """One row: the evidence, the estimate it supports, and why it moves.
+
+    The basis says what the evidence is and where it sits. The reason says what
+    that evidence means for the operation - not which number is larger.
+    """
 
     signals = _evidence_signals(excerpt)
-    basis: list[str] = []
+    location = f"{file}:{line}"
 
     if not signals["available"]:
-        basis.append(
-            "the analysed text of this line is not available, so probability "
-            "cannot be estimated from evidence"
-        )
         return {
             "probability": None,
             "confidence": 0.0,
             "status": "unknown",
-            "basis": basis,
+            "basis": [
+                f"cited line {location}: the analysed text is not available, so "
+                "there is no evidence to weigh"
+            ],
             "change": "unknown",
             "change_reason": (
-                "No estimate: the evidence needed to judge probability is not in "
-                "the analysed text. It is not treated as medium or low."
+                "The score was not estimated: the text at the cited line was not "
+                "part of the analysis, and a missing line is not evidence that the "
+                "problem is unlikely. It stays unestimated until the line is read."
             ),
         }
 
+    total = BASE
+    basis: list[str] = []
+
     if signals["direct"]:
-        probability = 0.9
-    elif signals["format"]:
-        probability = 0.8
-    else:
-        probability = 0.6
-    basis.extend(signals["notes"])
-
-    if reachable:
-        probability = min(0.95, probability + 0.05)
-        basis.append("the file is reachable from a screen or the startup path")
-    else:
-        basis.append("no screen or startup path reaches the file")
-
-    if repeats > 1 or occurrence_count > 1:
-        probability = min(0.95, probability + 0.03)
+        total += WEIGHT_CONSTRUCT
         basis.append(
-            f"the same pattern appears {max(repeats, occurrence_count)} times in "
-            "this project, so it is not a stray line"
+            f"cited line {location}: {excerpt.strip()[:120]!r} - "
+            + "; ".join(signals["notes"])
         )
-
-    probability = round(probability, 2)
-
-    if signals["direct"] and reachable and (repeats > 1 or occurrence_count > 1):
-        confidence = 0.85
-    elif signals["direct"]:
-        confidence = 0.7
     elif signals["format"]:
-        confidence = 0.6
+        total += WEIGHT_FORMAT
+        basis.append(
+            f"cited line {location}: {excerpt.strip()[:120]!r} - "
+            + "; ".join(signals["notes"])
+        )
     else:
-        confidence = 0.45
-    if signals["placeholder"]:
-        confidence = round(max(0.3, confidence - 0.15), 2)
-    basis.append(f"detector method: {method_note}")
+        basis.append(
+            f"cited line {location}: {excerpt.strip()[:120]!r} - no construct in "
+            "the line proves the problem by itself"
+        )
 
-    if probability > detector_confidence + 1e-9:
-        change = "rose"
-        reason = (
-            f"Probability {probability} is higher than the detector's confidence "
-            f"in the match ({detector_confidence}): the cited code shows the "
-            "problem itself, so the score rises."
-        )
-    elif probability < detector_confidence - 1e-9:
-        change = "fell"
-        reason = (
-            f"Probability {probability} is lower than the detector's confidence "
-            f"in the match ({detector_confidence}): the evidence leaves room for "
-            "the problem not to bite, so the score falls."
+    if path:
+        total += WEIGHT_REACHABLE
+        basis.append(
+            "execution path: " + " -> ".join(path) + " (dependency edges)"
         )
     else:
-        change = "unchanged"
+        basis.append(
+            f"execution path: none - no screen or startup path reaches {file} "
+            "through the dependency graph"
+        )
+
+    occurrence_count = len(occurrences)
+    if occurrence_count >= 5:
+        total += WEIGHT_REPEAT_MANY
+    elif occurrence_count >= 2:
+        total += WEIGHT_REPEAT
+    if occurrence_count > 1:
+        basis.append(
+            f"recurrence: the same finding appears {occurrence_count} times - "
+            + ", ".join(occurrences[:6])
+            + (" ..." if occurrence_count > 6 else "")
+        )
+    else:
+        basis.append("recurrence: this is the only occurrence in the project")
+
+    if signals["placeholder"]:
+        total += WEIGHT_PLACEHOLDER
+        basis.append(
+            f"value at {location} reads as a placeholder rather than a live secret"
+        )
+
+    probability = round(min(CEILING, max(FLOOR, total)), 2)
+    deltas: list[float] = [BASE]
+    deltas.append(
+        WEIGHT_CONSTRUCT
+        if signals["direct"]
+        else (WEIGHT_FORMAT if signals["format"] else 0.0)
+    )
+    deltas.append(WEIGHT_REACHABLE if path else 0.0)
+    deltas.append(
+        WEIGHT_REPEAT_MANY
+        if occurrence_count >= 5
+        else (WEIGHT_REPEAT if occurrence_count >= 2 else 0.0)
+    )
+    if signals["placeholder"]:
+        deltas.append(WEIGHT_PLACEHOLDER)
+    basis.append(
+        "working: "
+        + " ".join(_signed(delta) for delta in deltas)
+        + f" = {total:.2f}"
+        + (
+            f", held at the {'ceiling' if total > CEILING else 'floor'} {probability}"
+            if round(total, 2) != probability
+            else ""
+        )
+    )
+    basis.append(f"detector: {method_note}, confidence in the match {detector_confidence}")
+
+    known = 1 + int(bool(path)) + int(occurrence_count > 1) + int(not signals["placeholder"])
+    confidence = round(min(0.85, 0.35 + 0.12 * known), 2)
+
+    # The reason: why this evidence moves the score, in the direction it moved.
+    if probability > detector_confidence + 1e-9:
+        change, verb = "rose", "rose"
+    elif probability < detector_confidence - 1e-9:
+        change, verb = "fell", "fell"
+    else:
+        change, verb = "unchanged", "did not move"
+
+    strong: list[str] = []
+    if signals["direct"]:
+        strong.append("the cited line shows the problem itself")
+    if path:
+        strong.append("it sits on an execution path from a screen (" + " -> ".join(path) + ")")
+    if occurrence_count > 1:
+        strong.append(f"the same construction recurs in {occurrence_count} places")
+
+    missing: list[str] = []
+    if not signals["direct"]:
+        missing.append(
+            "the cited line does not show the problem itself"
+            + (" (it is the file's own format declaration)" if signals["format"] else "")
+        )
+    if not path:
+        missing.append("no screen or startup path reaches the file")
+    if occurrence_count == 1:
+        missing.append("the pattern appears only once")
+
+    if signals["direct"] and path:
+        higher = "a request that reaches the operation with no validation step in between"
+        lower = "a validation or parameterisation step the analysis did not read"
+    elif signals["direct"]:
+        higher = "a dependency edge that puts this file on a path from a screen"
+        lower = "evidence that the file is dead code"
+    elif path:
+        higher = "a cited line that shows the call itself, with the data it receives"
+        lower = "evidence that the reachable code never uses this line"
+    else:
+        higher = "a dependency edge that puts the file on a path from a screen"
+        lower = "evidence that the file is not deployed at all"
+
+    placeholder_note = (
+        ", and the value reads as a placeholder, which points to a sample rather "
+        "than a live credential"
+        if signals["placeholder"]
+        else ""
+    )
+
+    if change == "rose":
         reason = (
-            f"Probability {probability} equals the detector's confidence in the "
-            f"match ({detector_confidence}), so the score does not move."
+            "The score rose because "
+            + "; ".join(strong)
+            + f", which the detector's flat confidence ({detector_confidence}) did "
+            "not account for"
+            + placeholder_note
+            + f". It would rise further with {higher}, and fall with {lower}."
+        )
+    elif change == "fell":
+        reason = (
+            "The score fell because "
+            + "; ".join(missing or ["the evidence is thinner than the match suggested"])
+            + f", so the detector's confidence ({detector_confidence}) assumed more "
+            "than the cited evidence supports"
+            + placeholder_note
+            + f". It would rise with {higher}, and fall further with {lower}."
+        )
+    else:
+        reason = (
+            "The score did not move because the path that causes the risk did not "
+            "change and the evidence is what the detector already assumed: "
+            + "; ".join(strong or missing)
+            + ". No new evidence would justify reclassifying it."
         )
 
     return {
@@ -243,8 +367,14 @@ def build_probability_view(
         for item in (priorities.get("items") or [])
     }
     risk_by_id = {risk["id"]: risk for risk in risks}
-    reachable = _reachable_files(system.get("screens") or [], dependency_list)
-    title_counts = Counter(str(finding.get("title") or "") for finding in findings)
+    reachable, reach_paths = _reachable_files(
+        system.get("screens") or [], dependency_list
+    )
+    locations_by_title: dict[str, list[str]] = {}
+    for finding in findings:
+        locations_by_title.setdefault(str(finding.get("title") or ""), []).append(
+            f"{finding.get('file')}:{finding.get('line')}"
+        )
     excerpts = excerpts or {}
 
     rows: list[dict[str, Any]] = []
@@ -266,7 +396,6 @@ def build_probability_view(
             centrality = int(current["centrality"])
             current_score = float(current["score"])
             method_note = "the compatibility rule that matched this line"
-            occurrence_count = int(current.get("occurrences") or 1)
         else:
             risk_ids = finding.get("risk_ids") or []
             risk = risk_by_id.get(risk_ids[0]) if risk_ids else None
@@ -277,7 +406,6 @@ def build_probability_view(
                 severity_value, exposure, centrality, detector_confidence
             )
             method_note = "the risk rule that raised this evidence"
-            occurrence_count = 1
 
         excerpt = str(finding.get("excerpt") or "") or excerpts.get((path, line), "")
         estimate_row = estimate(
@@ -285,9 +413,10 @@ def build_probability_view(
             severity_value=severity_value,
             detector_confidence=round(detector_confidence, 2),
             excerpt=excerpt,
-            reachable=path in reachable,
-            repeats=title_counts.get(title, 1),
-            occurrence_count=occurrence_count,
+            file=path,
+            line=line,
+            path=reach_paths.get(path),
+            occurrences=locations_by_title.get(title, [f"{path}:{line}"]),
             method_note=method_note,
         )
 

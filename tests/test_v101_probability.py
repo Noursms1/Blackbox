@@ -99,16 +99,17 @@ def test_absent_evidence_is_unknown_not_low():
         severity_value=5,
         detector_confidence=0.8,
         excerpt="",
-        reachable=True,
-        repeats=1,
-        occurrence_count=1,
+        file="Modules/a.bas",
+        line=1,
+        path=["Forms/frmMain.frm", "Modules/a.bas"],
+        occurrences=["Modules/a.bas:1"],
         method_note="test",
     )
 
     assert row["probability"] is None
     assert row["status"] == "unknown"
     assert row["change"] == "unknown"
-    assert "not treated as medium or low" in row["change_reason"]
+    assert "not evidence that the problem is unlikely" in row["change_reason"]
     assert row["confidence"] == 0.0
 
 
@@ -118,9 +119,10 @@ def test_the_same_title_with_different_evidence_gets_different_estimates():
         severity_value=5,
         detector_confidence=0.6,
         excerpt='gConn.ConnectionString = "Provider=SQLOLEDB;Password=store123"',
-        reachable=True,
-        repeats=3,
-        occurrence_count=3,
+        file="Modules/modDatabase.bas",
+        line=12,
+        path=["Forms/frmMain.frm", "Modules/modDatabase.bas"],
+        occurrences=["Modules/modDatabase.bas:12", "Modules/b.bas:3", "Modules/c.bas:9"],
         method_note="test",
     )
     weak = estimate(
@@ -128,9 +130,10 @@ def test_the_same_title_with_different_evidence_gets_different_estimates():
         severity_value=5,
         detector_confidence=0.6,
         excerpt="Dim rs As ADODB.Recordset",
-        reachable=False,
-        repeats=1,
-        occurrence_count=1,
+        file="Modules/orphan.bas",
+        line=4,
+        path=None,
+        occurrences=["Modules/orphan.bas:4"],
         method_note="test",
     )
 
@@ -143,15 +146,16 @@ def test_probability_and_confidence_are_separate_numbers():
         severity_value=5,
         detector_confidence=0.5,
         excerpt='gConn.ConnectionString = "Provider=SQLOLEDB;Password=store123"',
-        reachable=False,
-        repeats=1,
-        occurrence_count=1,
+        file="Modules/modDatabase.bas",
+        line=12,
+        path=None,
+        occurrences=["Modules/modDatabase.bas:12"],
         method_note="test",
     )
 
-    # The line shows the problem itself, so it is very likely real; nothing
-    # shows it is reachable or repeated, so the estimate is worth less.
-    assert row["probability"] >= 0.9
+    # The line shows the problem itself, so the estimate is high; nothing shows
+    # it is reachable or repeated, so the estimate is worth less than it reads.
+    assert row["probability"] == 0.85
     assert row["confidence"] < row["probability"]
 
 
@@ -161,13 +165,14 @@ def test_a_placeholder_value_lowers_the_estimate_and_says_so():
         severity_value=5,
         detector_confidence=0.5,
         excerpt='gConn.ConnectionString = "Provider=SQLOLEDB;Password=changeme"',
-        reachable=True,
-        repeats=1,
-        occurrence_count=1,
+        file="Modules/modDatabase.bas",
+        line=12,
+        path=["Forms/frmMain.frm", "Modules/modDatabase.bas"],
+        occurrences=["Modules/modDatabase.bas:12"],
         method_note="test",
     )
 
-    assert row["probability"] == 0.65
+    assert row["probability"] == 0.4
     assert any("placeholder" in line for line in row["basis"])
 
 
@@ -185,7 +190,8 @@ def test_the_report_shows_the_table_counts_and_examples(tmp_path: Path):
         "Probability",
         "Confidence in the estimate",
         "Proposed score",
-        "why its score moves",
+        "Basis of the estimate",
+        "Why the score moves",
     ):
         assert header in html
     for row in report["probability"]["items"]:
@@ -220,3 +226,21 @@ def test_every_row_starts_from_a_real_score(tmp_path: Path):
             2,
         )
         assert row["current_score"] == expected, row["finding_id"]
+
+
+def test_the_reason_is_technical_and_not_the_basis_restated(tmp_path: Path):
+    report = analyse_project(_project(tmp_path / "proj"))
+
+    for row in report["probability"]["items"]:
+        reason = row["change_reason"]
+        assert "because" in reason
+        # Not an arithmetic comparison of the two numbers.
+        assert "is lower than" not in reason
+        assert "is higher than" not in reason
+        # The basis carries the locations; the reason carries the consequence.
+        assert any(":".join([row["file"], str(row["line"])]) in line for line in row["basis"])
+        assert row["file"] not in reason or "execution path" in reason
+        if row["change"] == "fell":
+            assert "assumed more than the cited evidence supports" in reason
+        if row["change"] == "rose":
+            assert "did not account for" in reason

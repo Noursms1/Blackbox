@@ -72,6 +72,7 @@ def _table(
     rows: list[list[Any]],
     empty_text: str = "No findings",
     raw_columns: set[int] | None = None,
+    table_class: str = "",
 ) -> str:
     raw_columns = raw_columns or set()
     head = "".join(f"<th>{escape(str(item))}</th>" for item in headers)
@@ -96,8 +97,9 @@ def _table(
             f"{escape(empty_text)}</td></tr>"
         )
 
+    class_attr = f' class="{table_class}"' if table_class else ""
     return (
-        '<div class="table-wrap"><table>'
+        f'<div class="table-wrap"><table{class_attr}>'
         f"<thead><tr>{head}</tr></thead><tbody>{body}</tbody>"
         "</table></div>"
     )
@@ -495,20 +497,31 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             f"Severity changed: {counts.get('severity_changed', 0)}. "
             f"Priority bands changed: {counts.get('bands_changed', 0)}."
         )
-        rows = [
+        score_rows = [
             [
                 f"{escape(str(item.get('finding_id', '')))} "
                 f"{escape(str(item.get('title') or ''))}"
                 f'<br><span class="empty">{escape(str(item.get("file") or ""))}'
-                f":{escape(str(item.get('line') or ''))}</span>"
-                f'<br><span class="empty"><b>{escape(str(item.get("change") or ""))}</b> - '
-                f"{escape(str(item.get('change_reason') or ''))}</span>",
+                f":{escape(str(item.get('line') or ''))}</span>",
                 item.get("current_score", ""),
                 "Unknown" if item.get("probability") is None else item["probability"],
                 item.get("confidence", ""),
                 "not estimated"
                 if item.get("proposed_score") is None
                 else item["proposed_score"],
+            ]
+            for item in probability["items"]
+        ]
+        evidence_rows = [
+            [
+                f"{escape(str(item.get('finding_id', '')))} "
+                f"{escape(str(item.get('title') or ''))}",
+                "".join(
+                    f"<div>{escape(str(line))}</div>"
+                    for line in item.get("basis") or []
+                ),
+                f"<b>{escape(str(item.get('change') or ''))}</b> - "
+                f"{escape(str(item.get('change_reason') or ''))}",
             ]
             for item in probability["items"]
         ]
@@ -530,16 +543,24 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         probability_html = (
             f'<p>{escape(str(probability.get("method", "")))}</p>'
             f"<p><b>{escape(count_line)}</b></p>"
+            + "<h3>Scores before and after</h3>"
             + _table(
                 [
-                    "Finding, and why its score moves",
+                    "Finding",
                     "Current score",
                     "Probability",
                     "Confidence in the estimate",
                     "Proposed score",
                 ],
-                rows,
+                score_rows,
                 raw_columns={0},
+            )
+            + "<h3>The evidence behind each estimate</h3>"
+            + _table(
+                ["Finding", "Basis of the estimate", "Why the score moves"],
+                evidence_rows,
+                raw_columns={1, 2},
+                table_class="evidence-table",
             )
             + (f"<h3>Worked examples</h3>{examples_html}" if examples_html else "")
         )
@@ -688,6 +709,10 @@ h3 {{ color: #c4b5fd; }}
     font-size: 30px;
 }}
 .table-wrap {{ overflow-x: auto; }}
+.evidence-table {{ table-layout: fixed; }}
+.evidence-table th:nth-child(1) {{ width: 20%; }}
+.evidence-table th:nth-child(2) {{ width: 40%; }}
+.evidence-table th:nth-child(3) {{ width: 40%; }}
 table {{ width: 100%; border-collapse: collapse; }}
 th, td {{
     padding: 10px;
