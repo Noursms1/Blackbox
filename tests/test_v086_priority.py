@@ -80,4 +80,6 @@ def test_priority_list_is_empty_without_compatibility_findings(tmp_path: Path):
 
     out = tmp_path / "report.html"
     write_html(report, out)
-    assert "No compatibility finding to rank." in out.read_text(encoding="utf-8")
+    html = out.read_text(encoding="utf-8")
+    assert "No finding to rank." in html
+    assert "No file to rank." in html

@@ -411,6 +411,17 @@ def _six_question_html(report: dict) -> str:
     )
 
 
+def _truncation_note(total: int, shown: int, noun: str) -> str:
+    """Say so when a table shows fewer rows than the summary counts."""
+    if total <= shown:
+        return ""
+    return (
+        f'<p class="empty">Showing the first {shown} of {total} {noun}s in this '
+        f"table. The count in the summary is the full {total}; the table is "
+        "truncated for size, and the remaining rows are in report.json.</p>"
+    )
+
+
 def _table(
     headers: list[str],
     rows: list[list[Any]],
@@ -523,7 +534,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             ]
             for item in report["dependencies"][:1000]
         ],
-    )
+    ) + _truncation_note(len(report["dependencies"]), 1000, "dependency")
 
     compatibility = _table(
         [
@@ -548,7 +559,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             for item in report["compatibility"][:1000]
         ],
         empty_text="No compatibility finding matched.",
-    )
+    ) + _truncation_note(len(report["compatibility"]), 1000, "compatibility finding")
 
     rules = (report.get("coverage") or {}).get("compatibility_rules") or {}
     compat_rules_html = ""
@@ -737,7 +748,27 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         )
 
     priorities = report.get("priorities") or {}
+    # One row per ranked finding: this is the collection summary.priority_items
+    # counts, so the table and the count cannot disagree.
+    ranked_items = priorities.get("items") or []
     priority_rows = [
+        [
+            item.get("rank", ""),
+            item.get("score", ""),
+            item.get("band", ""),
+            item.get("finding", ""),
+            item.get("file", ""),
+            item.get("line", ""),
+        ]
+        for item in ranked_items[:1000]
+    ]
+    priority_table = _table(
+        ["Rank", "Score", "Band", "Finding", "File", "Line"],
+        priority_rows,
+        empty_text="No finding to rank.",
+    ) + _truncation_note(len(ranked_items), 1000, "ranked finding")
+
+    file_rows = [
         [
             item["rank"],
             item["score"],
@@ -746,15 +777,17 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             item["worst_finding"],
             item["worst_line"],
         ]
-        for item in (priorities.get("files") or [])[:15]
+        for item in (priorities.get("files") or [])
     ]
-    priority_table = _table(
+    file_table = _table(
         ["Rank", "Score", "Findings", "File", "Worst finding", "Line"],
-        priority_rows,
-        empty_text="No compatibility finding to rank.",
+        file_rows,
+        empty_text="No file to rank.",
     )
     priority_html = (
         priority_table
+        + '<h3>Files by worst finding</h3>'
+        + file_table
         + f'<p class="empty">{escape(str(priorities.get("method", "")))}</p>'
     )
 

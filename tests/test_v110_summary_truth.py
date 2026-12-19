@@ -130,3 +130,63 @@ def test_two_different_secrets_are_two_findings():
     findings = iter_secret_findings(text, "JavaScript")
     assert len(findings) == 2
     assert {finding["line"] for finding in findings} == {1, 2}
+
+
+def _data_rows(html: str, headers: tuple[str, ...]) -> int:
+    """Count data rows in the first table whose header row is exactly `headers`."""
+    import re
+
+    head = "".join(f"<th>{item}</th>" for item in headers)
+    index = html.find(head)
+    assert index != -1, f"no table with header {headers}"
+    body = html[index : html.find("</table>", index)]
+    rows = re.findall(r"<tr>(.*?)</tr>", body, re.S)
+    return sum(1 for row in rows if "<td colspan=" not in row)
+
+
+def _assert_page_rows_equal_summary(report: dict, html: str) -> None:
+    """Every counter must equal the rows the page prints for that collection."""
+    summary = report["summary"]
+    assert _data_rows(
+        html, ("Source", "Target", "Type", "Language", "Confidence")
+    ) == summary["dependencies"]
+    assert _data_rows(
+        html, ("Rank", "Score", "Band", "Finding", "File", "Line")
+    ) == summary["priority_items"]
+    assert _data_rows(
+        html,
+        (
+            "Finding",
+            "Technology",
+            "Severity",
+            "File",
+            "Line",
+            "Occurrences",
+            "Recommendation",
+        ),
+    ) == summary["compatibility_findings"]
+    assert _data_rows(
+        html,
+        ("ID", "Risk", "Category", "Priority", "Business impact", "Severity"),
+    ) == summary["risks"]
+    # And the strip prints each count.
+    for key in ("dependencies", "priority_items", "risks", "evidence_items"):
+        assert f">{summary[key]}<" in html, key
+
+
+def test_the_page_rows_equal_the_summary_on_the_extension(tmp_path: Path):
+    report = analyse_project(_project(tmp_path / "proj"))
+    out = tmp_path / "report.html"
+    write_html(report, out)
+    html = out.read_text(encoding="utf-8")
+    assert report["summary"]["priority_items"] > 0
+    _assert_page_rows_equal_summary(report, html)
+
+
+def test_the_page_rows_equal_the_summary_on_his_vb6_project(tmp_path: Path):
+    report = analyse_project(_vb6(tmp_path / "proj"))
+    out = tmp_path / "report.html"
+    write_html(report, out)
+    html = out.read_text(encoding="utf-8")
+    assert report["summary"]["dependencies"] > 0
+    _assert_page_rows_equal_summary(report, html)
