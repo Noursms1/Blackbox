@@ -166,6 +166,13 @@ def _run_legacy(project: Path, out: Path) -> int:
             f"{rule_counts['limited_files']} with limited rules, "
             f"{rule_counts['uncovered_files']} not analysed"
         )
+        priorities = report.get("priorities") or {}
+        top_files = priorities.get("files") or []
+        if top_files:
+            print(
+                f"Priority list: {priorities.get('scored_findings', 0)} ranked findings, "
+                f"top file: {top_files[0]['file']} (score {top_files[0]['score']})"
+            )
         if summary["compatibility_findings"] == 0:
             print(
                 "Zero compatibility findings means no rule matched, "

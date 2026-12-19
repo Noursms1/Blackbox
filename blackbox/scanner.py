@@ -13,6 +13,7 @@ from blackbox.detector import detect_file
 from blackbox.graph import build_dependency_graph, build_evidence_index, graph_to_json, graph_to_mermaid
 from blackbox.models import FileRecord, serialise
 from blackbox.modernization import create_plan
+from blackbox.priorities import rank_compatibility_findings
 from blackbox.reader import read_text
 from blackbox.risks import assess_risks
 
@@ -131,6 +132,7 @@ def analyse_project(
         unreadable=unreadable,
     )
 
+    priorities = rank_compatibility_findings(compatibility, files, dependencies)
     graph = build_dependency_graph(files, dependencies)
     evidence_index = build_evidence_index(graph)
     dependency_graph_json = graph_to_json(graph)
@@ -168,6 +170,10 @@ def analyse_project(
             "graph_nodes": graph["stats"]["node_count"],
             "graph_edges": graph["stats"]["edge_count"],
             "evidence_items": evidence_index["evidence_count"],
+            "priority_items": priorities["scored_findings"],
+            "top_priority_file": (
+                priorities["files"][0]["file"] if priorities["files"] else None
+            ),
             "languages": dict(language_counts.most_common()),
             "adapter_maturity": dict(maturity_counts.most_common()),
         },
@@ -176,6 +182,7 @@ def analyse_project(
         "symbols": serialise(symbols),
         "compatibility": serialise(compatibility),
         "risks": serialise(risks),
+        "priorities": priorities,
         "dependency_graph": dependency_graph_json,
         "dependency_graph_mermaid": dependency_graph_mermaid,
         "evidence_index": evidence_index,

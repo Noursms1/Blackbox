@@ -200,6 +200,28 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             "for what was not analysed.</p>"
         )
 
+    priorities = report.get("priorities") or {}
+    priority_rows = [
+        [
+            item["rank"],
+            item["score"],
+            item["findings"],
+            item["file"],
+            item["worst_finding"],
+            item["worst_line"],
+        ]
+        for item in (priorities.get("files") or [])[:15]
+    ]
+    priority_table = _table(
+        ["Rank", "Score", "Findings", "File", "Worst finding", "Line"],
+        priority_rows,
+        empty_text="No compatibility finding to rank.",
+    )
+    priority_html = (
+        priority_table
+        + f'<p class="empty">{escape(str(priorities.get("method", "")))}</p>'
+    )
+
     plans = ""
 
     for plan in report["modernization"]["plans"]:
@@ -351,6 +373,7 @@ footer {{
         {compat_rules_html}
     </section>
     <section><h2>Risk assessment</h2>{risk_html}</section>
+    <section><h2>Priority list</h2>{priority_html}</section>
     <section><h2>Modernization plans</h2>{plans}</section>
     <section>
         <h2>Limitations</h2>

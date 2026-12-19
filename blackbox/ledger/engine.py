@@ -23,6 +23,11 @@ from blackbox.ledger.reasons import ReasonCode, get_reason_def
 from blackbox.ledger.state import UpdateStatus, can_auto_reopen
 from blackbox.models import FileRecord, serialise
 from blackbox.reader import read_text
+from blackbox.scoring import (
+    centrality_for as _centrality_for,
+    exposure_for as _exposure_for,
+    priority_score as _priority,
+)
 from blackbox.scanner import IGNORED_DIRECTORIES, sha256_file
 from blackbox.paths import collect_source_files
 
@@ -320,36 +325,6 @@ def _normalize_cycle(nodes: list[str]) -> tuple[str, ...]:
     m = min(range(len(nodes)), key=lambda i: nodes[i])
     rotated = nodes[m:] + nodes[:m]
     return tuple(rotated)
-
-
-def _exposure_for(language: str, category: str) -> int:
-    if language in {"Classic ASP", "Classic ASP Application", "PHP", "JavaScript", "TypeScript"}:
-        return 3
-    if category in {"configuration", "script"}:
-        return 1
-    return 2
-
-
-def _centrality_for(path: str, in_degree: dict[str, int]) -> int:
-    deg = in_degree.get(path, 0)
-    if deg <= 0:
-        base = 1
-    else:
-        base = 2
-    # Top 10% (at least one file) get 3.
-    if not in_degree:
-        return base
-    values = sorted(in_degree.values(), reverse=True)
-    n = len(values)
-    top_k = max(1, (n + 9) // 10)  # ceil(n*0.1)
-    threshold = values[top_k - 1]
-    if deg >= threshold and deg > 0:
-        return 3
-    return base
-
-
-def _priority(severity: int, exposure: int, centrality: int, confidence: float) -> float:
-    return round(severity * exposure * centrality * confidence, 2)
 
 
 def _get_file_id(conn: sqlite3.Connection, project_id: int, path: str) -> int | None:
