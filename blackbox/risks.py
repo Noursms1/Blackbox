@@ -9,6 +9,7 @@ def assess_risks(
     dependencies: list[Dependency],
     compatibility: list[CompatibilityFinding],
     unreadable: list[dict[str, str]],
+    secrets: list[dict[str, object]] | None = None,
 ) -> list[Risk]:
     risks: list[Risk] = []
     legacy_files = [item for item in files if item.legacy]
@@ -79,6 +80,40 @@ def assess_risks(
                         "total_files": len(files),
                         "ratio": round(ratio, 3),
                     }
+                ],
+            )
+        )
+
+    if secrets:
+        affected = sorted(
+            {
+                str(item.get("file", ""))
+                for item in secrets
+                if item.get("file")
+            }
+        )
+        risks.append(
+            Risk(
+                title="Hardcoded credential in source",
+                severity="high",
+                likelihood="confirmed",
+                confidence=1.0,
+                consequence=(
+                    "The value is readable by anyone with repository or report "
+                    "access, and rotating it needs a code change and a redeploy."
+                ),
+                recommendation=(
+                    "Remove the value from source, rotate the credential, and "
+                    "load it from configuration or a secret store."
+                ),
+                affected_components=affected[:100],
+                evidence=[
+                    {
+                        "file": item.get("file"),
+                        "line": item.get("line"),
+                        "excerpt": item.get("excerpt"),
+                    }
+                    for item in secrets[:50]
                 ],
             )
         )

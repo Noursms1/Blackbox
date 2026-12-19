@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 from blackbox import __version__
-from blackbox.reports import write_csv, write_html, write_json
+from blackbox.reports import write_bundle
 from blackbox.scanner import analyse_project
 from blackbox.scan import scan_project
 from blackbox import storage
@@ -91,58 +91,7 @@ def _run_legacy(project: Path, out: Path) -> int:
 
     report = analyse_project(project)
 
-    write_json(report, output / "report.json")
-    write_html(report, output / "report.html")
-    write_json(report["dependency_graph"], output / "dependency_graph.json")
-    (output / "dependency_graph.mmd").write_text(
-        report["dependency_graph_mermaid"],
-        encoding="utf-8",
-    )
-    write_json(report["evidence_index"], output / "evidence_index.json")
-
-    write_csv(
-        report["files"],
-        output / "files.csv",
-        [
-            "path",
-            "extension",
-            "language",
-            "category",
-            "size_bytes",
-            "legacy",
-            "binary",
-            "maturity",
-            "sha256",
-        ],
-    )
-
-    write_csv(
-        report["dependencies"],
-        output / "dependencies.csv",
-        [
-            "source",
-            "target",
-            "dependency_type",
-            "language",
-            "confidence",
-            "evidence",
-        ],
-    )
-
-    write_csv(
-        report["risks"],
-        output / "risks.csv",
-        [
-            "title",
-            "severity",
-            "likelihood",
-            "confidence",
-            "consequence",
-            "recommendation",
-            "affected_components",
-            "evidence",
-        ],
-    )
+    write_bundle(report, output)
 
     summary = report["summary"]
 

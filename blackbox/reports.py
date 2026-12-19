@@ -6,9 +6,28 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+from blackbox.ledger.mapping import redact_secret
+
+def redact_tree(value: Any) -> Any:
+    """Redact secrets in every string a report emits.
+
+    Report artefacts are shared with clients, so a credential that appears in
+    a source excerpt must never leave in one. The fact of the credential is
+    kept as a risk finding; the value is not.
+    """
+
+    if isinstance(value, str):
+        return redact_secret(value)
+    if isinstance(value, dict):
+        return {key: redact_tree(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [redact_tree(item) for item in value]
+    return value
+
+
 def write_json(report: dict[str, Any], output: Path) -> None:
     output.write_text(
-        json.dumps(report, indent=2, ensure_ascii=False),
+        json.dumps(redact_tree(report), indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
 
@@ -30,7 +49,12 @@ def write_csv(
 
             for key, value in flattened.items():
                 if isinstance(value, (dict, list)):
-                    flattened[key] = json.dumps(value, ensure_ascii=False)
+                    flattened[key] = json.dumps(
+                        redact_tree(value),
+                        ensure_ascii=False,
+                    )
+                elif isinstance(value, str):
+                    flattened[key] = redact_secret(value)
 
             writer.writerow(flattened)
 
@@ -62,6 +86,7 @@ def _table(
     )
 
 def write_html(report: dict[str, Any], output: Path) -> None:
+    report = redact_tree(report)
     summary = report["summary"]
 
     metrics = [
@@ -393,3 +418,60 @@ footer {{
 """
 
     output.write_text(html, encoding="utf-8")
+
+
+def write_bundle(report: dict[str, Any], output: Path) -> None:
+    """Write every artefact of a report, redacted, to one directory."""
+
+    output.mkdir(parents=True, exist_ok=True)
+
+    write_json(report, output / "report.json")
+    write_html(report, output / "report.html")
+    write_json(report["dependency_graph"], output / "dependency_graph.json")
+    (output / "dependency_graph.mmd").write_text(
+        redact_secret(report["dependency_graph_mermaid"]),
+        encoding="utf-8",
+    )
+    write_json(report["evidence_index"], output / "evidence_index.json")
+
+    write_csv(
+        report["files"],
+        output / "files.csv",
+        [
+            "path",
+            "extension",
+            "language",
+            "category",
+            "size_bytes",
+            "legacy",
+            "binary",
+            "maturity",
+            "sha256",
+        ],
+    )
+    write_csv(
+        report["dependencies"],
+        output / "dependencies.csv",
+        [
+            "source",
+            "target",
+            "dependency_type",
+            "language",
+            "confidence",
+            "evidence",
+        ],
+    )
+    write_csv(
+        report["risks"],
+        output / "risks.csv",
+        [
+            "title",
+            "severity",
+            "likelihood",
+            "confidence",
+            "consequence",
+            "recommendation",
+            "affected_components",
+            "evidence",
+        ],
+    )
