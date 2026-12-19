@@ -17,7 +17,7 @@ from blackbox.modernization import create_plan
 from blackbox.priorities import rank_compatibility_findings
 from blackbox.quality import analyse_quality
 from blackbox.redact import redact_text
-from blackbox.register import build_register, owner_facts
+from blackbox.register import build_register, evidence_ids, owner_facts
 from blackbox.roadmap import build_roadmap
 from blackbox.system import describe_form, parse_project_entry, parse_schema, read_document
 from blackbox.vb6 import VB6_CODE_LANGUAGES, build_reference_edges, companion_edges
@@ -201,6 +201,7 @@ def analyse_project(
     priorities = rank_compatibility_findings(compatibility, files, dependencies)
     graph = build_dependency_graph(files, dependencies)
     evidence_index = build_evidence_index(graph)
+    evidence_index.update(evidence_ids(finding_index, risk_rows))
     dependency_graph_json = graph_to_json(graph)
     dependency_graph_mermaid = graph_to_mermaid(graph)
 

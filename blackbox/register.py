@@ -42,6 +42,74 @@ def priority_band(
     return "low"
 
 
+def line_excerpt(texts: Mapping[str, str], file: str, line: Any) -> str:
+    """The text at a line, or a plain statement that it is not available."""
+
+    body = (texts or {}).get(file)
+    if body is None:
+        return "The analysed text of this file is not part of this report."
+    lines = body.splitlines()
+    try:
+        number = int(line)
+    except (TypeError, ValueError):
+        return f"Line {line!r} is not a line number in the analysed text."
+    if number < 1 or number > len(lines):
+        return (
+            f"Line {number} is not present in the analysed text "
+            f"({len(lines)} lines)."
+        )
+    text = lines[number - 1].strip()
+    if not text:
+        return f"Line {number} is blank in the analysed text."
+    return text[:180]
+
+
+def evidence_ids(
+    findings: list[dict[str, Any]], rows: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """Resolve every finding id and risk id inside the evidence index."""
+
+    finding_map = {finding["id"]: dict(finding) for finding in findings}
+    for row in rows:
+        for finding_id in row.get("finding_ids") or []:
+            if finding_id in finding_map:
+                finding_map[finding_id].setdefault("risk_ids", [])
+                if row["id"] not in finding_map[finding_id]["risk_ids"]:
+                    finding_map[finding_id]["risk_ids"].append(row["id"])
+
+    risk_map: dict[str, Any] = {}
+    for row in rows:
+        risk_map[row["id"]] = {
+            "id": row["id"],
+            "title": row["title"],
+            "priority": row.get("priority"),
+            "severity": row.get("severity"),
+            "likelihood": row.get("likelihood"),
+            "category": row.get("category"),
+            "finding_ids": list(row.get("finding_ids") or []),
+            "evidence": [
+                {
+                    "file": item.get("file"),
+                    "line": item.get("line"),
+                    "excerpt": item.get("excerpt"),
+                }
+                for item in row.get("evidence") or []
+                if isinstance(item, dict) and item.get("file")
+            ],
+        }
+
+    ids = {finding_id: f"findings/{finding_id}" for finding_id in finding_map}
+    ids.update({risk_id: f"risks/{risk_id}" for risk_id in risk_map})
+    return {
+        "finding_count": len(finding_map),
+        "risk_count": len(risk_map),
+        "id_count": len(ids),
+        "findings": finding_map,
+        "risks": risk_map,
+        "ids": ids,
+    }
+
+
 def build_register(
     *,
     compatibility: list[CompatibilityFinding],
@@ -137,6 +205,15 @@ def build_register(
     )
     for position, row in enumerate(rows, start=1):
         row["id"] = f"R-{position:03d}"
+
+    for row in rows:
+        for item in row.get("evidence") or []:
+            if not isinstance(item, dict) or not item.get("file"):
+                continue
+            if not str(item.get("excerpt") or "").strip():
+                item["excerpt"] = line_excerpt(
+                    texts or {}, str(item["file"]), item.get("line")
+                )
 
     return findings, rows, finding_index
 

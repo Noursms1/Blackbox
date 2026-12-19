@@ -182,6 +182,7 @@ def assess_risks(
                         "title": finding.title,
                         "file": finding.evidence.file,
                         "line": finding.evidence.line,
+                        "excerpt": finding.evidence.excerpt,
                     }
                     for finding in high_compatibility[:50]
                 ],

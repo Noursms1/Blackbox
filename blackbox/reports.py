@@ -241,6 +241,62 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             "for what was not analysed.</p>"
         )
 
+    index = report.get("evidence_index") or {}
+    findings_index = index.get("findings") or {}
+    ids_at: dict[tuple[Any, Any], list[str]] = {}
+    ids_by_title: dict[tuple[Any, Any, Any], list[str]] = {}
+    for finding_id, finding in findings_index.items():
+        key = (finding.get("file"), finding.get("line"))
+        ids_at.setdefault(key, []).append(finding_id)
+        if finding.get("title"):
+            ids_by_title.setdefault((finding["title"],) + key, []).append(finding_id)
+
+    def _finding_ids(evidence: dict[str, Any]) -> list[str]:
+        location = (evidence.get("file"), evidence.get("line"))
+        title = evidence.get("title")
+        if title:
+            named = ids_by_title.get((title,) + location)
+            if named:
+                return named
+        located = ids_at.get(location, [])
+        own = [
+            finding_id
+            for finding_id in located
+            if (findings_index.get(finding_id) or {}).get("source") == "risk evidence"
+        ]
+        return own or located
+
+    evidence_blocks: list[str] = []
+    for item in report["risks"]:
+        rows = []
+        for evidence in item.get("evidence") or []:
+            if not evidence.get("file"):
+                continue
+            rows.append(
+                [
+                    ", ".join(sorted(_finding_ids(evidence))),
+                    f"{evidence.get('file')}:{evidence.get('line')}",
+                    evidence.get("excerpt") or "",
+                ]
+            )
+        if not rows:
+            continue
+        impact = item.get("business_impact") or {}
+        basis = "; ".join(str(line) for line in (impact.get("basis") or []))
+        evidence_blocks.append(
+            f"<p><b>{escape(str(item.get('id', '')))} "
+            f"{escape(str(item['title']))}</b> - "
+            f"{escape(str(item.get('priority', '')))}</p>"
+            + _table(["Finding", "Location", "Code"], rows)
+            + (f'<p class="empty">{escape(basis)}</p>' if basis else "")
+        )
+
+    evidence_html = ""
+    if evidence_blocks:
+        evidence_html = (
+            "<h3>Evidence behind each risk</h3>" + "".join(evidence_blocks)
+        )
+
     priorities = report.get("priorities") or {}
     priority_rows = [
         [
@@ -494,6 +550,7 @@ th, td {{
     vertical-align: top;
     border-bottom: 1px solid var(--border);
 }}
+td:last-child {{ overflow-wrap: anywhere; }}
 th {{ color: #93c5fd; background: #0b1220; }}
 .plan {{
     margin: 14px 0;
@@ -539,7 +596,7 @@ footer {{
         {compatibility}
         {compat_rules_html}
     </section>
-    <section><h2>Risk assessment</h2>{risk_html}{needs_html}</section>
+    <section><h2>Risk assessment</h2>{risk_html}{evidence_html}{needs_html}</section>
     <section><h2>Priority list</h2>{priority_html}</section>
     <section><h2>Roadmap</h2>{roadmap_html}</section>
     <section><h2>Modernization plans</h2>{plans}</section>
