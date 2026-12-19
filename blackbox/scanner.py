@@ -62,6 +62,7 @@ def analyse_project(
     compatibility = []
     unreadable = []
     analysis_errors = []
+    analysed_files = 0
 
     from blackbox.paths import collect_source_files
     paths, skipped_outside_root = collect_source_files(project_path)
@@ -105,6 +106,7 @@ def analyse_project(
             compatibility.extend(
                 analyse_compatibility(relative, record.language, text)
             )
+            analysed_files += 1
 
         except OSError as exc:
             unreadable.append({"path": relative, "error": str(exc)})
@@ -175,6 +177,24 @@ def analyse_project(
         "modernization": create_plan(files),
         "unreadable_files": unreadable,
         "analysis_errors": analysis_errors,
+        "coverage": {
+            "files_total": len(files),
+            "files_analysed": analysed_files,
+            "files_not_analysed": len(files) - analysed_files,
+            "unknown_format": sum(1 for item in files if item.language == "Unknown"),
+            "unreadable": len(unreadable),
+            "analysis_errors": len(analysis_errors),
+            "checks_run": [
+                "language and file inventory",
+                "symbols and dependency extraction where an adapter exists",
+                "compatibility signatures",
+                "risk assessment over the above",
+            ],
+            "checks_not_run": [
+                "behavioural equivalence, no runtime was executed",
+                "accuracy measurement, no ground-truth corpus exists",
+            ],
+        },
         "limitations": [
             "Language support in v0.2 is primarily heuristic (L1) via adapters.",
             "Binary Oracle Forms, Reports and FoxPro artefacts require authorised exports for deep analysis.",

@@ -70,6 +70,27 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         ("Evidence items", summary.get("evidence_items", 0)),
     ]
 
+    coverage = report.get("coverage") or {}
+    if coverage:
+        not_analysed = coverage.get("files_not_analysed", 0)
+        total = coverage.get("files_total", 0)
+        coverage_html = (
+            f"<p class=\"coverage\">Coverage: {coverage.get('files_analysed', 0)} of {total} "
+            f"files were analysed for symbols and dependencies. "
+            + (
+                f"{not_analysed} were not analysed "
+                f"({coverage.get('unknown_format', 0)} unrecognised format, "
+                f"{coverage.get('unreadable', 0)} unreadable, "
+                f"{coverage.get('analysis_errors', 0)} analysis errors). "
+                if not_analysed
+                else "Every file was analysed. "
+            )
+            + "No runtime was executed and no accuracy measurement exists."
+            "</p>"
+        )
+    else:
+        coverage_html = ""
+
     metric_html = "".join(
         f"""
         <article class="metric">
@@ -127,6 +148,15 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             for item in report["risks"]
         ],
     )
+
+    if report["risks"]:
+        risk_html = risks
+    else:
+        risk_html = (
+            "<p>No risk was raised from the evidence collected. That is a statement "
+            "about what was checked, not a clean bill of health: see coverage above "
+            "for what was not analysed.</p>"
+        )
 
     plans = ""
 
@@ -269,11 +299,12 @@ footer {{
             Analysis mode: read-only static analysis
         </p>
         <div class="metrics">{metric_html}</div>
+        {coverage_html}
     </section>
     <section><h2>Detected technologies</h2>{languages}</section>
     <section><h2>Dependency evidence</h2>{dependencies}</section>
     <section><h2>Compatibility findings</h2>{compatibility}</section>
-    <section><h2>Risk assessment</h2>{risks}</section>
+    <section><h2>Risk assessment</h2>{risk_html}</section>
     <section><h2>Modernization plans</h2>{plans}</section>
     <section>
         <h2>Limitations</h2>

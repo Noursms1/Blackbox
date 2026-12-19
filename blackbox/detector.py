@@ -66,12 +66,51 @@ BINARY_EXTENSIONS = {
     ".pll", ".rdf", ".scx", ".vcx", ".dbf",
 }
 
+VB6_CONTROL_MARKERS = ("attribute vb_", "vbegin", "vb_class", "begin vb.usercontrol")
+DB2_CONTROL_MARKERS = (
+    "dsn system(", "free plan(", "free package(", "run program(", "repro infile(",
+    "bind plan(", "bind package(", "reorg ", "runstats", "load data", "grant ",
+    "revoke ", "create index", "alter tablespace", "comment on",
+    "sysibm", "insert into",
+)
+
+
+def _refine_control_extension(path: Path, language: str) -> str:
+    """Distinguish a VB6 UserControl from a DB2 control card.
+
+    Both use .ctl. Mapping by extension alone labelled DB2 utility control
+    cards as "Visual Basic 6 Control", which then produced a VB6 migration plan
+    for a COBOL mainframe application.
+
+    A VB6 UserControl always carries "Attribute VB_Name" in its header. Without
+    that marker, a file full of DB2 utility statements is a control card; with
+    neither, we say Unknown rather than guess.
+    """
+    try:
+        head = path.read_bytes()[:8192].decode("utf-8", errors="ignore").lower()
+    except OSError:
+        return language
+    if any(marker in head for marker in VB6_CONTROL_MARKERS):
+        return "Visual Basic 6 Control"
+    if any(marker in head for marker in DB2_CONTROL_MARKERS):
+        return "DB2 Control Card"
+    return "Unknown"
+
+
 def detect_file(path: Path) -> dict[str, object]:
     extension = path.suffix.lower()
     language, category, legacy, maturity = LANGUAGES.get(
         extension,
         ("Unknown", "unknown", False, "unsupported"),
     )
+    if extension == ".ctl":
+        language = _refine_control_extension(path, language)
+        if language == "DB2 Control Card":
+            # Build tooling, not application source: it is not counted as legacy
+            # source and it belongs to no modernization family.
+            category, legacy, maturity = "build-configuration", False, "discovery-only"
+        elif language == "Unknown":
+            category, legacy, maturity = "unknown", False, "unsupported"
     return {
         "extension": extension,
         "language": language,

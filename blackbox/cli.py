@@ -151,6 +151,12 @@ def _run_legacy(project: Path, out: Path) -> int:
     print(f"Legacy files: {summary['legacy_files']}")
     print(f"Dependencies: {summary['dependencies']}")
     print(f"Risks: {summary['risks']}")
+    coverage = report.get("coverage") or {}
+    if coverage:
+        print(
+            f"Coverage: {coverage.get('files_analysed', 0)} of {coverage.get('files_total', 0)} "
+            f"files analysed, {coverage.get('files_not_analysed', 0)} not analysed"
+        )
     print(f"Graph edges: {summary['graph_edges']}")
     print(f"Evidence items: {summary['evidence_items']}")
     print(f"HTML report: {output / 'report.html'}")
