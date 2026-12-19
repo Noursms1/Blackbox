@@ -234,6 +234,7 @@ def analyse_project(
         dependencies=dependencies,
         system=system,
         excerpts=excerpts,
+        texts=vb6_texts,
     )
 
     dependency_graph_json = graph_to_json(graph)

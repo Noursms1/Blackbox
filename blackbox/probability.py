@@ -19,6 +19,7 @@ import re
 from typing import Any, Iterable, Mapping
 
 from blackbox.scoring import centrality_for, exposure_for, priority_score
+from blackbox.statements import Statement, logical_statement
 
 METHOD = (
     "Each finding keeps the score it has today (severity x exposure x centrality "
@@ -130,6 +131,14 @@ WEIGHT_PLACEHOLDER = -0.25
 FLOOR, CEILING = 0.05, 0.95
 
 
+def _line_text(statement: Statement, number: int) -> str:
+    try:
+        index = statement.lines.index(number)
+    except ValueError:
+        return ""
+    return statement.line_texts[index]
+
+
 def _signed(value: float) -> str:
     return f"{value:+.2f}"
 
@@ -142,6 +151,7 @@ def estimate(
     excerpt: str,
     file: str,
     line: Any,
+    statement: Statement | None,
     path: list[str] | None,
     occurrences: list[str],
     method_note: str,
@@ -152,8 +162,10 @@ def estimate(
     that evidence means for the operation - not which number is larger.
     """
 
-    signals = _evidence_signals(excerpt)
+    statement_text = statement.text if statement else excerpt
+    signals = _evidence_signals(statement_text)
     location = f"{file}:{line}"
+    span = statement.describe() if statement else f"line {line}"
 
     if not signals["available"]:
         return {
@@ -175,23 +187,41 @@ def estimate(
     total = BASE
     basis: list[str] = []
 
+    construct_note = ""
     if signals["direct"]:
         total += WEIGHT_CONSTRUCT
-        basis.append(
-            f"cited line {location}: {excerpt.strip()[:120]!r} - "
-            + "; ".join(signals["notes"])
-        )
+        construct_note = f"the construct is visible in the statement {_signed(WEIGHT_CONSTRUCT)}"
     elif signals["format"]:
         total += WEIGHT_FORMAT
-        basis.append(
-            f"cited line {location}: {excerpt.strip()[:120]!r} - "
-            + "; ".join(signals["notes"])
-        )
+        construct_note = f"the statement is the file's own format declaration {_signed(WEIGHT_FORMAT)}"
     else:
+        construct_note = f"the statement shows no construct that proves the problem {_signed(0.0)}"
+
+    basis.append(
+        f"cited line {location}: {excerpt.strip()[:160]!r}"
+    )
+    basis.append(
+        f"statement at {file} {span}: {statement_text.strip()[:220]!r} - "
+        + "; ".join(signals["notes"])
+        + f"; {construct_note}"
+    )
+    if statement and statement.start != statement.end:
         basis.append(
-            f"cited line {location}: {excerpt.strip()[:120]!r} - no construct in "
-            "the line proves the problem by itself"
+            f"statement boundaries: starts at line {statement.start}, ends at line "
+            f"{statement.end}, joined by the language's continuation rule"
         )
+        construct_lines = [
+            number
+            for number in statement.lines
+            if _evidence_signals(_line_text(statement, number))["direct"]
+        ]
+        if construct_lines and line not in construct_lines:
+            basis.append(
+                "the construct sits on line "
+                + ", ".join(str(number) for number in construct_lines)
+                + f", not on the cited line {line}; reading the cited line alone "
+                "would understate it"
+            )
 
     if path:
         total += WEIGHT_REACHABLE
@@ -346,6 +376,7 @@ def build_probability_view(
     dependencies: Iterable[Any],
     system: Mapping[str, Any],
     excerpts: Mapping[tuple[str, Any], str] | None = None,
+    texts: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """The before/after table, its counts, and worked examples."""
 
@@ -376,6 +407,7 @@ def build_probability_view(
             f"{finding.get('file')}:{finding.get('line')}"
         )
     excerpts = excerpts or {}
+    texts = texts or {}
 
     rows: list[dict[str, Any]] = []
     for finding in findings:
@@ -408,6 +440,12 @@ def build_probability_view(
             method_note = "the risk rule that raised this evidence"
 
         excerpt = str(finding.get("excerpt") or "") or excerpts.get((path, line), "")
+        statement = (
+            logical_statement(texts.get(path, ""), int(line))
+            if texts.get(path) and line
+            else None
+        )
+
         estimate_row = estimate(
             finding=finding,
             severity_value=severity_value,
@@ -415,6 +453,7 @@ def build_probability_view(
             excerpt=excerpt,
             file=path,
             line=line,
+            statement=statement,
             path=reach_paths.get(path),
             occurrences=locations_by_title.get(title, [f"{path}:{line}"]),
             method_note=method_note,
