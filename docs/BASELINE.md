@@ -5,7 +5,7 @@ releases against it.
 
 ## The numbers
 
-Measured at commit `e99e194` on master, 2026-12-19. Build caches
+Measured at commit `97cd836` on master, 2026-12-19. Build caches
 (`__pycache__`, `*.pyc`) are excluded from every count, and this file is
 excluded from the `docs/` count so the number stays the one it records.
 
@@ -13,7 +13,7 @@ excluded from the `docs/` count so the number stays the one it records.
 | --- | --- | --- |
 | `blackbox/` | files | 52 |
 | `blackbox/` | active Python files | 52 |
-| `blackbox/` | Python lines | 11,365 |
+| `blackbox/` | Python lines | 11,430 |
 | `tests/` | files | 58 |
 | `tests/` | passing tests | 257 |
 | `tests/` | run time | about 13 seconds, warm cache |
@@ -21,7 +21,7 @@ excluded from the `docs/` count so the number stays the one it records.
 | `docs/` | lines | 922 |
 | `archive/` | files | 413 |
 | `archive/` | archived Python lines | 12,656 |
-| repository | commits | 114 |
+| repository | commits | 115 |
 | repository | tags | v0.2.0 through v0.8.5 |
 
 How each number is produced, so a later test measures the same thing:
@@ -112,9 +112,9 @@ rebuilds are out of scope.
 
 ## Which commit these numbers describe
 
-The counts above were measured at commit `e99e194`, and that is the commit the
+The counts above were measured at commit `97cd836`, and that is the commit the
 report in this baseline was built from: the report was produced from that
-tree, and `git diff e99e194 HEAD --stat` shows no change to `blackbox/` or
+tree, and `git diff 97cd836 HEAD --stat` shows no change to `blackbox/` or
 `tests/`. A later commit that touches only documentation leaves the numbers
 true; a later commit that touches code does not, and the numbers must be
 re-measured and this line changed with them.
