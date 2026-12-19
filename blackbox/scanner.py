@@ -6,6 +6,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
+from blackbox import __version__
 from blackbox.adapters import AdapterRegistry, default_registry
 from blackbox.compatibility import analyse_compatibility
 from blackbox.detector import detect_file
@@ -137,7 +138,7 @@ def analyse_project(
     report = {
         "product": {
             "name": "BLACKBOX",
-            "version": "0.3.0",
+            "version": __version__,
             "owner": "Nour Samir Mohamed El-Sayed Omar",
             "mode": "read-only static analysis",
         },
