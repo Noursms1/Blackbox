@@ -5,7 +5,7 @@ releases against it.
 
 ## The numbers
 
-Measured at commit `6f9c428` on master, 2026-12-19. Build caches
+Measured at commit `5865e6f` on master, 2026-12-19. Build caches
 (`__pycache__`, `*.pyc`) are excluded from every count, and this file is
 excluded from the `docs/` count so the number stays the one it records.
 
@@ -13,15 +13,15 @@ excluded from the `docs/` count so the number stays the one it records.
 | --- | --- | --- |
 | `blackbox/` | files | 51 |
 | `blackbox/` | active Python files | 51 |
-| `blackbox/` | Python lines | 10,925 |
+| `blackbox/` | Python lines | 10,936 |
 | `tests/` | files | 57 |
-| `tests/` | passing tests | 243 |
+| `tests/` | passing tests | 244 |
 | `tests/` | run time | about 13 seconds, warm cache |
 | `docs/` | files | 8 |
 | `docs/` | lines | 922 |
 | `archive/` | files | 413 |
 | `archive/` | archived Python lines | 12,656 |
-| repository | commits | 102 |
+| repository | commits | 106 |
 | repository | tags | v0.2.0 through v0.8.5 |
 
 How each number is produced, so a later test measures the same thing:
@@ -45,7 +45,7 @@ git tag
 The active code, `blackbox/` and `tests/`, is the basis for judging what the
 product can do today. Nothing else is.
 
-The 243 tests prove covered behaviour. They are not evidence of commercial
+The 244 tests prove covered behaviour. They are not evidence of commercial
 value: they say which behaviours are checked, not whether the product is worth
 buying, complete, or correct about a system it has never seen.
 
@@ -100,7 +100,7 @@ discovery, migration risk assessment, a modernization roadmap, evidence for
 every conclusion, and business impact. Automatic code conversion and system
 rebuilds are out of scope.
 
-243 passing tests are not evidence that the product is commercially complete.
+244 passing tests are not evidence that the product is commercially complete.
 
 ## Provenance
 
@@ -112,9 +112,9 @@ rebuilds are out of scope.
 
 ## Which commit these numbers describe
 
-The counts above were measured at commit `6f9c428`, and that is the commit the
+The counts above were measured at commit `5865e6f`, and that is the commit the
 report in this baseline was built from: the report was produced from that
-tree, and `git diff 6f9c428 HEAD --stat` shows no change to `blackbox/` or
+tree, and `git diff 5865e6f HEAD --stat` shows no change to `blackbox/` or
 `tests/`. A later commit that touches only documentation leaves the numbers
 true; a later commit that touches code does not, and the numbers must be
 re-measured and this line changed with them.
