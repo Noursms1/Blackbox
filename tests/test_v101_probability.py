@@ -83,7 +83,7 @@ def test_probability_alone_never_reaches_critical(tmp_path: Path):
     high_probability = [
         row
         for row in report["probability"]["items"]
-        if row["probability"] is not None and row["probability"] >= 0.9
+        if row["probability"] is not None and row["probability"] >= 0.85
     ]
     assert high_probability
 
@@ -103,7 +103,7 @@ def test_absent_evidence_is_unknown_not_low():
         line=1,
         statement=None,
         path=["Forms/frmMain.frm", "Modules/a.bas"],
-        occurrences=["Modules/a.bas:1"],
+        occurrences=[{"file": "Modules/a.bas", "line": 1, "screen": "", "procedure": ""}],
         method_note="test",
     )
 
@@ -124,7 +124,11 @@ def test_the_same_title_with_different_evidence_gets_different_estimates():
         line=12,
         statement=None,
         path=["Forms/frmMain.frm", "Modules/modDatabase.bas"],
-        occurrences=["Modules/modDatabase.bas:12", "Modules/b.bas:3", "Modules/c.bas:9"],
+        occurrences=[
+            {"file": "Modules/modDatabase.bas", "line": 12, "screen": "Forms/frmMain.frm", "procedure": "OpenDatabase"},
+            {"file": "Modules/b.bas", "line": 3, "screen": "Forms/frmMain.frm", "procedure": "Other"},
+            {"file": "Modules/c.bas", "line": 9, "screen": "Forms/frmOther.frm", "procedure": "Third"},
+        ],
         method_note="test",
     )
     weak = estimate(
@@ -136,7 +140,7 @@ def test_the_same_title_with_different_evidence_gets_different_estimates():
         line=4,
         statement=None,
         path=None,
-        occurrences=["Modules/orphan.bas:4"],
+        occurrences=[{"file": "Modules/orphan.bas", "line": 4, "screen": "", "procedure": "Unused"}],
         method_note="test",
     )
 
@@ -153,13 +157,13 @@ def test_probability_and_confidence_are_separate_numbers():
         line=12,
         statement=None,
         path=None,
-        occurrences=["Modules/modDatabase.bas:12"],
+        occurrences=[{"file": "Modules/modDatabase.bas", "line": 12, "screen": "", "procedure": "OpenDatabase"}],
         method_note="test",
     )
 
     # The line shows the problem itself, so the estimate is high; nothing shows
     # it is reachable or repeated, so the estimate is worth less than it reads.
-    assert row["probability"] == 0.85
+    assert row["probability"] == 0.75
     assert row["confidence"] < row["probability"]
 
 
@@ -173,11 +177,11 @@ def test_a_placeholder_value_lowers_the_estimate_and_says_so():
         line=12,
         statement=None,
         path=["Forms/frmMain.frm", "Modules/modDatabase.bas"],
-        occurrences=["Modules/modDatabase.bas:12"],
+        occurrences=[{"file": "Modules/modDatabase.bas", "line": 12, "screen": "", "procedure": "OpenDatabase"}],
         method_note="test",
     )
 
-    assert row["probability"] == 0.4
+    assert row["probability"] == 0.32
     assert any("placeholder" in line for line in row["basis"])
 
 

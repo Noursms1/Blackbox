@@ -19,7 +19,7 @@ import re
 from typing import Any, Iterable, Mapping
 
 from blackbox.scoring import centrality_for, exposure_for, priority_score
-from blackbox.statements import Statement, logical_statement
+from blackbox.statements import Statement, enclosing_procedure, logical_statement
 
 METHOD = (
     "Each finding keeps the score it has today (severity x exposure x centrality "
@@ -132,14 +132,37 @@ def _reachable_files(
     return reached, paths
 
 
-BASE = 0.50
-WEIGHT_CONSTRUCT = 0.35
-WEIGHT_FORMAT = 0.25
-WEIGHT_REACHABLE = 0.15
+# The scale leaves room for every signal to show: no single signal can reach the
+# ceiling, and only the strongest combination of independent evidence does.
+BASE = 0.45
+WEIGHT_CONSTRUCT = 0.30
+WEIGHT_FORMAT = 0.20
+WEIGHT_REACHABLE = 0.12
 WEIGHT_REPEAT = 0.05
-WEIGHT_REPEAT_MANY = 0.10
+WEIGHT_REPEAT_MANY = 0.08
+WEIGHT_REPEAT_SAME_FILE = 0.0
+WEIGHT_REPEAT_SAME_CONTEXT = 0.0
 WEIGHT_PLACEHOLDER = -0.25
 FLOOR, CEILING = 0.05, 0.95
+
+
+STRING_LITERAL = re.compile(r'"[^"]*"')
+CONTROL_REFERENCE = re.compile(
+    r"\b(?:txt|cbo|lst|opt|chk|fra|pic|cmd|lbl|tmr|mnu)\w*|\bMe\.\w+", re.I
+)
+
+
+def construct_shape(text: str) -> str:
+    """The construct with its literals and control names abstracted away.
+
+    Two occurrences have the same shape when they build the same thing the same
+    way - a string concatenated with a control value is one shape, whatever the
+    control is called.
+    """
+
+    shape = STRING_LITERAL.sub('"<str>"', text or "")
+    shape = CONTROL_REFERENCE.sub("<control>", shape)
+    return re.sub(r"\s+", " ", shape).strip()[:160]
 
 
 def _line_text(statement: Statement, number: int) -> str:
@@ -164,7 +187,7 @@ def estimate(
     line: Any,
     statement: Statement | None,
     path: list[str] | None,
-    occurrences: list[str],
+    occurrences: list[dict[str, Any]],
     method_note: str,
     graph_files: int = 0,
     graph_edges: int = 0,
@@ -250,15 +273,60 @@ def estimate(
         )
 
     occurrence_count = len(occurrences)
-    if occurrence_count >= 5:
-        total += WEIGHT_REPEAT_MANY
-    elif occurrence_count >= 2:
-        total += WEIGHT_REPEAT
+    contexts: dict[tuple[str, str, str], list[str]] = {}
+    for item in occurrences:
+        key = (
+            str(item.get("screen") or ""),
+            str(item.get("procedure") or ""),
+            str(item.get("shape") or ""),
+        )
+        contexts.setdefault(key, []).append(f"{item.get('file')}:{item.get('line')}")
+    distinct_contexts = len(contexts)
+
+    if distinct_contexts >= 3:
+        recurrence_weight = WEIGHT_REPEAT_MANY
+    elif distinct_contexts == 2:
+        recurrence_weight = WEIGHT_REPEAT
+    else:
+        recurrence_weight = WEIGHT_REPEAT_SAME_CONTEXT
+    total += recurrence_weight
+
     if occurrence_count > 1:
+        screens = {key[0] for key in contexts}
+        procedures = {key[1] for key in contexts}
+        shapes = {key[2] for key in contexts}
+        differed = []
+        shared = []
+        for label, values in (
+            ("execution path and screen", screens),
+            ("procedure", procedures),
+            ("construct shape", shapes),
+        ):
+            (differed if len(values) > 1 else shared).append(
+                f"{label} ({len(values)})"
+            )
         basis.append(
-            f"recurrence: the same finding appears {occurrence_count} times - "
-            + ", ".join(occurrences[:6])
-            + (" ..." if occurrence_count > 6 else "")
+            f"recurrence: {occurrence_count} occurrences in {distinct_contexts} "
+            "distinct context(s). Independence by dimension: "
+            f"{len(screens)} screen or startup path(s), {len(procedures)} "
+            f"procedure(s), {len(shapes)} construct shape(s). "
+            + (
+                "Differs: " + ", ".join(differed) + ". "
+                if differed
+                else ""
+            )
+            + (
+                "Does not differ: " + ", ".join(shared) + ", so the repeats are "
+                "not independent evidence. "
+                if shared
+                else ""
+            )
+            + f"Weight {_signed(recurrence_weight)} "
+            + (
+                "(one context, so repetition adds nothing)"
+                if recurrence_weight == 0.0
+                else "(independent contexts, so it is systemic)"
+            )
         )
     else:
         basis.append("recurrence: this is the only occurrence in the project")
@@ -277,11 +345,7 @@ def estimate(
         else (WEIGHT_FORMAT if signals["format"] else 0.0)
     )
     deltas.append(WEIGHT_REACHABLE if path else 0.0)
-    deltas.append(
-        WEIGHT_REPEAT_MANY
-        if occurrence_count >= 5
-        else (WEIGHT_REPEAT if occurrence_count >= 2 else 0.0)
-    )
+    deltas.append(recurrence_weight)
     if signals["placeholder"]:
         deltas.append(WEIGHT_PLACEHOLDER)
     basis.append(
@@ -296,7 +360,12 @@ def estimate(
     )
     basis.append(f"detector: {method_note}, confidence in the match {detector_confidence}")
 
-    known = 1 + int(bool(path)) + int(occurrence_count > 1) + int(not signals["placeholder"])
+    known = (
+        1
+        + int(bool(path))
+        + int(distinct_contexts > 1)
+        + int(not signals["placeholder"])
+    )
     confidence = round(min(0.85, 0.35 + 0.12 * known), 2)
     if not path:
         # The map cannot prove absence of a caller, so the estimate rests on
@@ -316,8 +385,11 @@ def estimate(
         strong.append("the cited line shows the problem itself")
     if path:
         strong.append("it sits on an execution path from a screen (" + " -> ".join(path) + ")")
-    if occurrence_count > 1:
-        strong.append(f"the same construction recurs in {occurrence_count} places")
+    if distinct_contexts > 1:
+        strong.append(
+            f"the same construction appears in {distinct_contexts} independent "
+            f"contexts"
+        )
 
     missing: list[str] = []
     if not signals["direct"]:
@@ -332,6 +404,11 @@ def estimate(
         )
     if occurrence_count == 1:
         missing.append("the pattern appears only once")
+    elif distinct_contexts == 1:
+        missing.append(
+            f"all {occurrence_count} occurrences share one context, so repetition "
+            "is not independent evidence"
+        )
 
     if signals["direct"] and path:
         higher = "a request that reaches the operation with no validation step in between"
@@ -423,10 +500,33 @@ def build_probability_view(
     reachable, reach_paths = _reachable_files(
         system.get("screens") or [], dependency_list
     )
-    locations_by_title: dict[str, list[str]] = {}
+    occurrences_by_title: dict[str, list[dict[str, Any]]] = {}
     for finding in findings:
-        locations_by_title.setdefault(str(finding.get("title") or ""), []).append(
-            f"{finding.get('file')}:{finding.get('line')}"
+        occurrence_file = str(finding.get("file") or "")
+        occurrence_line = finding.get("line")
+        screen_path = reach_paths.get(occurrence_file)
+        occurrence_body = texts.get(occurrence_file, "")
+        occurrence_statement = (
+            logical_statement(occurrence_body, int(occurrence_line))
+            if occurrence_body and occurrence_line
+            else None
+        )
+        occurrences_by_title.setdefault(
+            str(finding.get("title") or ""), []
+        ).append(
+            {
+                "file": occurrence_file,
+                "line": occurrence_line,
+                "screen": screen_path[0] if screen_path else "",
+                "procedure": enclosing_procedure(
+                    occurrence_body, int(occurrence_line or 0)
+                ),
+                "shape": construct_shape(
+                    occurrence_statement.text
+                    if occurrence_statement
+                    else str(finding.get("excerpt") or "")
+                ),
+            }
         )
     excerpts = excerpts or {}
     texts = texts or {}
@@ -477,7 +577,10 @@ def build_probability_view(
             line=line,
             statement=statement,
             path=reach_paths.get(path),
-            occurrences=locations_by_title.get(title, [f"{path}:{line}"]),
+            occurrences=occurrences_by_title.get(
+                title,
+                [{"file": path, "line": line, "screen": "", "procedure": "", "shape": ""}],
+            ),
             method_note=method_note,
             graph_files=len(file_list),
             graph_edges=len(dependency_list),

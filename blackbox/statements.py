@@ -88,3 +88,21 @@ def logical_statement(body: str, line: int) -> Statement | None:
         line_texts=[lines[number - 1] for number in range(start, end + 1)],
         text=" ".join(part for part in parts if part),
     )
+
+
+PROCEDURE = re.compile(r"^\s*(?:Public\s+|Private\s+|Friend\s+|Static\s+)*(?:Sub|Function|Property\s+(?:Get|Let|Set))\s+(\w+)", re.I)
+
+
+def enclosing_procedure(body: str, line: int) -> str:
+    """The name of the procedure that contains ``line``, or an empty string."""
+
+    if not body:
+        return ""
+    lines = body.splitlines()
+    if line < 1 or line > len(lines):
+        return ""
+    for number in range(min(line, len(lines)), 0, -1):
+        match = PROCEDURE.match(lines[number - 1])
+        if match:
+            return match.group(1)
+    return ""
