@@ -5,23 +5,23 @@ releases against it.
 
 ## The numbers
 
-Measured at commit `86064f8` on master, 2026-12-19. Build caches
+Measured at commit `4554113` on master, 2026-12-19. Build caches
 (`__pycache__`, `*.pyc`) are excluded from every count, and this file is
 excluded from the `docs/` count so the number stays the one it records.
 
 | Area | What is counted | Value |
 | --- | --- | --- |
-| `blackbox/` | files | 48 |
-| `blackbox/` | active Python files | 48 |
-| `blackbox/` | Python lines | 9,788 |
-| `tests/` | files | 50 |
-| `tests/` | passing tests | 206 |
-| `tests/` | run time | about 10 seconds, warm cache |
+| `blackbox/` | files | 50 |
+| `blackbox/` | active Python files | 50 |
+| `blackbox/` | Python lines | 10,480 |
+| `tests/` | files | 56 |
+| `tests/` | passing tests | 235 |
+| `tests/` | run time | about 13 seconds, warm cache |
 | `docs/` | files | 8 |
 | `docs/` | lines | 922 |
 | `archive/` | files | 413 |
 | `archive/` | archived Python lines | 12,656 |
-| repository | commits | 91 |
+| repository | commits | 100 |
 | repository | tags | v0.2.0 through v0.8.5 |
 
 How each number is produced, so a later test measures the same thing:
@@ -45,7 +45,7 @@ git tag
 The active code, `blackbox/` and `tests/`, is the basis for judging what the
 product can do today. Nothing else is.
 
-The 206 tests prove covered behaviour. They are not evidence of commercial
+The 235 tests prove covered behaviour. They are not evidence of commercial
 value: they say which behaviours are checked, not whether the product is worth
 buying, complete, or correct about a system it has never seen.
 
@@ -100,7 +100,7 @@ discovery, migration risk assessment, a modernization roadmap, evidence for
 every conclusion, and business impact. Automatic code conversion and system
 rebuilds are out of scope.
 
-206 passing tests are not evidence that the product is commercially complete.
+235 passing tests are not evidence that the product is commercially complete.
 
 ## Provenance
 
