@@ -101,10 +101,10 @@ def test_impact_alone_can_hold_a_risk_below_critical(tmp_path: Path):
     )
 
     assert orphan["priority"] == "high"
-    assert (
-        "not critical because business impact is low, not high"
-        in orphan["justification"]
-    )
+    # The justification names every condition that failed, so the impact clause
+    # is present whether or not it comes first.
+    assert "business impact is low, not high" in orphan["justification"]
+    assert "likelihood is possible, not confirmed" in orphan["justification"]
 
 
 def test_the_justification_helper_states_the_numbers_it_used():

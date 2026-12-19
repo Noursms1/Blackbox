@@ -158,6 +158,54 @@ STRATEGIES = {
             "Memory-safety test baseline",
         ],
     },
+    "JavaScript": {
+        "match": ("JavaScript",),
+        "risk": "medium",
+        "target_options": [
+            "Keep the JavaScript and pin the runtime it runs in",
+            "Move to a module system with an explicit build step",
+            "Add tests around the behaviour that is kept",
+            "Replace bundled dependencies only with a lockfile and a licence check",
+        ],
+        "required_evidence": [
+            "Entry points and how the bundle is built",
+            "Third-party libraries and their licences",
+            "Browser or runtime APIs the code calls",
+            "Storage, network and permission use",
+            "Behavioural tests for the current version",
+        ],
+    },
+    "JSON configuration": {
+        "match": ("JSON",),
+        "risk": "low",
+        "target_options": [
+            "Validate every configuration file against a schema",
+            "Separate build metadata from runtime configuration",
+            "Record the keys that carry behaviour, not only data",
+        ],
+        "required_evidence": [
+            "The schema each file follows",
+            "Which keys the code reads at runtime",
+            "Version and compatibility fields",
+        ],
+    },
+    "Browser extension": {
+        "match": ("JavaScript", "JSON"),
+        "risk": "high",
+        "target_options": [
+            "Move to the current extension manifest version",
+            "Replace a background page with a service worker where required",
+            "Reduce permissions to what the code actually uses",
+            "Ship a versioned package and a rollback path",
+        ],
+        "required_evidence": [
+            "manifest.json: version, permissions, host permissions",
+            "Background, content-script and popup entry points",
+            "Every message passed between the parts",
+            "Storage and network destinations",
+            "The browser versions the extension must support",
+        ],
+    },
     "Legacy PHP": {
         "match": ("PHP",),
         "risk": "medium",

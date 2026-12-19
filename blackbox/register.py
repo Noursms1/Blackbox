@@ -135,6 +135,7 @@ def evidence_ids(
             "priority": row.get("priority"),
             "severity": row.get("severity"),
             "likelihood": row.get("likelihood"),
+            "match_confidence": row.get("confidence"),
             "category": row.get("category"),
             "finding_ids": list(row.get("finding_ids") or []),
             "evidence": [
@@ -215,6 +216,11 @@ def build_register(
         linked: list[str] = []
         for item in row.get("evidence") or []:
             if not isinstance(item, dict):
+                continue
+            if not item.get("file"):
+                # An evidence entry with no file describes the analysis, not a
+                # line of code. It stays on the risk and does not become a
+                # finding, because there is nothing to point at.
                 continue
             key = (item.get("title"), item.get("file"), item.get("line"))
             if key in by_key:
@@ -298,3 +304,110 @@ def owner_facts(rows: list[dict[str, Any]]) -> list[str]:
             if need not in seen:
                 seen.append(need)
     return seen
+
+LIKELIHOOD_ORDER = {"confirmed": 4, "likely": 3, "possible": 2, "unlikely": 1}
+
+# How strongly the evidence supports the claim that the code runs. Likelihood of
+# materialising can never be stronger than this, however the rule was written.
+_EVIDENCE_CAP = {
+    "observed": "confirmed",
+    # The startup path runs on every launch: the code is reached without the
+    # user doing anything, which is the strongest static evidence there is.
+    "startup": "confirmed",
+    # A screen call runs only if that screen is opened.
+    "screen": "likely",
+    "": "possible",
+}
+
+
+def evidence_likelihood(rows: list[Mapping[str, Any]]) -> tuple[str, str]:
+    """The strongest likelihood the evidence allows, and why."""
+
+    if not rows:
+        return "possible", "no finding carries this risk, so nothing supports it"
+    best = ""
+    for row in rows:
+        kind = str(row.get("execution_kind") or "")
+        if kind == "observed":
+            best = "observed"
+            break
+        if kind in {"startup", "screen"} and best != "observed":
+            best = kind
+    cap = _EVIDENCE_CAP.get(best, "possible")
+    if best == "observed":
+        reason = "an execution trace records this code running"
+    elif best == "startup":
+        reason = (
+            "the code is on the startup path, so it runs when the system starts; "
+            "no trace was needed to establish that, and none was supplied"
+        )
+    elif best == "screen":
+        reason = (
+            "a screen can call this code, but nothing observed it running, and "
+            "the screen has to be opened"
+        )
+    else:
+        reason = (
+            "no execution evidence: the code is linked at most, and no path from "
+            "an entry point was shown"
+        )
+    return cap, reason
+
+
+def apply_evidence_likelihood(
+    risk_rows: list[dict[str, Any]], probability_view: Mapping[str, Any]
+) -> list[dict[str, Any]]:
+    """Cap each risk's likelihood at what the evidence supports, then re-band it.
+
+    A rule may say a condition is present; that is presence, not likelihood of
+    materialising. Likelihood comes from the execution evidence, so a risk whose
+    code has never been shown to run cannot be reported as confirmed.
+    """
+
+    by_id = {
+        str(row.get("finding_id")): row
+        for row in probability_view.get("items") or []
+    }
+    for row in risk_rows:
+        rows = [
+            by_id[finding_id]
+            for finding_id in row.get("finding_ids") or []
+            if finding_id in by_id
+        ]
+        cap, reason = evidence_likelihood(rows)
+        stated = str(row.get("likelihood") or "possible").lower()
+        effective = (
+            stated
+            if LIKELIHOOD_ORDER.get(stated, 0) <= LIKELIHOOD_ORDER.get(cap, 0)
+            else cap
+        )
+        row["presence_likelihood"] = stated
+        row["likelihood"] = effective
+        row["likelihood_basis"] = (
+            reason
+            if effective == cap and stated != cap
+            else f"stated as {stated} by the rule, and the evidence allows {cap}: "
+            + reason
+        )
+        row["priority"] = priority_band(
+            severity=str(row.get("severity", "")),
+            likelihood=effective,
+            category=str(row.get("category", "")),
+            impact_level=str((row.get("business_impact") or {}).get("level") or "high"),
+        )
+        row["justification"] = justification(
+            priority=row["priority"],
+            severity=str(row.get("severity", "")),
+            likelihood=effective,
+            category=str(row.get("category", "")),
+            impact_level=str((row.get("business_impact") or {}).get("level") or "high"),
+            finding_count=len(row.get("finding_ids") or []),
+        )
+    risk_rows.sort(
+        key=lambda row: (
+            -BAND_ORDER.get(str(row.get("priority")), 0),
+            -SEVERITY_ORDER.get(str(row.get("severity")), 0),
+            str(row.get("title")),
+        )
+    )
+    return risk_rows

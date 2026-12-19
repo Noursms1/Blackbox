@@ -196,6 +196,30 @@ def _add_navigation(html: str) -> str:
     return html.replace("<main>", "<main>" + nav, 1)
 
 
+def _coverage_warning(coverage: dict) -> str:
+    """Say what the unread files could change, not only how many there are."""
+
+    not_analysed = int(coverage.get("files_not_analysed") or 0)
+    if not not_analysed:
+        return ""
+    total = int(coverage.get("files_total") or 0)
+    percent = coverage.get("coverage_percent", 0)
+    by_extension = coverage.get("not_analysed_by_extension") or {}
+    breakdown = ", ".join(
+        f"{count} {extension}" for extension, count in by_extension.items()
+    )
+    return (
+        '<div class="warning">'
+        f"<p><b>{not_analysed} of {total} files were not analysed ({100 - float(percent):.1f}% "
+        "of the project).</b> "
+        + (f"By extension: {escape(breakdown)}. " if breakdown else "")
+        + "A conclusion that the code is compatible, or that nothing was found, is "
+        "not supported by this coverage: no rule could read those files. Treat "
+        "every count in this report as a count over the files it read, not over "
+        "the project.</p></div>"
+    )
+
+
 def _criteria_html(report: dict) -> str:
     """The six criteria, each met, partial or not met, with the measured reason."""
 
@@ -346,6 +370,16 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         ("Graph edges", summary.get("graph_edges", 0)),
         ("Evidence items", summary.get("evidence_items", 0)),
     ]
+    coverage_block = report.get("coverage") or {}
+    if coverage_block:
+        metrics.append(
+            (
+                "Coverage",
+                f"{coverage_block.get('files_analysed', 0)} of "
+                f"{coverage_block.get('files_total', 0)} files "
+                f"({coverage_block.get('coverage_percent', 0)}%)",
+            )
+        )
 
     coverage = report.get("coverage") or {}
     if coverage:
@@ -364,6 +398,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             )
             + "No runtime was executed and no accuracy measurement exists."
             "</p>"
+            + _coverage_warning(coverage)
         )
     else:
         coverage_html = ""
@@ -457,8 +492,8 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             "Priority",
             "Business impact",
             "Severity",
-            "Likelihood",
-            "Confidence",
+            "Likelihood of materialising (from execution evidence)",
+            "Match confidence (the rule, not the evidence)",
             "Recommendation",
             "Owner action",
         ],
@@ -579,6 +614,12 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             f"{escape(str(item['title']))}</b> - "
             f"{escape(str(item.get('priority', '')))}</p>"
             + (f'<p class="empty">{escape(why)}</p>' if why else "")
+            + (
+                f'<p class="empty">Likelihood {escape(str(item.get("likelihood")))}: '
+                f'{escape(str(item.get("likelihood_basis") or ""))}</p>'
+                if item.get("likelihood_basis")
+                else ""
+            )
             + evidence_table
             + fix_line
             + _impact_block(item.get("business_impact") or {})
@@ -741,7 +782,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
                 f"{escape(str((item.get('evidence') or {}).get('excerpt') or ''))}</span>",
                 f"<b>{escape(str(probability.get('value')))}</b>"
                 f"<br><span class=\"empty\">{escape(str(probability.get('claim') or ''))}"
-                f", confidence {escape(str(probability.get('confidence')))}</span>"
+                f", estimate confidence {escape(str(probability.get('confidence')))}</span>"
                 + "".join(
                     f"<br><span class=\"empty\">{escape(str(line))}</span>"
                     for line in probability.get("rests_on") or []

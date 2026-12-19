@@ -58,7 +58,11 @@ def test_credential_is_still_reported_with_file_and_line(tmp_path: Path):
 
     risk = risks[0]
     assert risk["severity"] == "high"
-    assert risk["likelihood"] == "confirmed"
+    # The secret is confirmed to be there; whether the code runs is a separate
+    # question, and this module has no path from a screen.
+    assert risk["presence_likelihood"] == "confirmed"
+    assert risk["likelihood"] == "possible"
+    assert "no execution evidence" in risk["likelihood_basis"]
     assert risk["affected_components"] == ["Modules/modDatabase.bas"]
     assert risk["evidence"][0]["file"] == "Modules/modDatabase.bas"
     assert risk["evidence"][0]["line"] == 6

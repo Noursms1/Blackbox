@@ -18,7 +18,13 @@ from blackbox.modernization import create_plan
 from blackbox.priorities import rank_compatibility_findings
 from blackbox.quality import analyse_quality
 from blackbox.redact import redact_text
-from blackbox.register import build_register, evidence_ids, owner_facts
+from blackbox.priorities import rank_all_findings
+from blackbox.register import (
+    apply_evidence_likelihood,
+    build_register,
+    evidence_ids,
+    owner_facts,
+)
 from blackbox.probability import build_probability_view
 from blackbox.review import criteria_status, finding_review, six_question_check
 from blackbox.roadmap import build_roadmap
@@ -135,7 +141,7 @@ def analyse_project(
             analysed_files += 1
             analysed_languages[record.language] += 1
 
-            for secret in iter_secret_findings(text):
+            for secret in iter_secret_findings(text, record.language):
                 secrets.append({"file": relative, **secret})
 
             quality.extend(analyse_quality(relative, record.language, text))
@@ -241,6 +247,21 @@ def analyse_project(
         trace=trace,
     )
 
+    apply_evidence_likelihood(risk_rows, probability_view)
+    report_priorities = rank_all_findings(
+        findings=finding_index,
+        probability_view=probability_view,
+        risks=risk_rows,
+    )
+    # One order everywhere: the findings table, the risk register and the
+    # priority list all follow the same ranking, so a reader never has to work
+    # out why an item is third in one table and seventh in another.
+    order = {
+        str(item["id"]): int(item["rank"])
+        for item in report_priorities["items"]
+    }
+    finding_index.sort(key=lambda item: order.get(str(item["id"]), 10**6))
+
     dependency_graph_json = graph_to_json(graph)
     dependency_graph_mermaid = graph_to_mermaid(graph)
 
@@ -291,7 +312,8 @@ def analyse_project(
         "findings": finding_index,
         "risks": risk_rows,
         "owner_facts_needed": owner_facts(risk_rows),
-        "priorities": priorities,
+        "priorities": report_priorities,
+        "priorities_by_score": priorities,
         "probability": probability_view,
         "system": system,
         "roadmap": roadmap,
@@ -307,6 +329,16 @@ def analyse_project(
             "files_analysed": analysed_files,
             "files_not_analysed": len(files) - analysed_files,
             "unknown_format": sum(1 for item in files if item.language == "Unknown"),
+            "coverage_percent": round(
+                100.0 * analysed_files / len(files), 1
+            ) if files else 0.0,
+            "not_analysed_by_extension": dict(
+                Counter(
+                    (Path(item.path).suffix.lower() or "(no extension)")
+                    for item in files
+                    if item.language == "Unknown"
+                ).most_common()
+            ),
             "unreadable": len(unreadable),
             "analysis_errors": len(analysis_errors),
             "compatibility_rules": rule_coverage(

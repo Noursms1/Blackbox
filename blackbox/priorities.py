@@ -106,3 +106,100 @@ def rank_compatibility_findings(
         "items": items,
         "files": files_view,
     }
+
+
+BAND_ORDER = {"critical": 4, "high": 3, "medium": 2, "low": 1, "unranked": 0}
+
+UNIFIED_METHOD = (
+    "One ordering, used by the findings table, the risk register and this list: "
+    "the priority band of the risk that carries the finding, then the proposed "
+    "score, then the finding id. A finding that no risk carries is listed as "
+    "unranked rather than dropped, so the list is never empty while a risk "
+    "exists. The score is severity x exposure x centrality x the probability of "
+    "execution."
+)
+
+
+def rank_all_findings(
+    *,
+    findings: Iterable[Mapping[str, Any]],
+    probability_view: Mapping[str, Any],
+    risks: Iterable[Mapping[str, Any]],
+) -> dict[str, Any]:
+    """Every finding, in the one order the report uses everywhere."""
+
+    rows = {
+        str(row.get("finding_id")): row
+        for row in probability_view.get("items") or []
+    }
+    risk_by_finding: dict[str, Mapping[str, Any]] = {}
+    for risk in risks:
+        for finding_id in risk.get("finding_ids") or []:
+            risk_by_finding[str(finding_id)] = risk
+
+    items: list[dict[str, Any]] = []
+    for finding in findings:
+        finding_id = str(finding.get("id"))
+        row = rows.get(finding_id) or {}
+        risk = risk_by_finding.get(finding_id)
+        band = str((risk or {}).get("priority") or "unranked")
+        score = row.get("proposed_score")
+        items.append(
+            {
+                "id": finding_id,
+                "rank": 0,
+                "band": band,
+                "score": score,
+                "finding": finding.get("title"),
+                "file": finding.get("file"),
+                "line": finding.get("line"),
+                "severity": finding.get("severity"),
+                "risk_id": (risk or {}).get("id"),
+                "probability": row.get("probability"),
+                "claim": row.get("claim"),
+            }
+        )
+
+    items.sort(
+        key=lambda item: (
+            -BAND_ORDER.get(str(item["band"]), 0),
+            -(float(item["score"]) if item["score"] is not None else -1.0),
+            str(item["id"]),
+        )
+    )
+    for rank, item in enumerate(items, start=1):
+        item["rank"] = rank
+
+    files_view: list[dict[str, Any]] = []
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    for item in items:
+        grouped.setdefault(str(item["file"]), []).append(item)
+    for path, group in grouped.items():
+        worst = group[0]
+        files_view.append(
+            {
+                "score": worst["score"],
+                "file": path,
+                "band": worst["band"],
+                "findings": len(group),
+                "worst_finding": worst["finding"],
+                "worst_line": worst["line"],
+                "id": worst["id"],
+            }
+        )
+    files_view.sort(
+        key=lambda item: (
+            -BAND_ORDER.get(str(item["band"]), 0),
+            -(float(item["score"]) if item["score"] is not None else -1.0),
+            str(item["file"]).lower(),
+        )
+    )
+    for rank, item in enumerate(files_view, start=1):
+        item["rank"] = rank
+
+    return {
+        "method": UNIFIED_METHOD,
+        "scored_findings": len(items),
+        "items": items,
+        "files": files_view,
+    }
