@@ -1,0 +1,81 @@
+# BLACKBOX changelog
+
+Every change a customer can see, in plain language, with the commit it landed
+in. Release tags, their test counts and the historical version table stay in
+`docs/CHANGELOG.md`; this file records what changed and where, one entry per
+change, in the order it landed.
+
+## 0.8.5 — in progress, not yet tagged
+
+### Version and release hygiene
+- The product version now comes from one place, so a report cannot print a version the code is not. `d2853f7`
+- Version bumped to 0.8.5, and the stored ledger sample updated to match. `4a619c4`, `07bff4b`
+- The earlier CipherLang export is kept under `archive/` so removing that repository did not remove the record. `47af4b8`
+
+### What the report says about its own coverage
+- The report states how many files it analysed, how many it did not, and why, instead of leaving a reader to assume the project was read in full. `c7d136f`
+- A DB2 control card is no longer reported as Visual Basic 6. `c7d136f`
+- The report states, per language, which compatibility rules were applied and which were not. `83094b4`
+- The report no longer prints a version string from an earlier release. `7912a42`
+- Output that said nothing about the code was removed rather than padded. `2ba48c9`
+
+### Reading the system, not only its files
+- The report reads the entry point, screens, controls, event handlers, tables and documents, so it describes the system rather than a file list. `4ba3ce3`
+- VB6 project entries and module references are resolved, so the dependency graph connects real components. `ce7939d`
+
+### Compatibility findings
+- The compatibility rules cover the VB6 and COM patterns real VB6 code uses. `8a0936a`
+
+### Risk register
+- Every risk now carries impact and likelihood, not only a title. `43700bf`
+- Every risk carries a priority band computed from stated factors, and one line saying which factors and values produced it. `807e233`, `e11be32`
+- Every risk carries business impact and the facts only the owner can answer. `2ba6e87`
+- The code behind each risk is printed with the risk, and every id resolves in the evidence index. `cdaae75`
+- Findings, risks and work items now carry ids that connect to each other, and the chain is navigable inside the one report file. `5ce1545`, `2399270`, `4554113`
+- A hardcoded secret is its own risk category. `86064f8`
+
+### Credentials in reports
+- Credentials found in source are removed from the report text and raised as a risk instead. `c6b21db`
+- Redaction covers every pattern, every place the tool writes, and every artefact it writes. `2ef9ff8`
+- Error text is redacted before it is stored, not when it is displayed. `3fd3028`
+- Every secret finding tells the owner to rotate the value, and says that hiding it from the report does not protect the system. `8da5700`
+- Redaction replaces only the value: an operator, a variable name or a keyword is never blanked, and a name that merely refers to a secret is not treated as one. `c6d3211`
+
+### Priority and roadmap
+- The report includes a ranked priority list, ordered by a stated method. `2f76e5c`
+- The report includes a roadmap of phases and work items. `2a118c4`
+- The ranked list now prints one row per ranked finding, which is the collection the summary counts, and a second table ranks files by their worst finding. `2247c9d`
+
+### Probability
+- Every finding carries a probability estimate with its basis, its confidence and its proposed score, and no band moved because of it. `6f9c428`
+- The four questions are kept apart: is the structure there, can it be reached, does it execute, how often. `6648f5c`
+- The basis carries the evidence and where it is, and the reason says why the score moved. `1599de0`
+- A statement is read across its lines, so one construct gets one estimate rather than one per line. `9c1b854`
+- Reachability is reported as unproven, not as disproved, and the basis says what the map covers. `80f8566`
+- Recurrence counts independent contexts (path, screen, procedure, construct shape) instead of counting copies. `131a393`, `97cd836`
+- Confidence counts independent support, with no second subtraction for a missing fact. `39e3eae`
+- One evidence node is evaluated once, and the weight table is documented. `aeacb5c`
+- The report shows an evidence-node table with a counted-once column, and the model document states the node rule. `a3f26d2`
+- Renaming a whole project leaves the confidence vector identical, and a test holds that. `e99e194`, `5c26d56`
+- The probability table is laid out to fit a printed page. `8d93892`
+- The table and its reasons name the two confidences apart, so a reader cannot take one for the other. `5865e6f`
+- The table is built after the ids exist, so every current score it prints is that finding's real one. `34f1dab`
+- A probability view no longer edits the view it was given, so one finding's estimate cannot move another's. `c8d02a8`
+- The model itself is written down in `docs/PROBABILITY_MODEL.md`. `081f5fe`
+
+### What the report claims about itself
+- The report opens with a criterion-status block: each of the four criteria marked met, partial or not met, with the measured reason. `504efef`
+- Every finding answers the six risk questions in a per-finding check, and says UNKNOWN where the analysis does not know. `504efef`, `6648f5c`
+- Business impact is split into proven, inferred and unknown, in the report and in the JSON. `bcc1325`
+- The report is one standalone HTML file. `6648f5c`
+- Four risk rules were added to cover findings that previously answered UNKNOWN, and the report accepts a trace file so observed execution counts as evidence. `61795e9`
+- The report records capability gaps: what it could not read, what it read instead, per-adapter limits, and which pipeline stages exist. `f382ca7`
+- Every number in the summary now comes from the collection the report body prints, so a reader who trusts the summary and a reader who scrolls see the same counts. `b41e4e2`
+- One secret is one finding however many places use it: the literal is the finding and the places that read it are attached as use sites. `b41e4e2`
+
+### Documents added
+- `docs/REMEDIATION_POLICY.md` — engines, scope and the approval record. `ff60e7b`
+- `docs/BASELINE.md` — the locked 0.8.5 numbers and how each is measured. `0e09320`
+- `docs/PROBABILITY_MODEL.md`, `docs/BUSINESS_IMPACT.md`, `docs/CAPABILITY_GAPS.md`. `081f5fe`, `bcc1325`, `f382ca7`
+- `docs/REPORT_CONTRACT.md` — which collection each summary counter counts, and the one-value-one-finding rule. `b41e4e2`, `2247c9d`
+- `/CHANGELOG.md` at the repository root — this file: one plain-language entry per change, with its commit.

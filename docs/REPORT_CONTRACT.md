@@ -1,0 +1,62 @@
+# What the report promises about itself
+
+This document is the counterpart of the claims the report makes on its own
+page. If the page and this file disagree, the file is wrong and the page is
+what shipped.
+
+## Every summary counter is a length, not an estimate
+
+Each count in the report summary is the length of the collection the body
+prints, computed after the report is assembled, so the two cannot drift apart.
+Nine of them appear in the strip at the top of the page; the file counts appear
+in the coverage block beside it.
+
+| Summary field | Collection it counts | Where the page prints it |
+| --- | --- | --- |
+| `total_files` | `files` | the file tables and the coverage block |
+| `legacy_files` | `files` where `legacy` is true | the coverage block |
+| `binary_files` | `files` where `binary` is true | the file table and `report.json` |
+| `unknown_files` | `files` whose language is `Unknown` | the "what it could not read" block |
+| `dependencies` | `dependencies` | the dependency table |
+| `symbols` | `symbols` | the symbol count per language |
+| `compatibility_findings` | `compatibility` | the compatibility table |
+| `risks` | `risks` | the risk register |
+| `graph_edges` | `dependency_graph.edges` | the dependency graph |
+| `evidence_items` | `evidence_index.items` | the evidence index |
+| `priority_items` | `priorities.items` | the priority list, one row per ranked finding |
+| `top_priority_file` | `priorities.files[0].file` | the priority list heading |
+
+`report.json` also carries `summary_check`, which repeats each counter next to
+the name of the collection it was taken from, so a reader can check the
+arithmetic without reading the code.
+
+## When a table is shorter than its count
+
+Three tables can be truncated for size: dependencies, compatibility findings and
+the ranked findings list, each at 1,000 rows. When that happens the table says
+so on the page: "Showing the first N of M". The counter is always the full M.
+A table is never silently shorter than the number above it.
+
+## One value, one finding
+
+A secret is counted once. The finding holds the literal; the other places that
+read the variable, or repeat the same literal, are attached to the finding's
+evidence as use sites, with their line numbers and the code on that line. Two
+different values are two findings. This is the same rule as the evidence-node
+model in `docs/PROBABILITY_MODEL.md`: one value, one evaluation, however many
+places it is used.
+
+## How this is held
+
+`tests/test_v110_summary_truth.py` asserts, on a browser-extension fixture and
+on a VB6 fixture, that every counter equals the length of its collection and
+that the page prints that many rows. The tests fail on the tree before commit
+`b41e4e2`.
+
+## What the report does not promise
+
+The counts are counts over the files the tool read, not over the project. The
+coverage block states how many files were not analysed, and a conclusion that
+the code is compatible, or that nothing was found, is not supported where
+coverage is incomplete. Nothing in the report measures accuracy: no runtime was
+executed and no comparison against a known answer exists.

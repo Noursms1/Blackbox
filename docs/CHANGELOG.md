@@ -1,5 +1,8 @@
 # BLACKBOX CHANGELOG
 
+Release tags and test counts live here. Per-change entries, in plain language
+with the commit each landed in, are in `/CHANGELOG.md` at the repository root.
+
 | Version | Tag | Commit | Headline feature | Test count | Notes |
 |---------|-----|--------|------------------|------------|-------|
 | v0.1.0 | — | — | Legacy scan baseline | — | Initial release |
