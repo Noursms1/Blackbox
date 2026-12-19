@@ -216,6 +216,16 @@ def analyse_project(
                 str(evidence.get("excerpt") or ""),
             )
 
+    roadmap = build_roadmap(
+        risks=risk_rows,
+        compatibility=findings,
+        system=system,
+        files=files,
+    )
+    graph = build_dependency_graph(files, dependencies)
+    evidence_index = build_evidence_index(graph)
+    evidence_index.update(evidence_ids(finding_index, risk_rows))
+
     probability_view = build_probability_view(
         findings=finding_index,
         risks=risk_rows,
@@ -226,15 +236,6 @@ def analyse_project(
         excerpts=excerpts,
     )
 
-    roadmap = build_roadmap(
-        risks=risk_rows,
-        compatibility=findings,
-        system=system,
-        files=files,
-    )
-    graph = build_dependency_graph(files, dependencies)
-    evidence_index = build_evidence_index(graph)
-    evidence_index.update(evidence_ids(finding_index, risk_rows))
     dependency_graph_json = graph_to_json(graph)
     dependency_graph_mermaid = graph_to_mermaid(graph)
 

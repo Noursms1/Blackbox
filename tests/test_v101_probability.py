@@ -194,3 +194,29 @@ def test_the_report_shows_the_table_counts_and_examples(tmp_path: Path):
     assert "Severity changed: 0" in html
     assert "Priority bands changed: 0" in html
     assert "Worked examples" in html
+
+
+def test_every_row_starts_from_a_real_score(tmp_path: Path):
+    """A finding that belongs to a risk is scored with that risk's confidence."""
+
+    report = analyse_project(_project(tmp_path / "proj"))
+    risks = {risk["id"]: risk for risk in report["risks"]}
+    by_id = {finding["id"]: finding for finding in report["findings"]}
+
+    for row in report["probability"]["items"]:
+        assert row["current_score"] > 0, row["finding_id"]
+        finding = by_id[row["finding_id"]]
+        if not finding["risk_ids"]:
+            continue
+        if finding.get("source") != "risk evidence":
+            # Compatibility findings are scored by the ledger's own formula.
+            continue
+        risk = risks[finding["risk_ids"][0]]
+        expected = round(
+            row["severity_value"]
+            * row["exposure"]
+            * row["centrality"]
+            * float(risk["confidence"]),
+            2,
+        )
+        assert row["current_score"] == expected, row["finding_id"]
