@@ -218,6 +218,10 @@ def estimate(
                 "part of the analysis, and a missing line is not evidence that the "
                 "problem is unlikely. It stays unestimated until the line is read."
             ),
+            "contexts": [],
+            "context_count": 0,
+            "context_partition": [],
+            "independence_score": 0.0,
         }
 
     total = BASE
@@ -463,6 +467,18 @@ def estimate(
         "basis": basis,
         "change": change,
         "change_reason": reason,
+        "contexts": [
+            {
+                "screen": key[0],
+                "procedure": key[1],
+                "shape": key[2],
+                "occurrences": places,
+            }
+            for key, places in contexts.items()
+        ],
+        "context_count": distinct_contexts,
+        "context_partition": sorted(len(places) for places in contexts.values()),
+        "independence_score": recurrence_weight,
     }
 
 
@@ -610,6 +626,10 @@ def build_probability_view(
                 "proposed_score": proposed_score,
                 "change": estimate_row["change"],
                 "change_reason": estimate_row["change_reason"],
+                "contexts": estimate_row["contexts"],
+                "context_count": estimate_row["context_count"],
+                "context_partition": estimate_row["context_partition"],
+                "independence_score": estimate_row["independence_score"],
                 "basis": estimate_row["basis"],
             }
         )

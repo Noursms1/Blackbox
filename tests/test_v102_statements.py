@@ -318,9 +318,11 @@ def _renamed_copy(source: Path, target: Path) -> Path:
 
     shutil.copytree(source, target)
     renames = {}
-    for path in sorted(target.rglob("*")):
+    for index, path in enumerate(sorted(target.rglob("*"))):
         if path.is_file():
-            new_name = "renamed_" + path.name
+            # A distinct prefix per file: if any identity were derived from a
+            # file name, the partition below would change with it.
+            new_name = f"f{index:02d}_{path.name}"
             renames[path] = path.with_name(new_name)
     vbp = target / "Inventory.vbp"
     text = vbp.read_text(encoding="utf-8")
@@ -344,18 +346,60 @@ def test_renaming_the_whole_project_leaves_the_confidence_vector_identical(tmp_p
     before = analyse_project(original)
     after = analyse_project(renamed)
 
-    before_rows = before["probability"]["items"]
-    after_rows = after["probability"]["items"]
+    def by_title(report: dict) -> dict[str, list[dict]]:
+        grouped: dict[str, list[dict]] = {}
+        for row in report["probability"]["items"]:
+            grouped.setdefault(row["title"], []).append(row)
+        return grouped
 
-    assert len(before_rows) == len(after_rows)
-    assert [row["confidence"] for row in before_rows] == [
-        row["confidence"] for row in after_rows
-    ]
-    assert [row["probability"] for row in before_rows] == [
-        row["probability"] for row in after_rows
-    ]
-    assert [row["change"] for row in before_rows] == [
-        row["change"] for row in after_rows
-    ]
-    # The files really are renamed, so the invariance is not a no-op.
-    assert before_rows[0]["file"] != after_rows[0]["file"]
+    before_rows, after_rows = by_title(before), by_title(after)
+    assert before_rows.keys() == after_rows.keys()
+
+    for title in before_rows:
+        first = sorted(
+            before_rows[title], key=lambda row: (row["line"] or 0, row["file"])
+        )
+        second = sorted(
+            after_rows[title], key=lambda row: (row["line"] or 0, row["file"])
+        )
+        assert len(first) == len(second), title
+
+        # The intermediate values of the context computation, not only the
+        # result: identity partition, diversity count, independence score.
+        assert [row["context_partition"] for row in first] == [
+            row["context_partition"] for row in second
+        ], title
+        assert [row["context_count"] for row in first] == [
+            row["context_count"] for row in second
+        ], title
+        assert [row["independence_score"] for row in first] == [
+            row["independence_score"] for row in second
+        ], title
+
+        # And the numbers that come out of it.
+        assert [row["confidence"] for row in first] == [
+            row["confidence"] for row in second
+        ], title
+        assert [row["probability"] for row in first] == [
+            row["probability"] for row in second
+        ], title
+        assert [row["change"] for row in first] == [
+            row["change"] for row in second
+        ], title
+
+    # The files really are renamed, so the invariance is not a no-op: the labels
+    # move, the partition does not.
+    assert any(
+        before_rows[title][0]["file"] != after_rows[title][0]["file"]
+        for title in before_rows
+    )
+    def labels(report: dict) -> list[str]:
+        return [
+            item["screen"]
+            for row in report["probability"]["items"]
+            for item in row["contexts"]
+            if item["screen"]
+        ]
+
+    assert labels(before) and labels(after)
+    assert labels(before) != labels(after)
