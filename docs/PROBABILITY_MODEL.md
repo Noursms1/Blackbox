@@ -45,18 +45,46 @@ independence would charge one edge twice: once as "the file is reachable" and
 once as "there is a context here". So the independence component counts only the
 contexts beyond the cited one, and the basis line says how many that is.
 
+## Derivation chain, signal by signal
+
+Each signal is traced to what produces it, and classified as independent or
+derived. Nothing is summed twice.
+
+| Signal | Reads | Produced by | Class |
+| --- | --- | --- | --- |
+| C, construct | the statement's text at the cited finding | the statement joiner over the file's text | independent |
+| H, placeholder | the value inside the same statement | the same text, one reading | derived from C's source, never summed with C: a placeholder holds C at 0.00 and contributes -0.25, so one line yields one weight |
+| P, path | whether the dependency graph reaches the file | the extractor's edges: .vbp entries, symbol references, .Show | independent |
+| I, independence | the contexts of the *other* occurrences | screen from the same graph edges as P; procedure and shape from the same text as C, but about different occurrences | derived in kind, independent in proposition: it is about other occurrences, so it cannot repeat P or C, which are about the cited one |
+| confidence | the same facts as C, P, I and H | - | derived: it measures how much support the estimate has, not how likely the problem is |
+
+The one place where the sources truly collide is the screen: the same edge that
+makes P true also gives a context its screen. The cited occurrence's own context
+is therefore excluded from I, and I counts only the contexts beyond it. The same
+edge is priced once.
+
 ## Confidence in the estimate
 
-Confidence is separate from probability and never rises because the number of
-findings rose.
+Confidence counts the independent facts the estimate rests on. It never rises
+because the number of findings rose, and a missing fact simply does not count.
 
-    confidence = clamp(0.35 + 0.12 x known - 0.10 if reachability unproven, 0.30, 0.85)
+    support = the statement was read
+            + a path from a screen or the startup path reaches the file
+            + at least one further independent context carries the construct
+            + the cited value does not read as a placeholder
 
-`known` counts the facts the estimate actually rests on: the statement was read
-(always 1), a path was found, more than one independent context exists, and the
-value is not a placeholder. Unproven reachability - no path found in a graph that
-cannot see every caller - takes 0.10 off, because the estimate then rests on an
-absence rather than on evidence.
+    confidence = clamp(0.35 + 0.12 x len(support), 0.30, 0.85)
+
+There is no separate penalty for unproven reachability. The missing path is
+already absent from the support count; subtracting for it a second time would
+charge the same absence twice. That is why the five rows whose files have no
+path in the graph regained 0.10 when this was corrected, rather than keeping a
+penalty the evidence did not justify.
+
+Removing a duplicate representation therefore never lowers confidence: if the
+same fact arrives twice, the second copy adds nothing, and if it is removed the
+first copy still counts. The suite asserts this by counting one occurrence twice
+and requiring the confidence to be unchanged.
 
 ## Renaming invariance
 

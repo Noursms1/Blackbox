@@ -223,6 +223,7 @@ def estimate(
             "further_contexts": 0,
             "context_partition": [],
             "independence_score": 0.0,
+            "support_factors": [],
         }
 
     total = BASE
@@ -371,17 +372,25 @@ def estimate(
     )
     basis.append(f"detector: {method_note}, confidence in the match {detector_confidence}")
 
-    known = (
-        1
-        + int(bool(path))
-        + int(distinct_contexts > 1)
-        + int(not signals["placeholder"])
+    # Confidence counts the independent facts the estimate rests on, and nothing
+    # else. A fact that is missing simply does not count; it is never subtracted
+    # a second time, and a duplicate of a fact already counted adds nothing.
+    support: list[str] = ["the statement was read"]
+    if path:
+        support.append("a path from a screen or the startup path reaches the file")
+    if further_contexts >= 1:
+        support.append(
+            f"{further_contexts} further independent context(s) carry the same "
+            "construct"
+        )
+    if not signals["placeholder"]:
+        support.append("the cited value does not read as a placeholder")
+    confidence = round(min(0.85, 0.35 + 0.12 * len(support)), 2)
+    basis.append(
+        f"confidence: {len(support)} independent support factor(s) - "
+        + "; ".join(support)
+        + ("" if path else " (reachability unproven, so that factor is absent)")
     )
-    confidence = round(min(0.85, 0.35 + 0.12 * known), 2)
-    if not path:
-        # The map cannot prove absence of a caller, so the estimate rests on
-        # less than a row with a path does.
-        confidence = round(max(0.3, confidence - 0.10), 2)
 
     # The reason: why this evidence moves the score, in the direction it moved.
     if probability > detector_confidence + 1e-9:
@@ -487,6 +496,7 @@ def estimate(
         "further_contexts": further_contexts,
         "context_partition": sorted(len(places) for places in contexts.values()),
         "independence_score": recurrence_weight,
+        "support_factors": support,
     }
 
 
@@ -639,6 +649,7 @@ def build_probability_view(
                 "further_contexts": estimate_row["further_contexts"],
                 "context_partition": estimate_row["context_partition"],
                 "independence_score": estimate_row["independence_score"],
+                "support_factors": estimate_row["support_factors"],
                 "basis": estimate_row["basis"],
             }
         )

@@ -140,3 +140,66 @@ def test_4_no_premature_saturation():
     assert without_contexts["probability"] < CEILING
     assert without_contexts["probability"] == round(BASE + 0.30 + 0.12, 2)
     assert with_contexts["probability"] == CEILING
+
+
+def test_removing_a_duplicate_representation_does_not_lower_confidence():
+    """His acceptance criterion for the double-counting review."""
+
+    cited = {
+        "file": "Modules/modProducts.bas",
+        "line": 4,
+        "screen": "Forms/frmMain.frm",
+        "procedure": "Save",
+        "shape": 'sqlText = "<str>" & <control>',
+    }
+    other = dict(cited, file="Modules/modStock.bas", line=9, procedure="Issue")
+
+    once = _row(BODY, [cited, other])
+    # The same occurrence counted twice: the duplicate adds no information.
+    duplicated = _row(BODY, [cited, other, dict(cited)])
+
+    assert duplicated["confidence"] == once["confidence"]
+    assert duplicated["probability"] == once["probability"]
+    assert duplicated["context_count"] == once["context_count"]
+
+
+def test_the_cited_context_is_not_counted_as_independent_evidence():
+    cited = {
+        "file": "Modules/modProducts.bas",
+        "line": 4,
+        "screen": "Forms/frmMain.frm",
+        "procedure": "Save",
+        "shape": 'sqlText = "<str>" & <control>',
+    }
+    same_context = dict(cited, file="Modules/modStock.bas", line=9)
+
+    row = _row(BODY, [cited, same_context])
+
+    assert row["context_count"] == 1
+    assert row["further_contexts"] == 0
+    assert row["independence_score"] == 0.0
+    assert "1 further independent context" not in " ".join(row["basis"])
+
+
+def test_a_placeholder_is_one_reading_of_one_line_not_two_weights():
+    credential_body = '''Attribute VB_Name = "modDatabase"
+Option Explicit
+Public Sub OpenDatabase()
+    gConn.ConnectionString = "Provider=SQLOLEDB;Password=changeme"
+End Sub
+'''
+    row = _row(credential_body, [
+        {
+            "file": "Modules/modProducts.bas",
+            "line": 4,
+            "screen": "Forms/frmMain.frm",
+            "procedure": "OpenDatabase",
+            "shape": 'gConn.ConnectionString = "<str>"',
+        }
+    ], cited=4)
+
+    working = next(line for line in row["basis"] if line.startswith("working"))
+    # One line, one reading: the placeholder holds the construct weight at zero
+    # instead of the two weights being added together.
+    assert "+0.30" not in working
+    assert "-0.25" in working
