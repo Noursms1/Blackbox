@@ -5,23 +5,23 @@ releases against it.
 
 ## The numbers
 
-Measured at commit `c6d3211` on master, 2026-12-19. Build caches
+Measured at commit `f382ca7` on master, 2026-12-19. Build caches
 (`__pycache__`, `*.pyc`) are excluded from every count, and this file is
 excluded from the `docs/` count so the number stays the one it records.
 
 | Area | What is counted | Value |
 | --- | --- | --- |
-| `blackbox/` | files | 54 |
-| `blackbox/` | active Python files | 54 |
-| `blackbox/` | Python lines | 13,546 |
-| `tests/` | files | 67 |
-| `tests/` | passing tests | 318 |
+| `blackbox/` | files | 59 |
+| `blackbox/` | active Python files | 59 |
+| `blackbox/` | Python lines | 14,454 |
+| `tests/` | files | 68 |
+| `tests/` | passing tests | 327 |
 | `tests/` | run time | about 13 seconds, warm cache |
-| `docs/` | files | 11 |
-| `docs/` | lines | 1411 |
+| `docs/` | files | 12 |
+| `docs/` | lines | 1473 |
 | `archive/` | files | 413 |
 | `archive/` | archived Python lines | 12,656 |
-| repository | commits | 136 |
+| repository | commits | 138 |
 | repository | tags | v0.2.0 through v0.8.5 |
 
 How each number is produced, so a later test measures the same thing:
@@ -54,7 +54,7 @@ questions each finding answers and which are UNKNOWN.
 The active code, `blackbox/` and `tests/`, is the basis for judging what the
 product can do today. Nothing else is.
 
-The 318 tests prove covered behaviour. They are not evidence of commercial
+The 327 tests prove covered behaviour. They are not evidence of commercial
 value: they say which behaviours are checked, not whether the product is worth
 buying, complete, or correct about a system it has never seen.
 
@@ -109,11 +109,11 @@ discovery, migration risk assessment, a modernization roadmap, evidence for
 every conclusion, and business impact. Automatic code conversion and system
 rebuilds are out of scope.
 
-318 passing tests are not evidence that the product is commercially complete.
+327 passing tests are not evidence that the product is commercially complete.
 
 ## Provenance
 
-- Repository: `Noursms1/Blackbox`, branch `master`, commit `c6d3211`.
+- Repository: `Noursms1/Blackbox`, branch `master`, commit `f382ca7`.
 - Tags present: v0.2.0, v0.3.0, v0.4.0, v0.5.0, v0.5.1, v0.6.0, v0.7.0,
   v0.8.0, v0.8.1, v0.8.2, v0.8.3, v0.8.4, v0.8.5.
 - The test suite runs as a non-root user; `conftest.py` aborts a root run
@@ -121,9 +121,9 @@ rebuilds are out of scope.
 
 ## Which commit these numbers describe
 
-The counts above were measured at commit `c6d3211`, and that is the commit the
+The counts above were measured at commit `f382ca7`, and that is the commit the
 report in this baseline was built from: the report was produced from that
-tree, and `git diff c6d3211 HEAD --stat` shows no change to `blackbox/` or
+tree, and `git diff f382ca7 HEAD --stat` shows no change to `blackbox/` or
 `tests/`. A later commit that touches only documentation leaves the numbers
 true; a later commit that touches code does not, and the numbers must be
 re-measured and this line changed with them.
