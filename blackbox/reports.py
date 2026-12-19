@@ -521,19 +521,29 @@ footer {{
     output.write_text(html, encoding="utf-8")
 
 
-def write_bundle(report: dict[str, Any], output: Path) -> None:
-    """Write every artefact of a report, redacted, to one directory."""
+def write_bundle(report: dict[str, Any], output: Path) -> list[Path]:
+    """Write every artefact of a report, redacted, and return their paths.
+
+    The returned list is the enumeration callers and tests use, so a new
+    artefact cannot be added without appearing in the redaction check.
+    """
 
     output.mkdir(parents=True, exist_ok=True)
+    written: list[Path] = []
 
     write_json(report, output / "report.json")
+    written.append(output / "report.json")
     write_html(report, output / "report.html")
+    written.append(output / "report.html")
     write_json(report["dependency_graph"], output / "dependency_graph.json")
+    written.append(output / "dependency_graph.json")
     (output / "dependency_graph.mmd").write_text(
         redact_secret(report["dependency_graph_mermaid"]),
         encoding="utf-8",
     )
+    written.append(output / "dependency_graph.mmd")
     write_json(report["evidence_index"], output / "evidence_index.json")
+    written.append(output / "evidence_index.json")
 
     write_csv(
         report["files"],
@@ -550,6 +560,7 @@ def write_bundle(report: dict[str, Any], output: Path) -> None:
             "sha256",
         ],
     )
+    written.append(output / "files.csv")
     write_csv(
         report["dependencies"],
         output / "dependencies.csv",
@@ -562,6 +573,7 @@ def write_bundle(report: dict[str, Any], output: Path) -> None:
             "evidence",
         ],
     )
+    written.append(output / "dependencies.csv")
     write_csv(
         report["risks"],
         output / "risks.csv",
@@ -578,3 +590,6 @@ def write_bundle(report: dict[str, Any], output: Path) -> None:
             "evidence",
         ],
     )
+    written.append(output / "risks.csv")
+
+    return written

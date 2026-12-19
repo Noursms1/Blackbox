@@ -4,6 +4,7 @@ import re
 from typing import Any
 
 from blackbox.ledger.reasons import ReasonCode
+from blackbox.redact import redact_text
 
 # Compatibility finding title -> ReasonCode
 COMPATIBILITY_TITLE_MAP: dict[str, ReasonCode] = {
@@ -62,7 +63,7 @@ def _is_safe_indirection_value(value: str) -> bool:
 
 def redact_secret(text: str) -> str:
     """Redact secret-like values; never return the original value."""
-    return SECRET_REDACT.sub(r"\1[REDACTED]", text or "")
+    return redact_text(SECRET_REDACT.sub(r"\1[REDACTED]", text or ""))
 
 
 def map_compatibility_finding(finding: dict[str, Any]) -> ReasonCode | None:

@@ -16,6 +16,7 @@ from blackbox.ledger.mapping import iter_secret_findings
 from blackbox.modernization import create_plan
 from blackbox.priorities import rank_compatibility_findings
 from blackbox.quality import analyse_quality
+from blackbox.redact import redact_text
 from blackbox.system import describe_form, parse_project_entry, parse_schema, read_document
 from blackbox.vb6 import VB6_CODE_LANGUAGES, build_reference_edges, companion_edges
 from blackbox.reader import read_text
@@ -111,7 +112,7 @@ def analyse_project(
             text, error = read_text(path)
 
             if error:
-                unreadable.append({"path": relative, "error": error})
+                unreadable.append({"path": relative, "error": redact_text(error)})
                 unanalysed_languages[record.language] += 1
                 continue
 
@@ -147,13 +148,13 @@ def analyse_project(
                 vb6_languages[relative] = record.language
 
         except OSError as exc:
-            unreadable.append({"path": relative, "error": str(exc)})
+            unreadable.append({"path": relative, "error": redact_text(str(exc))})
         except Exception as exc:
             analysis_errors.append(
                 {
                     "path": relative,
                     "error_type": type(exc).__name__,
-                    "error": str(exc),
+                    "error": redact_text(str(exc)),
                 }
             )
 
