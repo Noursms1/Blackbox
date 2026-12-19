@@ -15,6 +15,7 @@ from blackbox.models import FileRecord, serialise
 from blackbox.ledger.mapping import iter_secret_findings
 from blackbox.modernization import create_plan
 from blackbox.priorities import rank_compatibility_findings
+from blackbox.quality import analyse_quality
 from blackbox.vb6 import VB6_CODE_LANGUAGES, build_reference_edges, companion_edges
 from blackbox.reader import read_text
 from blackbox.risks import assess_risks
@@ -68,6 +69,7 @@ def analyse_project(
     analysed_files = 0
     analysed_languages: Counter[str] = Counter()
     secrets: list[dict[str, object]] = []
+    quality: list[dict[str, object]] = []
     vb6_texts: dict[str, str] = {}
     vb6_languages: dict[str, str] = {}
     unanalysed_languages: Counter[str] = Counter()
@@ -122,6 +124,8 @@ def analyse_project(
             for secret in iter_secret_findings(text):
                 secrets.append({"file": relative, **secret})
 
+            quality.extend(analyse_quality(relative, record.language, text))
+
             if record.language in VB6_CODE_LANGUAGES or record.language == "Visual Basic 6 Project":
                 vb6_texts[relative] = text
                 vb6_languages[relative] = record.language
@@ -165,6 +169,7 @@ def analyse_project(
         compatibility=compatibility,
         unreadable=unreadable,
         secrets=secrets,
+        quality=quality,
     )
 
     priorities = rank_compatibility_findings(compatibility, files, dependencies)

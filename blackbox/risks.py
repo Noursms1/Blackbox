@@ -10,6 +10,7 @@ def assess_risks(
     compatibility: list[CompatibilityFinding],
     unreadable: list[dict[str, str]],
     secrets: list[dict[str, object]] | None = None,
+    quality: list[dict[str, object]] | None = None,
 ) -> list[Risk]:
     risks: list[Risk] = []
     legacy_files = [item for item in files if item.legacy]
@@ -45,6 +46,8 @@ def assess_risks(
                 recommendation="Obtain authorised text/XML exports and preserve hashes of original artefacts.",
                 affected_components=[item.path for item in binary_legacy[:100]],
                 evidence=[{"binary_legacy_files": len(binary_legacy)}],
+                impact="high",
+                category="compatibility",
             )
         )
 
@@ -59,6 +62,8 @@ def assess_risks(
                 recommendation="Check permissions, corruption, encryption and character encoding.",
                 affected_components=[item["path"] for item in unreadable[:100]],
                 evidence=unreadable[:20],
+                impact="medium",
+                category="evidence",
             )
         )
 
@@ -115,8 +120,42 @@ def assess_risks(
                     }
                     for item in secrets[:50]
                 ],
+                impact="high",
+                category="security",
             )
         )
+
+    if quality:
+        grouped: dict[str, list[dict[str, object]]] = {}
+        for item in quality:
+            grouped.setdefault(str(item["title"]), []).append(item)
+
+        for title in sorted(grouped):
+            items = grouped[title]
+            first = items[0]
+            risks.append(
+                Risk(
+                    title=title,
+                    severity=str(first["severity"]),
+                    likelihood=str(first["likelihood"]),
+                    confidence=float(first["confidence"]),
+                    consequence=str(first["consequence"]),
+                    recommendation=str(first["recommendation"]),
+                    affected_components=sorted(
+                        {str(item["file"]) for item in items}
+                    )[:100],
+                    evidence=[
+                        {
+                            "file": item["file"],
+                            "line": item["line"],
+                            "excerpt": item["excerpt"],
+                        }
+                        for item in items[:50]
+                    ],
+                    impact=str(first["impact"]),
+                    category=str(first["category"]),
+                )
+            )
 
     high_compatibility = [
         finding for finding in compatibility if finding.severity == "high"
@@ -134,6 +173,8 @@ def assess_risks(
                 affected_components=sorted(
                     {finding.evidence.file for finding in high_compatibility}
                 )[:100],
+                impact="high",
+                category="compatibility",
                 evidence=[
                     {
                         "title": finding.title,
@@ -156,6 +197,8 @@ def assess_risks(
                 recommendation="Add parser-backed adapters before making architecture decisions.",
                 affected_components=[],
                 evidence=[{"files_scanned": len(files)}],
+                impact="medium",
+                category="analysis",
             )
         )
 
@@ -169,4 +212,15 @@ def assess_risks(
         "Legacy technology footprint",
         "Unclassified project artefacts",
     }
-    return [risk for risk in risks if risk.title not in GENERIC_TITLES]
+    kept = [risk for risk in risks if risk.title not in GENERIC_TITLES]
+
+    impact_rank = {"high": 3, "medium": 2, "low": 1}
+    severity_rank = {"high": 3, "medium": 2, "low": 1}
+    kept.sort(
+        key=lambda risk: (
+            -impact_rank.get(risk.impact, 0),
+            -severity_rank.get(risk.severity, 0),
+            risk.title,
+        )
+    )
+    return kept

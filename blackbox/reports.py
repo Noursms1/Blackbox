@@ -203,10 +203,20 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         """
 
     risks = _table(
-        ["Risk", "Severity", "Likelihood", "Confidence", "Recommendation"],
+        [
+            "Risk",
+            "Category",
+            "Impact",
+            "Severity",
+            "Likelihood",
+            "Confidence",
+            "Recommendation",
+        ],
         [
             [
                 item["title"],
+                item.get("category", ""),
+                item.get("impact", ""),
                 item["severity"],
                 item["likelihood"],
                 item["confidence"],
@@ -466,6 +476,8 @@ def write_bundle(report: dict[str, Any], output: Path) -> None:
         output / "risks.csv",
         [
             "title",
+            "category",
+            "impact",
             "severity",
             "likelihood",
             "confidence",

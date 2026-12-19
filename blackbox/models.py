@@ -72,6 +72,10 @@ class Risk:
     recommendation: str
     affected_components: list[str] = field(default_factory=list)
     evidence: list[dict[str, Any]] = field(default_factory=list)
+    # A risk register separates how bad it is (impact) from how often it can
+    # happen (likelihood), and groups entries by the kind of harm (category).
+    impact: str = "medium"
+    category: str = "compatibility"
 
 def serialise(value: Any) -> Any:
     if hasattr(value, "__dataclass_fields__"):
