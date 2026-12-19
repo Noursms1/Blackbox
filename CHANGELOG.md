@@ -5,6 +5,10 @@ in. Release tags, their test counts and the historical version table stay in
 `docs/CHANGELOG.md`; this file records what changed and where, one entry per
 change, in the order it landed.
 
+`BASELINE:` commits are bookkeeping - they re-measure numbers after a change -
+and are not listed here. Every other commit that changes the product is listed,
+and `tests/test_v110_changelog.py` fails if one is missing.
+
 ## 0.8.5 — in progress, not yet tagged
 
 ### Version and release hygiene
@@ -64,6 +68,7 @@ change, in the order it landed.
 - The model itself is written down in `docs/PROBABILITY_MODEL.md`. `081f5fe`
 
 ### What the report claims about itself
+- The four criteria and the six risk questions are defined in writing, so the report can be judged against a stated standard. `5f813e7`
 - The report opens with a criterion-status block: each of the four criteria marked met, partial or not met, with the measured reason. `504efef`
 - Every finding answers the six risk questions in a per-finding check, and says UNKNOWN where the analysis does not know. `504efef`, `6648f5c`
 - Business impact is split into proven, inferred and unknown, in the report and in the JSON. `bcc1325`
@@ -78,4 +83,4 @@ change, in the order it landed.
 - `docs/BASELINE.md` — the locked 0.8.5 numbers and how each is measured. `0e09320`
 - `docs/PROBABILITY_MODEL.md`, `docs/BUSINESS_IMPACT.md`, `docs/CAPABILITY_GAPS.md`. `081f5fe`, `bcc1325`, `f382ca7`
 - `docs/REPORT_CONTRACT.md` — which collection each summary counter counts, and the one-value-one-finding rule. `b41e4e2`, `2247c9d`
-- `/CHANGELOG.md` at the repository root — this file: one plain-language entry per change, with its commit.
+- `/CHANGELOG.md` at the repository root — this file: one plain-language entry per change, with its commit. `48e5d4e`
