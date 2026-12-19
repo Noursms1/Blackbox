@@ -270,3 +270,92 @@ def test_the_basis_names_the_dimensions_that_differ_and_those_that_do_not():
     assert "7 occurrences in 1 distinct context" in line
     assert "Does not differ" in line
     assert "construct shape" in line
+
+
+def _write_project(root: Path, module_names: list[str], form_names: list[str]) -> Path:
+    (root / "Modules").mkdir(parents=True)
+    (root / "Forms").mkdir(parents=True)
+    vbp = ["Type=Exe", 'Startup="frmMain"']
+    for form in form_names:
+        vbp.append(f"Form=Forms\\{form}.frm")
+    for module in module_names:
+        vbp.append(f"Module={module}; Modules\\{module}.bas")
+    (root / "Inventory.vbp").write_text("\n".join(vbp) + "\n", encoding="utf-8")
+
+    for index, form in enumerate(form_names):
+        body = [
+            "VERSION 5.00",
+            f"Begin VB.Form {form}",
+            '   Caption         =   "Screen ' + str(index) + '"',
+            "End",
+            f'Attribute VB_Name = "{form}"',
+            "Option Explicit",
+            "Private Sub Form_Load()",
+            "    RunQuery \"SELECT * FROM Products WHERE Code='\" & txtCode.Text & \"'\"",
+            "End Sub",
+            "Private Sub cmdSave_Click()",
+            "    RunQuery \"SELECT * FROM Products WHERE Code='\" & txtCode.Text & \"'\"",
+            "End Sub",
+        ]
+        (root / "Forms" / f"{form}.frm").write_text("\n".join(body) + "\n", encoding="utf-8")
+
+    for module in module_names:
+        body = [
+            f'Attribute VB_Name = "{module}"',
+            "Option Explicit",
+            "Public Function RunQuery(ByVal sqlText As String) As Long",
+            "    RunQuery = 1",
+            "End Function",
+        ]
+        (root / "Modules" / f"{module}.bas").write_text("\n".join(body) + "\n", encoding="utf-8")
+    return root
+
+
+def _renamed_copy(source: Path, target: Path) -> Path:
+    """Every file renamed, every path, screen and construct left as it was."""
+
+    import shutil
+
+    shutil.copytree(source, target)
+    renames = {}
+    for path in sorted(target.rglob("*")):
+        if path.is_file():
+            new_name = "renamed_" + path.name
+            renames[path] = path.with_name(new_name)
+    vbp = target / "Inventory.vbp"
+    text = vbp.read_text(encoding="utf-8")
+    for old, new in renames.items():
+        text = text.replace(old.name, new.name)
+    renamed_vbp = renames[vbp]
+    for old, new in renames.items():
+        old.rename(new)
+    renamed_vbp.write_text(text, encoding="utf-8")
+    return target
+
+
+def test_renaming_the_whole_project_leaves_the_confidence_vector_identical(tmp_path: Path):
+    original = _write_project(
+        tmp_path / "original",
+        ["modData", "modStock"],
+        ["frmMain", "frmProducts", "frmStock"],
+    )
+    renamed = _renamed_copy(original, tmp_path / "renamed")
+
+    before = analyse_project(original)
+    after = analyse_project(renamed)
+
+    before_rows = before["probability"]["items"]
+    after_rows = after["probability"]["items"]
+
+    assert len(before_rows) == len(after_rows)
+    assert [row["confidence"] for row in before_rows] == [
+        row["confidence"] for row in after_rows
+    ]
+    assert [row["probability"] for row in before_rows] == [
+        row["probability"] for row in after_rows
+    ]
+    assert [row["change"] for row in before_rows] == [
+        row["change"] for row in after_rows
+    ]
+    # The files really are renamed, so the invariance is not a no-op.
+    assert before_rows[0]["file"] != after_rows[0]["file"]
