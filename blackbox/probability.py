@@ -32,6 +32,17 @@ METHOD = (
 
 SEVERITY_VALUE = {"high": 5, "medium": 3, "low": 2}
 
+GRAPH_LIMITS = (
+    "CreateObject and COM instantiation, CallByName, menu items and event "
+    "handlers wired at run time, forms loaded by name, calls built from strings, "
+    "and any caller outside this project"
+)
+
+GRAPH_SOURCES = (
+    "project-file entries, symbol references to declared procedures, variables, "
+    "types and forms, and .Show calls"
+)
+
 QUOTED = re.compile(r'"[^"]{6,}"')
 PLACEHOLDER = re.compile(
     r"(example|changeme|change_me|your[_-]|placeholder|<[^>]{1,20}>|x{4,})", re.I
@@ -155,6 +166,8 @@ def estimate(
     path: list[str] | None,
     occurrences: list[str],
     method_note: str,
+    graph_files: int = 0,
+    graph_edges: int = 0,
 ) -> dict[str, Any]:
     """One row: the evidence, the estimate it supports, and why it moves.
 
@@ -230,8 +243,10 @@ def estimate(
         )
     else:
         basis.append(
-            f"execution path: none - no screen or startup path reaches {file} "
-            "through the dependency graph"
+            f"reachability: no path to {file} was found in the analysed dependency "
+            f"graph ({graph_files} files, {graph_edges} edges, built from "
+            f"{GRAPH_SOURCES}). That graph does not represent {GRAPH_LIMITS}. "
+            "Reachability is unproven, not disproved"
         )
 
     occurrence_count = len(occurrences)
@@ -283,6 +298,10 @@ def estimate(
 
     known = 1 + int(bool(path)) + int(occurrence_count > 1) + int(not signals["placeholder"])
     confidence = round(min(0.85, 0.35 + 0.12 * known), 2)
+    if not path:
+        # The map cannot prove absence of a caller, so the estimate rests on
+        # less than a row with a path does.
+        confidence = round(max(0.3, confidence - 0.10), 2)
 
     # The reason: why this evidence moves the score, in the direction it moved.
     if probability > detector_confidence + 1e-9:
@@ -307,7 +326,10 @@ def estimate(
             + (" (it is the file's own format declaration)" if signals["format"] else "")
         )
     if not path:
-        missing.append("no screen or startup path reaches the file")
+        missing.append(
+            "reachability is unproven because the analysed graph found no path to "
+            "the file"
+        )
     if occurrence_count == 1:
         missing.append("the pattern appears only once")
 
@@ -457,6 +479,8 @@ def build_probability_view(
             path=reach_paths.get(path),
             occurrences=locations_by_title.get(title, [f"{path}:{line}"]),
             method_note=method_note,
+            graph_files=len(file_list),
+            graph_edges=len(dependency_list),
         )
 
         if estimate_row["probability"] is None:

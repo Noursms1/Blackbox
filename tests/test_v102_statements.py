@@ -129,7 +129,8 @@ def test_5b_a_real_difference_still_produces_a_different_number():
     )
 
     assert unreachable["probability"] < reachable["probability"]
-    assert any("no screen or startup path" in line for line in unreachable["basis"])
+    assert any("reachability is unproven" in line.lower() for line in unreachable["basis"])
+    assert unreachable["confidence"] < reachable["confidence"]
 
 
 def test_a_statement_inside_parentheses_is_joined_too():
