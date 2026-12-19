@@ -461,6 +461,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         ("Risks", summary["risks"]),
         ("Graph edges", summary.get("graph_edges", 0)),
         ("Evidence items", summary.get("evidence_items", 0)),
+        ("Ranked findings", summary.get("priority_items", 0)),
     ]
     coverage_block = report.get("coverage") or {}
     if coverage_block:
@@ -656,11 +657,21 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         for evidence in item.get("evidence") or []:
             if not evidence.get("file"):
                 continue
+            uses = evidence.get("uses") or []
             rows.append(
                 [
                     ", ".join(sorted(_finding_ids(evidence))),
                     f"{evidence.get('file')}:{evidence.get('line')}",
                     evidence.get("excerpt") or "",
+                    (
+                        f"{len(uses)} use site(s): "
+                        + ", ".join(
+                            f"{evidence.get('file')}:{use.get('line')}"
+                            for use in uses[:6]
+                        )
+                        if uses
+                        else "no other use site found"
+                    ),
                 ]
             )
         if not rows:
@@ -679,7 +690,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         )
         risk_anchor = f"risk-{item.get('id', '')}"
         table_rows = ""
-        for finding_ids, location, code in rows:
+        for finding_ids, location, code, used_at in rows:
             linked = ", ".join(
                 f'<a href="#finding-{finding_id}" id="finding-{finding_id}">'
                 f"{escape(finding_id)}</a>"
@@ -692,11 +703,12 @@ def write_html(report: dict[str, Any], output: Path) -> None:
                 f"<td>{linked}</td>"
                 f"<td>{escape(str(location))}</td>"
                 f"<td>{escape(str(code))}</td>"
+                f"<td>{escape(str(used_at))}</td>"
                 "</tr>"
             )
         evidence_table = (
             '<div class="table-wrap"><table><thead><tr>'
-            "<th>Finding</th><th>Location</th><th>Code</th>"
+            "<th>Finding</th><th>Location</th><th>Code</th><th>Used at</th>"
             f"</tr></thead><tbody>{table_rows}</tbody></table></div>"
         )
         evidence_blocks.append(

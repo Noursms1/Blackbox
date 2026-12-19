@@ -97,13 +97,18 @@ def _looks_like_literal(value: str, config_style: bool = False) -> bool:
         return True
     if any(character.isdigit() for character in value):
         return True
-    if value.lower() != value and value.upper() != value:
+    if value.lower() != value and value.upper() != value and len(value) >= 8:
+        # A short camelCase name such as `apiKey` is a variable; a long mixed
+        # case token such as `MySecretValue` is a value.
+        return True
+    if len(value) >= 12:
         return True
     if config_style:
         # `key=value` with no spaces is a configuration line, where the right
         # hand side is a value whatever it looks like.
         return True
-    return len(value) >= 8
+    # A single lowercase word with no digits reads as a name, not a value.
+    return False
 
 
 def _inside_quoted_string(text: str, offset: int) -> bool:
@@ -120,7 +125,9 @@ def _unquote(value: str) -> str:
     return value
 
 
-def find_secret_spans(text: str, language: str = "") -> list[SecretSpan]:
+def find_secret_spans(
+    text: str, language: str = "", protect: tuple[str, ...] | set[str] = ()
+) -> list[SecretSpan]:
     """Every value in the text that is a secret, with its exact span.
 
     A credential finding needs a literal value that is not empty, not a
@@ -151,6 +158,10 @@ def find_secret_spans(text: str, language: str = "") -> list[SecretSpan]:
         if not inner or _NOT_A_VALUE.match(inner):
             continue
         if is_safe_indirection(value):
+            continue
+        if inner in protect:
+            # A name that holds a secret elsewhere in the file is a reference to
+            # it, not a value: redacting it would destroy the evidence.
             continue
         if not quoted:
             config_style = not match.group("space") and not match.group("gap")
@@ -217,7 +228,9 @@ def _redact_base64(match: re.Match[str]) -> str:
     return blob
 
 
-def redact_text(value: str, language: str = "") -> str:
+def redact_text(
+    value: str, language: str = "", protect: tuple[str, ...] | set[str] = ()
+) -> str:
     """Remove credentials from text before it is written or shown.
 
     Covers assignments (.env, ini, connection strings), bearer tokens,
@@ -230,7 +243,7 @@ def redact_text(value: str, language: str = "") -> str:
 
     text = _PRIVATE_KEY_RE.sub("[REDACTED PRIVATE KEY BLOCK]", value)
     text = _BEARER_RE.sub(f"Bearer {REDACTED}", text)
-    text = redact_spans(text, find_secret_spans(text, language))
+    text = redact_spans(text, find_secret_spans(text, language, protect))
     text = _AWS_KEY_RE.sub(REDACTED, text)
     text = _BASE64_RE.sub(_redact_base64, text)
     return text

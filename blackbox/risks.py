@@ -118,6 +118,10 @@ def assess_risks(
                         "file": item.get("file"),
                         "line": item.get("line"),
                         "excerpt": item.get("excerpt"),
+                        # Where the same value is used again. A use site is not
+                        # a second secret, so it travels with the finding that
+                        # holds the literal rather than becoming one.
+                        "uses": item.get("uses") or [],
                     }
                     for item in secrets[:50]
                 ],

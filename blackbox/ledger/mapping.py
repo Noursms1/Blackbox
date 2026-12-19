@@ -34,14 +34,16 @@ COMPATIBILITY_TITLE_MAP: dict[str, ReasonCode] = {
     "VB6 project file (.vbp)": ReasonCode.ARCH_COUPLING,
 }
 
-def redact_secret(text: str, language: str = "") -> str:
+def redact_secret(
+    text: str, language: str = "", protect: tuple[str, ...] | set[str] = ()
+) -> str:
     """Redact secret values; never return the original value.
 
     Only the span of a value that was identified as a secret is replaced, so a
     comparison, a variable name and an operator pass through untouched.
     """
 
-    return redact_text(text or "", language)
+    return redact_text(text or "", language, protect)
 
 
 def map_compatibility_finding(finding: dict[str, Any]) -> ReasonCode | None:
@@ -58,23 +60,139 @@ def is_sec_inject_rule(rule: dict[str, Any]) -> bool:
     return "request." in excerpt.lower()
 
 
+_REFERENCE_RE = re.compile(
+    r"(?i)(?P<key>[\"']?[A-Za-z0-9_.$-]*(?:password|passwd|pwd|secret|api[_-]?key|"
+    r"apikey|access[_-]?key|client[_-]?secret|auth[_-]?token|token)[\"']?)"
+    r"\s*(?P<op>=|:)\s*"
+    r"(?P<value>[A-Za-z_$][A-Za-z0-9_$]*(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*)"
+    r"\s*(?=[;,)}\]\n]|$)"
+)
+
+
+def _assigned_name(text: str, start: int) -> str:
+    """The identifier a value is assigned to, e.g. `apiKey` in `const apiKey = ...`."""
+
+    line_start = text.rfind("\n", 0, start) + 1
+    prefix = text[line_start:start]
+    equals = prefix.rfind("=")
+    if equals == -1:
+        return ""
+    before = prefix[:equals].strip()
+    match = re.search(r"([A-Za-z_$][A-Za-z0-9_$]*)\s*$", before)
+    return match.group(1) if match else ""
+
+
+_IDENTIFIER = re.compile(r"^[A-Za-z_$][A-Za-z0-9_$]*$")
+
+
 def iter_secret_findings(text: str, language: str = "") -> list[dict[str, Any]]:
     """Return redacted secret findings from file text.
 
     A finding needs a literal value: not a comparison, not an empty string, not
     an assignment between variables, and not a pointer at a secret store.
+
+    One value is one finding. A line that reads the variable holding the literal
+    is a use site of that finding, not a second secret, and a literal repeated
+    under the same key is the same value again: the value lives in one place and
+    the report must not count it twice.
     """
 
+    spans = find_secret_spans(text, language)
+    if not spans:
+        return []
+
+    # Which variable holds which literal, so a later read of it is a use site.
+    definitions: dict[str, Any] = {}
+    for span in spans:
+        name = _assigned_name(text, span.start)
+        if name and span.inner != name:
+            definitions.setdefault(name, span)
+
+    literals: list[Any] = []
+    references: list[tuple[Any, Any, str]] = []
+    for span in spans:
+        owner = next(
+            (
+                candidate
+                for name, candidate in definitions.items()
+                if span.inner == name and candidate is not span
+            ),
+            None,
+        )
+        if owner is not None:
+            references.append((owner, span, span.inner))
+            continue
+        literals.append(span)
+
+    protected = tuple(definitions)
     findings: list[dict[str, Any]] = []
-    for span in find_secret_spans(text, language):
-        raw_line = _line_at(text, span.start)
-        findings.append(
+    by_value: dict[str, dict[str, Any]] = {}
+    for span in literals:
+        value = span.inner
+        line = line_number(text, span.start)
+        if value in by_value:
+            by_value[value]["uses"].append(
+                {
+                    "line": line,
+                    "excerpt": redact_secret(
+                        _line_at(text, span.start), language, protected
+                    ),
+                    "kind": "the same literal repeated",
+                }
+            )
+            continue
+        finding = {
+            "line": line,
+            "excerpt": redact_secret(_line_at(text, span.start), language, protected),
+            "match": "[REDACTED]",
+            "uses": [],
+        }
+        by_value[value] = finding
+        findings.append(finding)
+
+    for owner, reference, name in references:
+        finding = by_value.get(owner.inner)
+        if finding is None:
+            continue
+        line = line_number(text, reference.start)
+        if line == finding["line"]:
+            continue
+        if any(use["line"] == line for use in finding["uses"]):
+            continue
+        finding["uses"].append(
             {
-                "line": line_number(text, span.start),
-                "excerpt": redact_secret(raw_line, language),
-                "match": "[REDACTED]",
+                "line": line,
+                "excerpt": redact_secret(
+                    _line_at(text, reference.start), language, protected
+                ),
+                "kind": f"reads the variable {name}",
             }
         )
+
+    # A reference that names a secret variable is a use site, wherever it is.
+    for match in _REFERENCE_RE.finditer(text):
+        name = match.group("value").rsplit(".", 1)[-1]
+        owner = definitions.get(name)
+        if owner is None:
+            continue
+        finding = by_value.get(owner.inner)
+        if finding is None:
+            continue
+        line = line_number(text, match.start())
+        if line == finding["line"] or line == line_number(text, owner.start):
+            continue
+        if any(use["line"] == line for use in finding["uses"]):
+            continue
+        finding["uses"].append(
+            {
+                "line": line,
+                "excerpt": redact_secret(
+                    _line_at(text, match.start()), language, protected
+                ),
+                "kind": f"reads the variable {name}",
+            }
+        )
+
     return findings
 
 

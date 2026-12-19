@@ -443,6 +443,49 @@ def analyse_project(
     report["sniffed_unknowns"] = [
         {"path": path, **identity} for path, identity in sorted(sniffed.items())
     ]
+    # Every counter in the summary is the length of the collection the report
+    # body renders, computed here from those collections so the two cannot
+    # disagree. A reader who trusts the summary and a reader who scrolls must
+    # see the same numbers.
+    report["summary"].update(
+        {
+            "total_files": len(report["files"]),
+            "legacy_files": sum(1 for item in report["files"] if item["legacy"]),
+            "binary_files": sum(1 for item in report["files"] if item["binary"]),
+            "unknown_files": sum(
+                1 for item in report["files"] if item["language"] == "Unknown"
+            ),
+            "dependencies": len(report["dependencies"]),
+            "symbols": len(report["symbols"]),
+            "compatibility_findings": len(report["compatibility"]),
+            "risks": len(report["risks"]),
+            "unreadable_files": len(report["unreadable_files"]),
+            "analysis_errors": len(report["analysis_errors"]),
+            "graph_edges": len(report["dependency_graph"]["edges"]),
+            "evidence_items": len(report["evidence_index"]["items"]),
+            "priority_items": len(report["priorities"]["items"]),
+            "top_priority_file": (
+                report["priorities"]["files"][0]["file"]
+                if report["priorities"]["files"]
+                else None
+            ),
+        }
+    )
+    report["summary_check"] = {
+        "dependencies": [len(report["dependencies"]), "dependencies"],
+        "symbols": [len(report["symbols"]), "symbols"],
+        "compatibility_findings": [len(report["compatibility"]), "compatibility"],
+        "risks": [len(report["risks"]), "risks"],
+        "graph_edges": [
+            len(report["dependency_graph"]["edges"]),
+            "dependency_graph.edges",
+        ],
+        "evidence_items": [
+            len(report["evidence_index"]["items"]),
+            "evidence_index.items",
+        ],
+        "priority_items": [len(report["priorities"]["items"]), "priorities.items"],
+    }
     report["finding_review"] = finding_review(report)
     report["six_question_check"] = six_question_check(report)
     report["criteria_status"] = criteria_status(report)
