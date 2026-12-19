@@ -147,3 +147,23 @@ def test_analysis_errors_are_redacted(tmp_path: Path, monkeypatch):
 
     assert "fake-fixture-credential" not in payload
     assert "[REDACTED" in payload
+
+
+def test_stored_error_text_is_redacted(tmp_path: Path):
+    from blackbox import storage
+
+    db = tmp_path / "bb.db"
+    conn = storage.open_db(db)
+    project_id = storage.get_or_create_project(conn, "p", "/tmp/p")
+    scan_id = storage.create_scan(conn, project_id, "/tmp/p", 100)
+    storage.set_scan_ledger_status(
+        conn,
+        scan_id,
+        ledger_status="failed",
+        ledger_error="ledger failed reading Password=fake-fixture-credential",
+    )
+    row = conn.execute("SELECT ledger_error FROM scans WHERE id=?", (scan_id,)).fetchone()
+    conn.close()
+
+    assert "fake-fixture-credential" not in row["ledger_error"]
+    assert "[REDACTED]" in row["ledger_error"]

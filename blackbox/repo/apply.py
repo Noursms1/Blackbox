@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import Any
 
 from blackbox import storage
+from blackbox.redact import redact_text
 from blackbox.repo.gitrunner import GitError
 from blackbox.repo import gitrunner as _gitrunner
 from blackbox.repo.sandbox import SandboxError, _parse_patch_paths, _validate_patch_paths
@@ -318,7 +319,7 @@ def apply_proposal(
                 pass
             try:
                 conn.execute("UPDATE applied_proposals SET status='failed', finished_at=?, error=? WHERE id=?",
-                             (storage.utc_now(), str(exc)[:500], applying_id))
+                             (storage.utc_now(), redact_text(str(exc))[:500], applying_id))
                 conn.commit()
             except Exception:
                 pass
@@ -329,7 +330,7 @@ def apply_proposal(
         if applying_id is not None:
             try:
                 conn.execute("UPDATE applied_proposals SET status='failed', finished_at=?, error=? WHERE id=?",
-                             (storage.utc_now(), str(exc)[:500], applying_id))
+                             (storage.utc_now(), redact_text(str(exc))[:500], applying_id))
                 conn.commit()
             except Exception:
                 pass

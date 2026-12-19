@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from blackbox import storage
+from blackbox.redact import redact_text
 from blackbox.ledger.fingerprint import compute_fingerprint
 from blackbox.ledger.mapping import redact_secret
 from blackbox.repo.sandbox import Sandbox, SandboxError
@@ -137,7 +138,12 @@ def verify_patch(
                 storage.utc_now(),
                 result,
                 summary,
-                json.dumps({"new_findings": new_findings, "removed_findings": removed_findings}, ensure_ascii=False),
+                redact_text(
+                    json.dumps(
+                        {"new_findings": new_findings, "removed_findings": removed_findings},
+                        ensure_ascii=False,
+                    )
+                ),
                 "local-user",
             ),
         )

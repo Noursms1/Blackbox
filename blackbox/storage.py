@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from blackbox.redact import redact_text
+
 import json
 import os
 import sqlite3
@@ -722,7 +724,11 @@ def set_scan_ledger_status(
 ) -> None:
     conn.execute(
         "UPDATE scans SET ledger_status = ?, ledger_error = ? WHERE id = ?",
-        (ledger_status, ledger_error, scan_id),
+        (
+            ledger_status,
+            redact_text(ledger_error) if ledger_error else ledger_error,
+            scan_id,
+        ),
     )
     conn.commit()
 
