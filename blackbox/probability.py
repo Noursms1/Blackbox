@@ -220,6 +220,7 @@ def estimate(
             ),
             "contexts": [],
             "context_count": 0,
+            "further_contexts": 0,
             "context_partition": [],
             "independence_score": 0.0,
         }
@@ -287,9 +288,14 @@ def estimate(
         contexts.setdefault(key, []).append(f"{item.get('file')}:{item.get('line')}")
     distinct_contexts = len(contexts)
 
-    if distinct_contexts >= 3:
+    # The cited occurrence's own context is already priced by the path signal:
+    # the path weight says the file is reachable, and that reachability is what
+    # puts the cited occurrence in its context. Only contexts beyond the cited
+    # one are independent evidence, so the same edge is never counted twice.
+    further_contexts = max(0, distinct_contexts - 1)
+    if further_contexts >= 2:
         recurrence_weight = WEIGHT_REPEAT_MANY
-    elif distinct_contexts == 2:
+    elif further_contexts == 1:
         recurrence_weight = WEIGHT_REPEAT
     else:
         recurrence_weight = WEIGHT_REPEAT_SAME_CONTEXT
@@ -311,7 +317,8 @@ def estimate(
             )
         basis.append(
             f"recurrence: {occurrence_count} occurrences in {distinct_contexts} "
-            "distinct context(s). Independence by dimension: "
+            f"distinct context(s), of which {further_contexts} are independent of "
+            "the cited occurrence. Independence by dimension: "
             f"{len(screens)} screen or startup path(s), {len(procedures)} "
             f"procedure(s), {len(shapes)} construct shape(s). "
             + (
@@ -477,6 +484,7 @@ def estimate(
             for key, places in contexts.items()
         ],
         "context_count": distinct_contexts,
+        "further_contexts": further_contexts,
         "context_partition": sorted(len(places) for places in contexts.values()),
         "independence_score": recurrence_weight,
     }
@@ -628,6 +636,7 @@ def build_probability_view(
                 "change_reason": estimate_row["change_reason"],
                 "contexts": estimate_row["contexts"],
                 "context_count": estimate_row["context_count"],
+                "further_contexts": estimate_row["further_contexts"],
                 "context_partition": estimate_row["context_partition"],
                 "independence_score": estimate_row["independence_score"],
                 "basis": estimate_row["basis"],
