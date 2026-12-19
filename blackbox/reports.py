@@ -502,7 +502,15 @@ def write_html(report: dict[str, Any], output: Path) -> None:
                 f"{escape(str(item.get('finding_id', '')))} "
                 f"{escape(str(item.get('title') or ''))}"
                 f'<br><span class="empty">{escape(str(item.get("file") or ""))}'
-                f":{escape(str(item.get('line') or ''))}</span>",
+                f":{escape(str(item.get('line') or ''))}</span>"
+                f'<br><span class="empty">evidence {escape(str(item.get("evidence_id") or ""))}'
+                f" {escape(str(item.get('evidence_role') or ''))}"
+                + (
+                    f", derived from {escape(str(item.get('derived_from')))}"
+                    if item.get("derived_from")
+                    else ""
+                )
+                + f"; marginal {escape(str(item.get('marginal_contribution')))}</span>",
                 item.get("current_score", ""),
                 "Unknown" if item.get("probability") is None else item["probability"],
                 item.get("confidence", ""),

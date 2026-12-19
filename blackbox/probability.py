@@ -15,6 +15,7 @@ because little evidence was available, and the table says so in both columns.
 
 from __future__ import annotations
 
+import hashlib
 import re
 from typing import Any, Iterable, Mapping
 
@@ -132,9 +133,13 @@ def _reachable_files(
     return reached, paths
 
 
-# The scale leaves room for every signal to show: no single signal can reach the
-# ceiling, and only the strongest combination of independent evidence does.
-BASE = 0.45
+# PRIOR_FLOOR is not evidence. It is the point an estimate starts from when
+# nothing is known, and it never enters the evidence chain: the basis prints it
+# as a floor, not as a signal. The scale leaves room for every signal to show,
+# so no single signal reaches the ceiling and only the strongest combination of
+# independent evidence does.
+PRIOR_FLOOR = 0.45
+BASE = PRIOR_FLOOR
 WEIGHT_CONSTRUCT = 0.30
 WEIGHT_FORMAT = 0.20
 WEIGHT_REACHABLE = 0.12
@@ -150,6 +155,25 @@ STRING_LITERAL = re.compile(r'"[^"]*"')
 CONTROL_REFERENCE = re.compile(
     r"\b(?:txt|cbo|lst|opt|chk|fra|pic|cmd|lbl|tmr|mnu)\w*|\bMe\.\w+", re.I
 )
+
+
+def evidence_identity(
+    file: str, statement: Statement | None, line: Any, excerpt: str
+) -> str:
+    """One piece of evidence: the file, the statement's line range, its text.
+
+    Two findings with the same identity cite the same evidence, whatever rule
+    raised them.
+    """
+
+    if statement is not None:
+        span = f"{statement.start}-{statement.end}"
+        text = statement.text
+    else:
+        span = str(line)
+        text = excerpt
+    digest = hashlib.sha1(f"{file}|{span}|{text}".encode("utf-8")).hexdigest()
+    return digest[:12]
 
 
 def construct_shape(text: str) -> str:
@@ -175,6 +199,27 @@ def _line_text(statement: Statement, number: int) -> str:
 
 def _signed(value: float) -> str:
     return f"{value:+.2f}"
+
+
+def reason_for(change: str, mechanism: str, higher: str, lower: str, note: str) -> str:
+    if change == "rose":
+        return (
+            "The score rose because " + mechanism
+            + ", which the detector's confidence did not account for" + note
+            + f". It would rise further with {higher}, and fall with {lower}."
+        )
+    if change == "fell":
+        return (
+            "The score fell because " + mechanism
+            + ", so the detector's confidence assumed more than the cited evidence "
+            "supports" + note
+            + f". It would rise with {higher}, and fall further with {lower}."
+        )
+    return (
+        "The score did not move because the path that causes the risk did not "
+        "change and the evidence is what the detector already assumed: "
+        + mechanism + note + ". No new evidence would justify reclassifying it."
+    )
 
 
 def estimate(
@@ -218,6 +263,10 @@ def estimate(
                 "part of the analysis, and a missing line is not evidence that the "
                 "problem is unlikely. It stays unestimated until the line is read."
             ),
+            "mechanism": "",
+            "higher": "",
+            "lower": "",
+            "placeholder_note": "",
             "contexts": [],
             "context_count": 0,
             "further_contexts": 0,
@@ -227,7 +276,7 @@ def estimate(
         }
 
     total = BASE
-    basis: list[str] = []
+    basis: list[str] = [f"prior floor {PRIOR_FLOOR:.2f} (no evidence either way)"]
 
     construct_note = ""
     if signals["direct"]:
@@ -449,6 +498,7 @@ def estimate(
         if signals["placeholder"]
         else ""
     )
+    mechanism = "; ".join(strong or missing)
 
     if change == "rose":
         reason = (
@@ -483,6 +533,10 @@ def estimate(
         "basis": basis,
         "change": change,
         "change_reason": reason,
+        "mechanism": mechanism,
+        "higher": higher,
+        "lower": lower,
+        "placeholder_note": placeholder_note,
         "contexts": [
             {
                 "screen": key[0],
@@ -565,7 +619,8 @@ def build_probability_view(
     excerpts = excerpts or {}
     texts = texts or {}
 
-    rows: list[dict[str, Any]] = []
+    # Pass one: what each finding cites, and which evidence that is.
+    prepared: list[dict[str, Any]] = []
     for finding in findings:
         path = str(finding.get("file") or "")
         line = finding.get("line")
@@ -587,7 +642,9 @@ def build_probability_view(
         else:
             risk_ids = finding.get("risk_ids") or []
             risk = risk_by_id.get(risk_ids[0]) if risk_ids else None
-            severity = str((risk or {}).get("severity") or finding.get("severity") or "medium")
+            severity = str(
+                (risk or {}).get("severity") or finding.get("severity") or "medium"
+            )
             severity_value = SEVERITY_VALUE.get(severity.lower(), 3)
             detector_confidence = float((risk or {}).get("confidence") or 0.0)
             current_score = priority_score(
@@ -602,57 +659,173 @@ def build_probability_view(
             else None
         )
 
-        estimate_row = estimate(
-            finding=finding,
-            severity_value=severity_value,
-            detector_confidence=round(detector_confidence, 2),
-            excerpt=excerpt,
-            file=path,
-            line=line,
-            statement=statement,
-            path=reach_paths.get(path),
-            occurrences=occurrences_by_title.get(
-                title,
-                [{"file": path, "line": line, "screen": "", "procedure": "", "shape": ""}],
+        prepared.append(
+            {
+                "finding": finding,
+                "path": path,
+                "line": line,
+                "title": title,
+                "exposure": exposure,
+                "centrality": centrality,
+                "severity_value": severity_value,
+                "detector_confidence": round(detector_confidence, 2),
+                "current_score": current_score,
+                "method_note": method_note,
+                "excerpt": excerpt,
+                "statement": statement,
+                "identity": evidence_identity(path, statement, line, excerpt),
+            }
+        )
+
+    # Pass two: one evidence node per identity, one evaluation per node.
+    nodes: dict[str, list[dict[str, Any]]] = {}
+    for item in prepared:
+        nodes.setdefault(item["identity"], []).append(item)
+
+    rows: list[dict[str, Any]] = []
+    evidence_nodes: list[dict[str, Any]] = []
+    for position, (identity, members) in enumerate(nodes.items(), start=1):
+        node_id = f"E-{position:04d}"
+        primary = max(
+            members,
+            key=lambda item: (
+                item["severity_value"],
+                item["exposure"] * item["centrality"],
+                item["current_score"],
             ),
-            method_note=method_note,
+        )
+        estimate_row = estimate(
+            finding=primary["finding"],
+            severity_value=primary["severity_value"],
+            detector_confidence=primary["detector_confidence"],
+            excerpt=primary["excerpt"],
+            file=primary["path"],
+            line=primary["line"],
+            statement=primary["statement"],
+            path=reach_paths.get(primary["path"]),
+            occurrences=occurrences_by_title.get(
+                primary["title"],
+                [
+                    {
+                        "file": primary["path"],
+                        "line": primary["line"],
+                        "screen": "",
+                        "procedure": "",
+                        "shape": "",
+                    }
+                ],
+            ),
+            method_note=primary["method_note"],
             graph_files=len(file_list),
             graph_edges=len(dependency_list),
         )
 
-        if estimate_row["probability"] is None:
-            proposed_score = None
-        else:
-            proposed_score = priority_score(
-                severity_value, exposure, centrality, estimate_row["probability"]
+        probability = estimate_row["probability"]
+        for item in members:
+            item["own_score"] = (
+                None
+                if probability is None
+                else priority_score(
+                    item["severity_value"],
+                    item["exposure"],
+                    item["centrality"],
+                    probability,
+                )
             )
+        node_score = max(
+            (item["own_score"] for item in members if item["own_score"] is not None),
+            default=None,
+        )
 
-        rows.append(
+        evidence_nodes.append(
             {
-                "finding_id": finding["id"],
-                "title": title,
-                "file": path,
-                "line": line,
-                "severity": finding.get("severity"),
-                "severity_value": severity_value,
-                "exposure": exposure,
-                "centrality": centrality,
-                "current_score": current_score,
-                "probability": estimate_row["probability"],
+                "evidence_id": node_id,
+                "file": primary["path"],
+                "line": primary["line"],
+                "statement": (
+                    primary["statement"].describe() if primary["statement"] else ""
+                ),
+                "probability": probability,
                 "confidence": estimate_row["confidence"],
-                "status": estimate_row["status"],
-                "proposed_score": proposed_score,
-                "change": estimate_row["change"],
-                "change_reason": estimate_row["change_reason"],
-                "contexts": estimate_row["contexts"],
-                "context_count": estimate_row["context_count"],
-                "further_contexts": estimate_row["further_contexts"],
-                "context_partition": estimate_row["context_partition"],
-                "independence_score": estimate_row["independence_score"],
-                "support_factors": estimate_row["support_factors"],
-                "basis": estimate_row["basis"],
+                "finding_ids": [item["finding"]["id"] for item in members],
+                "rules": [item["title"] for item in members],
+                "node_score": node_score,
             }
         )
+
+        for item in members:
+            others = [
+                other["own_score"]
+                for other in members
+                if other is not item and other["own_score"] is not None
+            ]
+            without_this = max(others, default=0.0)
+            marginal = (
+                None
+                if node_score is None
+                else round(float(node_score) - float(without_this), 2)
+            )
+            own_confidence = item["detector_confidence"]
+            if probability is None:
+                own_change = "unknown"
+            elif probability > own_confidence + 1e-9:
+                own_change = "rose"
+            elif probability < own_confidence - 1e-9:
+                own_change = "fell"
+            else:
+                own_change = "unchanged"
+            own_reason = (
+                estimate_row["change_reason"]
+                if own_change == estimate_row["change"]
+                else reason_for(
+                    own_change,
+                    estimate_row["mechanism"],
+                    estimate_row["higher"],
+                    estimate_row["lower"],
+                    estimate_row["placeholder_note"],
+                )
+                + f" The detector's confidence in the match for this finding was "
+                f"{own_confidence}."
+            )
+
+            rows.append(
+                {
+                    "finding_id": item["finding"]["id"],
+                    "title": item["title"],
+                    "file": item["path"],
+                    "line": item["line"],
+                    "severity": item["finding"].get("severity"),
+                    "severity_value": item["severity_value"],
+                    "exposure": item["exposure"],
+                    "centrality": item["centrality"],
+                    "current_score": item["current_score"],
+                    "probability": probability,
+                    "confidence": estimate_row["confidence"],
+                    "status": estimate_row["status"],
+                    "proposed_score": item["own_score"],
+                    "change": own_change,
+                    "change_reason": own_reason,
+                    "contexts": estimate_row["contexts"],
+                    "context_count": estimate_row["context_count"],
+                    "further_contexts": estimate_row["further_contexts"],
+                    "context_partition": estimate_row["context_partition"],
+                    "independence_score": estimate_row["independence_score"],
+                    "support_factors": estimate_row["support_factors"],
+                    "basis": estimate_row["basis"],
+                    "evidence_id": node_id,
+                    "evidence_role": (
+                        "primary" if item is primary else "derived"
+                    ),
+                    "derived_from": (
+                        ""
+                        if item is primary
+                        else primary["finding"]["id"]
+                    ),
+                    "evidence_rules": [other["title"] for other in members],
+                    "node_score": node_score,
+                    "marginal_contribution": marginal,
+                }
+            )
 
     counts = Counter(row["change"] for row in rows)
     summary = {
@@ -663,6 +836,26 @@ def build_probability_view(
         "could_not_estimate": counts.get("unknown", 0),
         "severity_changed": 0,
         "bands_changed": 0,
+        "evidence_nodes": len(evidence_nodes),
+        "findings_on_shared_evidence": sum(
+            1 for row in rows if row["evidence_role"] == "derived"
+        ),
+        "total_proposed_score": round(
+            sum(
+                float(node["node_score"])
+                for node in evidence_nodes
+                if node["node_score"] is not None
+            ),
+            2,
+        ),
+        "total_marginal_score": round(
+            sum(
+                float(row["marginal_contribution"] or 0)
+                for row in rows
+                if row["evidence_role"] == "primary"
+            ),
+            2,
+        ),
     }
 
     def _example(change: str) -> dict[str, Any] | None:
@@ -685,4 +878,60 @@ def build_probability_view(
         "unchanged": _example("unchanged"),
     }
 
-    return {"method": METHOD, "summary": summary, "items": rows, "examples": examples}
+    return {
+        "method": METHOD,
+        "summary": summary,
+        "items": rows,
+        "evidence_nodes": evidence_nodes,
+        "examples": examples,
+    }
+
+
+def view_without(view: Mapping[str, Any], finding_id: str) -> dict[str, Any]:
+    """The same table with one finding removed.
+
+    The probability of an evidence node is a function of the evidence, not of how
+    many findings cite it, so removing a finding leaves the other findings on the
+    same node exactly as they were. Only the node's score and the remaining
+    marginals can change.
+    """
+
+    rows = [row for row in view.get("items") or [] if row["finding_id"] != finding_id]
+    removed = [
+        row for row in view.get("items") or [] if row["finding_id"] == finding_id
+    ]
+    if not removed:
+        return {"items": rows, "evidence_nodes": view.get("evidence_nodes") or []}
+
+    evidence_id = removed[0]["evidence_id"]
+    node_rows = [row for row in rows if row["evidence_id"] == evidence_id]
+    node_score = max(
+        (float(row["proposed_score"]) for row in node_rows if row["proposed_score"]),
+        default=None,
+    )
+    for row in node_rows:
+        others = [
+            float(other["proposed_score"] or 0.0)
+            for other in node_rows
+            if other["finding_id"] != row["finding_id"]
+        ]
+        row["node_score"] = node_score
+        row["marginal_contribution"] = (
+            None
+            if node_score is None
+            else round(node_score - max(others, default=0.0), 2)
+        )
+
+    nodes = [
+        dict(node, node_score=node_score, finding_ids=[
+            item for item in node["finding_ids"] if item != finding_id
+        ])
+        if node["evidence_id"] == evidence_id
+        else node
+        for node in view.get("evidence_nodes") or []
+    ]
+    total = round(
+        sum(float(node["node_score"]) for node in nodes if node["node_score"] is not None),
+        2,
+    )
+    return {"items": rows, "evidence_nodes": nodes, "total": total}

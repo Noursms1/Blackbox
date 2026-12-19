@@ -93,3 +93,31 @@ every file in it, with its .vbp rewritten, must leave the context partition, the
 independence score, the probability and the confidence identical row by row. The
 suite asserts that, including the intermediate values, so a name that found its
 way into the computation would fail the test rather than pass quietly.
+
+## Every weight, and what it is
+
+No weight enters the equation without a definition of its source and its
+function. This table is the audit trail: what each number is, what it reads, what
+it does, and whether the same evidence is already counted somewhere else.
+
+| Name | Value | Type | Source, and how it is proven | Function | Already counted elsewhere? |
+| --- | --- | --- | --- | --- | --- |
+| Prior floor | 0.45 | floor | no data at all; it is the point an estimate starts from | keeps an unproven finding from being reported as impossible | not evidence, so it is outside the evidence chain and appears in the basis as a floor |
+| Construct visible | +0.30 | evidence | the joined statement's text, read by the construct reader: a credential assignment, a value the user controls concatenated into a statement, or a call into the old runtime or COM object | the problem is present in the code, not inferred | shares its text with the placeholder signal, which suppresses this weight instead of adding to it; shares its text with the shape component of context identity, which groups occurrences but carries no weight |
+| Format declaration | +0.20 | evidence | the same reader, when the line is the file's own declaration (VERSION, Type=Exe, Begin VB.) | the file's format is proven, but not that behaviour depends on the runtime | same text as above; it is the weaker of the two construct readings, never both |
+| Path found | +0.12 | evidence | the dependency graph: .vbp entries, symbol references to declared procedures, variables, types and forms, and .Show calls | the code can be reached from a screen or the startup path | the same edges give a context its screen, so the cited occurrence's own context is excluded from independence and this edge is priced once |
+| Independent contexts | +0.05 (one) / +0.08 (two or more) | evidence | the contexts of the other occurrences: screen from the graph, procedure and shape from the text | the construct recurs where a different entry point, procedure or construct shape carries it | derived in kind from the path and construct sources, but about different occurrences, so it states a different fact; the cited occurrence's context is never counted here |
+| Placeholder value | -0.25 | evidence | the value inside the same statement, matched against placeholder forms | the value may not be live, so the problem may not exist | same text as the construct reading, and it holds that reading at zero rather than being summed with it |
+| Confidence floor | 0.35 | floor | no data; the minimum confidence for an estimate with one support factor | keeps confidence from reaching zero when a single fact is known | not evidence; it is outside the support count |
+| Confidence per support factor | +0.12 | evidence-derived | the independent facts counted: statement read, path found, at least one further context, value not a placeholder | says how much the estimate rests on, not how likely the problem is | reads the same facts as the probability components, on purpose: probability answers "how likely", confidence answers "on how much" |
+| Ceiling and floor | 0.95 / 0.05 | bound | - | keeps an estimate inside the range an estimate can honestly occupy | not a weight |
+
+Two rules follow from the table and are enforced in the code and the tests:
+
+- one evidence node is evaluated once, however many rules point at it: findings
+  that cite the same file, statement range and statement text share one
+  evaluation, one rule is primary, the others are recorded as derived from it and
+  carry no independent weight;
+- no fact is counted twice: a fact that arrives through two representations is
+  counted in one place and left out of the other, and a missing fact simply does
+  not count rather than being subtracted again.
