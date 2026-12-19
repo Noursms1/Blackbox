@@ -153,3 +153,11 @@ Therefore:
 This is the same family as the approval rule: the tool's own output is part of
 the threat surface, and a control that is not enforced at the point of writing
 is not a control.
+
+## Business impact
+
+The business impact of a risk is reported in three classes and never mixed:
+what the analysis proved, what was inferred and the facts it rests on, and what
+is unknown until the owner supplies it. Cost and downtime are never estimated.
+`docs/BUSINESS_IMPACT.md` states the classes, the wording rules and the limit of
+what "proven" means.

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+import re
 from html import escape
 from pathlib import Path
 from typing import Any
@@ -65,6 +66,79 @@ def _action_cell(item: dict[str, Any]) -> str:
         return f'<span class="empty">{phase_id}</span>'
     anchor = escape(str(action_id))
     return f'<a href="#action-{anchor}" id="action-{anchor}">{anchor}</a><br><span class="empty">{phase_id}</span>'
+
+
+def _impact_cell(item: dict) -> str:
+    """One line per class: what was proven, what was inferred, what is unknown."""
+
+    impact = item.get("business_impact") or {}
+    level = str(item.get("impact", ""))
+    proven: list[str] = []
+    for entry in impact.get("proven") or []:
+        statement = str(entry.get("statement") or "")
+        match = re.match(r"(\d+ of \d+ screens?)", statement)
+        if match:
+            proven.append(match.group(1))
+            continue
+        match = re.match(r"(\d+ of \d+ tables?)", statement)
+        if match:
+            proven.append(match.group(1))
+            continue
+        if statement.startswith("the files are on the startup path"):
+            proven.append("on the startup path")
+        elif statement.startswith("the files are not on the startup path"):
+            proven.append("not on the startup path")
+    unknown = [
+        "cost" if str(entry.get("field") or "") == "cost of unavailability" else "downtime"
+        for entry in impact.get("owner") or []
+        if str(entry.get("field") or "") in {"cost of unavailability", "tolerable downtime"}
+    ]
+    return (
+        f"<b>{escape(level)}</b>, inferred"
+        + ("<br>proven: " + escape(", ".join(proven)) if proven else "")
+        + (
+            "<br>unknown: " + escape(", ".join(dict.fromkeys(unknown)))
+            if unknown
+            else ""
+        )
+    )
+
+
+def _impact_block(impact: dict) -> str:
+    """Business impact in its three classes, never mixed."""
+
+    if not impact:
+        return ""
+    proven = "".join(
+        f"<li>{escape(str(entry.get('statement') or ''))}"
+        f'<br><span class="empty">evidence: '
+        f"{escape(str(entry.get('evidence') or ''))}</span></li>"
+        for entry in impact.get("proven") or []
+    )
+    inferred = "".join(
+        f"<li>{escape(str(entry.get('statement') or ''))}"
+        f'<br><span class="empty">basis: '
+        f"{escape(str(entry.get('basis') or ''))}</span></li>"
+        for entry in impact.get("inferred_from") or []
+    )
+    owner = "".join(
+        f"<li>{escape(str(entry.get('field') or ''))}: not supplied"
+        f'<br><span class="empty">question for the owner: '
+        f"{escape(str(entry.get('question') or ''))}</span></li>"
+        for entry in impact.get("owner") or []
+    )
+    return (
+        "<h4>Business impact, in three classes</h4>"
+        "<p><b>Proven by the analysis</b></p>"
+        f"<ul>{proven or '<li>Nothing about the business was proven.</li>'}</ul>"
+        "<p><b>Inferred, with its basis</b></p>"
+        f"<ul>{inferred or '<li>No inference was made.</li>'}</ul>"
+        "<p><b>Unknown until the owner answers</b></p>"
+        f"<ul>{owner or '<li>The analysis needed no fact from the owner.</li>'}</ul>"
+        '<p class="empty">No cost and no downtime figure is estimated here. '
+        "They stay empty until the owner supplies the data.</p>"
+    )
+
 
 
 def _table(
@@ -240,7 +314,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
                 item["title"],
                 item.get("category", ""),
                 item.get("priority", ""),
-                f"{item.get('impact', '')}: {(item.get('business_impact') or {}).get('operation', '')}",
+                _impact_cell(item),
                 item["severity"],
                 item["likelihood"],
                 item["confidence"],
@@ -249,6 +323,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             ]
             for item in report["risks"]
         ],
+        raw_columns={4},
     )
 
     if report["risks"]:
@@ -309,8 +384,6 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             )
         if not rows:
             continue
-        impact = item.get("business_impact") or {}
-        basis = "; ".join(str(line) for line in (impact.get("basis") or []))
         why = str(item.get("justification") or "")
         fixing = actions_by_risk.get(str(item.get("id")), [])
         fix_line = (
@@ -354,7 +427,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             + (f'<p class="empty">{escape(why)}</p>' if why else "")
             + evidence_table
             + fix_line
-            + (f'<p class="empty">{escape(basis)}</p>' if basis else "")
+            + _impact_block(item.get("business_impact") or {})
             + "</article>"
         )
 
@@ -834,7 +907,13 @@ footer {{
         {compatibility}
         {compat_rules_html}
     </section>
-    <section><h2>Risk assessment</h2>{risk_html}{evidence_html}{needs_html}</section>
+    <section><h2>Risk assessment</h2>
+    <p class="empty">Business impact is reported in three classes and they are
+    never mixed: what the analysis proved, with the reference that proves it;
+    what was inferred, with the facts the inference rests on; and what is unknown
+    until the owner supplies it, left empty with the question stated. No cost and
+    no downtime figure is estimated from the code.</p>
+    {risk_html}{evidence_html}{needs_html}</section>
     <section><h2>Probability estimate per finding</h2>{probability_html}</section>
     <section><h2>Priority list</h2>{priority_html}</section>
     <section><h2>Roadmap</h2>{roadmap_html}</section>
