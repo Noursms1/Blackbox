@@ -79,3 +79,25 @@ def test_every_finding_reaches_its_work_item_in_two_steps(tmp_path: Path):
     for item in items:
         if item["source"].startswith("risk:"):
             assert any(risk_id in item["source"] for risk_id in risks), item["source"]
+
+
+def test_every_risk_names_the_findings_it_aggregates(tmp_path: Path):
+    report = analyse_project(_project(tmp_path / "proj"))
+    index = {item["id"]: item for item in report["findings"]}
+
+    assert report["risks"]
+    for risk in report["risks"]:
+        assert risk["finding_ids"], risk["title"]
+        for finding_id in risk["finding_ids"]:
+            assert finding_id in index
+            assert index[finding_id]["file"]
+
+    non_compatibility = [
+        risk for risk in report["risks"] if risk["category"] != "compatibility"
+    ]
+    assert non_compatibility
+    for risk in non_compatibility:
+        assert any(
+            index[finding_id]["source"] == "risk evidence"
+            for finding_id in risk["finding_ids"]
+        )

@@ -49,7 +49,7 @@ def build_register(
     system: dict[str, Any] | None = None,
     dependencies: list[Dependency] | None = None,
     texts: dict[str, str] | None = None,
-) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Give every finding and every risk a stable id, and link them.
 
     The chain is finding id -> risk id -> work item, so a reader can follow a
@@ -65,14 +65,45 @@ def build_register(
         for finding in findings
     }
 
+    finding_index = [
+        {
+            "id": finding["id"],
+            "title": finding["title"],
+            "file": finding["evidence"]["file"],
+            "line": finding["evidence"]["line"],
+            "severity": finding.get("severity"),
+            "category": "compatibility",
+            "source": "compatibility finding",
+        }
+        for finding in findings
+    ]
+    assigned = len(findings)
+
     rows = serialise(risks)
     for row in rows:
-        linked = [
-            by_key[(item["title"], item["file"], item["line"])]["id"]
-            for item in row.get("evidence") or []
-            if isinstance(item, dict)
-            and (item.get("title"), item.get("file"), item.get("line")) in by_key
-        ]
+        linked: list[str] = []
+        for item in row.get("evidence") or []:
+            if not isinstance(item, dict):
+                continue
+            key = (item.get("title"), item.get("file"), item.get("line"))
+            if key in by_key:
+                linked.append(by_key[key]["id"])
+                continue
+            if key not in by_key:
+                assigned += 1
+                by_key[key] = {"id": f"F-{assigned:04d}"}
+                finding_index.append(
+                    {
+                        "id": by_key[key]["id"],
+                        "title": item.get("title"),
+                        "file": item.get("file"),
+                        "line": item.get("line"),
+                        "severity": item.get("severity") or row.get("severity"),
+                        "category": row.get("category"),
+                        "source": "risk evidence",
+                    }
+                )
+            linked.append(by_key[key]["id"])
         row["finding_ids"] = sorted(set(linked))
 
     system = system or {}
@@ -104,10 +135,10 @@ def build_register(
             str(row.get("title", "")),
         )
     )
-    for index, row in enumerate(rows, start=1):
-        row["id"] = f"R-{index:03d}"
+    for position, row in enumerate(rows, start=1):
+        row["id"] = f"R-{position:03d}"
 
-    return findings, rows
+    return findings, rows, finding_index
 
 
 def owner_facts(rows: list[dict[str, Any]]) -> list[str]:

@@ -191,7 +191,7 @@ def analyse_project(
         quality=quality,
     )
 
-    findings, risk_rows = build_register(
+    findings, risk_rows, finding_index = build_register(
         compatibility=compatibility,
         risks=risks,
         system=system,
@@ -247,6 +247,7 @@ def analyse_project(
         "dependencies": serialise(dependencies),
         "symbols": serialise(symbols),
         "compatibility": findings,
+        "findings": finding_index,
         "risks": risk_rows,
         "owner_facts_needed": owner_facts(risk_rows),
         "priorities": priorities,
