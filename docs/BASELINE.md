@@ -5,23 +5,23 @@ releases against it.
 
 ## The numbers
 
-Measured at commit `4554113` on master, 2026-12-19. Build caches
+Measured at commit `6f9c428` on master, 2026-12-19. Build caches
 (`__pycache__`, `*.pyc`) are excluded from every count, and this file is
 excluded from the `docs/` count so the number stays the one it records.
 
 | Area | What is counted | Value |
 | --- | --- | --- |
-| `blackbox/` | files | 50 |
-| `blackbox/` | active Python files | 50 |
-| `blackbox/` | Python lines | 10,480 |
-| `tests/` | files | 56 |
-| `tests/` | passing tests | 235 |
+| `blackbox/` | files | 51 |
+| `blackbox/` | active Python files | 51 |
+| `blackbox/` | Python lines | 10,925 |
+| `tests/` | files | 57 |
+| `tests/` | passing tests | 243 |
 | `tests/` | run time | about 13 seconds, warm cache |
 | `docs/` | files | 8 |
 | `docs/` | lines | 922 |
 | `archive/` | files | 413 |
 | `archive/` | archived Python lines | 12,656 |
-| repository | commits | 100 |
+| repository | commits | 102 |
 | repository | tags | v0.2.0 through v0.8.5 |
 
 How each number is produced, so a later test measures the same thing:
@@ -45,7 +45,7 @@ git tag
 The active code, `blackbox/` and `tests/`, is the basis for judging what the
 product can do today. Nothing else is.
 
-The 235 tests prove covered behaviour. They are not evidence of commercial
+The 243 tests prove covered behaviour. They are not evidence of commercial
 value: they say which behaviours are checked, not whether the product is worth
 buying, complete, or correct about a system it has never seen.
 
@@ -100,7 +100,7 @@ discovery, migration risk assessment, a modernization roadmap, evidence for
 every conclusion, and business impact. Automatic code conversion and system
 rebuilds are out of scope.
 
-235 passing tests are not evidence that the product is commercially complete.
+243 passing tests are not evidence that the product is commercially complete.
 
 ## Provenance
 
@@ -109,3 +109,27 @@ rebuilds are out of scope.
   v0.8.0, v0.8.1, v0.8.2, v0.8.3, v0.8.4, v0.8.5.
 - The test suite runs as a non-root user; `conftest.py` aborts a root run
   because root masks the read-only and rollback guarantees.
+
+## Which commit these numbers describe
+
+The counts above were measured at commit `6f9c428`, and that is the commit the
+report in this baseline was built from: the report was produced from that
+tree, and `git diff 6f9c428 HEAD --stat` shows no change to `blackbox/` or
+`tests/`. A later commit that touches only documentation leaves the numbers
+true; a later commit that touches code does not, and the numbers must be
+re-measured and this line changed with them.
+
+## توضيح اختلاف عدد الملفات بين خطّي الأساس
+
+كان الجرد السابق يسجل 96 ملفاً لأنه كان يحتسب ملفات Python المترجمة (".pyc") ضمن إجمالي الملفات.
+
+أما الجرد الحالي فيسجل 50 ملفاً وفق نطاق احتساب مختلف يستبعد ملفات ".pyc".
+
+هذا الاختلاف ناتج عن تغيير طريقة الجرد، وليس حذفاً أو اختفاءً لملفات المصدر.
+
+لا يجوز تفسير الفرق بين الرقمين باعتباره انخفاضاً في حجم المشروع أو فقداناً للملفات.
+
+One note on that number: the table above now reads 51 because one module,
+`blackbox/probability.py`, was added after this note was written. The note
+explains the difference between the earlier 96 and the 50 it was written
+against; it is not a second change of counting scope.
