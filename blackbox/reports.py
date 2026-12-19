@@ -207,6 +207,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             "ID",
             "Risk",
             "Category",
+            "Priority",
             "Impact",
             "Severity",
             "Likelihood",
@@ -219,6 +220,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
                 item.get("id", ""),
                 item["title"],
                 item.get("category", ""),
+                item.get("priority", ""),
                 item.get("impact", ""),
                 item["severity"],
                 item["likelihood"],
@@ -611,6 +613,7 @@ def write_bundle(report: dict[str, Any], output: Path) -> list[Path]:
         [
             "title",
             "category",
+            "priority",
             "impact",
             "severity",
             "likelihood",

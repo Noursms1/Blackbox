@@ -5,6 +5,33 @@ from typing import Any
 from blackbox.models import CompatibilityFinding, Risk, serialise
 
 SEVERITY_ORDER = {"high": 3, "medium": 2, "low": 1}
+BAND_ORDER = {"critical": 4, "high": 3, "medium": 2, "low": 1}
+BANDS = ("critical", "high", "medium", "low")
+
+
+def priority_band(*, severity: str, likelihood: str, category: str) -> str:
+    """One band, computed from a condition that is either met or not.
+
+    Critical is not a label: it is met only when a risk that can stop the
+    system or destroy data is both high severity and confirmed by the
+    evidence. Change any input and the band changes with it.
+    """
+
+    severity = severity.lower()
+    likelihood = likelihood.lower()
+    category = category.lower()
+
+    if (
+        severity == "high"
+        and likelihood == "confirmed"
+        and category in {"secret", "integrity", "security"}
+    ):
+        return "critical"
+    if severity == "high":
+        return "high"
+    if severity == "medium":
+        return "medium"
+    return "low"
 
 
 def build_register(
@@ -37,8 +64,16 @@ def build_register(
         ]
         row["finding_ids"] = sorted(set(linked))
 
+    for row in rows:
+        row["priority"] = priority_band(
+            severity=str(row.get("severity", "")),
+            likelihood=str(row.get("likelihood", "")),
+            category=str(row.get("category", "")),
+        )
+
     rows.sort(
         key=lambda row: (
+            -BAND_ORDER.get(str(row.get("priority")), 0),
             -SEVERITY_ORDER.get(str(row.get("severity")), 0),
             str(row.get("title", "")),
         )
