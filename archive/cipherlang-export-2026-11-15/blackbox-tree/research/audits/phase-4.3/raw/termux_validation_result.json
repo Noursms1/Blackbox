@@ -1,0 +1,7 @@
+{
+  "is_termux_app": false,
+  "arch": "aarch64",
+  "python": "3.12.3 (main, Aug 31 2026, 10:18:26) [GCC 13.3.0]",
+  "status": "NOT PERFORMED",
+  "note": "Run inside Termux app for real measurements."
+}

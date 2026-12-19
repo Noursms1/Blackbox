@@ -1,0 +1,4 @@
+# BLACKBOX dev/test requirements (not needed at runtime)
+# Usage: pip install -r requirements.txt -r requirements-dev.txt
+-r requirements.txt
+# Stdlib-only test suite: python -m unittest discover -s tests -v (no pytest dependency).

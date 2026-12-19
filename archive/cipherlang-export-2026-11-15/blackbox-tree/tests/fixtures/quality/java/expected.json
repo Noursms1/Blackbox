@@ -1,0 +1,1 @@
+{"language": "java", "file": "sample.java", "ground_truth": [{"name": "Worker", "kind": "class"}, {"name": "run", "kind": "method_or_function"}, {"name": "calc", "kind": "method_or_function"}], "notes": "Inheritance: Worker extends Base. Import: java.util.List."}

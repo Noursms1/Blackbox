@@ -1,0 +1,8 @@
+{
+  "files_seen": [
+    "bad.py",
+    "ok.py"
+  ],
+  "traversal_blocked": true,
+  "malformed_retained": true
+}

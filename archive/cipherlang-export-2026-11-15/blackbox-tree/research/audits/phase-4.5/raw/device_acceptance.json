@@ -1,0 +1,6 @@
+{
+  "date": "2026-11-06",
+  "is_termux": false,
+  "status": "NOT PERFORMED",
+  "note": "Container: Android kernel aarch64 but no Termux app. See DEVICE_ACCEPTANCE_REPORT.md"
+}

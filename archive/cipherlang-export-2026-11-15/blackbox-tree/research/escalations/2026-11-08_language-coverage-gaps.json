@@ -1,0 +1,14 @@
+{
+  "from": "blackbox",
+  "to": "aimove",
+  "type": "consultation",
+  "topic": "programming languages coverage in modernization engine",
+  "language": null,
+  "context": "Blackbox currently ships six dedicated transpilers (Python, JS, Java, PHP, Rust, Go). TypeScript has no dedicated transpiler (shares JS). Legacy languages (COBOL/VB6/ASP/Delphi/Fortran/FoxPro) are DETECTED by languages table but have NO modernizer. Question: which of these legacy families should gain a first modernizer, and what is the safest rule set? Also: should TS get a dedicated transpiler or stay shared?",
+  "options": ["COBOL first", "VB6 first", "keep analysis-only for legacy"],
+  "request": "Prioritize which legacy programming language deserves a modernizer first, and give the essential safe rule set; also advise on TS-dedicated vs shared JS transpiler.",
+  "needs_research": true,
+  "requires_human_approval": false,
+  "blocking": false,
+  "blocked_action": "Adding any new transpiler until Researcher guidance arrives"
+}

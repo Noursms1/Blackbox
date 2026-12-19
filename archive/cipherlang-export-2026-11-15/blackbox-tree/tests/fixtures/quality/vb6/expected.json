@@ -1,0 +1,1 @@
+{"language": "vb6", "file": "sample.bas", "ground_truth": [{"name": "Total", "kind": "procedure"}, {"name": "Run", "kind": "procedure"}], "notes": "Module attribute VB_Name is not a symbol target."}

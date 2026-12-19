@@ -1,0 +1,14 @@
+{
+  "from": "blackbox",
+  "to": "aimove",
+  "type": "proactive",
+  "topic": "repo_selection",
+  "language": null,
+  "context": "Blackbox must test legacy-modernization on real repos. Validated and preserved: js-express(JS), java-gson(AWS Java), rust-serde(Rust). New candidates already cloned as replacements needing Researcher validation: py-flask (Python), ts-node (TypeScript), php-guzzle (PHP), go-gin (Go). All kept intact until Researcher confirms suitability.",
+  "options": ["keep flask/ts-node/guzzle/gin as-is", "replace one or more with Researcher-recommended repos"],
+  "request": "Which real-world repos are suitable for legacy-modernization testing per language (Python, TypeScript, PHP, Go), and are flask/ts-node/guzzle/gin suitable? Give criteria (size, legacy patterns, buildability without network).",
+  "needs_research": true,
+  "requires_human_approval": false,
+  "blocking": true,
+  "blocked_action": "Any new clone or scan-expansion until Researcher answer arrives"
+}

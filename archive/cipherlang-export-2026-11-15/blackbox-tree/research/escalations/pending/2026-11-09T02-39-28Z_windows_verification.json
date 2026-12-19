@@ -1,0 +1,11 @@
+{
+ "from": "maintainer",
+ "to": "guardian",
+ "priority": "normal",
+ "trigger": "windows-migration-verification",
+ "file": "window-verification/D-slash-desktop-sovereign-bridge",
+ "context": "User completed Windows migration (Chocolatey/winget installs, env vars, deps, npm/pip), killed stale PID 17808 on port 4747 manually. Fabric restart expected; need scout and builder (Node.js agents) confirmed idle. guardian/fahs (Python) accepted as 'off' until Windows compatibility passes.",
+ "evidence": "break at step 410",
+ "suggested_action": "guardian verify-windows: check node>=24, python>=3.10, port 4747 free, .aimove fabric pid fresh, append readiness verdict to audit chain",
+ "requires_human_approval": false
+}

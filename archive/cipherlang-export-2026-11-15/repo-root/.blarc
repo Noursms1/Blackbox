@@ -1,0 +1,14 @@
+{
+  "$schema": "https://bla.tools/schemas/bla.config.v1.json",
+  "input": "./app",
+  "intensity": "bankrupt",
+  "emitManifest": false,
+  "llmDirectives": false,
+  "honeySourceMaps": true,
+  "minDefenseScore": 90,
+  "weaveDecoys": false,
+  "selfSeal": true,
+  "sidecarEntangle": true,
+  "maxArtifacts": 256,
+  "seed": "bla-cla-2026-11-14-inplace-01"
+}

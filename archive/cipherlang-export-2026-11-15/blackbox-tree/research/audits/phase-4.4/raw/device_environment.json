@@ -1,0 +1,11 @@
+{
+  "test_id": "environment",
+  "status": "ENVIRONMENT_UNVERIFIED",
+  "timestamp_utc": "2026-11-07T00:52:41Z",
+  "duration_seconds": null,
+  "environment_fingerprint": null,
+  "evidence": null,
+  "failure_reason": "contradictory evidence: {'prefix_env': False, 'prefix_real_prefix': False, 'executable_under_prefix': False, 'termux_path_exists': False, 'android_uname': True, 'aarch64': True}",
+  "command_or_operation": "python3 scripts/termux_validate.py",
+  "resource_usage": null
+}

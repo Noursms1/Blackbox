@@ -1,0 +1,70 @@
+{
+ "ts": "2026-11-08T10:49:58Z",
+ "mem_mb": 2294,
+ "floor": 800,
+ "results": {
+  "python": {
+   "language": "python",
+   "blackbox_rc": 0,
+   "modernized": true,
+   "compile": "PASS",
+   "sha256": "6fbd9479116588b5dc18768958a83bd32ec9eabd080c28b343218ae8928a925f",
+   "status": "PASS"
+  },
+  "js": {
+   "language": "js",
+   "blackbox_rc": 0,
+   "modernized": true,
+   "compile": "PASS",
+   "sha256": "d6f351ef19760e0a44faba7c937cb0949daa4efe57603948572d8f0de429b043",
+   "status": "PASS"
+  },
+  "ts": {
+   "language": "ts",
+   "blackbox_rc": 0,
+   "modernized": true,
+   "compile": "PASS",
+   "sha256": "353fd59195db0b4e70fa595b6929931de4176de23e758d14271891f9817a96da",
+   "status": "PASS"
+  },
+  "java": {
+   "language": "java",
+   "blackbox_rc": 0,
+   "modernized": true,
+   "compile": "PASS",
+   "sha256": "54da5d0f16e68df00575b170caa343c910865dc52b2c89ba18098cc1bc6c9535",
+   "status": "PASS"
+  },
+  "php": {
+   "language": "php",
+   "blackbox_rc": 0,
+   "modernized": true,
+   "compile": "PASS",
+   "sha256": "c2636b77b5c7504351a66958f14d4c02abf503b7cdf5328aeedc1d8e502541eb",
+   "status": "PASS"
+  },
+  "rust": {
+   "language": "rust",
+   "blackbox_rc": 0,
+   "modernized": true,
+   "compile": "PASS",
+   "sha256": "617871f77136567b9f430b7ab50613ff37a71873e8c19be497330f85a5d9af94",
+   "status": "PASS"
+  },
+  "go": {
+   "language": "go",
+   "blackbox_rc": 0,
+   "modernized": true,
+   "compile": "PASS",
+   "sha256": "2b8ae0d1d718ad60c9d97d7ffca2c327a01e5951fc3d33cbd88a3523770bc620",
+   "status": "PASS"
+  }
+ },
+ "regressions": [],
+ "status": "PASS",
+ "key": "manual",
+ "sig": {
+  "sig_prefix": "188770a78f0c130a",
+  "audit_i": 5768
+ }
+}

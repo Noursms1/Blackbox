@@ -1,0 +1,1 @@
+{"language": "cobol", "file": "sample.cbl", "ground_truth": [{"name": "MAIN", "kind": "procedure"}, {"name": "CALC-GROSS", "kind": "procedure"}], "notes": "Legacy regex tier; PERFORM UNTIL etc. must not become symbols."}

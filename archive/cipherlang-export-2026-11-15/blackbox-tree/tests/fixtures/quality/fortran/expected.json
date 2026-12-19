@@ -1,0 +1,1 @@
+{"language": "fortran", "file": "sample.f", "ground_truth": [{"name": "GRID", "kind": "procedure"}, {"name": "HEATSTEP", "kind": "procedure"}], "notes": "Phase-4.1: PROGRAM pattern added to defs regex; both names must be extracted (regression: old failure case). Negative: PERFORM UNTIL etc. must not become symbols."}

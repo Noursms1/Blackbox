@@ -1,0 +1,45 @@
+{
+  "sizes": [
+    {
+      "target_kb": 10,
+      "actual_bytes": 10242,
+      "symbols": 10,
+      "status": "OK",
+      "seconds": 0.0706,
+      "peak_bytes": 382107,
+      "mode": "in-process"
+    },
+    {
+      "target_kb": 100,
+      "actual_bytes": 102413,
+      "symbols": 100,
+      "status": "OK",
+      "seconds": 4.6095,
+      "peak_bytes": 3756446,
+      "mode": "in-process"
+    },
+    {
+      "target_kb": 1024,
+      "actual_bytes": 1048584,
+      "symbols": 0,
+      "status": "PARSE_ERROR",
+      "seconds": 15.0398,
+      "mode": "subprocess-15.0s"
+    }
+  ],
+  "projects": [
+    {
+      "n_files": 100,
+      "seconds": 0.8084,
+      "files_per_sec": 123.7,
+      "peak_bytes": 500763,
+      "symbols": 100,
+      "statuses": {
+        "OK": 100
+      }
+    }
+  ],
+  "notes": [
+    "1024KB measured via subprocess timeout (15s); project 100 files via scan; 1000/10000 NOT PERFORMED."
+  ]
+}

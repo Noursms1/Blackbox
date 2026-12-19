@@ -1,0 +1,44 @@
+{
+  "sizes": [
+    {
+      "kb": 10,
+      "bytes": 10248,
+      "symbols": 10,
+      "seconds": 0.0771,
+      "cpu": 0.0752,
+      "peak": 277885,
+      "status": "OK"
+    },
+    {
+      "kb": 100,
+      "bytes": 102404,
+      "symbols": 100,
+      "seconds": 0.7688,
+      "cpu": 0.755,
+      "peak": 2498771,
+      "status": "OK"
+    },
+    {
+      "kb": 200,
+      "bytes": 204804,
+      "symbols": 200,
+      "seconds": 1.568,
+      "cpu": 1.53,
+      "peak": 4972101,
+      "status": "OK"
+    },
+    {
+      "kb": 1024,
+      "bytes": 1048580,
+      "symbols": 1024,
+      "seconds": 7.8881,
+      "cpu": 7.7522,
+      "peak": 25362905,
+      "status": "OK"
+    }
+  ],
+  "project100": {
+    "seconds": 0.3628,
+    "cpu": 0.1874
+  }
+}

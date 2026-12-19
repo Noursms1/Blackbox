@@ -1,0 +1,16 @@
+{
+  "date": "2026-11-06",
+  "tool": "scripts/termux_validate.py",
+  "result": "TOOL APPROVED (with documented limits)",
+  "criteria": {
+    "fake_prefix_blocks_matrix": true,
+    "contradictory_no_pass": true,
+    "cleanup_tested": true,
+    "timeout_real": true,
+    "limits_enforced": true,
+    "pass_has_evidence": true,
+    "schema_valid": true,
+    "no_regression": true
+  },
+  "note": "Verification is structural/off-device. Real Termux run still NOT PERFORMED."
+}

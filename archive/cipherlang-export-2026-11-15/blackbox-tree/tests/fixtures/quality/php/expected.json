@@ -1,0 +1,1 @@
+{"language": "php", "file": "sample.php", "ground_truth": [{"name": "Repo", "kind": "class"}, {"name": "load", "kind": "method_or_function"}, {"name": "save", "kind": "function"}], "negative": ["ghost"], "notes": "Util import present; ghost in comment."}

@@ -1,0 +1,1 @@
+{"language": "c", "file": "sample.c", "ground_truth": [{"name": "helper", "kind": "function"}, {"name": "main", "kind": "function"}], "notes": "Includes: util.h, stdio.h. printf is external call."}

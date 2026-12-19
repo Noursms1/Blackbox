@@ -1,0 +1,8 @@
+{
+  "name": "t_escape",
+  "created_at": "2026-11-09T23:27:05Z",
+  "files": {
+    "../evil.py": "2f05d4b689d270cafb02285f35f44866f7dc8a2d368a3f9d1124373eeab31fb1"
+  },
+  "deps": []
+}

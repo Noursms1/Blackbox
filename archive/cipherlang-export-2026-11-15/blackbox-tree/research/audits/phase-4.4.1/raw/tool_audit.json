@@ -1,0 +1,29 @@
+{
+  "tool": "scripts/termux_validate.py",
+  "date": "2026-11-06",
+  "is_termux": false,
+  "spoof_detected": true,
+  "dry_run": {
+    "exit": 0,
+    "written": "device_environment.json (NOT PERFORMED)"
+  },
+  "forced_failure": {
+    "env_prefix": "/data/data/com.termux/files/usr",
+    "exit": 0,
+    "ran_full_matrix": true,
+    "verdict": "spoofable detection = CRITICAL"
+  },
+  "integrity": {
+    "hardcoded_pass": false,
+    "not_performed_stable": true,
+    "failures_surface": true,
+    "per_result_evidence": "GAP (missing schema fields)"
+  },
+  "security": {
+    "confinement": "OK",
+    "temp_cleanup": "GAP (no rmtree)",
+    "child_termination": "GAP (no subprocess launched)",
+    "resource_limits": "GAP (unbounded proj(1000), 2048KB vacuous)"
+  },
+  "overall": "TOOL REJECTED"
+}

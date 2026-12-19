@@ -1,0 +1,1 @@
+{"language": "csharp", "file": "sample.cs", "ground_truth": [{"name": "Repo", "kind": "class"}, {"name": "Load", "kind": "method_or_function"}, {"name": "Save", "kind": "method_or_function"}], "notes": "Using System; namespace App."}

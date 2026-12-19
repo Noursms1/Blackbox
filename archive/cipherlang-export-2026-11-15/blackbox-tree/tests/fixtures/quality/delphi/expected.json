@@ -1,0 +1,1 @@
+{"language": "delphi", "file": "sample.pas", "ground_truth": [{"name": "F", "kind": "procedure"}], "notes": "unit U is not counted as symbol."}

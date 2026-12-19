@@ -1,0 +1,339 @@
+[
+  {
+    "lang": "c",
+    "lid": "c",
+    "src": "tests/fixtures/quality/c/sample.c",
+    "method": "TREE_SITTER",
+    "parser_status": "OK",
+    "adapter_id": "ts-c@0.24.2/TSTree@0.26.0",
+    "pred": [
+      "helper",
+      "main"
+    ],
+    "exp": [
+      "helper",
+      "main"
+    ],
+    "negatives": [],
+    "neg_ok": true,
+    "tp": 2,
+    "fp": 0,
+    "fn": 0,
+    "dup": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  {
+    "lang": "cobol",
+    "lid": "cobol",
+    "src": "tests/fixtures/quality/cobol/sample.cbl",
+    "method": "REGEX",
+    "parser_status": "FALLBACK",
+    "adapter_id": "regex-cobol@v3",
+    "pred": [
+      "MAIN",
+      "CALC-GROSS"
+    ],
+    "exp": [
+      "MAIN",
+      "CALC-GROSS"
+    ],
+    "negatives": [],
+    "neg_ok": true,
+    "tp": 2,
+    "fp": 0,
+    "fn": 0,
+    "dup": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  {
+    "lang": "cpp",
+    "lid": "cpp",
+    "src": "tests/fixtures/quality/cpp/sample.cpp",
+    "method": "TREE_SITTER",
+    "parser_status": "OK",
+    "adapter_id": "ts-cpp@0.23.4/TSTree@0.26.0",
+    "pred": [
+      "Engine",
+      "go",
+      "step",
+      "main"
+    ],
+    "exp": [
+      "Engine",
+      "go",
+      "step",
+      "main"
+    ],
+    "negatives": [],
+    "neg_ok": true,
+    "tp": 4,
+    "fp": 0,
+    "fn": 0,
+    "dup": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  {
+    "lang": "csharp",
+    "lid": "csharp",
+    "src": "tests/fixtures/quality/csharp/sample.cs",
+    "method": "TREE_SITTER",
+    "parser_status": "OK",
+    "adapter_id": "ts-csharp@0.23.5/TSTree@0.26.0",
+    "pred": [
+      "Repo",
+      "Load",
+      "Save"
+    ],
+    "exp": [
+      "Repo",
+      "Load",
+      "Save"
+    ],
+    "negatives": [],
+    "neg_ok": true,
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "dup": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  {
+    "lang": "delphi",
+    "lid": "delphi",
+    "src": "tests/fixtures/quality/delphi/sample.pas",
+    "method": "REGEX",
+    "parser_status": "FALLBACK",
+    "adapter_id": "regex-delphi@v3",
+    "pred": [
+      "F"
+    ],
+    "exp": [
+      "F"
+    ],
+    "negatives": [],
+    "neg_ok": true,
+    "tp": 1,
+    "fp": 0,
+    "fn": 0,
+    "dup": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  {
+    "lang": "fortran",
+    "lid": "fortran",
+    "src": "tests/fixtures/quality/fortran/sample.f",
+    "method": "REGEX",
+    "parser_status": "FALLBACK",
+    "adapter_id": "regex-fortran@v3",
+    "pred": [
+      "GRID",
+      "HEATSTEP"
+    ],
+    "exp": [
+      "GRID",
+      "HEATSTEP"
+    ],
+    "negatives": [],
+    "neg_ok": true,
+    "tp": 2,
+    "fp": 0,
+    "fn": 0,
+    "dup": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  {
+    "lang": "java",
+    "lid": "java",
+    "src": "tests/fixtures/quality/java/sample.java",
+    "method": "TREE_SITTER",
+    "parser_status": "OK",
+    "adapter_id": "ts-java@0.23.5/TSTree@0.26.0",
+    "pred": [
+      "Worker",
+      "run",
+      "calc"
+    ],
+    "exp": [
+      "Worker",
+      "run",
+      "calc"
+    ],
+    "negatives": [],
+    "neg_ok": true,
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "dup": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  {
+    "lang": "javascript",
+    "lid": "javascript",
+    "src": "tests/fixtures/quality/javascript/sample.js",
+    "method": "TREE_SITTER",
+    "parser_status": "OK",
+    "adapter_id": "ts-javascript@0.25.0/TSTree@0.26.0",
+    "pred": [
+      "Service",
+      "constructor",
+      "run",
+      "main",
+      "helper",
+      "arrow"
+    ],
+    "exp": [
+      "Service",
+      "constructor",
+      "run",
+      "main",
+      "helper",
+      "arrow"
+    ],
+    "negatives": [
+      "ghost"
+    ],
+    "neg_ok": true,
+    "tp": 6,
+    "fp": 0,
+    "fn": 0,
+    "dup": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  {
+    "lang": "php",
+    "lid": "php",
+    "src": "tests/fixtures/quality/php/sample.php",
+    "method": "TREE_SITTER",
+    "parser_status": "OK",
+    "adapter_id": "ts-php@0.25.1/TSTree@0.26.0",
+    "pred": [
+      "Repo",
+      "load",
+      "save"
+    ],
+    "exp": [
+      "Repo",
+      "load",
+      "save"
+    ],
+    "negatives": [
+      "ghost"
+    ],
+    "neg_ok": true,
+    "tp": 3,
+    "fp": 0,
+    "fn": 0,
+    "dup": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  {
+    "lang": "python",
+    "lid": "python",
+    "src": "tests/fixtures/quality/python/sample.py",
+    "method": "TREE_SITTER",
+    "parser_status": "OK",
+    "adapter_id": "ts-python@0.25.0/TSTree@0.26.0",
+    "pred": [
+      "Calculator",
+      "__init__",
+      "add",
+      "top_level",
+      "outer",
+      "inner"
+    ],
+    "exp": [
+      "Calculator",
+      "__init__",
+      "add",
+      "top_level",
+      "outer",
+      "inner"
+    ],
+    "negatives": [
+      "fake",
+      "Child"
+    ],
+    "neg_ok": true,
+    "tp": 6,
+    "fp": 0,
+    "fn": 0,
+    "dup": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  {
+    "lang": "typescript",
+    "lid": "typescript",
+    "src": "tests/fixtures/quality/typescript/sample.ts",
+    "method": "TREE_SITTER",
+    "parser_status": "OK",
+    "adapter_id": "ts-typescript@0.23.2/TSTree@0.26.0",
+    "pred": [
+      "Shape",
+      "make",
+      "Base",
+      "Circle",
+      "compute"
+    ],
+    "exp": [
+      "Shape",
+      "Base",
+      "Circle",
+      "compute",
+      "make"
+    ],
+    "negatives": [],
+    "neg_ok": true,
+    "tp": 5,
+    "fp": 0,
+    "fn": 0,
+    "dup": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  },
+  {
+    "lang": "vb6",
+    "lid": "vb6",
+    "src": "tests/fixtures/quality/vb6/sample.bas",
+    "method": "REGEX",
+    "parser_status": "FALLBACK",
+    "adapter_id": "regex-vb6@v3",
+    "pred": [
+      "Total",
+      "Run"
+    ],
+    "exp": [
+      "Total",
+      "Run"
+    ],
+    "negatives": [],
+    "neg_ok": true,
+    "tp": 2,
+    "fp": 0,
+    "fn": 0,
+    "dup": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+  }
+]

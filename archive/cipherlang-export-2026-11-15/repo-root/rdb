@@ -1,0 +1,120 @@
+
+#!/usr/bin/env bash
+set -Eeuo pipefail
+
+# ============================================================
+# CipherLangApp - RDB Bootstrap
+# Run / Debug / Bootstrap
+# Platforms: Linux / GitHub Codespaces / Termux
+# ============================================================
+
+ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT"
+
+HOST="${HOST:-127.0.0.1}"
+PORT="${PORT:-8090}"
+
+# ------------------------------------------------------------
+# Logging
+# ------------------------------------------------------------
+
+log() {
+    printf '[rdb] %s\n' "$*"
+}
+
+error() {
+    printf '[rdb] ERROR: %s\n' "$*" >&2
+    exit 1
+}
+
+# ------------------------------------------------------------
+# Validate configuration
+# ------------------------------------------------------------
+
+[[ "$PORT" =~ ^[0-9]+$ ]] || error "PORT must be numeric."
+
+if (( PORT < 1 || PORT > 65535 )); then
+    error "PORT must be between 1 and 65535."
+fi
+
+[[ -n "$HOST" ]] || error "HOST cannot be empty."
+
+# ------------------------------------------------------------
+# Detect Python
+# ------------------------------------------------------------
+
+if [[ -x "$ROOT/.venv/bin/python" ]]; then
+    PY="$ROOT/.venv/bin/python"
+elif command -v python3 >/dev/null 2>&1; then
+    PY="$(command -v python3)"
+elif command -v python >/dev/null 2>&1; then
+    PY="$(command -v python)"
+else
+    error "Python was not found. Install Python 3 first."
+fi
+
+PY_VERSION="$("$PY" --version 2>&1)" ||
+    error "Unable to execute Python."
+
+log "CipherLangApp server"
+log "Root: $ROOT"
+log "Python: $PY_VERSION"
+log "Host: $HOST"
+log "Port: $PORT"
+
+# ------------------------------------------------------------
+# Validate project structure
+# ------------------------------------------------------------
+
+if [[ ! -f "$ROOT/app/main.py" ]]; then
+    error "Missing app/main.py. Expected FastAPI entry point."
+fi
+
+# ------------------------------------------------------------
+# Check dependencies
+# ------------------------------------------------------------
+
+if ! "$PY" -c "import fastapi, uvicorn" >/dev/null 2>&1; then
+    log "FastAPI/Uvicorn dependencies are missing."
+
+    if [[ -f "$ROOT/uploads/requirements.txt" ]]; then
+        log "Installing project dependencies..."
+        "$PY" -m pip install -r "$ROOT/uploads/requirements.txt" ||
+            error "Dependency installation failed."
+    else
+        error "Missing uploads/requirements.txt."
+    fi
+fi
+
+# Final dependency verification
+"$PY" -c "import fastapi, uvicorn" ||
+    error "FastAPI/Uvicorn verification failed."
+
+# ------------------------------------------------------------
+# Admin configuration
+# Never hardcode credentials
+# ------------------------------------------------------------
+
+export CIPHERLANG_ADMIN_USER="${CIPHERLANG_ADMIN_USER:-}"
+export CIPHERLANG_ADMIN_PASSWORD="${CIPHERLANG_ADMIN_PASSWORD:-}"
+
+# ------------------------------------------------------------
+# Runtime configuration
+# ------------------------------------------------------------
+
+export PYTHONUNBUFFERED=1
+export PYTHONDONTWRITEBYTECODE=1
+export PYTHONUTF8=1
+
+# ------------------------------------------------------------
+# Start server
+# ------------------------------------------------------------
+
+log "Starting Uvicorn..."
+log "Application: app.main:app"
+log "URL: http://${HOST}:${PORT}"
+log "Press CTRL+C to stop."
+
+exec "$PY" -m uvicorn app.main:app \
+    --host "$HOST" \
+    --port "$PORT"

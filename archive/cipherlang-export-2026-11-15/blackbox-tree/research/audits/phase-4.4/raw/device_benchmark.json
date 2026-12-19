@@ -1,0 +1,48 @@
+{
+  "sizes": [
+    {
+      "kb": 10,
+      "bytes": 9880,
+      "symbols": 10,
+      "seconds": 0.1276,
+      "status": "FALLBACK",
+      "method": "REGEX"
+    },
+    {
+      "kb": 100,
+      "bytes": 98580,
+      "symbols": 100,
+      "seconds": 0.7455,
+      "status": "FALLBACK",
+      "method": "REGEX"
+    },
+    {
+      "kb": 1024,
+      "bytes": 1009521,
+      "symbols": 1024,
+      "seconds": 93.197,
+      "status": "FALLBACK",
+      "method": "REGEX"
+    },
+    {
+      "kb": 2048,
+      "bytes": 2019087,
+      "symbols": 0,
+      "seconds": 0.0004,
+      "status": "UNPARSED",
+      "method": "REGEX"
+    }
+  ],
+  "projects": [
+    {
+      "n": 100,
+      "seconds": 0.3621,
+      "files_per_sec": 276.2
+    },
+    {
+      "n": 1000,
+      "seconds": 4.215,
+      "files_per_sec": 237.2
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "sizes": [
+    {
+      "kb": 10,
+      "bytes": 10248,
+      "symbols": 10,
+      "seconds": 0.0817,
+      "cpu": 0.0803,
+      "peak": 277885,
+      "status": "OK",
+      "method": "TREE_SITTER"
+    },
+    {
+      "kb": 100,
+      "bytes": 102404,
+      "symbols": 100,
+      "seconds": 0.7469,
+      "cpu": 0.7365,
+      "peak": 2498771,
+      "status": "OK",
+      "method": "TREE_SITTER"
+    },
+    {
+      "kb": 200,
+      "bytes": 204804,
+      "symbols": 200,
+      "seconds": 1.5229,
+      "cpu": 1.4975,
+      "peak": 4972101,
+      "status": "OK",
+      "method": "TREE_SITTER"
+    },
+    {
+      "kb": 1024,
+      "bytes": 1048580,
+      "symbols": 1024,
+      "seconds": 7.718,
+      "cpu": 7.6167,
+      "peak": 25362905,
+      "status": "OK",
+      "method": "TREE_SITTER"
+    }
+  ],
+  "projects": [
+    {
+      "n": 100,
+      "seconds": 0.2725,
+      "cpu": 0.1496,
+      "symbols": 100
+    },
+    {
+      "n": 1000,
+      "seconds": 5.2238,
+      "cpu": 1.9647,
+      "symbols": 1000
+    }
+  ]
+}

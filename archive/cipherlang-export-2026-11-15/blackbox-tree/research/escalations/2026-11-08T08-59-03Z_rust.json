@@ -1,0 +1,11 @@
+{
+ "from": "blackbox",
+ "to": "guardian",
+ "priority": "high",
+ "trigger": "loop verify failure",
+ "file": "self_improve/rust/case.rs",
+ "context": "blackbox_rc=0 verify FAIL rc=1: warning: unused variable: `n`\n --> /tmp/self_improve/workspace/rust/out/modernized/case.rs:1:28\n  |\n1 | fn main() { let ",
+ "evidence": "fn main() { let c = 1; let n = 2.5; println!(\"{}\", c); }\n",
+ "suggested_action": "guardian: supply failing-rule detail",
+ "requires_human_approval": false
+}

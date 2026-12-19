@@ -1,0 +1,8 @@
+       IDENTIFICATION DIVISION.
+       PROGRAM-ID. HELLO.
+       PROCEDURE DIVISION.
+       MAIN SECTION.
+           PERFORM CALC-GROSS
+           STOP RUN.
+       CALC-GROSS SECTION.
+           MOVE 1 TO X.

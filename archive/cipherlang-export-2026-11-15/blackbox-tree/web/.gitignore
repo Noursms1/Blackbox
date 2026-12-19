@@ -1,0 +1,7 @@
+.env
+jobs.db
+web.log
+__pycache__/
+workspaces/
+storage_root/
+*.pyc

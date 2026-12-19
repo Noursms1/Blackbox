@@ -1,0 +1,5 @@
+# PAPER 02 — Research Gap Report (2026-11-06)
+
+**Topic (from roadmap):** Legacy Code Understanding — business rules, data flow, control flow, global state, hidden coupling, side effects across COBOL/VB6/ASP/Delphi/PowerBuilder/FoxPro/Fortran. Relations: consumes Paper 01 IR (extraction quality) and Paper 03 graph (structure); feeds Paper 05 behavioral/contracts and Paper 04 compatibility. Experiments needed: per-language construct inventory, IR-capability mapping, `samples/demo` prototypes, `automatable` vs `human-review-required` labelling. Data needed: legacy samples with reviewed business-rule annotations (none in repo beyond 8 demo files).
+
+**What can be proven today:** our current extractors yield symbols + imports + calls + line ranges at TIER_B for legacy; cyclomatic proxy from branch keywords. **What cannot:** business-rule semantics, data-flow correctness, side-effect classification — no experiments ran and no annotated corpus exists. Writing a Paper 02 now would be fabrication; this gap report stands in its place until experiments run.

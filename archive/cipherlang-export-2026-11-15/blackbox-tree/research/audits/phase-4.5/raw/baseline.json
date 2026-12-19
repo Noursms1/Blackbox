@@ -1,0 +1,61 @@
+{
+  "date": "2026-11-06",
+  "essential_sha256": {
+    "blackbox/ir.py": "a130370541d211abe3e4b222e9bb486fc2c21a6764a1f2d2edf3258c4d251162",
+    "blackbox/adapters/base.py": "a0167a51ed89fb6003e3bc8eb2936d7acf3ccbbdaff4fbb1c00a8be9718735f3",
+    "blackbox/adapters/registry.py": "2835ee76e9fca29b9ee70d59c763bd8f75c8683944fdf0ffd90448f36944adc4",
+    "blackbox/adapters/timeout.py": "f2831ca9464869801fd5248779642b558b387c32e6f89a783a91d28d64d36c28",
+    "blackbox/cli.py": "839d86239dc26bdf2fe5fa213de8a11d6d6d16140bfc5d0fbcdcd1efeef9727a",
+    "blackbox/graph.py": "3f0d51b5ff458dea5a1b14e87c3a29198a8e50b621df1d4f22293f57c4754f96",
+    "scripts/termux_validate.py": "d0a86ffb4ec02bab93617c7fec02f8d6ecfa61de8b17b5808f3f755b6864d4c2"
+  },
+  "historic_raws": {
+    "research/audits/phase-4/raw/quality.json": "e8da452ce973603ca98ab80a7631279f17b4c1485e15fece6e4d2447d78eed06",
+    "research/audits/phase-4/raw/benchmark.json": "3f8c726e3452dd0142e8e95945645a5947d610a9853043482918301ab61b1cad",
+    "research/audits/phase-4.1/raw/performance_phase4_1.json": "55ae9cc527a3a75b01737378d6d30ed6c9c59491ff80ff89d785ce433ccb4736",
+    "research/audits/phase-4.1/raw/quality_phase4_1.json": "e8da452ce973603ca98ab80a7631279f17b4c1485e15fece6e4d2447d78eed06",
+    "research/audits/phase-4.2/raw/environment_phase4_2.json": "7b092b0d7a3dc9dc593d8ae721fddc266f4989c58a27be27c6e44245c4d2aa44",
+    "research/audits/phase-4.2/raw/benchmark_phase4_2.json": "d61a559ef1afa76a9ad9f9235c3f1fc6b357e45f6613058b3556fb2266e3c98c",
+    "research/audits/phase-4.2/raw/quality_phase4_2.json": "bec14e1a15845b683243fd1f96daddb88c0626bfb6c7e27e56792749687e466b",
+    "research/audits/phase-4.3/raw/termux_validation_result.json": "c9a7b6c6dd877a8bc1646149f6edf010caab6c95399747872fc9c37f0247d8b4",
+    "research/audits/phase-4.3/raw/benchmark_phase4_3.json": "58c42fb4c834eaa3b48110ccd1c851eb7e94c3efbb6c19377268238856464413",
+    "research/audits/phase-4.3/raw/quality_phase4_3.json": "e8da452ce973603ca98ab80a7631279f17b4c1485e15fece6e4d2447d78eed06",
+    "research/audits/phase-4.4/raw/device_environment.json": "2cb869dd826bb030d02dfee61578da7cb637ef8a8e188f8f9d713512f75e62de",
+    "research/audits/phase-4.4/raw/device_benchmark.json": "30ca5b42d9046281b4e01ba2e7670e50d766ce4a8f2f18f30139a87874fda016",
+    "research/audits/phase-4.4/raw/device_quality.json": "e0332a18445ba68b9cd0173e4801047a4220afad37cdeb03c42ab5a4542d85de",
+    "research/audits/phase-4.4/raw/device_security.json": "f70eee641ca521cce5bb0fc08d4d5201c490c1ff88b60c11398e37ccc0ef546b",
+    "research/audits/phase-4.4.1/raw/tool_audit.json": "15c87d9a47ee08c2ff2f83773d3b6f2756428598c676ffe50853ab95d3ed3459",
+    "research/audits/phase-4.4.2/raw/tool_hardening.json": "32aaa7676a6c17c020a65e2400654d7ce1d52dcc76ed1a0a44a2634e86c6d3b6"
+  },
+  "commits": [
+    "1cd47e0 chore: phase-1 pre-work inspection report + checkpoint",
+    "76d5257 MVP: blackbox static-analysis engine for legacy code (COBOL/VB6/ASP/Delphi/FoxPro/Fortran)",
+    "c46c3e9 First commit"
+  ],
+  "status": [
+    "M README.md",
+    " M blackbox/cli.py",
+    " M blackbox/languages.py",
+    " M blackbox/report_md.py",
+    "?? CHANGELOG.md",
+    "?? blackbox/adapters/",
+    "?? blackbox/ir.py",
+    "?? docs/INSTALLATION.md",
+    "?? docs/SECURITY_NOTES.md",
+    "?? docs/TERMUX_RUNBOOK.md",
+    "?? docs/adr/",
+    "?? docs/architecture/",
+    "?? docs/testing/",
+    "?? requirements-dev.txt",
+    "?? requirements.txt",
+    "?? research/",
+    "?? scripts/",
+    "?? tests/fixtures/",
+    "?? tests/test_phase3.py",
+    "?? tests/test_phase42_blanking_quality.py",
+    "?? tests/test_phase43_edge.py",
+    "?? tests/test_phase442_validator.py",
+    "?? tests/test_phase4_quality.py",
+    "?? tests/test_phase4_security.py"
+  ]
+}

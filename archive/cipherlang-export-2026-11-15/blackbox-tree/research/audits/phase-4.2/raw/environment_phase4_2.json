@@ -1,0 +1,18 @@
+{
+  "uname": "android-kernel-aarch64(5.15.180-android13)",
+  "python": "3.12.3",
+  "py_tree_sitter": "0.26.0",
+  "abi_ok": true,
+  "grammars": {
+    "python": "0.25.0",
+    "javascript": "0.25.0",
+    "typescript": "0.23.2",
+    "php": "0.25.1",
+    "java": "0.23.5",
+    "c": "0.24.2",
+    "cpp": "0.23.4",
+    "csharp": "0.23.5"
+  },
+  "termux_detected": false,
+  "note": "container: no /system/build.prop, no getprop, no Termux path"
+}

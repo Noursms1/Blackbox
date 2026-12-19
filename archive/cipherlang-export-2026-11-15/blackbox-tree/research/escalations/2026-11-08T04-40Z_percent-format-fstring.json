@@ -1,0 +1,11 @@
+{
+  "from": "blackbox",
+  "to": "guardian",
+  "priority": "high",
+  "trigger": "semantic risk that py_compile cannot verify",
+  "file": "django/apps/config.py",
+  "context": "percent-format rule converts '%s'/'%d' to f-strings; on Django 1.11, output contains invalid f-string mashups like f\"'{entry}\" and drops zero-padding for %02d",
+  "evidence": "django sample: 285/400 files compiled OK (71.2%); failing classes are REGEX_LIMITATION (multi-verb, embedded format specs) and global-state remnants",
+  "suggested_action": "Constrain percent-format to single-verb strings with simple identifiers only; keep everything else verbatim (warn only). Alternatively implement a real formatter using the AST.",
+  "requires_human_approval": false
+}

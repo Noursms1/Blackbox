@@ -1,0 +1,9 @@
+{
+  "byte_offsets": {
+    "start": 33,
+    "end": 42
+  },
+  "def_at": "def ",
+  "sha256_prefix": "42cc7693b1d5f3c1",
+  "source_id": "a.py::f::33::42::42cc7693b1d5f3c160c0bfc156b98ff2795d08733306ee3c1bc656317e8b36f1"
+}

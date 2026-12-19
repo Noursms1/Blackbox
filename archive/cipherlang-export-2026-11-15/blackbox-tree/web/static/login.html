@@ -1,0 +1,27 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign in — Blackbox</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<div class="loginbox">
+  <h1>⬢ BLACKBOX — Sign in</h1>
+  <p class="muted">Unified SaaS workspace · Google OAuth (drive.file scope requested separately for Drive; not required for local use).</p>
+  <a class="btn" href="/auth/google">Sign in with Google</a>
+  <p id="err" class="muted"></p>
+  <details><summary>Local dev test login (only when ALLOW_TEST_AUTH=1)</summary>
+    <input id="tuser" placeholder="userA"><button id="tbtn">Test login</button>
+  </details>
+</div>
+<script>
+(function(){
+  try{
+    var r=new URLSearchParams(location.search); var e=r.get('error'); if(e) document.getElementById('err').textContent=e;
+    fetch('/api/auth/me').then(function(x){return x.json()}).then(function(j){ if(j.user) location.href='/' });
+  }catch(e){}
+  document.getElementById('tbtn').onclick=function(){
+    var u=document.getElementById('tuser').value||'test_1';
+    fetch('/api/auth/test/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({google_sub:u})})
+      .then(function(r){return r.json()}).then(function(){ location.href='/' });
+  };
+})();
+</script>
+</body></html>

@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Blackbox — Agentic IDE</title>
+<link rel="stylesheet" href="/style.css"></head>
+<body>
+<header class="topbar">
+  <div class="brand">⬢ BLACKBOX — Agentic IDE</div>
+  <div class="topstats" role="status">
+    <span>Project <b id="stProject">—</b></span>
+    <span>Fabric <b id="stFabric">…</b></span>
+    <span>Agent <b id="stAgent">—</b></span>
+    <span>Job <b id="stJob">—</b></span>
+    <span>Progress <b id="stProgress">—</b></span>
+    <span>Git <b id="stGit">—</b></span>
+    <span>Python <b id="stPy">—</b></span>
+    <span style="margin-left:auto;display:flex;gap:.5rem;align-items:center">
+      <img id="profileAvatar" alt="" style="width:26px;height:26px;border-radius:50%;display:none">
+      <span id="profileName" class="muted">anonymous</span>
+      <button id="loginBtn" type="button">Sign in</button>
+      <button id="logoutBtn" type="button" hidden>Logout</button>
+      <button id="storageBtn" type="button">Storage</button>
+    </span>
+  </div>
+  <section id="storagePanel" hidden style="width:100%;background:#0e1512;border:1px solid #1d2b24;border-radius:10px;padding:.7rem;margin-top:.5rem">
+    <strong>STORAGE SETTINGS</strong>
+    <div id="storageProviders" class="small" style="margin:.4rem 0">Loading…</div>
+    <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+      <select id="jobDest"><option value="">Browser download</option><option value="LOCAL">Local device</option><option value="GOOGLE_DRIVE">Google Drive</option></select>
+      <button id="driveStatusBtn" type="button">Drive status</button>
+      <button id="driveFoldersBtn" type="button">Drive folders</button>
+      <button id="driveUploadBtn" type="button">Upload current job to Drive</button>
+      <button id="driveDisconnectBtn" type="button">Disconnect Drive</button>
+    </div>
+    <div id="storageOut" class="small" style="margin-top:.4rem;white-space:pre-wrap"></div>
+  </section>
+</header>
+<div class="workspace">
+  <aside class="left">
+    <div class="sec"><h3>UPLOAD</h3>
+      <div id="drop" class="dz"><input type="file" id="file" accept=".zip,.py,.js,.ts,.java,.php,.rs,.go,.txt" hidden>
+      <p>Drop .zip / code file</p><p class="muted">or click</p><button id="pick" type="button">Choose</button></div>
+      <div id="upStatus" class="muted small">Idle.</div>
+    </div>
+    <div class="sec"><h3>PROJECTS</h3><div id="projects" class="list">Loading…</div></div>
+    <div class="sec"><h3>FILES</h3><div id="files" class="list">Select a project.</div></div>
+    <div class="sec"><h3>RECENT JOBS</h3><div id="jobHist" class="list">—</div></div>
+  </aside>
+  <main class="center">
+    <div class="tabs" id="tabs">No file open.</div>
+    <pre id="editor" class="editor">Open a file from the left tree. Writes happen only via modernize jobs (isolated out_dir) — no direct overwrite. Use �Diff to inspect verified changes.</pre>
+    <div class="editorbar">
+      <button id="diffBtn" type="button">�Diff</button>
+      <span id="diffInfo" class="muted small"></span>
+      <pre id="diffView" class="diff" hidden></pre>
+    </div>
+    <section class="panel agent-card" aria-label="Internal AGENT">
+      <div class="agent-head">
+        <div class="agent-emblem" aria-hidden="true">◆</div>
+        <div>
+          <h3>INTERNAL AGENT <span class="agent-sub">Sovereign Bridge Command</span></h3>
+          <div class="agent-owner">Owner / Founder — <b>Nour Samir Mohamed El-Sayed Omar</b> · المالك والمؤسس وصاحب الاختراع والرؤية والقرار النهائي</div>
+        </div>
+        <span id="agentTs" class="agent-live">● live</span>
+      </div>
+      <div id="agentPanel" class="list small">Loading agent presence…</div>
+      <div class="agent-chips" id="agentChips"></div>
+    </section>
+    <section class="panel" aria-label="Engine Status">
+      <h3>ENGINE STATUS <span id="enginesTs" class="muted small"></span></h3>
+      <div id="engines" class="list small">Loading engines…</div>
+    </section>
+    <section class="panel" aria-label="Original Client Files">
+      <h3>ORIGINAL CLIENT FILES (immutable)</h3>
+      <div id="preservation" class="small muted">Select a job to view snapshot.</div>
+    </section>
+    <div class="progresswrap">
+      <div class="pbar"><div id="pfill" class="pfill"></div></div>
+      <span id="ptext">Progress: —</span>
+    </div>
+  </main>
+  <aside class="right">
+    <h3>AGENT — LIVE</h3>
+    <div class="stateRow"><span id="agentState">IDLE</span> <span id="dots" class="dots"></span></div>
+    <div id="activity" class="activity">No events yet.</div>
+    <div id="chatLog" class="chatlog"><div class="msg agent">Fabric chat is REAL (Aimove 127.0.0.1:4747). Offline → explicit OFFLINE message, no fake reply.</div></div>
+    <form id="chatForm" class="chatform">
+      <input id="chatInput" placeholder="Ask the agent…" autocomplete="off">
+      <button type="submit">Send</button>
+      <button id="cancelBtn" type="button" hidden>Cancel</button>
+    </form>
+    <h4>FILES CHANGED (verified)</h4>
+    <div id="changes" class="list small">—</div>
+    <h4>APPROVALS</h4>
+    <div id="approvals" class="list small">No pending approvals.</div>
+  </aside>
+</div>
+<section class="terminal">
+  <div class="termbar">
+    <span class="termTitle">TERMINAL — SSE live</span>
+    <span id="conn" class="conn">● connecting…</span>
+    <select id="termJob" aria-label="job selector"><option value="">Select job…</option></select>
+    <input id="termSearch" placeholder="search text…">
+    <select id="termStage" aria-label="stage filter"><option value="">All stages</option><option>ORIGINAL_SNAPSHOT_CREATED</option><option>ORIGINAL_HASH_VERIFICATION</option><option>WORKING_COPY_CREATED</option><option>PROJECT_STRUCTURE_INSPECTION</option><option>MODIFICATION_EXECUTION</option><option>TEST_EXECUTION</option><option>JOB_COMPLETED</option></select>
+    <select id="termSev" aria-label="severity filter"><option value="">All severity</option><option>INFO</option><option>WARNING</option><option>ERROR</option><option>SUCCESS</option></select>
+    <button id="termPause" type="button">Pause Display</button>
+    <button id="termExport" type="button">Export report</button>
+    <button id="termClear" type="button">Clear</button>
+    <span id="pauseHint" class="muted small">Display only — backend continues</span>
+    <span id="termCount" class="muted small"></span>
+  </div>
+  <pre id="termView" class="termview">Terminal ready. Upload a file or run a job — stderr/stdout stream here from the real subprocess.</pre>
+</section>
+<script src="/script.js"></script>
+</body></html>

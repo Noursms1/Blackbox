@@ -1,0 +1,14 @@
+{
+  "timestamp_utc": "2026-11-07T02:45:04Z",
+  "python": "3.12.3",
+  "abi": "3.12",
+  "arch": "aarch64",
+  "PREFIX": null,
+  "status": "NOT PERFORMED",
+  "grammars": {},
+  "samples": {},
+  "aliases": {},
+  "strict": {},
+  "fallback": {},
+  "timeout": {}
+}

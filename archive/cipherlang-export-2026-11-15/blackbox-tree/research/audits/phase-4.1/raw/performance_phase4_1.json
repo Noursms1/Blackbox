@@ -1,0 +1,97 @@
+{
+  "sizes": [
+    {
+      "kb": 10,
+      "bytes": 10248,
+      "symbols": 10,
+      "seconds": 0.0857,
+      "cpu": 0.0834,
+      "peak": 277885,
+      "status": "OK",
+      "method": "TREE_SITTER",
+      "nodes": null
+    },
+    {
+      "kb": 100,
+      "bytes": 102404,
+      "symbols": 100,
+      "seconds": 0.8114,
+      "cpu": 0.7956,
+      "peak": 2498771,
+      "status": "OK",
+      "method": "TREE_SITTER",
+      "nodes": null
+    },
+    {
+      "kb": 200,
+      "bytes": 204804,
+      "symbols": 200,
+      "seconds": 1.5981,
+      "cpu": 1.5726,
+      "peak": 4972101,
+      "status": "OK",
+      "method": "TREE_SITTER",
+      "nodes": null
+    },
+    {
+      "kb": 1024,
+      "bytes": 1048580,
+      "symbols": 1024,
+      "seconds": 8.4911,
+      "cpu": 8.3115,
+      "peak": 25362905,
+      "status": "OK",
+      "method": "TREE_SITTER",
+      "nodes": null
+    },
+    {
+      "kb": 5120,
+      "bytes": 5242884,
+      "symbols": 0,
+      "seconds": 0.0004,
+      "cpu": 0.0004,
+      "peak": 3091,
+      "status": "UNPARSED",
+      "method": "REGEX",
+      "nodes": null
+    },
+    {
+      "kb": 10240,
+      "bytes": 10485764,
+      "symbols": 0,
+      "seconds": 0.0004,
+      "cpu": 0.0004,
+      "peak": 2855,
+      "status": "UNPARSED",
+      "method": "REGEX",
+      "nodes": null
+    }
+  ],
+  "projects": [
+    {
+      "n": 100,
+      "seconds": 0.5241,
+      "files_per_sec": 190.8,
+      "symbols": 100,
+      "statuses": {
+        "OK": 100
+      }
+    },
+    {
+      "n": 1000,
+      "seconds": 3.8785,
+      "files_per_sec": 257.8,
+      "symbols": 1000,
+      "statuses": {
+        "OK": 1000
+      }
+    },
+    {
+      "n": 10000,
+      "attempted": true,
+      "seconds": 18.2643,
+      "scanned": 5000,
+      "note": "cap 5000 by design"
+    }
+  ]
+}

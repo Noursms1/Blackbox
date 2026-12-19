@@ -1,0 +1,1 @@
+{"language": "cpp", "file": "sample.cpp", "ground_truth": [{"name": "Engine", "kind": "class"}, {"name": "go", "kind": "method_or_function"}, {"name": "step", "kind": "method_or_function"}, {"name": "main", "kind": "function"}], "notes": "Namespace demo. Includes util.h + vector."}

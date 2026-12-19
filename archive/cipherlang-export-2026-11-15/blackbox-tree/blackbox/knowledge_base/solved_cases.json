@@ -1,0 +1,69 @@
+{
+ "version": 1,
+ "note": "Knowledge base for proactive-escalation protocol. Append solved cases here; increment usage_count on reuse.",
+ "cases": [
+  {
+   "language": "python",
+   "repo": "py-flask",
+   "source": "/root/sovereign/cache/repos/python.json",
+   "rules": [
+    "percent-format",
+    "print-statement"
+   ],
+   "timestamp": "2026-11-08T09:36:13Z"
+  },
+  {
+   "language": "javascript",
+   "repo": "js-express",
+   "source": "/root/sovereign/cache/repos/javascript.json",
+   "rules": [],
+   "timestamp": "2026-11-08T09:36:14Z"
+  },
+  {
+   "language": "typescript",
+   "repo": "ts-node",
+   "source": "/root/sovereign/cache/repos/typescript.json",
+   "rules": [
+    "var->let"
+   ],
+   "timestamp": "2026-11-08T09:36:17Z"
+  },
+  {
+   "language": "java",
+   "repo": "java-gson",
+   "source": "/root/sovereign/cache/repos/java.json",
+   "rules": [
+    "verbose-type"
+   ],
+   "timestamp": "2026-11-08T09:36:22Z"
+  },
+  {
+   "language": "php",
+   "repo": "php-guzzle",
+   "source": "/root/sovereign/cache/repos/php.json",
+   "rules": [
+    "short-array",
+    "strict-types"
+   ],
+   "timestamp": "2026-11-08T09:36:24Z"
+  },
+  {
+   "language": "rust",
+   "repo": "rust-serde",
+   "source": "/root/sovereign/cache/repos/rust.json",
+   "rules": [
+    "mut-drop"
+   ],
+   "timestamp": "2026-11-08T09:36:26Z"
+  },
+  {
+   "language": "go",
+   "repo": "go-gin",
+   "source": "/root/sovereign/cache/repos/go.json",
+   "rules": [
+    "any-alias"
+   ],
+   "timestamp": "2026-11-08T09:36:28Z"
+  }
+ ]
+}

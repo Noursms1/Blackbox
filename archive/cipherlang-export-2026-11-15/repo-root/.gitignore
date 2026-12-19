@@ -1,0 +1,10 @@
+.venv/
+uploads/
+__pycache__/
+*.pyc
+*.log
+.bla-hardened/
+*.bla-export
+bla-harden-summary.json
+integrity-coverage.json
+.blarc
