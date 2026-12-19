@@ -208,7 +208,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             "Risk",
             "Category",
             "Priority",
-            "Impact",
+            "Business impact",
             "Severity",
             "Likelihood",
             "Confidence",
@@ -221,7 +221,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
                 item["title"],
                 item.get("category", ""),
                 item.get("priority", ""),
-                item.get("impact", ""),
+                f"{item.get('impact', '')}: {(item.get('business_impact') or {}).get('operation', '')}",
                 item["severity"],
                 item["likelihood"],
                 item["confidence"],
@@ -262,6 +262,15 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         priority_table
         + f'<p class="empty">{escape(str(priorities.get("method", "")))}</p>'
     )
+
+    owner_facts_needed = report.get("owner_facts_needed") or []
+    needs_html = ""
+    if owner_facts_needed:
+        needs_html = (
+            "<h3>Facts this report needs from the owner</h3><ul>"
+            + "".join(f"<li>{escape(str(need))}</li>" for need in owner_facts_needed)
+            + "</ul>"
+        )
 
     system = report.get("system") or {}
     entry = system.get("entry_point") or {}
@@ -530,7 +539,7 @@ footer {{
         {compatibility}
         {compat_rules_html}
     </section>
-    <section><h2>Risk assessment</h2>{risk_html}</section>
+    <section><h2>Risk assessment</h2>{risk_html}{needs_html}</section>
     <section><h2>Priority list</h2>{priority_html}</section>
     <section><h2>Roadmap</h2>{roadmap_html}</section>
     <section><h2>Modernization plans</h2>{plans}</section>

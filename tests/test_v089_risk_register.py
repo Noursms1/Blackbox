@@ -82,7 +82,7 @@ def test_risk_register_carries_impact_and_likelihood(tmp_path: Path):
     register = report["risks"]
     assert register
     for risk in register:
-        assert risk["impact"] in {"high", "medium", "low"}
+        assert risk["impact"] in {"high", "medium", "low", "unknown"}
         assert risk["likelihood"]
         assert risk["category"]
 
@@ -99,5 +99,5 @@ def test_risk_register_carries_impact_and_likelihood(tmp_path: Path):
     out = tmp_path / "report.html"
     write_html(report, out)
     html = out.read_text(encoding="utf-8")
-    assert "Impact" in html
+    assert "Business impact" in html
     assert "SQL built by string concatenation" in html

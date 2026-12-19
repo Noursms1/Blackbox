@@ -13,10 +13,26 @@ End Sub
 '''
 
 
+FRM = """VERSION 5.00
+Begin VB.Form frmMain
+   Caption         =   "Warehouse Control"
+End
+Attribute VB_Name = "frmMain"
+Option Explicit
+Private Sub Form_Load()
+    OpenDatabase
+End Sub
+"""
+
+
 def _project(root: Path) -> Path:
     (root / "Modules").mkdir(parents=True)
+    (root / "Forms").mkdir(parents=True)
     (root / "Modules" / "modDatabase.bas").write_text(MOD, encoding="utf-8")
-    (root / "Inventory.vbp").write_text("Type=Exe\n", encoding="utf-8")
+    (root / "Forms" / "frmMain.frm").write_text(FRM, encoding="utf-8")
+    (root / "Inventory.vbp").write_text(
+        'Type=Exe\nForm=Forms\\frmMain.frm\nStartup="frmMain"\n', encoding="utf-8"
+    )
     return root
 
 
