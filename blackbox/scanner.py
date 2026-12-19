@@ -16,6 +16,7 @@ from blackbox.ledger.mapping import iter_secret_findings
 from blackbox.modernization import create_plan
 from blackbox.priorities import rank_compatibility_findings
 from blackbox.quality import analyse_quality
+from blackbox.system import describe_form, parse_project_entry, parse_schema, read_document
 from blackbox.vb6 import VB6_CODE_LANGUAGES, build_reference_edges, companion_edges
 from blackbox.reader import read_text
 from blackbox.risks import assess_risks
@@ -70,6 +71,12 @@ def analyse_project(
     analysed_languages: Counter[str] = Counter()
     secrets: list[dict[str, object]] = []
     quality: list[dict[str, object]] = []
+    system: dict[str, object] = {
+        "entry_point": None,
+        "screens": [],
+        "data_model": [],
+        "documents": [],
+    }
     vb6_texts: dict[str, str] = {}
     vb6_languages: dict[str, str] = {}
     unanalysed_languages: Counter[str] = Counter()
@@ -125,6 +132,15 @@ def analyse_project(
                 secrets.append({"file": relative, **secret})
 
             quality.extend(analyse_quality(relative, record.language, text))
+
+            if record.language == "Markdown":
+                system["documents"].append(read_document(relative, text))
+            elif record.language == "SQL":
+                system["data_model"].extend(parse_schema(relative, text))
+            elif record.language == "Visual Basic 6 Project":
+                system["entry_point"] = parse_project_entry(relative, text)
+            elif record.language == "Visual Basic 6 Form":
+                system["screens"].append(describe_form(relative, text))
 
             if record.language in VB6_CODE_LANGUAGES or record.language == "Visual Basic 6 Project":
                 vb6_texts[relative] = text
@@ -223,6 +239,7 @@ def analyse_project(
         "compatibility": serialise(compatibility),
         "risks": serialise(risks),
         "priorities": priorities,
+        "system": system,
         "dependency_graph": dependency_graph_json,
         "dependency_graph_mermaid": dependency_graph_mermaid,
         "evidence_index": evidence_index,

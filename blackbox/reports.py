@@ -257,6 +257,96 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         + f'<p class="empty">{escape(str(priorities.get("method", "")))}</p>'
     )
 
+    system = report.get("system") or {}
+    entry = system.get("entry_point") or {}
+    screens = system.get("screens") or []
+    data_model = system.get("data_model") or []
+    documents = system.get("documents") or []
+
+    entry_html = (
+        "<p>"
+        f"<b>Entry point:</b> {escape(str(entry.get('startup') or 'not declared'))}"
+        f" &nbsp; <b>Project:</b> {escape(str(entry.get('title') or entry.get('project_name') or ''))}"
+        f" &nbsp; <b>Executable:</b> {escape(str(entry.get('exe_name') or ''))}"
+        f" &nbsp; <b>Version:</b> {escape(str(entry.get('version') or ''))}"
+        "</p>"
+        if entry
+        else "<p class=\"empty\">No project file was read.</p>"
+    )
+
+    screens_html = _table(
+        ["Screen", "Caption", "Controls", "Event handlers"],
+        [
+            [
+                item["name"] or item["file"],
+                item.get("caption", ""),
+                ", ".join(control["name"] for control in item["controls"]) or "none",
+                ", ".join(
+                    f"{handler['control']}.{handler['event']}"
+                    for handler in item["handlers"]
+                )
+                or "none",
+            ]
+            for item in screens
+        ],
+        empty_text="No screen definition was read.",
+    )
+
+    model_html = _table(
+        ["Table", "Columns", "Keys and references"],
+        [
+            [
+                table["name"],
+                ", ".join(
+                    f"{column['name']} {column['type']}" for column in table["columns"]
+                ),
+                ", ".join(
+                    [
+                        *[
+                            column["name"]
+                            for column in table["columns"]
+                            if column.get("primary_key")
+                        ],
+                        *[
+                            f"{column['name']} -> {column['references']}"
+                            for column in table["columns"]
+                            if column.get("references")
+                        ],
+                    ]
+                )
+                or "none declared",
+            ]
+            for table in data_model
+        ],
+        empty_text="No table definition was read.",
+    )
+
+    documents_html = ""
+    for document in documents:
+        items = "".join(
+            f"<li>{escape(item['text'])}</li>"
+            for item in document["requirements"][:50]
+        )
+        documents_html += f"""
+        <article class="plan">
+            <h3>{escape(document["title"] or document["file"])}</h3>
+            <p class="empty">{escape(document["file"])}</p>
+            <ul>{items or "<li>No stated requirement found.</li>"}</ul>
+        </article>
+        """
+    if not documents_html:
+        documents_html = '<p class="empty">No written document was read.</p>'
+
+    system_html = f"""
+        {entry_html}
+        <h3>Screens</h3>
+        {screens_html}
+        <h3>Data model</h3>
+        {model_html}
+        <h3>Documented requirements</h3>
+        {documents_html}
+    """
+
     plans = ""
 
     for plan in report["modernization"]["plans"]:
@@ -400,6 +490,7 @@ footer {{
         <div class="metrics">{metric_html}</div>
         {coverage_html}
     </section>
+    <section><h2>System overview</h2>{system_html}</section>
     <section><h2>Detected technologies</h2>{languages}</section>
     <section><h2>Dependency evidence</h2>{dependencies}</section>
     <section>

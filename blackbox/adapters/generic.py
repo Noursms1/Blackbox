@@ -24,6 +24,8 @@ class GenericAdapter(LanguageAdapter):
         language: str,
         text: str,
     ) -> list[Dependency]:
+        if language == "Markdown":
+            return []
         return _extract_dependencies(relative_path, language, text)
 
     def extract_symbols(
@@ -32,6 +34,8 @@ class GenericAdapter(LanguageAdapter):
         language: str,
         text: str,
     ) -> list[Symbol]:
+        if language == "Markdown":
+            return []
         return _extract_symbols(relative_path, language, text)
 
     def extract_business_rules(

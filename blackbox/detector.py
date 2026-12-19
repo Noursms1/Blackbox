@@ -47,6 +47,7 @@ LANGUAGES: dict[str, tuple[str, str, bool, str]] = {
     ".tsx": ("TypeScript TSX", "source", False, "heuristic"),
     ".py": ("Python", "source", False, "heuristic"),
     ".xml": ("XML", "configuration", False, "heuristic"),
+    ".md": ("Markdown", "documentation", False, "heuristic"),
     ".ini": ("INI Configuration", "configuration", True, "heuristic"),
     ".cfg": ("Configuration", "configuration", False, "heuristic"),
     ".json": ("JSON", "configuration", False, "heuristic"),
