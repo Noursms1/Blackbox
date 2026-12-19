@@ -204,6 +204,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
 
     risks = _table(
         [
+            "ID",
             "Risk",
             "Category",
             "Impact",
@@ -215,6 +216,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         ],
         [
             [
+                item.get("id", ""),
                 item["title"],
                 item.get("category", ""),
                 item.get("impact", ""),

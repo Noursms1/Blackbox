@@ -17,6 +17,7 @@ from blackbox.modernization import create_plan
 from blackbox.priorities import rank_compatibility_findings
 from blackbox.quality import analyse_quality
 from blackbox.redact import redact_text
+from blackbox.register import build_register
 from blackbox.roadmap import build_roadmap
 from blackbox.system import describe_form, parse_project_entry, parse_schema, read_document
 from blackbox.vb6 import VB6_CODE_LANGUAGES, build_reference_edges, companion_edges
@@ -190,6 +191,7 @@ def analyse_project(
         quality=quality,
     )
 
+    findings, risk_rows = build_register(compatibility=compatibility, risks=risks)
     priorities = rank_compatibility_findings(compatibility, files, dependencies)
     graph = build_dependency_graph(files, dependencies)
     evidence_index = build_evidence_index(graph)
@@ -238,13 +240,13 @@ def analyse_project(
         "files": serialise(files),
         "dependencies": serialise(dependencies),
         "symbols": serialise(symbols),
-        "compatibility": serialise(compatibility),
-        "risks": serialise(risks),
+        "compatibility": findings,
+        "risks": risk_rows,
         "priorities": priorities,
         "system": system,
         "roadmap": build_roadmap(
-            risks=serialise(risks),
-            compatibility=compatibility,
+            risks=risk_rows,
+            compatibility=findings,
             system=system,
             files=files,
         ),

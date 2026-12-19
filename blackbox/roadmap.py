@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from typing import Any, Iterable
 
-from blackbox.models import CompatibilityFinding, FileRecord
+from blackbox.models import FileRecord
 
 
 def _item(
@@ -29,7 +29,7 @@ def _item(
 def build_roadmap(
     *,
     risks: list[dict[str, Any]],
-    compatibility: list[CompatibilityFinding],
+    compatibility: list[dict[str, Any]],
     system: dict[str, Any],
     files: list[FileRecord],
 ) -> dict[str, Any]:
@@ -98,7 +98,7 @@ def build_roadmap(
                 ]
                 or ["the affected code no longer carries the risk"],
                 "The finding is gone from a fresh analysis and the behaviour it protected is unchanged.",
-                f"risk: {risk['title']}",
+                f"risk: {risk.get('id', '')} {risk['title']}".strip(),
             )
         )
     if items:
@@ -111,9 +111,9 @@ def build_roadmap(
             }
         )
 
-    by_technology: dict[str, list[CompatibilityFinding]] = {}
+    by_technology: dict[str, list[dict[str, Any]]] = {}
     for finding in compatibility:
-        by_technology.setdefault(finding.technology, []).append(finding)
+        by_technology.setdefault(str(finding["technology"]), []).append(finding)
     items = []
     for technology in sorted(by_technology):
         findings = by_technology[technology]
@@ -121,14 +121,16 @@ def build_roadmap(
             _item(
                 "P3", len(items) + 1,
                 f"Remove the {technology} dependency",
-                f"{len(findings)} finding(s) tie the system to {technology}.",
-                [finding.evidence.file for finding in findings],
+                f"{len(findings)} finding(s) tie the system to {technology}: "
+                + ", ".join(str(finding["id"]) for finding in findings[:10]),
+                [str(finding["evidence"]["file"]) for finding in findings],
                 [
-                    f"{finding.evidence.file}:{finding.evidence.line} no longer reports {finding.title}"
+                    f"{finding['id']} {finding['evidence']['file']}:{finding['evidence']['line']} "
+                    f"no longer reports {finding['title']}"
                     for finding in findings[:10]
                 ],
                 f"No compatibility finding for {technology} remains, and the replacement is proven on the baseline.",
-                f"technology: {technology}",
+                f"technology: {technology} ({', '.join(str(f['id']) for f in findings)})",
             )
         )
     if items:
