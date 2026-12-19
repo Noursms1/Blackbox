@@ -64,6 +64,35 @@ A release is judged against all four. Strength in one does not offset a
 failure in another, and a release that cannot be judged on one of them is not
 ready to be judged at all.
 
+### Criterion 2 in detail
+
+Migration risk assessment has three measurable axes:
+
+- **Technical risk**: finding the technical problems, the dependencies and the
+  blockers.
+- **Business impact**: the effect of each problem on operation, business
+  continuity, cost and time.
+- **Risk prioritisation**: separating critical, high, medium and low, and
+  ordering treatment by actual severity.
+
+Criterion 2 now covers business impact and priority classification as well as
+technical risk. The four criteria stay four; this is what the second one
+means.
+
+### The six questions every risk must answer
+
+1. What is the problem?
+2. What is the evidence?
+3. What is the likelihood?
+4. What is the business impact?
+5. What is the priority of fixing it?
+6. Why did it get that priority?
+
+The purpose of the measurement is whether BLACKBOX can help an institution
+make a migration decision, not whether it can produce a list of code errors.
+A report that answers questions 1 and 2 and stops has described code, not
+risk.
+
 ## Constraints
 
 The scope of 0.8.5 does not change. It is legacy system intelligence:
