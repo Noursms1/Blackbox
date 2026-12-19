@@ -86,6 +86,8 @@ def test_every_written_artefact_is_redacted(tmp_path: Path):
         "dependency_graph.json",
         "dependency_graph.mmd",
         "evidence_index.json",
+        "capability_gaps.json",
+        "capability_gaps.md",
     }
 
     secrets = [secret for _, _, secret in PATTERNS]

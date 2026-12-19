@@ -36,6 +36,11 @@ def default_registry() -> AdapterRegistry:
     # Language-specific adapters are added in later versions without changing
     # the registry contract.
     registry = AdapterRegistry()
+    from blackbox.adapters.css_adapter import CssAdapter
+    from blackbox.adapters.html_adapter import HtmlAdapter
+
+    registry.register(HtmlAdapter())
+    registry.register(CssAdapter())
     try:
         from blackbox.adapters.java_adapter import JavaAdapter, _TS_AVAILABLE
         if _TS_AVAILABLE:

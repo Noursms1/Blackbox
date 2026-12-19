@@ -1,0 +1,61 @@
+{
+  "project": "/tmp/jsext",
+  "files_total": 18,
+  "files_analysed": 11,
+  "coverage_percent": 61.1,
+  "files_not_analysed": 7,
+  "gaps": [
+    {
+      "extension": ".png",
+      "count": 5,
+      "kinds": {
+        "PNG image": 5
+      },
+      "examples": [
+        {
+          "path": "icons/icon128.png",
+          "kind": "PNG image"
+        },
+        {
+          "path": "icons/icon16.png",
+          "kind": "PNG image"
+        },
+        {
+          "path": "icons/icon48.png",
+          "kind": "PNG image"
+        },
+        {
+          "path": "screenshots/shot1.png",
+          "kind": "PNG image"
+        },
+        {
+          "path": "screenshots/shot2.png",
+          "kind": "PNG image"
+        }
+      ],
+      "worth_an_adapter": false,
+      "note": "image asset, read as an asset"
+    },
+    {
+      "extension": "(no extension)",
+      "count": 2,
+      "kinds": {
+        "repository control file": 1,
+        "licence text": 1
+      },
+      "examples": [
+        {
+          "path": ".gitignore",
+          "kind": "repository control file"
+        },
+        {
+          "path": "LICENSE",
+          "kind": "licence text"
+        }
+      ],
+      "worth_an_adapter": false,
+      "note": "repository control file, nothing to analyse"
+    }
+  ],
+  "next_adapter": null
+}

@@ -121,9 +121,30 @@ def test_the_three_tables_share_one_order(tmp_path: Path):
 
 
 def test_likelihood_follows_the_execution_evidence(tmp_path: Path):
+    """The manifest is the entry point, so its background script does run."""
+
     report = analyse_project(_project(tmp_path / "proj", REAL + "\n"))
-    for risk in report["risks"]:
-        assert risk["likelihood"] != "confirmed", (
-            "nothing here was observed running, so nothing can be confirmed"
-        )
-        assert risk["likelihood_basis"]
+    risk = next(item for item in report["risks"] if item["category"] == "secret")
+    assert risk["presence_likelihood"] == "confirmed"
+    assert risk["likelihood"] == "confirmed"
+    assert "startup path" in risk["likelihood_basis"]
+    assert report["system"]["entry_point"]["startup"] == "background.js"
+    assert report["system"]["extension"]["manifest_version"] == 3
+
+
+def test_a_module_with_no_path_is_not_confirmed(tmp_path: Path):
+    """The same rule, on a file nothing reaches: possible, never confirmed."""
+
+    root = tmp_path / "proj"
+    _project(root, REAL + "\n")
+    (root / "orphan.js").write_text('const token = "abcd1234secretvalue";\n', encoding="utf-8")
+    report = analyse_project(root)
+    # The risk's likelihood follows its strongest member, so the check belongs
+    # on the orphan's own row: that is where its evidence is stated.
+    row = next(
+        item for item in report["probability"]["items"] if item["file"] == "orphan.js"
+    )
+    assert row["claim"] in {"structure", "none"}
+    assert row["execution_kind"] == ""
+    assert "unproven" in " ".join(row["basis"])
+    assert row["probability"] <= row["reachability"]

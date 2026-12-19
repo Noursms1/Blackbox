@@ -1,0 +1,83 @@
+{
+  "project": "/tmp/mixed",
+  "files_total": 21,
+  "files_analysed": 13,
+  "coverage_percent": 61.9,
+  "files_not_analysed": 8,
+  "gaps": [
+    {
+      "extension": ".png",
+      "count": 5,
+      "kinds": {
+        "PNG image": 5
+      },
+      "examples": [
+        {
+          "path": "icons/icon128.png",
+          "kind": "PNG image"
+        },
+        {
+          "path": "icons/icon16.png",
+          "kind": "PNG image"
+        },
+        {
+          "path": "icons/icon48.png",
+          "kind": "PNG image"
+        },
+        {
+          "path": "screenshots/shot1.png",
+          "kind": "PNG image"
+        },
+        {
+          "path": "screenshots/shot2.png",
+          "kind": "PNG image"
+        }
+      ],
+      "worth_an_adapter": false,
+      "note": "image asset, read as an asset"
+    },
+    {
+      "extension": "(no extension)",
+      "count": 2,
+      "kinds": {
+        "repository control file": 1,
+        "licence text": 1
+      },
+      "examples": [
+        {
+          "path": ".gitignore",
+          "kind": "repository control file"
+        },
+        {
+          "path": "LICENSE",
+          "kind": "licence text"
+        }
+      ],
+      "worth_an_adapter": false,
+      "note": "repository control file, nothing to analyse"
+    },
+    {
+      "extension": ".vue",
+      "count": 1,
+      "kinds": {
+        "single-file component (template plus script)": 1
+      },
+      "examples": [
+        {
+          "path": "src/panel.vue",
+          "kind": "single-file component (template plus script)"
+        }
+      ],
+      "worth_an_adapter": true,
+      "note": "a component adapter reads the template, its script and its styles as one unit"
+    }
+  ],
+  "next_adapter": {
+    "target": ".vue",
+    "files": 1,
+    "kinds": {
+      "single-file component (template plus script)": 1
+    },
+    "why": "1 file(s) with this extension were not analysed and content reads them as single-file component (template plus script). a component adapter reads the template, its script and its styles as one unit"
+  }
+}

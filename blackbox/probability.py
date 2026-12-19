@@ -805,11 +805,22 @@ def build_probability_view(
     reachable, reach_paths = _reachable_files(
         system.get("screens") or [], dependency_list
     )
-    startup_name = str((system.get("entry_point") or {}).get("startup") or "")
+    entry = system.get("entry_point") or {}
+    startup_name = str(entry.get("startup") or "")
     startup_file = ""
     for screen in system.get("screens") or []:
         if screen.get("name") == startup_name:
             startup_file = str(screen.get("file") or "")
+    if not startup_file and startup_name and ("/" in startup_name or "." in startup_name):
+        # An extension's entry point is a file the browser starts, not a screen
+        # the user opens. Without this the background script would have no
+        # caller at all, which is true of the code and false of the system.
+        startup_file = startup_name.lstrip("./")
+        if startup_file not in reachable:
+            reachable, reach_paths = _reachable_files(
+                [*(system.get("screens") or []), {"file": startup_file}],
+                dependency_list,
+            )
     inbound: dict[str, set[str]] = {}
     for dependency in dependency_list:
         if dependency.source != dependency.target:

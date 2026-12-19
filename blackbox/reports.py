@@ -7,6 +7,7 @@ from html import escape
 from pathlib import Path
 from typing import Any
 
+from blackbox.gaps import gap_markdown
 from blackbox.ledger.mapping import redact_secret
 
 def redact_tree(value: Any) -> Any:
@@ -217,6 +218,97 @@ def _coverage_warning(coverage: dict) -> str:
         "not supported by this coverage: no rule could read those files. Treat "
         "every count in this report as a count over the files it read, not over "
         "the project.</p></div>"
+    )
+
+
+
+def _gaps_html(report: dict) -> str:
+    """The capability gap record, the sniffed identities, and the limits."""
+
+    gaps = report.get("capability_gaps") or {}
+    gap_rows = [
+        [
+            str(gap.get("extension")),
+            str(gap.get("count")),
+            (", ".join(
+                f"{kind} ({count})" for kind, count in (gap.get("kinds") or {}).items()
+            )),
+            "yes" if gap.get("worth_an_adapter") else "no",
+            str(gap.get("note") or ""),
+        ]
+        for gap in gaps.get("gaps") or []
+    ]
+    next_adapter = gaps.get("next_adapter")
+    next_line = (
+        f"<p><b>Next adapter, from the evidence:</b> "
+        f"{escape(str(next_adapter.get('target')))} "
+        f"({next_adapter.get('files')} file(s)). "
+        f"{escape(str(next_adapter.get('why')))}</p>"
+        if next_adapter
+        else "<p><b>Next adapter, from the evidence:</b> none. Every file was "
+        "read, or read and accounted for as a type with nothing to analyse.</p>"
+    )
+
+    sniffed_rows = [
+        [
+            str(item.get("path")),
+            str(item.get("kind")),
+            str(item.get("evidence")),
+        ]
+        for item in report.get("sniffed_unknowns") or []
+    ]
+
+    limit_rows = [
+        [
+            str(item.get("language")),
+            str(item.get("files")),
+            str(item.get("analysed")),
+            str(item.get("maturity")),
+            str(item.get("what_a_zero_means")),
+        ]
+        for item in report.get("adapter_limits") or []
+    ]
+
+    pipeline_rows = [
+        [
+            str(item.get("stage")),
+            f"<b>{escape(str(item.get('status')))}</b>",
+            str(item.get("what_it_produces")),
+        ]
+        for item in report.get("pipeline") or []
+    ]
+
+    return (
+        f"<p>Files analysed: {gaps.get('files_analysed', 0)} of "
+        f"{gaps.get('files_total', 0)} ({gaps.get('coverage_percent', 0)}%). "
+        "The files that were not analysed are listed below with what they turned "
+        "out to be, so the next adapter is chosen from evidence.</p>"
+        + _table(
+            ["Extension", "Files", "What they turned out to be", "Worth an adapter", "Note"],
+            gap_rows,
+            raw_columns={3},
+            empty_text="Every file was analysed.",
+        )
+        + next_line
+        + "<h3>What each unidentified file turned out to be</h3>"
+        + _table(
+            ["File", "Identified as", "Evidence"],
+            sniffed_rows,
+            empty_text="No file needed identifying by content.",
+        )
+        + "<h3>Per-adapter limits: what a zero count means</h3>"
+        + _table(
+            ["Language", "Files", "Analysed", "Adapter", "What a zero count means"],
+            limit_rows,
+            empty_text="No file was inventoried.",
+        )
+        + "<h3>The pipeline, and which stages are built</h3>"
+        + _table(
+            ["Stage", "Status", "What it produces"],
+            pipeline_rows,
+            raw_columns={1},
+            empty_text="No stage is built.",
+        )
     )
 
 
@@ -686,11 +778,16 @@ def write_html(report: dict[str, Any], output: Path) -> None:
             [
                 item["name"] or item["file"],
                 item.get("caption", ""),
-                ", ".join(control["name"] for control in item["controls"]) or "none",
+                ", ".join(
+                    control["name"] if isinstance(control, dict) else str(control)
+                    for control in item.get("controls") or []
+                )
+                or "none",
                 ", ".join(
                     f"{handler['control']}.{handler['event']}"
-                    for handler in item["handlers"]
+                    for handler in item.get("handlers") or []
                 )
+                or ", ".join(str(target) for target in item.get("event_handlers") or [])
                 or "none",
             ]
             for item in screens
@@ -1159,6 +1256,10 @@ footer {{
 </header>
 <main>
     <section>
+        <h2>What this tool could not read, and what it read instead</h2>
+        {_gaps_html(report)}
+    </section>
+    <section>
         <h2>Criterion status</h2>
         {_criteria_html(report)}
     </section>
@@ -1237,6 +1338,17 @@ def write_bundle(report: dict[str, Any], output: Path) -> list[Path]:
     written.append(output / "dependency_graph.mmd")
     write_json(report["evidence_index"], output / "evidence_index.json")
     written.append(output / "evidence_index.json")
+
+    # The gap record is an artefact of the run, not a paragraph in the report:
+    # a series of runs is what tells you which adapter to build next.
+    gaps = report.get("capability_gaps") or {}
+    if gaps:
+        write_json(gaps, output / "capability_gaps.json")
+        written.append(output / "capability_gaps.json")
+        (output / "capability_gaps.md").write_text(
+            redact_secret(gap_markdown(gaps)), encoding="utf-8"
+        )
+        written.append(output / "capability_gaps.md")
 
     write_csv(
         report["files"],

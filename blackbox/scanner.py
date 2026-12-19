@@ -12,12 +12,16 @@ from blackbox.adapters import AdapterRegistry, default_registry
 from blackbox.compatibility import analyse_compatibility, rule_coverage
 from blackbox.detector import detect_file
 from blackbox.graph import build_dependency_graph, build_evidence_index, graph_to_json, graph_to_mermaid
-from blackbox.models import FileRecord, serialise
+from blackbox.models import Dependency, Evidence, FileRecord, serialise
 from blackbox.ledger.mapping import iter_secret_findings
 from blackbox.modernization import create_plan
 from blackbox.priorities import rank_compatibility_findings
 from blackbox.quality import analyse_quality
 from blackbox.redact import redact_text
+from blackbox.adapters.html_adapter import describe_page
+from blackbox.extension import declared_targets, parse_manifest
+from blackbox.sniff import identify
+from blackbox.gaps import PIPELINE, adapter_limits, capability_gaps
 from blackbox.priorities import rank_all_findings
 from blackbox.register import (
     apply_evidence_likelihood,
@@ -79,6 +83,7 @@ def analyse_project(
     rules = []
     compatibility = []
     unreadable = []
+    sniffed: dict[str, dict[str, object]] = {}
     analysis_errors = []
     analysed_files = 0
     analysed_languages: Counter[str] = Counter()
@@ -119,6 +124,14 @@ def analyse_project(
 
             if record.binary or record.language == "Unknown":
                 unanalysed_languages[record.language] += 1
+                try:
+                    sniffed[relative] = identify(path)
+                except OSError as exc:
+                    sniffed[relative] = {
+                        "kind": "unreadable",
+                        "evidence": redact_text(str(exc)),
+                        "text": False,
+                    }
                 continue
 
             text, error = read_text(path)
@@ -154,6 +167,56 @@ def analyse_project(
                 system["entry_point"] = parse_project_entry(relative, text)
             elif record.language == "Visual Basic 6 Form":
                 system["screens"].append(describe_form(relative, text))
+            elif record.language == "JSON" and Path(relative).name == "manifest.json":
+                manifest = parse_manifest(text)
+                if manifest:
+                    system["extension"] = {**manifest, "file": relative}
+                    targets = declared_targets(manifest)
+                    startup = targets[0][0] if targets else ""
+                    system["entry_point"] = {
+                        "file": relative,
+                        "startup": startup,
+                        "project_name": manifest["name"],
+                        "title": manifest["name"],
+                        "version": manifest["version"],
+                        "manifest_version": manifest["manifest_version"],
+                    }
+                    for target, what in targets:
+                        dependencies.append(
+                            Dependency(
+                                source=relative,
+                                target=str(target).lstrip("./"),
+                                dependency_type="extension-declaration",
+                                language="JSON",
+                                confidence=0.95,
+                                evidence=Evidence(
+                                    file=relative,
+                                    line=1,
+                                    excerpt=what,
+                                    method="manifest field",
+                                ),
+                            )
+                        )
+            elif record.language == "HTML":
+                page = describe_page(relative, text)
+                system["screens"].append(
+                    {
+                        "file": relative,
+                        "name": page["title"] or Path(relative).stem,
+                        "caption": page["title"],
+                        "controls": [
+                            field["name"] or field["id"]
+                            for form in page["forms"]
+                            for field in form["fields"]
+                            if field["name"] or field["id"]
+                        ],
+                        "event_handlers": [
+                            asset["target"] for asset in page["assets"]
+                        ],
+                        "forms": page["forms"],
+                        "inline_scripts": page["inline_scripts"],
+                    }
+                )
 
             if record.language in VB6_CODE_LANGUAGES or record.language == "Visual Basic 6 Project":
                 vb6_texts[relative] = text
@@ -366,6 +429,20 @@ def analyse_project(
         ],
     }
 
+    report["capability_gaps"] = capability_gaps(
+        project=str(project_path),
+        files=files,
+        sniffed=sniffed,
+        coverage=report["coverage"],
+    )
+    report["adapter_limits"] = adapter_limits(files, analysed_languages)
+    report["pipeline"] = [
+        {"stage": stage, "status": status, "what_it_produces": produces}
+        for stage, status, produces in PIPELINE
+    ]
+    report["sniffed_unknowns"] = [
+        {"path": path, **identity} for path, identity in sorted(sniffed.items())
+    ]
     report["finding_review"] = finding_review(report)
     report["six_question_check"] = six_question_check(report)
     report["criteria_status"] = criteria_status(report)
