@@ -18,6 +18,7 @@ from blackbox.priorities import rank_compatibility_findings
 from blackbox.quality import analyse_quality
 from blackbox.redact import redact_text
 from blackbox.register import build_register, evidence_ids, owner_facts
+from blackbox.probability import build_probability_view
 from blackbox.roadmap import build_roadmap
 from blackbox.system import describe_form, parse_project_entry, parse_schema, read_document
 from blackbox.vb6 import VB6_CODE_LANGUAGES, build_reference_edges, companion_edges
@@ -199,6 +200,32 @@ def analyse_project(
         texts=vb6_texts,
     )
     priorities = rank_compatibility_findings(compatibility, files, dependencies)
+    excerpts: dict[tuple[str, object], str] = {}
+    for risk in risk_rows:
+        for item in risk.get("evidence") or []:
+            if item.get("file"):
+                excerpts.setdefault(
+                    (str(item["file"]), item.get("line")),
+                    str(item.get("excerpt") or ""),
+                )
+    for finding in findings:
+        evidence = finding.get("evidence") or {}
+        if evidence.get("file"):
+            excerpts.setdefault(
+                (str(evidence["file"]), evidence.get("line")),
+                str(evidence.get("excerpt") or ""),
+            )
+
+    probability_view = build_probability_view(
+        findings=finding_index,
+        risks=risk_rows,
+        priorities=priorities,
+        files=files,
+        dependencies=dependencies,
+        system=system,
+        excerpts=excerpts,
+    )
+
     roadmap = build_roadmap(
         risks=risk_rows,
         compatibility=findings,
@@ -258,6 +285,7 @@ def analyse_project(
         "risks": risk_rows,
         "owner_facts_needed": owner_facts(risk_rows),
         "priorities": priorities,
+        "probability": probability_view,
         "system": system,
         "roadmap": roadmap,
         "actions": roadmap["actions"],

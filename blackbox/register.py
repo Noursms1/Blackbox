@@ -117,7 +117,9 @@ def evidence_ids(
 ) -> dict[str, Any]:
     """Resolve every finding id and risk id inside the evidence index."""
 
-    finding_map = {finding["id"]: dict(finding) for finding in findings}
+    # The same objects the report carries, so a field added here is visible to
+    # every later reader of report["findings"].
+    finding_map = {finding["id"]: finding for finding in findings}
     for row in rows:
         for finding_id in row.get("finding_ids") or []:
             if finding_id in finding_map:

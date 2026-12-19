@@ -475,6 +475,67 @@ def write_html(report: dict[str, Any], output: Path) -> None:
         {documents_html}
     """
 
+    probability = report.get("probability") or {}
+    probability_html = ""
+    if probability.get("items"):
+        counts = probability.get("summary") or {}
+        count_line = (
+            f"{counts.get('findings', 0)} findings: "
+            f"{counts.get('rose', 0)} rose, {counts.get('fell', 0)} fell, "
+            f"{counts.get('unchanged', 0)} did not change, "
+            f"{counts.get('could_not_estimate', 0)} could not be estimated. "
+            f"Severity changed: {counts.get('severity_changed', 0)}. "
+            f"Priority bands changed: {counts.get('bands_changed', 0)}."
+        )
+        rows = [
+            [
+                item.get("finding_id", ""),
+                item.get("current_score", ""),
+                "Unknown" if item.get("probability") is None else item["probability"],
+                item.get("confidence", ""),
+                "not estimated"
+                if item.get("proposed_score") is None
+                else item["proposed_score"],
+                item.get("change", ""),
+                item.get("change_reason", ""),
+            ]
+            for item in probability["items"]
+        ]
+        examples_html = ""
+        for label, example in (probability.get("examples") or {}).items():
+            if not example:
+                continue
+            basis = "; ".join(str(line) for line in example.get("basis") or [])
+            examples_html += (
+                f"<p><b>{escape(label.capitalize())}: {escape(str(example.get('finding_id', '')))}</b> "
+                f"{escape(str(example.get('title') or ''))} at "
+                f"{escape(str(example.get('file') or ''))}:{escape(str(example.get('line') or ''))}. "
+                f"Score {escape(str(example.get('current_score')))} to "
+                f"{escape(str(example.get('proposed_score')))}. "
+                f"{escape(str(example.get('change_reason') or ''))}"
+                + (f'<br><span class="empty">Basis: {escape(basis)}</span>' if basis else "")
+                + "</p>"
+            )
+        probability_html = (
+            f'<p>{escape(str(probability.get("method", "")))}</p>'
+            f"<p><b>{escape(count_line)}</b></p>"
+            + _table(
+                [
+                    "Finding",
+                    "Current score",
+                    "Probability",
+                    "Confidence",
+                    "Proposed score",
+                    "Change",
+                    "Reason",
+                ],
+                rows,
+            )
+            + (f"<h3>Worked examples</h3>{examples_html}" if examples_html else "")
+        )
+    else:
+        probability_html = '<p class="empty">No finding was scored, so no probability can be estimated.</p>'
+
     roadmap = report.get("roadmap") or {}
     roadmap_html = ""
     for phase in roadmap.get("phases") or []:
@@ -671,6 +732,7 @@ footer {{
         {compat_rules_html}
     </section>
     <section><h2>Risk assessment</h2>{risk_html}{evidence_html}{needs_html}</section>
+    <section><h2>Probability estimate per finding</h2>{probability_html}</section>
     <section><h2>Priority list</h2>{priority_html}</section>
     <section><h2>Roadmap</h2>{roadmap_html}</section>
     <section><h2>Modernization plans</h2>{plans}</section>
