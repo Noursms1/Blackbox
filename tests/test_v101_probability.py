@@ -183,7 +183,7 @@ def test_the_report_shows_the_table_counts_and_examples(tmp_path: Path):
     for header in (
         "Current score",
         "Probability",
-        "Confidence",
+        "Confidence in the estimate",
         "Proposed score",
         "why its score moves",
     ):

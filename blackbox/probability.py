@@ -186,21 +186,21 @@ def estimate(
         change = "rose"
         reason = (
             f"Probability {probability} is higher than the detector's confidence "
-            f"{detector_confidence}: the cited code shows the problem itself, so "
-            "the score rises."
+            f"in the match ({detector_confidence}): the cited code shows the "
+            "problem itself, so the score rises."
         )
     elif probability < detector_confidence - 1e-9:
         change = "fell"
         reason = (
             f"Probability {probability} is lower than the detector's confidence "
-            f"{detector_confidence}: the evidence leaves room for the problem not "
-            "to bite, so the score falls."
+            f"in the match ({detector_confidence}): the evidence leaves room for "
+            "the problem not to bite, so the score falls."
         )
     else:
         change = "unchanged"
         reason = (
-            f"Probability {probability} equals the detector's confidence "
-            f"{detector_confidence}, so the score does not move."
+            f"Probability {probability} equals the detector's confidence in the "
+            f"match ({detector_confidence}), so the score does not move."
         )
 
     return {

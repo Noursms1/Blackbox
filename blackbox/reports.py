@@ -535,7 +535,7 @@ def write_html(report: dict[str, Any], output: Path) -> None:
                     "Finding, and why its score moves",
                     "Current score",
                     "Probability",
-                    "Confidence",
+                    "Confidence in the estimate",
                     "Proposed score",
                 ],
                 rows,
