@@ -17,7 +17,7 @@ excluded from the `docs/` count so the number stays the one it records.
 | `tests/` | files | 61 |
 | `tests/` | passing tests | 278 |
 | `tests/` | run time | about 13 seconds, warm cache |
-| `docs/` | files | 9 |
+| `docs/` | files | 11 |
 | `docs/` | lines | 1294 |
 | `archive/` | files | 413 |
 | `archive/` | archived Python lines | 12,656 |
