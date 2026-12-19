@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections import Counter
 
 from blackbox.models import CompatibilityFinding, Dependency, FileRecord, Risk
+from blackbox.redact import SECRET_OWNER_ACTION
 
 def assess_risks(
     files: list[FileRecord],
@@ -122,6 +123,7 @@ def assess_risks(
                 ],
                 impact="high",
                 category="security",
+                owner_action=SECRET_OWNER_ACTION,
             )
         )
 

@@ -6,6 +6,14 @@ import re
 
 REDACTED = "[REDACTED]"
 
+# Told to the system owner on every secret finding, in its own field so it
+# never mixes with the evidence text.
+SECRET_OWNER_ACTION = (
+    "Rotate this credential if it is real. Hiding it from this report "
+    "protects the report, not the system: the value keeps working until it "
+    "is changed."
+)
+
 _ASSIGNMENT_RE = re.compile(
     r"(?i)([\"']?[A-Za-z0-9_.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|"
     r"apikey|access[_-]?key|client[_-]?secret|auth[_-]?token)[\"']?)"

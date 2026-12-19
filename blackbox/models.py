@@ -76,6 +76,8 @@ class Risk:
     # happen (likelihood), and groups entries by the kind of harm (category).
     impact: str = "medium"
     category: str = "compatibility"
+    # What the system owner must do about it, kept apart from the evidence.
+    owner_action: str = ""
 
 def serialise(value: Any) -> Any:
     if hasattr(value, "__dataclass_fields__"):
