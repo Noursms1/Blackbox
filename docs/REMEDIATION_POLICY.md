@@ -1,0 +1,155 @@
+# Remediation policy
+
+Status: core design, adopted. Nothing in this document widens what the tool
+may do today. It states the rule the code must satisfy, and where the code
+already satisfies it.
+
+The product is legacy system intelligence: discovery, migration risk
+assessment, a modernization roadmap, evidence for every conclusion, and
+business impact. Automatic code conversion and system rebuilds are out of
+scope for 0.8.5.
+
+## The rule
+
+Six stages, in this order. A stage may not run before the one it depends on.
+
+| Stage | What it does | Permission |
+| --- | --- | --- |
+| Detect | Read the system and record what it found, with evidence | automatic |
+| Propose | Write a candidate patch outside the source tree | automatic |
+| Isolate | Copy the source to a sandbox and apply the candidate there | automatic |
+| Validate | Re-analyse the sandbox and compare before and after | automatic |
+| Approve | A named person accepts this exact patch against this exact base | mandatory approval |
+| Apply | Change the original source | mandatory approval |
+
+Rollback is a governed, logged action. It is not a fourth kind of permission;
+it is an apply in the reverse direction and it is recorded the same way.
+
+Analysis, detection, patch proposal and isolated validation are automatic.
+Modifying the original source and applying a fix both require approval.
+
+**Passing tests does not grant the right to apply a change.** A green suite is
+evidence for the approver, never authority for the tool.
+
+## Engines
+
+Three engines, separate on purpose: analysis may never write, remediation may
+never decide, and governance may never analyse. A single module that could do
+two of these would collapse the boundary the permissions depend on.
+
+### Analysis engine
+
+`detector.py`, `adapters/`, `dependencies.py`, `symbols.py`,
+`compatibility.py`, `graph.py`, `risks.py`, `quality.py`, `system.py`,
+`priorities.py`, `modernization.py`, `reports.py`, `scanner.py`, `scan.py`,
+and the ledger's read side (`ledger/store.py`, `ledger/engine.py`,
+`ledger/mapping.py`, `ledger/reasons.py`, `ledger/export.py`,
+`ledger/fingerprint.py`).
+
+It reads only. `scanner.py` records `source_execution_performed: false` in
+every report and the tool never imports the analysed code.
+
+### Remediation engine
+
+`repo/propose.py` (candidate patch), `repo/sandbox.py` (copy and isolation),
+`repo/verify.py` (re-analysis of the sandbox), `repo/apply.py` (apply and
+rollback), with `repo/workspace.py`, `repo/gitrunner.py`, `repo/archive.py`,
+`repo/precheck.py` and `repo/service.py` as support.
+
+It never decides whether a change is allowed. It asks governance, and
+governance answers from a record.
+
+### Governance engine
+
+Today this is not a module. It is `ledger/state.py` (the allowed state
+transitions), the `audit_log`, `proposals`, `verifications` and
+`applied_proposals` tables in `storage.py`, and the confirmation flags in
+`cli.py`. That is a state machine and an audit trail, not an approval system.
+
+The governance engine must become its own module before the first apply path
+is trusted with anything that matters.
+
+## Capability today
+
+Grounded in the code, not in intent.
+
+| Capability | State | Where | What is actually true |
+| --- | --- | --- | --- |
+| Detect | exists | `scanner.py`, `detector.py`, `compatibility.py`, `risks.py`, `quality.py`, `system.py`, `graph.py` | Files, languages, symbols, dependencies, compatibility signatures, risk register, system overview, all with file and line evidence |
+| Propose | partial | `repo/propose.py` | A real line edit only for `SEC-SECRET` items; every other reason code produces a template proposal with no code change. Patch paths are validated; patch content is not reviewed |
+| Isolate | exists | `repo/sandbox.py` | Source copied to a temporary tree, optionally read-only, symlinks not followed, source hash compared before and after |
+| Validate | partial | `repo/verify.py` | The sandbox is re-scanned and one item's fingerprint is compared: `fixed`, `not_fixed` or `regressed`. It does not run the project's tests, and it cannot detect a regression outside the item it was asked about |
+| Approve | absent | none | Only `--yes` or an interactive prompt. No approver identity, no record, no binding to a patch digest or a base revision |
+| Apply | partial | `repo/apply.py` | Applies on a new branch `blackbox/apply/p<id>-i<item>-<sha8>` inside the workspace, requires confirmation, records base sha, patch digest and source hashes in `applied_proposals`, and writes an `audit_log` row. It does not touch the original source tree and does not merge |
+| Rollback | partial | `repo/apply.py` | `git reset --hard` to the recorded base sha on the apply branch, logged as `repo.rollback.applied`. Nothing re-verifies the resulting state |
+| Audit trail | exists | `storage.py` `audit_log` | Every apply and rollback writes a row with actor, action, from and to values, and detail |
+| Approval record | absent | none | See below. This is the first thing to build |
+
+## The approval record
+
+Before an apply path exists, the shape of an approval is defined here so it
+cannot be bolted on afterwards.
+
+An approval is a row that says: this person accepted this exact patch, against
+this exact base revision, for this project, and it is still valid.
+
+```
+approvals
+  id
+  created_at        when the approval was recorded
+  project_id        which project
+  action            apply | rollback
+  target_type       proposal | applied_proposal
+  target_id         the proposal or applied record the approval covers
+  patch_sha256      the digest of the exact patch that was approved
+  base_sha          the commit the patch was validated against
+  scope             JSON: paths touched and item ids covered
+  requested_by      the actor that produced the patch
+  approved_by       the identity that accepted it
+  decision          approved | rejected | expired
+  decided_at
+  expires_at
+  note
+```
+
+Rules the apply path must enforce, in this order:
+
+1. No approved row, no apply. A missing approval is a refusal, not a prompt.
+2. The approval must match the patch digest and the base revision being
+   applied. A changed byte or a moved base voids it.
+3. An expired approval is a refusal.
+4. `approved_by` is an identity from a governed source, not an environment
+   variable and not the OS user of the process that happens to run apply.
+5. Approvals are append-only. A decision is never edited; a new row supersedes.
+6. Every decision writes an `audit_log` row with actor, action, from, to and
+   the approval id.
+
+Until this table exists and the apply path reads it, apply remains a
+development capability, not a governed one.
+
+## The tool's own output is part of the threat surface
+
+Detection success and protection failure are two different results. An
+artifact that finds secrets must not become the channel that leaks them.
+
+A scan that finds a credential and then writes it into `report.json` has
+succeeded at detection and failed at protection. Both results must be
+recorded separately, and the second is the one that harms the client, because
+the report is the file that gets emailed.
+
+Therefore:
+
+- Every emitted artefact is redacted at the point of writing, not at the point
+  of detection: `report.json`, `report.html`, the CSVs, the dependency graph,
+  the mermaid graph and the evidence index.
+- The finding is kept with its file and line; the value is not. Hiding the
+  fact to hide the value would be a second failure.
+- A test fails if a known secret appears in any emitted file. That test is the
+  control, not the intention.
+- The same rule applies to any future artefact: a roadmap, a work item, a
+  patch proposal, a log line. If the tool can put a secret in it, the writer
+  redacts it.
+
+This is the same family as the approval rule: the tool's own output is part of
+the threat surface, and a control that is not enforced at the point of writing
+is not a control.
