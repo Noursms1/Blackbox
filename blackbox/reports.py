@@ -1070,229 +1070,237 @@ def write_html(
         {documents_html}
     """
 
-    review_rows = []
-    for item in report.get("finding_review") or []:
-        impact = item.get("impact") or {}
-        if impact.get("state") == "known":
-            impact_cell = (
-                f"<b>{escape(str(impact.get('level') or ''))}</b>"
-                + "<br><span class=\"empty\">proven: "
-                + escape("; ".join(str(line) for line in impact.get("proven") or []))
-                + "</span>"
-                + "<br><span class=\"empty\">unknown: "
-                + escape(", ".join(str(field) for field in impact.get("unknown") or []))
-                + "</span>"
-            )
-        else:
-            impact_cell = (
-                "<b>UNKNOWN</b><br><span class=\"empty\">"
-                + escape(str(impact.get("reason") or ""))
-                + "</span>"
-            )
-        probability = item.get("probability") or {}
-        review_rows.append(
-            [
-                escape(str(item.get("finding_id") or "")),
-                escape(str(item.get("problem") or "")),
-                f"{escape(str((item.get('evidence') or {}).get('location') or ''))}"
-                f"<br><span class=\"empty\">"
-                f"{escape(str((item.get('evidence') or {}).get('excerpt') or ''))}</span>",
-                f"<b>{escape(str(probability.get('value')))}</b>"
-                f"<br><span class=\"empty\">{escape(str(probability.get('claim') or ''))}"
-                f", estimate confidence {escape(str(probability.get('confidence')))}</span>"
-                + "".join(
-                    f"<br><span class=\"empty\">{escape(str(line))}</span>"
-                    for line in probability.get("rests_on") or []
-                ),
-                impact_cell,
-                f"{escape(str((item.get('severity') or {}).get('value') or ''))}"
-                f" / {escape(str((item.get('priority') or {}).get('value') or ''))}",
-                escape(str((item.get('priority') or {}).get("justification") or "")),
-            ]
-        )
-    unknown_impact = sum(
-        1
-        for item in report.get("finding_review") or []
-        if (item.get("impact") or {}).get("state") != "known"
-    )
-    review_html = (
-        '<p class="empty">Every finding answers the six questions below, or says '
-        "UNKNOWN and gives the reason. A finding with no risk aggregating it has no "
-        "business impact and no priority band, and says so rather than borrowing "
-        "one from a neighbour.</p>"
-        + _table(
-            [
-                "Finding",
-                "The problem",
-                "The evidence",
-                "Probability, and what it rests on",
-                "Business impact",
-                "Severity / priority",
-                "Why that priority",
-            ],
-            review_rows,
-            raw_columns={0, 2, 3, 4},
-            empty_text="No finding to review.",
-        )
-        + (
-            f'<p class="empty">{unknown_impact} finding(s) carry UNKNOWN for business '
-            "impact and priority because no risk aggregates them.</p>"
-            if unknown_impact
-            else ""
-        )
-    )
-
-    probability = report.get("probability") or {}
-    probability_html = ""
-    if probability.get("items"):
-        counts = probability.get("summary") or {}
-        count_line = (
-            f"{counts.get('findings', 0)} findings: "
-            f"{counts.get('rose', 0)} rose, {counts.get('fell', 0)} fell, "
-            f"{counts.get('unchanged', 0)} did not change, "
-            f"{counts.get('could_not_estimate', 0)} could not be estimated. "
-            f"Severity changed: {counts.get('severity_changed', 0)}. "
-            f"Priority bands changed: {counts.get('bands_changed', 0)}. "
-            f"The {counts.get('findings', 0)} findings rest on "
-            f"{counts.get('evidence_nodes', 0)} independent pieces of evidence: "
-            f"{counts.get('findings_on_shared_evidence', 0)} finding(s) cite "
-            "evidence another finding already states, so that evidence is "
-            "counted once. The score if every finding were priced separately "
-            f"would be "
-            f"{counts.get('total_if_each_finding_counted_separately', 0)}, "
-            f"against {counts.get('total_proposed_score', 0)} when each piece of "
-            "evidence is counted once."
-        )
-        score_rows = [
-            [
-                f"{escape(str(item.get('finding_id', '')))} "
-                f"{escape(str(item.get('title') or ''))}"
-                f'<br><span class="empty">{escape(str(item.get("file") or ""))}'
-                f":{escape(str(item.get('line') or ''))}</span>"
-                f'<br><span class="empty">evidence {escape(str(item.get("evidence_id") or ""))}'
-                f" {escape(str(item.get('evidence_role') or ''))}"
-                + (
-                    f", derived from {escape(str(item.get('derived_from')))}"
-                    if item.get("derived_from")
-                    else ""
+    def _review_html() -> str:
+        # Built when its section is written; the review rows are the largest
+        # table on the page and are not needed before that point.
+        review_rows = []
+        for item in report.get("finding_review") or []:
+            impact = item.get("impact") or {}
+            if impact.get("state") == "known":
+                impact_cell = (
+                    f"<b>{escape(str(impact.get('level') or ''))}</b>"
+                    + "<br><span class=\"empty\">proven: "
+                    + escape("; ".join(str(line) for line in impact.get("proven") or []))
+                    + "</span>"
+                    + "<br><span class=\"empty\">unknown: "
+                    + escape(", ".join(str(field) for field in impact.get("unknown") or []))
+                    + "</span>"
                 )
-                + f"; marginal {escape(str(item.get('marginal_contribution')))}</span>",
-                item.get("current_score", ""),
-                "Unknown" if item.get("probability") is None else item["probability"],
-                item.get("confidence", ""),
-                escape(_claim_label(item)),
-                "not estimated"
-                if item.get("proposed_score") is None
-                else item["proposed_score"],
-                (
-                    "not estimated"
-                    if item.get("node_score") is None
-                    else (
-                        item["node_score"]
-                        if item.get("evidence_role") == "primary"
-                        else f"0.00, counted under "
-                        f"{escape(str(item.get('derived_from') or ''))}"
-                    )
-                ),
-            ]
-            for item in probability["items"]
-        ]
-        evidence_rows = [
-            [
-                f"{escape(str(item.get('finding_id', '')))} "
-                f"{escape(str(item.get('title') or ''))}",
-                "".join(
-                    f"<div>{escape(str(line))}</div>"
-                    for line in item.get("basis") or []
-                ),
-                f"<b>{escape(str(item.get('change') or ''))}</b> - "
-                f"{escape(str(item.get('change_reason') or ''))}",
-            ]
-            for item in probability["items"]
-        ]
-        examples_html = ""
-        for label, example in (probability.get("examples") or {}).items():
-            if not example:
-                continue
-            basis = "; ".join(str(line) for line in example.get("basis") or [])
-            examples_html += (
-                f"<p><b>{escape(label.capitalize())}: {escape(str(example.get('finding_id', '')))}</b> "
-                f"{escape(str(example.get('title') or ''))} at "
-                f"{escape(str(example.get('file') or ''))}:{escape(str(example.get('line') or ''))}. "
-                f"Score {escape(str(example.get('current_score')))} to "
-                f"{escape(str(example.get('proposed_score')))}. "
-                f"{escape(str(example.get('change_reason') or ''))}"
-                + (f'<br><span class="empty">Basis: {escape(basis)}</span>' if basis else "")
-                + "</p>"
+            else:
+                impact_cell = (
+                    "<b>UNKNOWN</b><br><span class=\"empty\">"
+                    + escape(str(impact.get("reason") or ""))
+                    + "</span>"
+                )
+            probability = item.get("probability") or {}
+            review_rows.append(
+                [
+                    escape(str(item.get("finding_id") or "")),
+                    escape(str(item.get("problem") or "")),
+                    f"{escape(str((item.get('evidence') or {}).get('location') or ''))}"
+                    f"<br><span class=\"empty\">"
+                    f"{escape(str((item.get('evidence') or {}).get('excerpt') or ''))}</span>",
+                    f"<b>{escape(str(probability.get('value')))}</b>"
+                    f"<br><span class=\"empty\">{escape(str(probability.get('claim') or ''))}"
+                    f", estimate confidence {escape(str(probability.get('confidence')))}</span>"
+                    + "".join(
+                        f"<br><span class=\"empty\">{escape(str(line))}</span>"
+                        for line in probability.get("rests_on") or []
+                    ),
+                    impact_cell,
+                    f"{escape(str((item.get('severity') or {}).get('value') or ''))}"
+                    f" / {escape(str((item.get('priority') or {}).get('value') or ''))}",
+                    escape(str((item.get('priority') or {}).get("justification") or "")),
+                ]
             )
-        probability_html = (
-            f'<p>{escape(str(probability.get("method", "")))}</p>'
-            f"<p><b>{escape(count_line)}</b></p>"
-            + "<h3>Scores before and after</h3>"
+        unknown_impact = sum(
+            1
+            for item in report.get("finding_review") or []
+            if (item.get("impact") or {}).get("state") != "known"
+        )
+        review_html = (
+            '<p class="empty">Every finding answers the six questions below, or says '
+            "UNKNOWN and gives the reason. A finding with no risk aggregating it has no "
+            "business impact and no priority band, and says so rather than borrowing "
+            "one from a neighbour.</p>"
             + _table(
                 [
                     "Finding",
-                    "Current score",
-                    "Probability",
-                    "Confidence in the estimate",
-                    "What the number is",
-                    "Proposed score",
-                    "Counted once",
+                    "The problem",
+                    "The evidence",
+                    "Probability, and what it rests on",
+                    "Business impact",
+                    "Severity / priority",
+                    "Why that priority",
                 ],
-                score_rows,
-                raw_columns={0},
+                review_rows,
+                raw_columns={0, 2, 3, 4},
+                empty_text="No finding to review.",
             )
-            + "<h3>The evidence nodes</h3>"
-            + '<p class="empty">Each row is one independent piece of evidence: '
-            "a file, a line range and the statement at it. Findings that cite "
-            "the same evidence share one row and are scored once, so the node "
-            "score is what enters the total.</p>"
-            + _table(
-                [
-                    "Evidence",
-                    "File and line",
-                    "Rules that cite it",
-                    "Findings",
-                    "Probability",
-                    "Confidence",
-                    "Node score",
-                ],
-                [
-                    [
-                        escape(str(node.get("evidence_id") or "")),
-                        f'{escape(str(node.get("file") or ""))}'
-                        f':{escape(str(node.get("line") or ""))}',
-                        "".join(
-                            f"<div>{escape(str(rule))}</div>"
-                            for rule in node.get("rules") or []
-                        ),
-                        ", ".join(
-                            escape(str(finding))
-                            for finding in node.get("finding_ids") or []
-                        ),
-                        "Unknown"
-                        if node.get("probability") is None
-                        else node["probability"],
-                        node.get("confidence", ""),
-                        "not estimated"
-                        if node.get("node_score") is None
-                        else node["node_score"],
-                    ]
-                    for node in probability.get("evidence_nodes") or []
-                ],
-                raw_columns={0, 2, 3},
+            + (
+                f'<p class="empty">{unknown_impact} finding(s) carry UNKNOWN for business '
+                "impact and priority because no risk aggregates them.</p>"
+                if unknown_impact
+                else ""
             )
-            + "<h3>The evidence behind each estimate</h3>"
-            + _table(
-                ["Finding", "Basis of the estimate", "Why the score moves"],
-                evidence_rows,
-                raw_columns={1, 2},
-                table_class="evidence-table",
-            )
-            + (f"<h3>Worked examples</h3>{examples_html}" if examples_html else "")
         )
-    else:
-        probability_html = '<p class="empty">No finding was scored, so no probability can be estimated.</p>'
+        return review_html
+
+    def _probability_html() -> str:
+        # Built when the chunk that prints it is written, so the table is not
+        # held while the rest of the page is assembled.
+        probability = report.get("probability") or {}
+        probability_html = ""
+        if probability.get("items"):
+            counts = probability.get("summary") or {}
+            count_line = (
+                f"{counts.get('findings', 0)} findings: "
+                f"{counts.get('rose', 0)} rose, {counts.get('fell', 0)} fell, "
+                f"{counts.get('unchanged', 0)} did not change, "
+                f"{counts.get('could_not_estimate', 0)} could not be estimated. "
+                f"Severity changed: {counts.get('severity_changed', 0)}. "
+                f"Priority bands changed: {counts.get('bands_changed', 0)}. "
+                f"The {counts.get('findings', 0)} findings rest on "
+                f"{counts.get('evidence_nodes', 0)} independent pieces of evidence: "
+                f"{counts.get('findings_on_shared_evidence', 0)} finding(s) cite "
+                "evidence another finding already states, so that evidence is "
+                "counted once. The score if every finding were priced separately "
+                f"would be "
+                f"{counts.get('total_if_each_finding_counted_separately', 0)}, "
+                f"against {counts.get('total_proposed_score', 0)} when each piece of "
+                "evidence is counted once."
+            )
+            score_rows = [
+                [
+                    f"{escape(str(item.get('finding_id', '')))} "
+                    f"{escape(str(item.get('title') or ''))}"
+                    f'<br><span class="empty">{escape(str(item.get("file") or ""))}'
+                    f":{escape(str(item.get('line') or ''))}</span>"
+                    f'<br><span class="empty">evidence {escape(str(item.get("evidence_id") or ""))}'
+                    f" {escape(str(item.get('evidence_role') or ''))}"
+                    + (
+                        f", derived from {escape(str(item.get('derived_from')))}"
+                        if item.get("derived_from")
+                        else ""
+                    )
+                    + f"; marginal {escape(str(item.get('marginal_contribution')))}</span>",
+                    item.get("current_score", ""),
+                    "Unknown" if item.get("probability") is None else item["probability"],
+                    item.get("confidence", ""),
+                    escape(_claim_label(item)),
+                    "not estimated"
+                    if item.get("proposed_score") is None
+                    else item["proposed_score"],
+                    (
+                        "not estimated"
+                        if item.get("node_score") is None
+                        else (
+                            item["node_score"]
+                            if item.get("evidence_role") == "primary"
+                            else f"0.00, counted under "
+                            f"{escape(str(item.get('derived_from') or ''))}"
+                        )
+                    ),
+                ]
+                for item in probability["items"]
+            ]
+            evidence_rows = [
+                [
+                    f"{escape(str(item.get('finding_id', '')))} "
+                    f"{escape(str(item.get('title') or ''))}",
+                    "".join(
+                        f"<div>{escape(str(line))}</div>"
+                        for line in item.get("basis") or []
+                    ),
+                    f"<b>{escape(str(item.get('change') or ''))}</b> - "
+                    f"{escape(str(item.get('change_reason') or ''))}",
+                ]
+                for item in probability["items"]
+            ]
+            examples_html = ""
+            for label, example in (probability.get("examples") or {}).items():
+                if not example:
+                    continue
+                basis = "; ".join(str(line) for line in example.get("basis") or [])
+                examples_html += (
+                    f"<p><b>{escape(label.capitalize())}: {escape(str(example.get('finding_id', '')))}</b> "
+                    f"{escape(str(example.get('title') or ''))} at "
+                    f"{escape(str(example.get('file') or ''))}:{escape(str(example.get('line') or ''))}. "
+                    f"Score {escape(str(example.get('current_score')))} to "
+                    f"{escape(str(example.get('proposed_score')))}. "
+                    f"{escape(str(example.get('change_reason') or ''))}"
+                    + (f'<br><span class="empty">Basis: {escape(basis)}</span>' if basis else "")
+                    + "</p>"
+                )
+            probability_html = (
+                f'<p>{escape(str(probability.get("method", "")))}</p>'
+                f"<p><b>{escape(count_line)}</b></p>"
+                + "<h3>Scores before and after</h3>"
+                + _table(
+                    [
+                        "Finding",
+                        "Current score",
+                        "Probability",
+                        "Confidence in the estimate",
+                        "What the number is",
+                        "Proposed score",
+                        "Counted once",
+                    ],
+                    score_rows,
+                    raw_columns={0},
+                )
+                + "<h3>The evidence nodes</h3>"
+                + '<p class="empty">Each row is one independent piece of evidence: '
+                "a file, a line range and the statement at it. Findings that cite "
+                "the same evidence share one row and are scored once, so the node "
+                "score is what enters the total.</p>"
+                + _table(
+                    [
+                        "Evidence",
+                        "File and line",
+                        "Rules that cite it",
+                        "Findings",
+                        "Probability",
+                        "Confidence",
+                        "Node score",
+                    ],
+                    [
+                        [
+                            escape(str(node.get("evidence_id") or "")),
+                            f'{escape(str(node.get("file") or ""))}'
+                            f':{escape(str(node.get("line") or ""))}',
+                            "".join(
+                                f"<div>{escape(str(rule))}</div>"
+                                for rule in node.get("rules") or []
+                            ),
+                            ", ".join(
+                                escape(str(finding))
+                                for finding in node.get("finding_ids") or []
+                            ),
+                            "Unknown"
+                            if node.get("probability") is None
+                            else node["probability"],
+                            node.get("confidence", ""),
+                            "not estimated"
+                            if node.get("node_score") is None
+                            else node["node_score"],
+                        ]
+                        for node in probability.get("evidence_nodes") or []
+                    ],
+                    raw_columns={0, 2, 3},
+                )
+                + "<h3>The evidence behind each estimate</h3>"
+                + _table(
+                    ["Finding", "Basis of the estimate", "Why the score moves"],
+                    evidence_rows,
+                    raw_columns={1, 2},
+                    table_class="evidence-table",
+                )
+                + (f"<h3>Worked examples</h3>{examples_html}" if examples_html else "")
+            )
+        else:
+            probability_html = '<p class="empty">No finding was scored, so no probability can be estimated.</p>'
+        return probability_html
 
     roadmap = report.get("roadmap") or {}
     roadmap_html = ""
@@ -1514,9 +1522,9 @@ footer {{
     {risk_html}{evidence_html}{needs_html}</section>""",
         f"""    <section><h2>Six-question check, one row per finding</h2>{_six_question_html(report)}</section>
 """,
-        f"""    <section><h2>Every finding, the six questions</h2>{review_html}</section>
+        f"""    <section><h2>Every finding, the six questions</h2>{_review_html()}</section>
 """,
-        f"""    <section><h2>Probability estimate per finding</h2>{probability_html}</section>
+        f"""    <section><h2>Probability estimate per finding</h2>{_probability_html()}</section>
 """,
         f"""    <section><h2>Priority list</h2>{priority_html}</section>
 """,
