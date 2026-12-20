@@ -25,6 +25,8 @@
       },
       "additionalProperties": false
     },
+    "export_mode": {"type": "string", "enum": ["compact", "self-contained"]},
+    "occurrence_table": {"type": "array"},
     "claim_vocabulary": {"type": "object"},
     "summary": {
       "type": "object",
@@ -61,6 +63,7 @@
           "context_count": {"type": ["integer", "null"]},
           "further_contexts": {"type": ["integer", "null"]},
           "contexts_ref": {"type": ["string", "null"]},
+          "contexts": {"type": "array"},
           "provenance": {"type": "object"}
         },
         "additionalProperties": false

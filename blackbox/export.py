@@ -83,8 +83,26 @@ def _evidence_records(report: Mapping[str, Any]) -> dict[tuple[str, Any, str], d
     return records
 
 
-def build_export(report: Mapping[str, Any], *, input_label: str = "", exported_at: str = "") -> dict[str, Any]:
-    """Restate a report as the versioned export document."""
+EXPORT_MODES = ("compact", "self-contained")
+
+
+def build_export(
+    report: Mapping[str, Any],
+    *,
+    input_label: str = "",
+    exported_at: str = "",
+    mode: str = "compact",
+) -> dict[str, Any]:
+    """Restate a report as the versioned export document.
+
+    `compact` (the default) references the report's occurrence table, so the
+    document stays small and one resolver reads contexts everywhere.
+    `self-contained` embeds the occurrences, so the document can be read without
+    the report. Both describe the same findings; a test resolves both and
+    compares them.
+    """
+    if mode not in EXPORT_MODES:
+        raise ValueError(f"unknown export mode {mode!r}; expected one of {EXPORT_MODES}")
     product = report.get("product") or {}
     evidence = _evidence_records(report)
     # The probability view is the engine's own per-finding estimate; the export
@@ -177,6 +195,14 @@ def build_export(report: Mapping[str, Any], *, input_label: str = "", exported_a
         for edge in _items(graph.get("edges"))
     ]
 
+    probability_view = report.get("probability") or {}
+    table_rows = probability_view.get("occurrence_table") or []
+    if mode == "self-contained":
+        by_id = {row["id"]: row for row in table_rows}
+        for finding, item in zip(findings, _items(report.get("findings"))):
+            reference = finding.get("contexts_ref")
+            finding["contexts"] = (by_id.get(reference) or {}).get("items", [])
+
     summary = report.get("summary") or {}
     document = {
         "schema": SCHEMA_ID,
@@ -197,6 +223,7 @@ def build_export(report: Mapping[str, Any], *, input_label: str = "", exported_a
             ),
             "engine_commit": ((report.get("analysis") or {}).get("engine_build") or ""),
         },
+        "export_mode": mode,
         "claim_vocabulary": CLAIM_VOCABULARY,
         "summary": {
             "total_files": summary.get("total_files"),
@@ -227,6 +254,8 @@ def build_export(report: Mapping[str, Any], *, input_label: str = "", exported_a
             "method": "the engine's own report, restated; no analysis is performed here",
         },
     }
+    if mode == "self-contained":
+        document["occurrence_table"] = table_rows
     return document
 
 
@@ -282,8 +311,15 @@ def _validate(value: Any, schema: Mapping[str, Any], path: str, problems: list[s
             _validate(item, schema["items"], f"{path}/{index}", problems)
 
 
-def write_export(report: Mapping[str, Any], output: Path, *, input_label: str = "", exported_at: str = "") -> Path:
-    document = build_export(report, input_label=input_label, exported_at=exported_at)
+def write_export(
+    report: Mapping[str, Any],
+    output: Path,
+    *,
+    input_label: str = "",
+    exported_at: str = "",
+    mode: str = "compact",
+) -> Path:
+    document = build_export(report, input_label=input_label, exported_at=exported_at, mode=mode)
     problems = validate_export(document)
     if problems:
         raise ValueError("the export does not match its schema: " + "; ".join(problems[:5]))

@@ -60,6 +60,11 @@ its file read-only; a test asserts that no write-mode open, `write_text`,
 `unlink`, `os.remove` or `subprocess` appears in it, and that calling every tool
 leaves the export's bytes unchanged.
 
+The surface is also driven by the **official MCP Python SDK client** over stdio
+(`tests/test_v115_mcp_client.py`): handshake, `list_tools`, `call_tool` for the
+summary, a listing and a validation, and a write-named tool rejected with
+`MCPError`. That test is skipped when the `mcp` extra is absent.
+
 The protocol is tested through a **real process**: `blackbox export mcp` is
 spawned, the messages are written to its stdin and its stdout is read back, so
 the test covers the transport and not just the handler. It drives `initialize`,
@@ -81,6 +86,15 @@ by the CycloneDX project's own validator (`cyclonedx-python-lib`, the `sbom`
 extra). `write_sbom` refuses to write a document that fails, and a test feeds
 the validator a deliberately broken component to prove the check is real and
 not a rubber stamp.
+
+### Two modes
+
+`--mode compact` (the default) keeps the export small: a finding carries
+`contexts_ref` and the counts, and one resolver reads the contexts from the
+report's occurrence table. `--mode self-contained` embeds the table and each
+finding's contexts, so the document can be read without the report. Both modes
+describe the same findings, and a test resolves both and asserts they are
+equal, finding by finding.
 
 ## What this layer deliberately does not do
 

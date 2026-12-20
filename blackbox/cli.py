@@ -717,6 +717,7 @@ def _run_export(argv: list[str]) -> int:
     versioned.add_argument("--report", type=Path, required=True, help="Path to report.json.")
     versioned.add_argument("--out", type=Path, required=True, help="Where to write the export.")
     versioned.add_argument("--input-label", default="", help="What was analysed, recorded in the export.")
+    versioned.add_argument("--mode", default="compact", choices=["compact", "self-contained"], help="compact references the report's occurrence table; self-contained embeds it.")
 
     sbom = sub.add_parser("sbom", help="Write a CycloneDX SBOM from the dependency inventory.")
     sbom.add_argument("--report", type=Path, required=True, help="Path to report.json.")
@@ -738,7 +739,7 @@ def _run_export(argv: list[str]) -> int:
         from blackbox.export import write_export
 
         report = _json.loads(args.report.read_text(encoding="utf-8"))
-        path = write_export(report, args.out, input_label=args.input_label)
+        path = write_export(report, args.out, input_label=args.input_label, mode=args.mode)
         print(f"Export: {path}")
         return 0
 

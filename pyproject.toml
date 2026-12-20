@@ -29,8 +29,15 @@ dev = [
 sbom = [
     "cyclonedx-python-lib>=11",
 ]
+# The official MCP client, used to test the server the way a real client sees it.
+mcp = [
+    "mcp>=2",
+]
 demo = [
     "fastapi==0.115.6",
+    # fastapi 0.115.6 builds its router against this starlette; a newer one
+    # breaks the app at import time.
+    "starlette<0.42",
     "uvicorn==0.34.0",
     "python-multipart==0.0.20",
     "httpx>=0.27",

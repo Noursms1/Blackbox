@@ -293,3 +293,37 @@ def test_the_mcp_process_leaves_the_export_untouched(tmp_path, export):
         cwd=Path(__file__).resolve().parents[1],
     )
     assert hashlib.sha256(path.read_bytes()).hexdigest() == before
+
+
+# ---- P1: the two export modes carry the same information
+def test_compact_and_self_contained_export_the_same_findings(report):
+    compact = build_export(report)
+    full = build_export(report, mode="self-contained")
+    assert compact["export_mode"] == "compact"
+    assert full["export_mode"] == "self-contained"
+    assert [item["finding_id"] for item in compact["findings"]] == [
+        item["finding_id"] for item in full["findings"]
+    ]
+    assert compact["summary"] == full["summary"]
+
+
+def test_the_two_modes_resolve_to_the_same_contexts(report):
+    from blackbox.occurrences import contexts_for
+
+    view = report["probability"]
+    compact = build_export(report)
+    full = build_export(report, mode="self-contained")
+    table = {row["id"]: row for row in full["occurrence_table"]}
+    for small, big in zip(compact["findings"], full["findings"]):
+        reference = small.get("contexts_ref")
+        from_compact = (table.get(reference) or {}).get("items", []) if reference else []
+        from_full = big.get("contexts") or []
+        assert from_compact == from_full, small["finding_id"]
+    # And the compact document really does reference rather than embed.
+    assert "occurrence_table" not in compact
+    assert all("contexts" not in item for item in compact["findings"])
+
+
+def test_an_unknown_mode_is_refused(report):
+    with pytest.raises(ValueError):
+        build_export(report, mode="verbose")
