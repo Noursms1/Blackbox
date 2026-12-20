@@ -11,6 +11,7 @@ from blackbox import __version__
 from blackbox.adapters import AdapterRegistry, default_registry
 from blackbox.compatibility import analyse_compatibility, rule_coverage
 from blackbox.detector import detect_file
+from blackbox.callgraph import build_call_graph
 from blackbox.graph import build_dependency_graph, build_evidence_index, graph_to_json, graph_to_mermaid
 from blackbox.models import Dependency, Evidence, FileRecord, serialise
 from blackbox.ledger.mapping import iter_secret_findings
@@ -121,6 +122,9 @@ def analyse_project(
     }
     vb6_texts: dict[str, str] = {}
     vb6_languages: dict[str, str] = {}
+    # The call layer reads the same redacted text every other analyser reads, so
+    # a call site can never carry a credential the rest of the report removed.
+    python_texts: dict[str, str] = {}
     unanalysed_languages: Counter[str] = Counter()
 
     from blackbox.paths import collect_source_files
@@ -261,6 +265,9 @@ def analyse_project(
                 vb6_texts[relative] = text
                 vb6_languages[relative] = record.language
 
+            if record.language == "Python":
+                python_texts[relative] = text
+
         except OSError as exc:
             unreadable.append({"path": relative, "error": redact_text(str(exc))})
         except Exception as exc:
@@ -334,6 +341,10 @@ def analyse_project(
         files=files,
     )
     graph = build_dependency_graph(files, dependencies)
+    # Two layers, kept apart on purpose: the import graph says which file needs
+    # which file, the call layer says which function calls which. Neither is
+    # derived from the other, and neither replaces the other in the report.
+    call_graph = build_call_graph(python_texts)
     evidence_index = build_evidence_index(graph)
     evidence_index.update(evidence_ids(finding_index, risk_rows))
 
@@ -354,6 +365,7 @@ def analyse_project(
         findings=finding_index,
         probability_view=probability_view,
         risks=risk_rows,
+        files=files,
     )
     # One order everywhere: the findings table, the risk register and the
     # priority list all follow the same ranking, so a reader never has to work
@@ -399,6 +411,9 @@ def analyse_project(
             "analysis_errors": len(analysis_errors),
             "graph_nodes": graph["stats"]["node_count"],
             "graph_edges": graph["stats"]["edge_count"],
+            "call_nodes": call_graph["stats"]["definitions"],
+            "call_edges": call_graph["stats"]["resolved_edges"],
+            "unresolved_calls": call_graph["stats"]["unresolved_calls"],
             "evidence_items": evidence_index["evidence_count"],
             "priority_items": priorities["scored_findings"],
             "top_priority_file": (
@@ -422,6 +437,7 @@ def analyse_project(
         "actions": roadmap["actions"],
         "dependency_graph": dependency_graph_json,
         "dependency_graph_mermaid": dependency_graph_mermaid,
+        "call_graph": call_graph,
         "evidence_index": evidence_index,
         "modernization": create_plan(files),
         "unreadable_files": unreadable,

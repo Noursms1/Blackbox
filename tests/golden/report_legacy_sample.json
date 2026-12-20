@@ -18,6 +18,9 @@
     "analysis_errors": 0,
     "graph_nodes": 18,
     "graph_edges": 12,
+    "call_nodes": 0,
+    "call_edges": 0,
+    "unresolved_calls": 0,
     "evidence_items": 12,
     "priority_items": 7,
     "top_priority_file": "Main.frm",
@@ -2587,6 +2590,28 @@
     ]
   },
   "dependency_graph_mermaid": "graph LR\n    N1[\"ADODB\"]\n    N2[\"CALCTAX\"]\n    N3[\"Classes\"]\n    N4[\"customers\"]\n    N5[\"database.asp\"]\n    N6[\"DB\"]\n    N7[\"EMPLOYEE\"]\n    N8[\"OLE Automation\"]\n    N9[\"Payments.bas\"]\n    N10[\"SysUtils\"]\n    N11[\"Windows\"]\n    N12[\"customer.asp\"]\n    N13[\"Customer.pas\"]\n    N14[\"legacy.vbp\"]\n    N15[\"Main.frm\"]\n    N16[\"package_body.pkb\"]\n    N17[\"payroll.cbl\"]\n    N18[\"settings.ini\"]\n    N12 -->|include| N5\n    N13 -->|unit| N1\n    N13 -->|unit| N3\n    N13 -->|unit| N6\n    N13 -->|unit| N10\n    N13 -->|unit| N11\n    N14 -->|project-item| N15\n    N14 -->|component-reference| N8\n    N14 -->|project-item| N9\n    N16 -->|database-object| N4\n    N17 -->|program-call| N2\n    N17 -->|copybook| N7\n",
+  "call_graph": {
+    "schema": "blackbox.call_graph.v1",
+    "method": "Python call edges from `ast`. The caller is the qualified name of the function or method the call sits in; the callee is the name written at the call site, with the file and line. A call resolves only to a definition this tree contains that Python's own scoping puts in reach of the caller: the same file, an enclosing function, the module body. Everything else is counted as unresolved with its reason and is not an edge. The import graph is a separate layer and is unchanged by this one.",
+    "stats": {
+      "files_parsed": 0,
+      "files_unparsed": 0,
+      "definitions": 0,
+      "call_sites": 0,
+      "resolved_edges": 0,
+      "unresolved_calls": 0,
+      "unresolved_by_reason": {},
+      "edges_by_kind": {}
+    },
+    "nodes": [],
+    "edges": [],
+    "unresolved": {
+      "count": 0,
+      "by_reason": {},
+      "items": []
+    },
+    "unparsed_files": []
+  },
   "evidence_index": {
     "schema": "blackbox.evidence_index.v1",
     "evidence_count": 12,

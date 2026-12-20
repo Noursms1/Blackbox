@@ -18,6 +18,9 @@
     "analysis_errors": 0,
     "graph_nodes": 18,
     "graph_edges": 3,
+    "call_nodes": 0,
+    "call_edges": 0,
+    "unresolved_calls": 0,
     "evidence_items": 3,
     "priority_items": 8,
     "top_priority_file": "vb6/InvoiceEngine.bas",
@@ -2898,6 +2901,28 @@
     ]
   },
   "dependency_graph_mermaid": "graph LR\n    N1[\"InvoiceUnit\"]\n    N2[\"SysUtils\"]\n    N3[\"asp_classic/db_config.inc\"]\n    N4[\"asp_classic/sales_report.asp\"]\n    N5[\"cobol/INVOICE.CBL\"]\n    N6[\"data/purchases.csv\"]\n    N7[\"data/sales.csv\"]\n    N8[\"delphi/InvoiceCalc.dpr\"]\n    N9[\"delphi/InvoiceUnit.pas\"]\n    N10[\"docs/blackbox-test-plan.md\"]\n    N11[\"docs/business-rules.md\"]\n    N12[\"fortran/INVOICE.f90\"]\n    N13[\"foxpro/INVOICE.PRG\"]\n    N14[\"README.md\"]\n    N15[\"tests/expected-findings.csv\"]\n    N16[\"tests/expected-results.json\"]\n    N17[\"vb6/InvoiceEngine.bas\"]\n    N18[\"vb6/InvoiceForm.frm\"]\n    N8 -->|unit| N1\n    N8 -->|unit| N2\n    N18 -->|procedure-call| N17\n",
+  "call_graph": {
+    "schema": "blackbox.call_graph.v1",
+    "method": "Python call edges from `ast`. The caller is the qualified name of the function or method the call sits in; the callee is the name written at the call site, with the file and line. A call resolves only to a definition this tree contains that Python's own scoping puts in reach of the caller: the same file, an enclosing function, the module body. Everything else is counted as unresolved with its reason and is not an edge. The import graph is a separate layer and is unchanged by this one.",
+    "stats": {
+      "files_parsed": 0,
+      "files_unparsed": 0,
+      "definitions": 0,
+      "call_sites": 0,
+      "resolved_edges": 0,
+      "unresolved_calls": 0,
+      "unresolved_by_reason": {},
+      "edges_by_kind": {}
+    },
+    "nodes": [],
+    "edges": [],
+    "unresolved": {
+      "count": 0,
+      "by_reason": {},
+      "items": []
+    },
+    "unparsed_files": []
+  },
   "evidence_index": {
     "schema": "blackbox.evidence_index.v1",
     "evidence_count": 3,

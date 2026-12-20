@@ -25,6 +25,9 @@ in the coverage block beside it.
 | `evidence_items` | `evidence_index.items` | the evidence index |
 | `priority_items` | `priorities.items` | the priority list, one row per ranked finding |
 | `top_priority_file` | `priorities.files[0].file` | the priority list heading |
+| `call_nodes` | `call_graph.nodes` | `report.json` and `call_graph.json`; the page does not draw the call layer yet |
+| `call_edges` | `call_graph.edges` | same |
+| `unresolved_calls` | `call_graph.unresolved.count` | same |
 
 `report.json` also carries `summary_check`, which repeats each counter next to
 the name of the collection it was taken from, so a reader can check the
@@ -89,3 +92,26 @@ coverage block states how many files were not analysed, and a conclusion that
 the code is compatible, or that nothing was found, is not supported where
 coverage is incomplete. Nothing in the report measures accuracy: no runtime was
 executed and no comparison against a known answer exists.
+
+## Two graphs, two questions
+
+The report carries both, and neither is derived from the other.
+
+`dependency_graph` is the import layer: one edge per import statement, resolved
+to a file in the tree or to an `ext:` node when the target is outside it. It
+answers which file needs which file, and it is what the export and the page have
+always read.
+
+`call_graph` is the call layer, and it exists for Python only. One edge per call
+that resolves to a definition in the tree, carrying the caller's qualified name,
+the callee's name, the file and the line. It answers which function calls which.
+A call that cannot be resolved statically is not an edge: an attribute call
+whose receiver type is unknown, a name bound by an import, a builtin, a name the
+tree does not define, a call in a file that did not parse. Each is listed with
+its reason and counted in `call_graph.unresolved`, and the same count is in the
+summary as `unresolved_calls`. The extractor is `ast`, not a pattern, which is
+why it covers one language exactly instead of five approximately.
+
+`call_graph.json` is the artefact: nodes, resolved edges, and the unresolved
+count by reason. The full list of what could not be followed stays in
+`report.json` under `call_graph.unresolved.items`.

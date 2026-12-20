@@ -3,7 +3,12 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any, Iterable, Mapping
 
-from blackbox.scoring import centrality_for, exposure_for, priority_score
+from blackbox.scoring import (
+    centrality_for,
+    exposure_for,
+    has_executable_content,
+    priority_score,
+)
 from blackbox.ledger.mapping import map_compatibility_finding
 from blackbox.ledger.reasons import get_reason_def
 from blackbox.models import CompatibilityFinding, Dependency, FileRecord
@@ -15,6 +20,20 @@ METHOD = (
     "dependency edges, confidence from the finding. This ranks compatibility "
     "findings; scan and ledger mode also rank secrets and injection findings."
 )
+
+
+def _code_tier(path: str, executable: Mapping[str, bool]) -> int:
+    """0 for a file that can run, 1 for one that cannot.
+
+    The tier leads every sort key. A documentation, configuration or data file
+    is listed after the code whatever its score, because a score built out of
+    reachability is not comparable to one from a file that cannot be reached at
+    all: a README that mentions a credential is worth reporting and is not worth
+    reading first. A path the map does not know keeps the code tier, so a
+    caller that passes no file records changes nothing.
+    """
+
+    return 0 if executable.get(path, True) else 1
 
 
 def rank_compatibility_findings(
@@ -32,6 +51,11 @@ def rank_compatibility_findings(
         if dependency.target in by_path
     )
     in_degree_map = dict(in_degree)
+
+    executable = {
+        record.path: has_executable_content(record.language, record.category)
+        for record in file_list
+    }
 
     items: list[dict[str, Any]] = []
 
@@ -67,6 +91,7 @@ def rank_compatibility_findings(
 
     items.sort(
         key=lambda item: (
+            _code_tier(item["file"], executable),
             -item["score"],
             item["file"].lower(),
             item["line"] or 0,
@@ -95,7 +120,13 @@ def rank_compatibility_findings(
             }
         )
 
-    files_view.sort(key=lambda item: (-item["score"], item["file"].lower()))
+    files_view.sort(
+        key=lambda item: (
+            _code_tier(item["file"], executable),
+            -item["score"],
+            item["file"].lower(),
+        )
+    )
 
     for rank, item in enumerate(files_view, start=1):
         item["rank"] = rank
@@ -125,9 +156,14 @@ def rank_all_findings(
     findings: Iterable[Mapping[str, Any]],
     probability_view: Mapping[str, Any],
     risks: Iterable[Mapping[str, Any]],
+    files: Iterable[FileRecord] | None = None,
 ) -> dict[str, Any]:
     """Every finding, in the one order the report uses everywhere."""
 
+    executable = {
+        record.path: has_executable_content(record.language, record.category)
+        for record in (files or [])
+    }
     rows = {
         str(row.get("finding_id")): row
         for row in probability_view.get("items") or []
@@ -162,6 +198,7 @@ def rank_all_findings(
 
     items.sort(
         key=lambda item: (
+            _code_tier(str(item["file"]), executable),
             -BAND_ORDER.get(str(item["band"]), 0),
             -(float(item["score"]) if item["score"] is not None else -1.0),
             str(item["id"]),
@@ -189,6 +226,7 @@ def rank_all_findings(
         )
     files_view.sort(
         key=lambda item: (
+            _code_tier(str(item["file"]), executable),
             -BAND_ORDER.get(str(item["band"]), 0),
             -(float(item["score"]) if item["score"] is not None else -1.0),
             str(item["file"]).lower(),

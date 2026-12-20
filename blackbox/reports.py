@@ -1580,6 +1580,18 @@ def write_bundle(report: dict[str, Any], output: Path) -> list[Path]:
     written.append(output / "report.html")
     write_json(report["dependency_graph"], output / "dependency_graph.json", already_redacted=True)
     written.append(output / "dependency_graph.json")
+    # The call layer gets its own artefact for the same reason the import graph
+    # has one: it is a different question about the same tree, and a reader
+    # should be able to take one without the other.
+    if report.get("call_graph"):
+        from blackbox.callgraph import graph_to_json as _call_graph_json
+
+        write_json(
+            _call_graph_json(report["call_graph"]),
+            output / "call_graph.json",
+            already_redacted=True,
+        )
+        written.append(output / "call_graph.json")
     (output / "dependency_graph.mmd").write_text(
         redact_secret(report["dependency_graph_mermaid"]),
         encoding="utf-8",

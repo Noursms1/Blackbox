@@ -152,10 +152,17 @@ def _run_legacy(project: Path, out: Path, trace_path: Path | None = None) -> int
                 "not that the code is compatible."
             )
     print(f"Graph edges: {summary['graph_edges']}")
+    if summary.get("call_edges") is not None:
+        print(
+            f"Call edges: {summary['call_edges']} resolved, "
+            f"{summary['unresolved_calls']} unresolved"
+        )
     print(f"Evidence items: {summary['evidence_items']}")
     print(f"HTML report: {output / 'report.html'}")
     print(f"JSON report: {output / 'report.json'}")
     print(f"Dependency graph: {output / 'dependency_graph.json'}")
+    if (output / "call_graph.json").exists():
+        print(f"Call graph: {output / 'call_graph.json'}")
     print(f"Mermaid graph: {output / 'dependency_graph.mmd'}")
     print(f"Evidence index: {output / 'evidence_index.json'}")
     return 0

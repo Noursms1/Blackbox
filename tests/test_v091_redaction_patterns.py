@@ -85,6 +85,7 @@ def test_every_written_artefact_is_redacted(tmp_path: Path):
         "risks.csv",
         "dependency_graph.json",
         "dependency_graph.mmd",
+        "call_graph.json",
         "evidence_index.json",
         "capability_gaps.json",
         "capability_gaps.md",

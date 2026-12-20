@@ -24,9 +24,19 @@ Schema `blackbox.export/v1`, version `1.0.0`, shipped as
 | `summary` | counts of what this document holds |
 | `findings` | one row per finding, with a content-addressed id |
 | `evidence` | one row per place a risk cites, with the excerpt and its hash |
-| `call_graph` | the dependency graph's nodes and edges |
+| `call_graph` | the dependency graph's nodes and edges (the import layer; see the note below) |
 | `risks` | the register, with the finding ids that feed each risk |
 | `provenance` | where this came from and how it was produced |
+
+### What `call_graph` holds here
+
+The export's `call_graph` field restates the import layer, exactly as it always
+has, and the schema is unchanged by the call layer the report gained in 0.8.5.
+The two are not the same thing and this document should not pretend they are: a
+consumer that wants caller-to-callee edges reads `call_graph` in `report.json` or
+the `call_graph.json` artefact. Repointing this field would change what an
+existing field means without changing its name, so it needs a schema version of
+its own rather than a quiet edit.
 
 ### Stable ids
 
