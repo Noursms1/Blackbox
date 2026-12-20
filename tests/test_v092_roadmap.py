@@ -64,7 +64,7 @@ def test_roadmap_is_generated_from_the_findings(tmp_path: Path):
 
     titles = [item["title"] for phase in roadmap["phases"] for item in phase["items"]]
     assert "Hardcoded credential in source" in titles
-    assert "SQL built by string concatenation" in titles
+    assert "SQL built from a value and used as a statement" in titles
     assert "Capture the behaviour of frmMain" in titles
     assert "Rebuild the Products data path" in titles
 

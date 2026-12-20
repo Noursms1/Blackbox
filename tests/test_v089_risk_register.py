@@ -50,7 +50,7 @@ def test_concatenated_sql_is_a_security_finding():
     security = [item for item in findings if item["category"] == "security"]
 
     assert security
-    assert security[0]["title"] == "SQL built by string concatenation"
+    assert security[0]["title"] == "SQL built from a value and used as a statement"
     assert security[0]["impact"] == "high"
     assert security[0]["likelihood"] == "likely"
     assert {item["line"] for item in security} == {5, 8}
@@ -91,7 +91,7 @@ def test_risk_register_carries_impact_and_likelihood(tmp_path: Path):
     assert "integrity" in categories
 
     injection = next(
-        risk for risk in register if risk["title"] == "SQL built by string concatenation"
+        risk for risk in register if risk["title"] == "SQL built from a value and used as a statement"
     )
     assert injection["evidence"][0]["file"] == "Modules/modInventory.bas"
     assert injection["evidence"][0]["line"] == 5
@@ -100,4 +100,4 @@ def test_risk_register_carries_impact_and_likelihood(tmp_path: Path):
     write_html(report, out)
     html = out.read_text(encoding="utf-8")
     assert "Business impact" in html
-    assert "SQL built by string concatenation" in html
+    assert "SQL built from a value and used as a statement" in html

@@ -13,13 +13,13 @@
     "dependencies": 12,
     "symbols": 7,
     "compatibility_findings": 6,
-    "risks": 1,
+    "risks": 2,
     "unreadable_files": 0,
     "analysis_errors": 0,
     "graph_nodes": 18,
     "graph_edges": 12,
     "evidence_items": 12,
-    "priority_items": 6,
+    "priority_items": 7,
     "top_priority_file": "Main.frm",
     "languages": {
       "Classic ASP": 1,
@@ -453,6 +453,18 @@
       ]
     },
     {
+      "id": "F-0007",
+      "title": "SQL built from a value and used as a statement",
+      "file": "customer.asp",
+      "line": 6,
+      "severity": "high",
+      "category": "security",
+      "source": "risk evidence",
+      "risk_ids": [
+        "R-002"
+      ]
+    },
+    {
       "id": "F-0001",
       "title": "Classic ADO database access",
       "file": "customer.asp",
@@ -624,6 +636,107 @@
       "id": "R-001",
       "presence_likelihood": "likely",
       "likelihood_basis": "stated as likely by the rule; the evidence allows up to confirmed, so nothing was reduced: the code is on the startup path, so it runs when the system starts; no trace was needed to establish that, and none was supplied"
+    },
+    {
+      "title": "SQL built from a value and used as a statement",
+      "severity": "high",
+      "likelihood": "possible",
+      "confidence": 0.85,
+      "consequence": "A value from outside the program is joined into a statement that is passed to a query call on the same line.",
+      "recommendation": "Pass the value as a parameter to the query instead of joining it, and re-test the query.",
+      "affected_components": [
+        "customer.asp"
+      ],
+      "evidence": [
+        {
+          "file": "customer.asp",
+          "line": 6,
+          "excerpt": "Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")",
+          "trace": [
+            {
+              "role": "source",
+              "line": 6,
+              "excerpt": "Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")"
+            },
+            {
+              "role": "query call and statement",
+              "line": 6,
+              "excerpt": "Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")"
+            }
+          ],
+          "claim": "a value read from outside the program reaches a query call in the statement on this line"
+        }
+      ],
+      "impact": "low",
+      "category": "security",
+      "owner_action": "",
+      "finding_ids": [
+        "F-0007"
+      ],
+      "business_impact": {
+        "level": "low",
+        "level_class": "inferred",
+        "level_basis": "low: no screen and no table in the project reaches the affected files",
+        "inferred": true,
+        "proven": [
+          {
+            "statement": "the risk sits in 1 file: customer.asp",
+            "evidence": "the files the findings for this risk cite"
+          },
+          {
+            "statement": "0 of 1 screen reach these files",
+            "evidence": "the dependency graph built from the project file and the code"
+          },
+          {
+            "statement": "the files are not on the startup path from Main.frm",
+            "evidence": "the startup screen named in the project file"
+          }
+        ],
+        "inferred_from": [
+          {
+            "statement": "business impact is rated low",
+            "basis": "low: no screen and no table in the project reaches the affected files"
+          }
+        ],
+        "owner": [
+          {
+            "field": "cost of unavailability",
+            "value": null,
+            "question": "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?"
+          },
+          {
+            "field": "tolerable downtime",
+            "value": null,
+            "question": "How long may this system be unavailable before the business is affected?"
+          }
+        ],
+        "operation": "0 of 1 screen and 0 of 0 tables reach these files.",
+        "continuity": "No screen or table reaches these files, so continuity impact cannot be established from the code.",
+        "cost": "Not derivable from the code. Needs the owner's answer.",
+        "time": "Not derivable from the code. Needs the owner's answer.",
+        "basis": [
+          "the risk sits in 1 file: customer.asp",
+          "0 of 1 screen reach these files",
+          "the files are not on the startup path from Main.frm",
+          "low: no screen and no table in the project reaches the affected files"
+        ],
+        "screens": [],
+        "tables": [],
+        "startup_path": false,
+        "needs": [
+          "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
+          "How long may this system be unavailable before the business is affected?"
+        ]
+      },
+      "needs": [
+        "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
+        "How long may this system be unavailable before the business is affected?"
+      ],
+      "priority": "high",
+      "justification": "High: severity high, likelihood possible, business impact low, category security, 1 finding - not critical because likelihood is possible, not confirmed; business impact is low, not high.",
+      "id": "R-002",
+      "presence_likelihood": "likely",
+      "likelihood_basis": "no execution evidence: the code is linked at most, and no path from an entry point was shown"
     }
   ],
   "owner_facts_needed": [
@@ -633,7 +746,7 @@
   ],
   "priorities": {
     "method": "One ordering, used by the findings table, the risk register and this list: the priority band of the risk that carries the finding, then the proposed score, then the finding id. A finding that no risk carries is listed as unranked rather than dropped, so the list is never empty while a risk exists. The score is severity x exposure x centrality x the probability of execution.",
-    "scored_findings": 6,
+    "scored_findings": 7,
     "items": [
       {
         "id": "F-0003",
@@ -662,8 +775,21 @@
         "claim": "execution"
       },
       {
-        "id": "F-0001",
+        "id": "F-0007",
         "rank": 3,
+        "band": "high",
+        "score": 11.25,
+        "finding": "SQL built from a value and used as a statement",
+        "file": "customer.asp",
+        "line": 6,
+        "severity": "high",
+        "risk_id": "R-002",
+        "probability": 0.75,
+        "claim": "none"
+      },
+      {
+        "id": "F-0001",
+        "rank": 4,
         "band": "high",
         "score": 7.2,
         "finding": "Classic ADO database access",
@@ -676,7 +802,7 @@
       },
       {
         "id": "F-0002",
-        "rank": 4,
+        "rank": 5,
         "band": "high",
         "score": 7.2,
         "finding": "COM or ActiveX dependency",
@@ -689,7 +815,7 @@
       },
       {
         "id": "F-0006",
-        "rank": 5,
+        "rank": 6,
         "band": "unranked",
         "score": 1.35,
         "finding": "Legacy character encoding",
@@ -702,7 +828,7 @@
       },
       {
         "id": "F-0005",
-        "rank": 6,
+        "rank": 7,
         "band": "unranked",
         "score": 0.9,
         "finding": "Explicit 32-bit assumption",
@@ -726,13 +852,13 @@
         "rank": 1
       },
       {
-        "score": 7.2,
+        "score": 11.25,
         "file": "customer.asp",
         "band": "high",
-        "findings": 2,
-        "worst_finding": "Classic ADO database access",
-        "worst_line": 3,
-        "id": "F-0001",
+        "findings": 3,
+        "worst_finding": "SQL built from a value and used as a statement",
+        "worst_line": 6,
+        "id": "F-0007",
         "rank": 2
       },
       {
@@ -869,17 +995,17 @@
   "probability": {
     "method": "Each finding keeps the score it has today (severity x exposure x centrality x the detector's confidence). The proposed score applies the same severity, exposure and centrality with an estimated probability in place of the detector's confidence. Severity is never changed here, probability never enters a priority band, and a finding whose evidence is not available gets no estimate at all rather than a low one.",
     "summary": {
-      "findings": 6,
+      "findings": 7,
       "unchanged": 0,
       "rose": 2,
-      "fell": 4,
+      "fell": 5,
       "could_not_estimate": 0,
       "severity_changed": 0,
       "bands_changed": 0,
-      "evidence_nodes": 4,
+      "evidence_nodes": 5,
       "findings_on_shared_evidence": 2,
-      "total_proposed_score": 26.01,
-      "total_if_each_finding_counted_separately": 49.77
+      "total_proposed_score": 37.26,
+      "total_if_each_finding_counted_separately": 61.02
     },
     "items": [
       {
@@ -1369,6 +1495,82 @@
         ],
         "node_score": 1.35,
         "marginal_contribution": 1.35
+      },
+      {
+        "finding_id": "F-0007",
+        "title": "SQL built from a value and used as a statement",
+        "file": "customer.asp",
+        "line": 6,
+        "severity": "high",
+        "severity_value": 5,
+        "exposure": 3,
+        "centrality": 1,
+        "current_score": 12.75,
+        "probability": 0.75,
+        "claim": "none",
+        "structure": {
+          "path_exists": false,
+          "linked_from": [],
+          "entry_path": [],
+          "entry_kind": ""
+        },
+        "reachability_established": false,
+        "reachability": 0.75,
+        "execution": 0.75,
+        "occurrence": {
+          "count": 1,
+          "contexts": 1,
+          "independent": 0,
+          "systemic": false,
+          "weight": 0.0
+        },
+        "evidence_classes": [
+          "statement"
+        ],
+        "execution_kind": "",
+        "observation": {
+          "observed": false,
+          "line": null,
+          "source": ""
+        },
+        "execution_weight": 0.0,
+        "confidence": 0.59,
+        "status": "estimated",
+        "proposed_score": 11.25,
+        "change": "fell",
+        "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (0.85) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
+        "contexts": [],
+        "contexts_ref": "O-a360edad7cac0c58",
+        "context_count": 1,
+        "further_contexts": 0,
+        "context_partition": [
+          1
+        ],
+        "independence_score": 0.0,
+        "support_factors": [
+          "the statement was read",
+          "the cited value does not read as a placeholder"
+        ],
+        "basis": [
+          "prior floor 0.45 (no evidence either way)",
+          "cited line customer.asp:6: 'Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")'",
+          "statement at customer.asp line 6: 'Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")' - a value the user controls is concatenated into the statement; the construct is visible in the statement +0.30",
+          "structure: no path to the file was found in the analysed graph",
+          "reachability: not established: nothing from a screen or the startup screen reaches the file",
+          "execution evidence (+0.00): unproven: no path to customer.asp was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
+          "recurrence: this is the only occurrence in the project, so nothing recurs",
+          "working: +0.45 +0.30 +0.00 +0.00 = 0.75 (probability of execution; classes: statement); reachability 0.75",
+          "detector: the risk rule that raised this evidence, confidence in the match 0.85",
+          "confidence: 2 independent support factor(s) - the statement was read; the cited value does not read as a placeholder (no execution evidence, so this confidence is about reachability, not about the code running)"
+        ],
+        "evidence_id": "E-0005",
+        "evidence_role": "primary",
+        "derived_from": "",
+        "evidence_rules": [
+          "SQL built from a value and used as a statement"
+        ],
+        "node_score": 11.25,
+        "marginal_contribution": 11.25
       }
     ],
     "occurrence_table": [
@@ -1421,6 +1623,21 @@
             "shape": "",
             "occurrences": [
               "settings.ini:4"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "O-a360edad7cac0c58",
+        "count": 1,
+        "occurrences": 1,
+        "items": [
+          {
+            "screen": "",
+            "procedure": "",
+            "shape": "",
+            "occurrences": [
+              "customer.asp:6"
             ]
           }
         ]
@@ -1510,6 +1727,26 @@
         ],
         "node_score": 1.35,
         "node_marginal_contribution": 1.35
+      },
+      {
+        "evidence_id": "E-0005",
+        "file": "customer.asp",
+        "line": 6,
+        "statement": "",
+        "probability": 0.75,
+        "claim": "none",
+        "execution_kind": "",
+        "reachability": 0.75,
+        "execution": 0.75,
+        "confidence": 0.59,
+        "finding_ids": [
+          "F-0007"
+        ],
+        "rules": [
+          "SQL built from a value and used as a statement"
+        ],
+        "node_score": 11.25,
+        "node_marginal_contribution": 11.25
       }
     ],
     "examples": {
@@ -1602,16 +1839,16 @@
         "marginal_contribution": 0.0
       },
       "fell": {
-        "finding_id": "F-0006",
-        "title": "Legacy character encoding",
-        "file": "settings.ini",
-        "line": 4,
-        "severity": "medium",
-        "severity_value": 3,
-        "exposure": 1,
+        "finding_id": "F-0007",
+        "title": "SQL built from a value and used as a statement",
+        "file": "customer.asp",
+        "line": 6,
+        "severity": "high",
+        "severity_value": 5,
+        "exposure": 3,
         "centrality": 1,
-        "current_score": 2.46,
-        "probability": 0.45,
+        "current_score": 12.75,
+        "probability": 0.75,
         "claim": "none",
         "structure": {
           "path_exists": false,
@@ -1620,8 +1857,8 @@
           "entry_kind": ""
         },
         "reachability_established": false,
-        "reachability": 0.45,
-        "execution": 0.45,
+        "reachability": 0.75,
+        "execution": 0.75,
         "occurrence": {
           "count": 1,
           "contexts": 1,
@@ -1641,11 +1878,11 @@
         "execution_weight": 0.0,
         "confidence": 0.59,
         "status": "estimated",
-        "proposed_score": 1.35,
+        "proposed_score": 11.25,
         "change": "fell",
-        "change_reason": "The score fell because the cited line does not show the problem itself; no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (0.82) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
+        "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (0.85) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
         "contexts": [],
-        "contexts_ref": "O-5833f3cf20fd9530",
+        "contexts_ref": "O-a360edad7cac0c58",
         "context_count": 1,
         "further_contexts": 0,
         "context_partition": [
@@ -1658,24 +1895,24 @@
         ],
         "basis": [
           "prior floor 0.45 (no evidence either way)",
-          "cited line settings.ini:4: 'Encoding=CP1256'",
-          "statement at settings.ini line 4: 'Encoding=CP1256' - the cited line is visible but shows no construct by itself; the statement shows no construct that proves the problem +0.00",
+          "cited line customer.asp:6: 'Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")'",
+          "statement at customer.asp line 6: 'Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")' - a value the user controls is concatenated into the statement; the construct is visible in the statement +0.30",
           "structure: no path to the file was found in the analysed graph",
           "reachability: not established: nothing from a screen or the startup screen reaches the file",
-          "execution evidence (+0.00): unproven: no path to settings.ini was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
+          "execution evidence (+0.00): unproven: no path to customer.asp was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
           "recurrence: this is the only occurrence in the project, so nothing recurs",
-          "working: +0.45 +0.00 +0.00 +0.00 = 0.45 (probability of execution; classes: statement); reachability 0.45",
-          "detector: the compatibility rule that matched this line, confidence in the match 0.82",
+          "working: +0.45 +0.30 +0.00 +0.00 = 0.75 (probability of execution; classes: statement); reachability 0.75",
+          "detector: the risk rule that raised this evidence, confidence in the match 0.85",
           "confidence: 2 independent support factor(s) - the statement was read; the cited value does not read as a placeholder (no execution evidence, so this confidence is about reachability, not about the code running)"
         ],
-        "evidence_id": "E-0004",
+        "evidence_id": "E-0005",
         "evidence_role": "primary",
         "derived_from": "",
         "evidence_rules": [
-          "Legacy character encoding"
+          "SQL built from a value and used as a statement"
         ],
-        "node_score": 1.35,
-        "marginal_contribution": 1.35
+        "node_score": 11.25,
+        "marginal_contribution": 11.25
       },
       "unknown": null,
       "unchanged": null
@@ -1760,6 +1997,34 @@
         ]
       },
       {
+        "id": "P2",
+        "name": "Contain security and integrity risk",
+        "objective": "Remove the ways the system can lose or expose data before anything is rebuilt.",
+        "items": [
+          {
+            "id": "P2-1",
+            "title": "SQL built from a value and used as a statement",
+            "why": "A value from outside the program is joined into a statement that is passed to a query call on the same line.",
+            "files": [
+              "customer.asp"
+            ],
+            "evidence_required": [
+              "customer.asp:6 no longer matches the pattern"
+            ],
+            "exit_criteria": "The finding is gone from a fresh analysis and the behaviour it protected is unchanged.",
+            "source": "risk R-002",
+            "risk_ids": [
+              "R-002"
+            ],
+            "finding_ids": [
+              "F-0007"
+            ],
+            "risk_not_applicable": "",
+            "action_id": "A-001"
+          }
+        ]
+      },
+      {
         "id": "P3",
         "name": "Break the platform coupling",
         "objective": "Remove what stops the system running on a supported platform.",
@@ -1786,7 +2051,7 @@
               "F-0004"
             ],
             "risk_not_applicable": "",
-            "action_id": "A-001"
+            "action_id": "A-002"
           },
           {
             "id": "P3-2",
@@ -1848,7 +2113,7 @@
               "F-0003"
             ],
             "risk_not_applicable": "",
-            "action_id": "A-002"
+            "action_id": "A-003"
           }
         ]
       },
@@ -1935,6 +2200,19 @@
     "actions": [
       {
         "action_id": "A-001",
+        "phase_id": "P2",
+        "title": "SQL built from a value and used as a statement",
+        "source": "risk R-002",
+        "risk_ids": [
+          "R-002"
+        ],
+        "finding_ids": [
+          "F-0007"
+        ],
+        "risk_not_applicable": ""
+      },
+      {
+        "action_id": "A-002",
         "phase_id": "P3",
         "title": "Remove the COM/ActiveX dependency",
         "source": "technology: COM/ActiveX",
@@ -1948,7 +2226,7 @@
         "risk_not_applicable": ""
       },
       {
-        "action_id": "A-002",
+        "action_id": "A-003",
         "phase_id": "P3",
         "title": "Remove the Windows COM/ADO dependency",
         "source": "technology: Windows COM/ADO",
@@ -1962,12 +2240,25 @@
         "risk_not_applicable": ""
       }
     ],
-    "work_items": 9,
-    "action_count": 2
+    "work_items": 10,
+    "action_count": 3
   },
   "actions": [
     {
       "action_id": "A-001",
+      "phase_id": "P2",
+      "title": "SQL built from a value and used as a statement",
+      "source": "risk R-002",
+      "risk_ids": [
+        "R-002"
+      ],
+      "finding_ids": [
+        "F-0007"
+      ],
+      "risk_not_applicable": ""
+    },
+    {
+      "action_id": "A-002",
       "phase_id": "P3",
       "title": "Remove the COM/ActiveX dependency",
       "source": "technology: COM/ActiveX",
@@ -1981,7 +2272,7 @@
       "risk_not_applicable": ""
     },
     {
-      "action_id": "A-002",
+      "action_id": "A-003",
       "phase_id": "P3",
       "title": "Remove the Windows COM/ADO dependency",
       "source": "technology: Windows COM/ADO",
@@ -2481,9 +2772,9 @@
         }
       }
     },
-    "finding_count": 6,
-    "risk_count": 1,
-    "id_count": 7,
+    "finding_count": 7,
+    "risk_count": 2,
+    "id_count": 9,
     "findings": {
       "F-0001": {
         "id": "F-0001",
@@ -2554,6 +2845,18 @@
         "source": "compatibility finding",
         "risk_ids": [],
         "unlinked_reason": "Not linked to a risk: compatibility findings are aggregated into a risk only at high severity, and this one is medium."
+      },
+      "F-0007": {
+        "id": "F-0007",
+        "title": "SQL built from a value and used as a statement",
+        "file": "customer.asp",
+        "line": 6,
+        "severity": "high",
+        "category": "security",
+        "source": "risk evidence",
+        "risk_ids": [
+          "R-002"
+        ]
       }
     },
     "risks": {
@@ -2593,6 +2896,25 @@
             "excerpt": "Set Connection = CreateObject(\"ADODB.Connection\")"
           }
         ]
+      },
+      "R-002": {
+        "id": "R-002",
+        "title": "SQL built from a value and used as a statement",
+        "priority": "high",
+        "severity": "high",
+        "likelihood": "likely",
+        "match_confidence": 0.85,
+        "category": "security",
+        "finding_ids": [
+          "F-0007"
+        ],
+        "evidence": [
+          {
+            "file": "customer.asp",
+            "line": 6,
+            "excerpt": "Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")"
+          }
+        ]
       }
     },
     "ids": {
@@ -2602,7 +2924,9 @@
       "F-0004": "findings/F-0004",
       "F-0005": "findings/F-0005",
       "F-0006": "findings/F-0006",
-      "R-001": "risks/R-001"
+      "F-0007": "findings/F-0007",
+      "R-001": "risks/R-001",
+      "R-002": "risks/R-002"
     }
   },
   "modernization": {
@@ -2900,7 +3224,7 @@
       "compatibility"
     ],
     "risks": [
-      1,
+      2,
       "risks"
     ],
     "graph_edges": [
@@ -2912,7 +3236,7 @@
       "evidence_index.items"
     ],
     "priority_items": [
-      6,
+      7,
       "priorities.items"
     ]
   },
@@ -3029,6 +3353,61 @@
         "proposed": 16.56,
         "change": "rose",
         "change_reason": "The score rose because the cited line shows the problem itself; the execution path starts at the startup screen (Main.frm), which is evidence the path is taken; the same construction appears in 1 independent context(s), which the detector's flat confidence (0.82) did not account for. It would rise further with a runtime trace or a log showing the call actually happening, and fall with a guard, a flag or a validation step between the entry point and this line that the analysis did not read."
+      }
+    },
+    {
+      "finding_id": "F-0007",
+      "problem": "SQL built from a value and used as a statement",
+      "evidence": {
+        "location": "customer.asp:6",
+        "excerpt": "Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")",
+        "finding_id": "F-0007"
+      },
+      "probability": {
+        "value": 0.75,
+        "claim": "no path found: unproven, not disproved",
+        "confidence": 0.59,
+        "rests_on": [
+          "structure: no path to the file was found in the analysed graph",
+          "reachability: not established: nothing from a screen or the startup screen reaches the file",
+          "execution evidence (+0.00): unproven: no path to customer.asp was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
+          "recurrence: this is the only occurrence in the project, so nothing recurs"
+        ]
+      },
+      "impact": {
+        "state": "known",
+        "level": "low",
+        "level_basis": "low: no screen and no table in the project reaches the affected files",
+        "proven": [
+          "the risk sits in 1 file: customer.asp",
+          "0 of 1 screen reach these files",
+          "the files are not on the startup path from Main.frm"
+        ],
+        "inferred": [
+          "business impact is rated low"
+        ],
+        "unknown": [
+          "cost of unavailability",
+          "tolerable downtime"
+        ],
+        "risk_id": "R-002",
+        "risk_title": "SQL built from a value and used as a statement"
+      },
+      "severity": {
+        "value": "high",
+        "risk_id": "R-002"
+      },
+      "priority": {
+        "value": "high",
+        "justification": "High: severity high, likelihood possible, business impact low, category security, 1 finding - not critical because likelihood is possible, not confirmed; business impact is low, not high."
+      },
+      "scores": {
+        "current": 12.75,
+        "probability": 0.75,
+        "confidence": 0.59,
+        "proposed": 11.25,
+        "change": "fell",
+        "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (0.85) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all."
       }
     },
     {
@@ -3227,8 +3606,8 @@
     }
   ],
   "six_question_check": {
-    "total": 6,
-    "all_six": 4,
+    "total": 7,
+    "all_six": 5,
     "rows": [
       {
         "finding_id": "F-0003",
@@ -3245,6 +3624,19 @@
       },
       {
         "finding_id": "F-0004",
+        "answers": {
+          "problem": true,
+          "evidence": true,
+          "probability": true,
+          "impact": true,
+          "priority": true,
+          "justification": true
+        },
+        "answered": 6,
+        "missing": []
+      },
+      {
+        "finding_id": "F-0007",
         "answers": {
           "problem": true,
           "evidence": true,
@@ -3341,42 +3733,42 @@
       "number": 1,
       "criterion": "the problem",
       "status": "met",
-      "answered": "6 of 6",
-      "reason": "answered for all 6 findings"
+      "answered": "7 of 7",
+      "reason": "answered for all 7 findings"
     },
     {
       "number": 2,
       "criterion": "the evidence and its location",
       "status": "met",
-      "answered": "6 of 6",
-      "reason": "answered for all 6 findings"
+      "answered": "7 of 7",
+      "reason": "answered for all 7 findings"
     },
     {
       "number": 3,
       "criterion": "the probability and what it rests on",
       "status": "partial",
-      "answered": "6 of 6",
-      "reason": "A path in the structure is not evidence that the path is taken. The estimate separates structure, reachability, execution and occurrence, and it can only reach the probability of execution where something shows the path is used: the startup screen, a screen the user can open, or an observed occurrence. This analysis collects no trace and no log, so a theoretical path cannot become an execution probability without evidence, and the criterion stays partial. No execution trace was supplied, so nothing shows a path was taken. Measured on this project: 2 finding(s) execution, 4 finding(s) none."
+      "answered": "7 of 7",
+      "reason": "A path in the structure is not evidence that the path is taken. The estimate separates structure, reachability, execution and occurrence, and it can only reach the probability of execution where something shows the path is used: the startup screen, a screen the user can open, or an observed occurrence. This analysis collects no trace and no log, so a theoretical path cannot become an execution probability without evidence, and the criterion stays partial. No execution trace was supplied, so nothing shows a path was taken. Measured on this project: 2 finding(s) execution, 5 finding(s) none."
     },
     {
       "number": 4,
       "criterion": "the business impact",
       "status": "partial",
-      "answered": "4 of 6",
+      "answered": "5 of 7",
       "reason": "2 finding(s) answer UNKNOWN: no risk aggregates them, so there is nothing to state and nothing was borrowed from a neighbour"
     },
     {
       "number": 5,
       "criterion": "the severity and priority",
       "status": "partial",
-      "answered": "4 of 6",
+      "answered": "5 of 7",
       "reason": "2 finding(s) answer UNKNOWN: no risk aggregates them, so there is nothing to state and nothing was borrowed from a neighbour"
     },
     {
       "number": 6,
       "criterion": "the justification for that priority",
       "status": "partial",
-      "answered": "4 of 6",
+      "answered": "5 of 7",
       "reason": "2 finding(s) answer UNKNOWN: no risk aggregates them, so there is nothing to state and nothing was borrowed from a neighbour"
     }
   ]

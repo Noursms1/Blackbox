@@ -193,6 +193,18 @@ def assess_risks(
                             "file": item["file"],
                             "line": item["line"],
                             "excerpt": item["excerpt"],
+                            # The other lines on the path: where the value came
+                            # from, where it went, or the later calculation.
+                            **(
+                                {"trace": item["trace"]}
+                                if item.get("trace")
+                                else {}
+                            ),
+                            **(
+                                {"claim": item["claim"]}
+                                if item.get("claim")
+                                else {}
+                            ),
                         }
                         for item in items[:50]
                     ],

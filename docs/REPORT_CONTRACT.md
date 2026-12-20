@@ -75,6 +75,13 @@ rotation instruction, because claiming a live credential there would be false.
 The value is still located, still redacted, and still counted; only the claim
 changes.
 
+## Evidence travels with the finding
+
+A finding that needs more than one line to be understood carries those lines in
+its evidence item: a `trace` list of `{role, line, excerpt}` and a one-sentence
+`claim` that states the limit of what was proven. `docs/FINDING_FAMILIES.md`
+defines the three families that use them and what each one refuses to report.
+
 ## What the report does not promise
 
 The counts are counts over the files the tool read, not over the project. The
