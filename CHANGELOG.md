@@ -9,7 +9,7 @@ change, in the order it landed.
 and are not listed here. Every other commit that changes the product is listed,
 and `tests/test_v110_changelog.py` fails if one is missing.
 
-## 0.8.5 — in progress, not yet tagged
+## 0.8.5 — released
 
 ### Ranking and the call layer (engine, approved change)
 - A file that cannot run no longer takes the top of the priority list. A documentation, configuration, data, form or project file scores the floor on the exposure axis, and the code tier leads the sort, so no severity or confidence can put a README above the source beside it. On curated-arsenal the top file was `data/engagements/README.md` at 7.5; it is now 54th at 3.75 and the top five are Python files at 7.5, the score they already had. A VB6 `.frm` keeps its exposure, because the event handlers in it are code that runs. `71c8d9a`
@@ -17,6 +17,13 @@ and `tests/test_v110_changelog.py` fails if one is missing.
 - A call that cannot be resolved is counted, not invented. On curated-arsenal 22,375 calls are recorded as unresolved: 16,758 attribute calls, 4,955 builtins, 556 imported aliases, 59 local bindings, 36 unknown names and 11 dynamic callees, beside 14 files that did not parse and are listed with the error. `call_graph.json` is a new artefact, and `docs/EXPORT_SCHEMA.md` says why the export's `call_graph` field still restates the import layer instead of changing meaning under the same name. `71c8d9a`
 - Tests hold both sides: `tests/test_v118_call_graph.py` pins the qualified names, the lines and every unresolved reason, including that a class-body name is not in reach of the methods of that class; `tests/test_v119_priority_code_first.py` pins that a README never ranks above a `.py` file with findings, that the Python file keeps 7.5, and that the VB6 form keeps its exposure. The two report goldens are re-measured and differ only by the new section and three summary counters. `71c8d9a`
 
+
+## 0.8.6 — released
+
+### Configuration examples are read, and the files left alone are named (engine, approved change)
+- `.env.example` and `*.json.example` are now identified by the format they are examples of and read as text, so the rules that look for credentials run on them. A `.env` file itself, which has no suffix and used to fall through to `Unknown`, is read the same way. On the arsenal scan this moves 2 of the 8 unanalysed files into analysis and leaves `LICENSE`, `.gitignore`, `.python-version` and `.gitkeep` unanalysed **by decision**: they hold no content any rule can act on, and they are listed with that reason rather than skipped in silence. `PENDING`
+- An environment variable that qualifies the word it is named after - `AWS_ACCESS_KEY_ID`, `STRIPE_SECRET_KEY`, `GITHUB_TOKEN_VALUE` - now matches the credential key pattern. Before this the key stopped at the bare word, the `=` was never adjacent, and the most common way a credential is written in a `.env` file was invisible. `PENDING`
+- Negative tests hold both sides: a credential placed in `.env.example` reaches the report and is redacted, and the four files deliberately left alone are still `Unknown` with `unsupported` maturity. `tests/test_v118_configuration_examples.py`. `PENDING`
 ### Routing and false positives (engine, approved change)
 - A file is no longer skipped without saying so. `.f90`, `.f95`, `.f03`, `.for` and `.f` are Fortran and are listed as discovery-only; `.inc` is identified by what is inside it, PHP or a C/C++ header or Classic ASP, and stays `Unknown` with the reason recorded when it carries no marker. On the conformance fixture `db_config.inc` is now read as Classic ASP and its value reaches the report, `INVOICE.f90` is named Fortran instead of an unknown format, and the only unanalysed files left are three `.csv` data files, each with "no analyser is registered for this extension" beside it. `3260bb4`
 - Coverage has three levels instead of two: analysed, discovery-only and not analysed. A file that was read and identified but that no rule analyses is no longer counted as analysed, so the percentage states what was read, not what was seen. On the conformance fixture that moved coverage from 68.8% to 75.0% with the Fortran file held out as discovery-only. `3260bb4`

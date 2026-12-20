@@ -24,6 +24,11 @@ SECRET_OWNER_ACTION = (
 _SECRET_KEY = (
     r"(?:password|passwd|pwd|secret|api[_-]?key|apikey|access[_-]?key|"
     r"client[_-]?secret|auth[_-]?token|token)"
+    # An environment variable names the thing and then qualifies it:
+    # AWS_ACCESS_KEY_ID, STRIPE_SECRET_KEY, GITHUB_TOKEN_VALUE. Without this the
+    # key stopped at the bare word, the "=" was never adjacent, and the single
+    # most common way a credential is written in a .env file went unmatched.
+    r"(?:_(?:id|key|secret|token|value|name))?"
 )
 _ASSIGNMENT_RE = re.compile(
     r"(?i)(?P<key>[\"']?[A-Za-z0-9_.$-]*" + _SECRET_KEY + r"\b[\"']?)"

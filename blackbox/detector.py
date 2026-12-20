@@ -141,12 +141,48 @@ def _refine_include_extension(path: Path, language: str) -> str:
     return "Unknown"
 
 
+# A configuration example is a real file with real content, and it is the one
+# place a live credential most often hides. `.env.example` and `*.json.example`
+# used to fall through to Unknown, which meant no rule ever read them and the
+# secret detector never saw the file most likely to hold a key.
+EXAMPLE_LANGUAGES = {
+    ".env": ("Environment File", "configuration", False, "heuristic"),
+    ".json": ("JSON", "configuration", False, "heuristic"),
+    ".yaml": ("YAML", "configuration", False, "heuristic"),
+    ".yml": ("YAML", "configuration", False, "heuristic"),
+    ".ini": ("INI Configuration", "configuration", False, "heuristic"),
+    ".toml": ("TOML", "configuration", False, "heuristic"),
+}
+
+
+def _refine_example_extension(path: Path, language: str) -> tuple[str, str, bool, str]:
+    """Name a `*.example` file by the format it is an example of.
+
+    `.env.example` is an environment file and `example-program.json.example` is
+    JSON; both are read as text so the rules that look for secrets can run. An
+    example of nothing recognisable stays Unknown rather than being guessed at.
+    """
+    stem_suffix = Path(path.name[: -len(".example")]).suffix.lower()
+    if stem_suffix in EXAMPLE_LANGUAGES:
+        return EXAMPLE_LANGUAGES[stem_suffix]
+    if path.name.lower().startswith(".env"):
+        return EXAMPLE_LANGUAGES[".env"]
+    return (language, "unknown", False, "unsupported")
+
+
 def detect_file(path: Path) -> dict[str, object]:
     extension = path.suffix.lower()
     language, category, legacy, maturity = LANGUAGES.get(
         extension,
         ("Unknown", "unknown", False, "unsupported"),
     )
+    if extension == ".example":
+        language, category, legacy, maturity = _refine_example_extension(
+            path, language
+        )
+    if extension == ".env" or path.name.lower() in (".env", ".env.local", ".env.production"):
+        # A dotfile has no suffix, so `.env` itself arrives here as extension "".
+        language, category, legacy, maturity = EXAMPLE_LANGUAGES[".env"]
     if extension == ".inc":
         language = _refine_include_extension(path, language)
         if language == "Classic ASP":
