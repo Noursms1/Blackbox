@@ -444,6 +444,11 @@ def test_golden_ledger_json(tmp_path: Path):
     export_json(items, project="legacy-sample", out=out, exported_at="2026-01-01T00:00:00Z", filters={"project": "legacy-sample"})
     got = json.loads(out.read_text())
     expected = json.loads((REPO_ROOT / "tests/golden/ledger_list.json").read_text())
+    # The build version is a property of the release, not of the ledger: pinning
+    # it here made the golden fail on every version bump while proving nothing.
+    assert got.get("blackbox_version") and expected.get("blackbox_version")
+    got.pop("blackbox_version")
+    expected.pop("blackbox_version")
     assert got == expected
 
 

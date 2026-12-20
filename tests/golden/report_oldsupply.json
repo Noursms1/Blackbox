@@ -1,7 +1,7 @@
 {
   "product": {
     "name": "BLACKBOX",
-    "version": "0.8.5",
+    "version": "0.8.6",
     "owner": "Nour Samir Mohamed El-Sayed Omar",
     "mode": "read-only static analysis"
   },
@@ -3437,7 +3437,7 @@
     ]
   },
   "limitations": [
-    "Language support in v0.8.5 is primarily heuristic (L1) via adapters.",
+    "Language support in v0.8.6 is primarily heuristic (L1) via adapters.",
     "Binary Oracle Forms, Reports and FoxPro artefacts require authorised exports for deep analysis.",
     "Business-rule findings are candidates, not verified business facts.",
     "Dependencies extracted by regular expressions may contain false positives or omissions.",
@@ -3445,7 +3445,7 @@
     "No source code was executed or modified."
   ],
   "capability_gaps": {
-    "project": "/tmp/bb-repo/tests/fixtures/oldsupply",
+    "project": "<PROJECT>",
     "files_total": 16,
     "files_analysed": 12,
     "coverage_percent": 75.0,

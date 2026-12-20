@@ -13,21 +13,17 @@ from pathlib import Path
 from blackbox.reports import write_bundle
 from blackbox.scanner import analyse_project
 
+from tests.golden_support import stable
+
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "oldsupply"
 GOLDEN = Path(__file__).resolve().parent / "golden" / "report_oldsupply.json"
-RUN_SPECIFIC = {"analysis"}
-
 # Synthetic values that exist in the fixture to be found, classified and hidden.
 # None of them is a credential for any system.
 FIXTURE_VALUES = ["NOT-A-REAL-PASSWORD"]
 
 
 def test_the_fixture_still_matches_its_approved_golden():
-    produced = {
-        key: value
-        for key, value in analyse_project(FIXTURE).items()
-        if key not in RUN_SPECIFIC
-    }
+    produced = stable(analyse_project(FIXTURE), FIXTURE)
     golden = json.loads(GOLDEN.read_text(encoding="utf-8"))
     assert produced == golden
 

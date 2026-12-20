@@ -18,18 +18,18 @@ import pytest
 
 from blackbox.scanner import analyse_project
 
+from tests.golden_support import stable
+
 GOLDEN_DIR = Path(__file__).resolve().parent / "golden"
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
-RUN_SPECIFIC = {"analysis"}
-
 INPUTS = [
     ("legacy_sample", FIXTURES / "legacy_sample"),
     ("oldsupply", FIXTURES / "oldsupply"),
 ]
 
 
-def _stable(report: dict) -> dict:
-    return {key: value for key, value in report.items() if key not in RUN_SPECIFIC}
+def _stable(report: dict, path) -> dict:
+    return stable(report, path)
 
 
 def _golden(name: str) -> dict:
@@ -40,7 +40,7 @@ def _golden(name: str) -> dict:
 def produced(request) -> tuple[str, dict]:
     name = request.param
     path = dict(INPUTS)[name]
-    return name, _stable(analyse_project(path))
+    return name, _stable(analyse_project(path), path)
 
 
 def test_the_report_has_exactly_the_sections_the_golden_has(produced):
