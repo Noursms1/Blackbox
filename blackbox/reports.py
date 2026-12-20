@@ -252,7 +252,10 @@ def _coverage_warning(coverage: dict) -> str:
         "of the project).</b> "
         + (f"By extension: {escape(breakdown)}. " if breakdown else "")
         + (
-            f"{discovery_only} more were read and identified but no rule analyses them. "
+            f"{discovery_only} more "
+            + ("file was" if discovery_only == 1 else "files were")
+            + " read and identified but no rule analyses it"
+            + (". " if discovery_only == 1 else ". ")
             if discovery_only
             else ""
         )
