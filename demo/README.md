@@ -18,8 +18,13 @@ the source.
 | `.dockerignore` | `0e8f9f122bb9d321058bf1aa63a4c747fa9bedf8f3f037b9f80563d28675be23` |
 | `build_commit.txt` | `fa53a95a5d73b56219df21363942860faed7719a753dfd137d4bd552b0b78f86` |
 
-`build_commit.txt` reads `8c8ef01f`, which is what the live service reports at
-`/healthz`, so the imported app.py is the version that is serving.
+`build_commit.txt` read `8c8ef01f` at import, which is what the live service
+reported at `/healthz` at that moment, so the imported app.py is the version
+that was serving.
+
+After the import, `build_commit.txt` names the last commit that changed the
+engine (`blackbox/`), because that is what the image actually contains. It is
+updated in a commit that contains nothing else, so the stamp can be trusted.
 
 The Dockerfile is the one change to the imported files: it now copies from the
 repository root (`COPY demo/app.py ./app.py`) because the build context moved
