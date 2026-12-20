@@ -113,7 +113,7 @@ def _run_legacy(project: Path, out: Path, trace_path: Path | None = None) -> int
             f"{len(trace.hits)} file(s))"
         )
 
-    report = analyse_project(project, trace=trace)
+    report = analyse_project(project, trace=trace, include_review=False)
 
     write_bundle(report, output)
 

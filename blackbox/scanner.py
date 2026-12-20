@@ -80,7 +80,17 @@ def analyse_project(
     project_path: Path,
     registry: AdapterRegistry | None = None,
     trace: Any = None,
+    include_review: bool = True,
 ) -> dict[str, object]:
+    """Analyse a project and return the report.
+
+    `include_review=False` leaves out the three sections that are derived from
+    the rest (`finding_review`, `six_question_check`, `criteria_status`). They
+    are the largest part of the report after the probability view and they are
+    not needed to finish the analysis, so the writer builds them when it needs
+    them instead of holding them through the whole scan. Callers that read those
+    sections keep the default.
+    """
     project_path = project_path.resolve()
     registry = registry or default_registry()
 
@@ -530,7 +540,8 @@ def analyse_project(
         ],
         "priority_items": [len(report["priorities"]["items"]), "priorities.items"],
     }
-    report["finding_review"] = finding_review(report)
-    report["six_question_check"] = six_question_check(report)
-    report["criteria_status"] = criteria_status(report)
+    if include_review:
+        report["finding_review"] = finding_review(report)
+        report["six_question_check"] = six_question_check(report)
+        report["criteria_status"] = criteria_status(report)
     return report

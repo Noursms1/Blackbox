@@ -52,8 +52,19 @@ def redact_in_place(value: Any) -> Any:
     return value
 
 
+def _write_indented(stream: Any, value: Any, prefix: str = "  ") -> None:
+    """Write one JSON value at nesting depth one, without building its string."""
+
+    encoder = json.JSONEncoder(indent=2, ensure_ascii=False)
+    for chunk in encoder.iterencode(value):
+        stream.write(chunk.replace("\n", "\n" + prefix))
+
+
 def write_json(
-    report: dict[str, Any], output: Path, already_redacted: bool = False
+    report: dict[str, Any],
+    output: Path,
+    already_redacted: bool = False,
+    with_derived: bool = False,
 ) -> None:
     """Write the report as JSON, streaming it to the file.
 
@@ -63,8 +74,62 @@ def write_json(
     """
 
     payload = report if already_redacted else redact_tree(report)
+
+    # The derived sections are written last and one at a time: each is built,
+    # written and dropped before the next is built, so a scan that did not build
+    # them never holds all three. In a full report they are already the last
+    # three keys, so the document keeps its order either way.
+    derived = (
+        [key for key in DERIVED_SECTIONS if key not in payload]
+        if with_derived
+        else []
+    )
+
     with output.open("w", encoding="utf-8") as stream:
-        json.dump(payload, stream, indent=2, ensure_ascii=False)
+        if not derived:
+            json.dump(payload, stream, indent=2, ensure_ascii=False)
+            return
+
+        stream.write("{")
+        first = True
+        for key, value in payload.items():
+            if not first:
+                stream.write(",")
+            first = False
+            stream.write("\n  " + json.dumps(key, ensure_ascii=False) + ": ")
+            _write_indented(stream, value)
+
+        builders = _derived_builders()
+        # The review is the input to the other two derived sections, so it is
+        # built once, written first, and kept only for as long as they need it.
+        review = payload.get("finding_review")
+        if review is None and "finding_review" in derived:
+            review = builders["finding_review"](payload)
+        context = payload if review is None else {**payload, "finding_review": review}
+        for key in derived:
+            value = (
+                review if key == "finding_review" and review is not None
+                else builders[key](context)
+            )
+            if not first:
+                stream.write(",")
+            first = False
+            stream.write("\n  " + json.dumps(key, ensure_ascii=False) + ": ")
+            _write_indented(stream, value)
+            del value
+        stream.write("\n}\n")
+
+DERIVED_SECTIONS = ("finding_review", "six_question_check", "criteria_status")
+
+
+def _derived_builders() -> dict[str, Any]:
+    from blackbox.review import criteria_status, finding_review, six_question_check
+
+    return {
+        "finding_review": finding_review,
+        "six_question_check": six_question_check,
+        "criteria_status": criteria_status,
+    }
 
 def write_csv(
     rows: list[dict[str, Any]],
@@ -1423,9 +1488,17 @@ def write_bundle(report: dict[str, Any], output: Path) -> list[Path]:
     # them has to hold a second copy of it.
     redact_in_place(report)
 
-    write_json(report, output / "report.json", already_redacted=True)
+    write_json(report, output / "report.json", already_redacted=True, with_derived=True)
     written.append(output / "report.json")
+    # The page reads the derived sections, so they are built here, after the
+    # JSON has been written and released, and dropped again afterwards.
+    builders = _derived_builders()
+    added = [key for key in DERIVED_SECTIONS if key not in report]
+    for key in added:
+        report[key] = builders[key](report)
     write_html(report, output / "report.html", already_redacted=True)
+    for key in added:
+        report.pop(key, None)
     written.append(output / "report.html")
     write_json(report["dependency_graph"], output / "dependency_graph.json", already_redacted=True)
     written.append(output / "dependency_graph.json")
