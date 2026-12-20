@@ -18,6 +18,9 @@ with the commit each landed in, are in `/CHANGELOG.md` at the repository root.
 | v0.8.3 | v0.8.3 | a1db839 | Bugfix: Sandbox writable by default + rollback tests writable + pytest pythonpath | 147 | Non-root test fixes; no changes to apply/rollback logic. |
 | v0.8.4 | v0.8.4 | acb5da8 | Root guard: fail-fast on root env to prevent chmod false positives (tests-only) | 152 | Test-only; no production code. |
 
+
+| v0.8.6 | v0.8.6 | 9c2c61b | Configuration examples are read (`.env.example`, `*.json.example`, `.env`); env-var credential names with a qualifier now match | 500 collected, 489 passing | Eleven failures on this checkout, all present before this change: the report-equivalence, ledger and regression goldens were recorded under /tmp/bb-repo and embed that path; `test_version_consistency` needs installed package metadata; `test_v113_phase0::test_write_sbom_refuses_a_document_the_validator_rejects` raises in sbom.py; `test_v110_changelog` requires a product commit since the last tag and so cannot pass at a tag |
+
 Test counts are totals (passed + skipped): v0.8.3 = 134 passed + 13 skipped; v0.8.4 = 139 passed + 13 skipped. All counts verified on non-root (Termux, Python 3.14).
 
-v0.8.4 is the current release. All v0.8.x tags must not be modified.
+v0.8.6 is the current release. All v0.8.x tags must not be modified. All v0.8.x tags must not be modified.
