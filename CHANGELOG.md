@@ -11,6 +11,8 @@ and `tests/test_v110_changelog.py` fails if one is missing.
 
 ## 0.8.5 — in progress, not yet tagged
 
+### Memory
+- The report is no longer copied to be redacted, and `report.json` is streamed to the file instead of being built as one string and encoded again. On a 400-file project the same scan went from 996 MB peak to 246 MB and from 19.1 s to 10.0 s; 600 files went from being killed at 1,760 MB to finishing at 484 MB. `PENDING`
 ### The demo service
 - The demo page no longer promises 5,000 files. The limits it states are the ones it has been tested at (250 files, 2.4 MB uncompressed, 5 MB zip), an archive over either is refused before a scan starts with a message saying which limit it crossed, and the page says the numbers are tested rather than targets. 250 files finished; 300 was tested and was killed for lack of memory. `50cf479`
 - The demo service that runs at the public demo is now in the repository, under `demo/`, imported unmodified from the running deployment (engine 0.8.5, build `8c8ef01f`) with its Dockerfile, requirements and tests. Before this it existed only as untracked files and a built image, so nothing about it could be reviewed or rolled back. `0e7c502`

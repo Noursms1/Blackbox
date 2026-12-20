@@ -27,11 +27,44 @@ def redact_tree(value: Any) -> Any:
     return value
 
 
-def write_json(report: dict[str, Any], output: Path) -> None:
-    output.write_text(
-        json.dumps(redact_tree(report), indent=2, ensure_ascii=False),
-        encoding="utf-8",
-    )
+def redact_in_place(value: Any) -> Any:
+    """Redact every string in place and return the same object.
+
+    The same guarantee as `redact_tree` without a second copy of the report:
+    a large report is tens of megabytes, and copying it to redact it cost more
+    memory than the report itself. Only the strings change; the shape does not.
+    """
+
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if isinstance(item, str):
+                value[key] = redact_secret(item)
+            else:
+                redact_in_place(item)
+        return value
+    if isinstance(value, list):
+        for index, item in enumerate(value):
+            if isinstance(item, str):
+                value[index] = redact_secret(item)
+            else:
+                redact_in_place(item)
+        return value
+    return value
+
+
+def write_json(
+    report: dict[str, Any], output: Path, already_redacted: bool = False
+) -> None:
+    """Write the report as JSON, streaming it to the file.
+
+    `json.dumps` built the whole document as one string and then encoded it
+    again, so a 115 MB report needed a 115 MB string plus its bytes on top of
+    the report itself. `json.dump` writes as it goes.
+    """
+
+    payload = report if already_redacted else redact_tree(report)
+    with output.open("w", encoding="utf-8") as stream:
+        json.dump(payload, stream, indent=2, ensure_ascii=False)
 
 def write_csv(
     rows: list[dict[str, Any]],
@@ -459,8 +492,11 @@ def _table(
         "</table></div>"
     )
 
-def write_html(report: dict[str, Any], output: Path) -> None:
-    report = redact_tree(report)
+def write_html(
+    report: dict[str, Any], output: Path, already_redacted: bool = False
+) -> None:
+    if not already_redacted:
+        report = redact_tree(report)
     summary = report["summary"]
 
     metrics = [
@@ -1370,11 +1406,16 @@ def write_bundle(report: dict[str, Any], output: Path) -> list[Path]:
     output.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
 
-    write_json(report, output / "report.json")
+    # Redact once, in place, before the first artefact is written. Every writer
+    # below then works on a report that already carries no secret, so none of
+    # them has to hold a second copy of it.
+    redact_in_place(report)
+
+    write_json(report, output / "report.json", already_redacted=True)
     written.append(output / "report.json")
-    write_html(report, output / "report.html")
+    write_html(report, output / "report.html", already_redacted=True)
     written.append(output / "report.html")
-    write_json(report["dependency_graph"], output / "dependency_graph.json")
+    write_json(report["dependency_graph"], output / "dependency_graph.json", already_redacted=True)
     written.append(output / "dependency_graph.json")
     (output / "dependency_graph.mmd").write_text(
         redact_secret(report["dependency_graph_mermaid"]),
