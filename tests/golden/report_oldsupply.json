@@ -1,2177 +1,2027 @@
 {
- "actions": [
-  {
-   "action_id": "A-001",
-   "finding_ids": [
-    "F-0001"
-   ],
-   "phase_id": "P3",
-   "risk_ids": [
-    "R-001"
-   ],
-   "risk_not_applicable": "",
-   "source": "technology: VB6 Forms",
-   "title": "Remove the VB6 Forms dependency"
-  }
- ],
- "adapter_limits": [
-  {
-   "analysed": 0,
-   "files": 5,
-   "language": "Unknown",
-   "maturity": "unsupported",
-   "what_a_zero_means": "not analysed; a zero count is a statement about the tool, not the code"
+  "product": {
+    "name": "BLACKBOX",
+    "version": "0.8.5",
+    "owner": "Nour Samir Mohamed El-Sayed Omar",
+    "mode": "read-only static analysis"
   },
-  {
-   "analysed": 3,
-   "files": 3,
-   "language": "Markdown",
-   "maturity": "heuristic",
-   "what_a_zero_means": "read with regular expressions; a zero count means no rule fired, not that the code is compatible"
-  },
-  {
-   "analysed": 1,
-   "files": 1,
-   "language": "COBOL",
-   "maturity": "heuristic",
-   "what_a_zero_means": "read with regular expressions; a zero count means no rule fired, not that the code is compatible"
-  },
-  {
-   "analysed": 1,
-   "files": 1,
-   "language": "Classic ASP",
-   "maturity": "heuristic",
-   "what_a_zero_means": "read with regular expressions; a zero count means no rule fired, not that the code is compatible"
-  },
-  {
-   "analysed": 1,
-   "files": 1,
-   "language": "Delphi / Object Pascal",
-   "maturity": "heuristic",
-   "what_a_zero_means": "read with regular expressions; a zero count means no rule fired, not that the code is compatible"
-  },
-  {
-   "analysed": 1,
-   "files": 1,
-   "language": "Delphi Project",
-   "maturity": "heuristic",
-   "what_a_zero_means": "read with regular expressions; a zero count means no rule fired, not that the code is compatible"
-  },
-  {
-   "analysed": 1,
-   "files": 1,
-   "language": "JSON",
-   "maturity": "heuristic",
-   "what_a_zero_means": "read with regular expressions; a zero count means no rule fired, not that the code is compatible"
-  },
-  {
-   "analysed": 1,
-   "files": 1,
-   "language": "Visual Basic 6 Form",
-   "maturity": "heuristic",
-   "what_a_zero_means": "read with regular expressions; a zero count means no rule fired, not that the code is compatible"
-  },
-  {
-   "analysed": 1,
-   "files": 1,
-   "language": "Visual Basic 6 Module",
-   "maturity": "heuristic",
-   "what_a_zero_means": "read with regular expressions; a zero count means no rule fired, not that the code is compatible"
-  },
-  {
-   "analysed": 1,
-   "files": 1,
-   "language": "Visual FoxPro",
-   "maturity": "experimental",
-   "what_a_zero_means": "read with experimental rules; a zero count means no rule fired, and the rules are known to be incomplete"
-  }
- ],
- "analysis_errors": [],
- "capability_gaps": {
-  "coverage_percent": 68.8,
-  "files_analysed": 11,
-  "files_not_analysed": 5,
-  "files_total": 16,
-  "gaps": [
-   {
-    "count": 3,
-    "examples": [
-     {
-      "kind": "plain text",
-      "path": "data/purchases.csv"
-     },
-     {
-      "kind": "plain text",
-      "path": "data/sales.csv"
-     },
-     {
-      "kind": "plain text",
-      "path": "tests/expected-findings.csv"
-     }
-    ],
-    "extension": ".csv",
-    "kinds": {
-     "plain text": 3
-    },
-    "note": "nothing to analyse until the content is identified more precisely",
-    "worth_an_adapter": true
-   },
-   {
-    "count": 1,
-    "examples": [
-     {
-      "kind": "plain text",
-      "path": "fortran/INVOICE.f90"
-     }
-    ],
-    "extension": ".f90",
-    "kinds": {
-     "plain text": 1
-    },
-    "note": "nothing to analyse until the content is identified more precisely",
-    "worth_an_adapter": true
-   },
-   {
-    "count": 1,
-    "examples": [
-     {
-      "kind": "plain text",
-      "path": "asp_classic/db_config.inc"
-     }
-    ],
-    "extension": ".inc",
-    "kinds": {
-     "plain text": 1
-    },
-    "note": "nothing to analyse until the content is identified more precisely",
-    "worth_an_adapter": true
-   }
-  ],
-  "next_adapter": {
-   "files": 3,
-   "kinds": {
-    "plain text": 3
-   },
-   "target": ".csv",
-   "why": "3 file(s) with this extension were not analysed and content reads them as plain text. nothing to analyse until the content is identified more precisely"
-  },
-  "project": "/tmp/bb-repo/tests/fixtures/oldsupply"
- },
- "compatibility": [
-  {
-   "confidence": 1.0,
-   "consequence": "Form layout, the control tree and event wiring live in the VB6 form format and cannot be consumed by a modern UI stack as-is.",
-   "evidence": {
-    "excerpt": "VERSION 5.00",
-    "file": "vb6/InvoiceForm.frm",
-    "line": 1,
-    "method": "file format"
-   },
-   "id": "F-0001",
-   "occurrences": 1,
-   "recommendation": "Inventory controls and event handlers per form before choosing a UI target.",
-   "severity": "high",
-   "technology": "VB6 Forms",
-   "title": "VB6 form definition (.frm)"
-  }
- ],
- "coverage": {
-  "analysis_errors": 0,
-  "checks_not_run": [
-   "behavioural equivalence, no runtime was executed",
-   "accuracy measurement, no ground-truth corpus exists"
-  ],
-  "checks_run": [
-   "language and file inventory",
-   "symbols and dependency extraction where an adapter exists",
-   "compatibility signatures",
-   "risk assessment over the above"
-  ],
-  "compatibility_rules": {
-   "limited": [
-    {
-     "files": 1,
-     "language": "COBOL"
-    },
-    {
-     "files": 1,
-     "language": "Classic ASP"
-    },
-    {
-     "files": 1,
-     "language": "Delphi / Object Pascal"
-    },
-    {
-     "files": 1,
-     "language": "Delphi Project"
-    },
-    {
-     "files": 1,
-     "language": "JSON"
-    },
-    {
-     "files": 3,
-     "language": "Markdown"
-    },
-    {
-     "files": 1,
-     "language": "Visual FoxPro"
-    }
-   ],
-   "note": "Compatibility rules are written for Visual Basic 6 source, forms and project files. Every other language is only checked by the language-agnostic signatures (ADO/COM, 32-bit assumptions, legacy encodings, older .NET targets). A zero count for a language listed under limited or uncovered is a gap in the rule set, not evidence that the code is compatible.",
-   "targeted": [
-    {
-     "files": 1,
-     "language": "Visual Basic 6 Form"
-    },
-    {
-     "files": 1,
-     "language": "Visual Basic 6 Module"
-    }
-   ],
-   "uncovered": [
-    {
-     "files": 5,
-     "language": "Unknown"
-    }
-   ]
-  },
-  "coverage_percent": 68.8,
-  "files_analysed": 11,
-  "files_not_analysed": 5,
-  "files_total": 16,
-  "not_analysed_by_extension": {
-   ".csv": 3,
-   ".f90": 1,
-   ".inc": 1
-  },
-  "unknown_format": 5,
-  "unreadable": 0
- },
- "criteria_status": [
-  {
-   "answered": "1 of 1",
-   "criterion": "the problem",
-   "number": 1,
-   "reason": "answered for all 1 findings",
-   "status": "met"
-  },
-  {
-   "answered": "1 of 1",
-   "criterion": "the evidence and its location",
-   "number": 2,
-   "reason": "answered for all 1 findings",
-   "status": "met"
-  },
-  {
-   "answered": "1 of 1",
-   "criterion": "the probability and what it rests on",
-   "number": 3,
-   "reason": "A path in the structure is not evidence that the path is taken. The estimate separates structure, reachability, execution and occurrence, and it can only reach the probability of execution where something shows the path is used: the startup screen, a screen the user can open, or an observed occurrence. This analysis collects no trace and no log, so a theoretical path cannot become an execution probability without evidence, and the criterion stays partial. No execution trace was supplied, so nothing shows a path was taken. Measured on this project: 1 finding(s) execution.",
-   "status": "partial"
-  },
-  {
-   "answered": "1 of 1",
-   "criterion": "the business impact",
-   "number": 4,
-   "reason": "answered for all 1 findings",
-   "status": "met"
-  },
-  {
-   "answered": "1 of 1",
-   "criterion": "the severity and priority",
-   "number": 5,
-   "reason": "answered for all 1 findings",
-   "status": "met"
-  },
-  {
-   "answered": "1 of 1",
-   "criterion": "the justification for that priority",
-   "number": 6,
-   "reason": "answered for all 1 findings",
-   "status": "met"
-  }
- ],
- "dependencies": [
-  {
-   "confidence": 0.72,
-   "dependency_type": "unit",
-   "evidence": {
-    "excerpt": "uses SysUtils, InvoiceUnit in 'InvoiceUnit.pas';",
-    "file": "delphi/InvoiceCalc.dpr",
-    "line": 3,
-    "method": "regular-expression heuristic"
-   },
-   "language": "Delphi Project",
-   "source": "delphi/InvoiceCalc.dpr",
-   "target": "SysUtils"
-  },
-  {
-   "confidence": 0.72,
-   "dependency_type": "unit",
-   "evidence": {
-    "excerpt": "uses SysUtils, InvoiceUnit in 'InvoiceUnit.pas';",
-    "file": "delphi/InvoiceCalc.dpr",
-    "line": 3,
-    "method": "regular-expression heuristic"
-   },
-   "language": "Delphi Project",
-   "source": "delphi/InvoiceCalc.dpr",
-   "target": "InvoiceUnit"
-  },
-  {
-   "confidence": 0.7,
-   "dependency_type": "procedure-call",
-   "evidence": {
-    "excerpt": "revenue = LineRevenue(qty, price)",
-    "file": "vb6/InvoiceForm.frm",
-    "line": 14,
-    "method": "vb6 symbol reference"
-   },
-   "language": "Visual Basic 6 Form",
-   "source": "vb6/InvoiceForm.frm",
-   "target": "vb6/InvoiceEngine.bas"
-  }
- ],
- "dependency_graph": {
-  "edges": [
-   {
-    "confidence": 0.72,
-    "dependency_type": "unit",
-    "evidence_id": "ev0001",
-    "id": "e0001",
-    "language": "Delphi Project",
-    "line": 3,
-    "source": "file:delphi/InvoiceCalc.dpr",
-    "source_file": "delphi/InvoiceCalc.dpr",
-    "target": "ext:InvoiceUnit",
-    "target_name": "InvoiceUnit"
-   },
-   {
-    "confidence": 0.72,
-    "dependency_type": "unit",
-    "evidence_id": "ev0002",
-    "id": "e0002",
-    "language": "Delphi Project",
-    "line": 3,
-    "source": "file:delphi/InvoiceCalc.dpr",
-    "source_file": "delphi/InvoiceCalc.dpr",
-    "target": "ext:SysUtils",
-    "target_name": "SysUtils"
-   },
-   {
-    "confidence": 0.7,
-    "dependency_type": "procedure-call",
-    "evidence_id": "ev0003",
-    "id": "e0003",
-    "language": "Visual Basic 6 Form",
-    "line": 14,
-    "source": "file:vb6/InvoiceForm.frm",
-    "source_file": "vb6/InvoiceForm.frm",
-    "target": "file:vb6/InvoiceEngine.bas",
-    "target_name": "vb6/InvoiceEngine.bas"
-   }
-  ],
-  "nodes": [
-   {
-    "id": "ext:InvoiceUnit",
-    "kind": "external",
-    "label": "InvoiceUnit",
-    "language": null,
-    "legacy": false,
-    "path": "InvoiceUnit"
-   },
-   {
-    "id": "ext:SysUtils",
-    "kind": "external",
-    "label": "SysUtils",
-    "language": null,
-    "legacy": false,
-    "path": "SysUtils"
-   },
-   {
-    "id": "file:asp_classic/db_config.inc",
-    "kind": "file",
-    "label": "asp_classic/db_config.inc",
-    "language": "Unknown",
-    "legacy": false,
-    "path": "asp_classic/db_config.inc"
-   },
-   {
-    "id": "file:asp_classic/sales_report.asp",
-    "kind": "file",
-    "label": "asp_classic/sales_report.asp",
-    "language": "Classic ASP",
-    "legacy": true,
-    "path": "asp_classic/sales_report.asp"
-   },
-   {
-    "id": "file:cobol/INVOICE.CBL",
-    "kind": "file",
-    "label": "cobol/INVOICE.CBL",
-    "language": "COBOL",
-    "legacy": true,
-    "path": "cobol/INVOICE.CBL"
-   },
-   {
-    "id": "file:data/purchases.csv",
-    "kind": "file",
-    "label": "data/purchases.csv",
-    "language": "Unknown",
-    "legacy": false,
-    "path": "data/purchases.csv"
-   },
-   {
-    "id": "file:data/sales.csv",
-    "kind": "file",
-    "label": "data/sales.csv",
-    "language": "Unknown",
-    "legacy": false,
-    "path": "data/sales.csv"
-   },
-   {
-    "id": "file:delphi/InvoiceCalc.dpr",
-    "kind": "file",
-    "label": "delphi/InvoiceCalc.dpr",
-    "language": "Delphi Project",
-    "legacy": true,
-    "path": "delphi/InvoiceCalc.dpr"
-   },
-   {
-    "id": "file:delphi/InvoiceUnit.pas",
-    "kind": "file",
-    "label": "delphi/InvoiceUnit.pas",
-    "language": "Delphi / Object Pascal",
-    "legacy": true,
-    "path": "delphi/InvoiceUnit.pas"
-   },
-   {
-    "id": "file:docs/blackbox-test-plan.md",
-    "kind": "file",
-    "label": "docs/blackbox-test-plan.md",
-    "language": "Markdown",
-    "legacy": false,
-    "path": "docs/blackbox-test-plan.md"
-   },
-   {
-    "id": "file:docs/business-rules.md",
-    "kind": "file",
-    "label": "docs/business-rules.md",
-    "language": "Markdown",
-    "legacy": false,
-    "path": "docs/business-rules.md"
-   },
-   {
-    "id": "file:fortran/INVOICE.f90",
-    "kind": "file",
-    "label": "fortran/INVOICE.f90",
-    "language": "Unknown",
-    "legacy": false,
-    "path": "fortran/INVOICE.f90"
-   },
-   {
-    "id": "file:foxpro/INVOICE.PRG",
-    "kind": "file",
-    "label": "foxpro/INVOICE.PRG",
-    "language": "Visual FoxPro",
-    "legacy": true,
-    "path": "foxpro/INVOICE.PRG"
-   },
-   {
-    "id": "file:README.md",
-    "kind": "file",
-    "label": "README.md",
-    "language": "Markdown",
-    "legacy": false,
-    "path": "README.md"
-   },
-   {
-    "id": "file:tests/expected-findings.csv",
-    "kind": "file",
-    "label": "tests/expected-findings.csv",
-    "language": "Unknown",
-    "legacy": false,
-    "path": "tests/expected-findings.csv"
-   },
-   {
-    "id": "file:tests/expected-results.json",
-    "kind": "file",
-    "label": "tests/expected-results.json",
-    "language": "JSON",
-    "legacy": false,
-    "path": "tests/expected-results.json"
-   },
-   {
-    "id": "file:vb6/InvoiceEngine.bas",
-    "kind": "file",
-    "label": "vb6/InvoiceEngine.bas",
-    "language": "Visual Basic 6 Module",
-    "legacy": true,
-    "path": "vb6/InvoiceEngine.bas"
-   },
-   {
-    "id": "file:vb6/InvoiceForm.frm",
-    "kind": "file",
-    "label": "vb6/InvoiceForm.frm",
-    "language": "Visual Basic 6 Form",
-    "legacy": true,
-    "path": "vb6/InvoiceForm.frm"
-   }
-  ],
-  "stats": {
-   "edge_count": 3,
-   "external_node_count": 2,
-   "file_node_count": 16,
-   "node_count": 18
-  }
- },
- "dependency_graph_mermaid": "graph LR\n    N1[\"InvoiceUnit\"]\n    N2[\"SysUtils\"]\n    N3[\"asp_classic/db_config.inc\"]\n    N4[\"asp_classic/sales_report.asp\"]\n    N5[\"cobol/INVOICE.CBL\"]\n    N6[\"data/purchases.csv\"]\n    N7[\"data/sales.csv\"]\n    N8[\"delphi/InvoiceCalc.dpr\"]\n    N9[\"delphi/InvoiceUnit.pas\"]\n    N10[\"docs/blackbox-test-plan.md\"]\n    N11[\"docs/business-rules.md\"]\n    N12[\"fortran/INVOICE.f90\"]\n    N13[\"foxpro/INVOICE.PRG\"]\n    N14[\"README.md\"]\n    N15[\"tests/expected-findings.csv\"]\n    N16[\"tests/expected-results.json\"]\n    N17[\"vb6/InvoiceEngine.bas\"]\n    N18[\"vb6/InvoiceForm.frm\"]\n    N8 -->|unit| N1\n    N8 -->|unit| N2\n    N18 -->|procedure-call| N17\n",
- "evidence_index": {
-  "evidence_count": 3,
-  "finding_count": 1,
-  "findings": {
-   "F-0001": {
-    "category": "compatibility",
-    "file": "vb6/InvoiceForm.frm",
-    "id": "F-0001",
-    "line": 1,
-    "risk_ids": [
-     "R-001"
-    ],
-    "severity": "high",
-    "source": "compatibility finding",
-    "title": "VB6 form definition (.frm)"
-   }
-  },
-  "id_count": 2,
-  "ids": {
-   "F-0001": "findings/F-0001",
-   "R-001": "risks/R-001"
-  },
-  "items": {
-   "ev0001": {
-    "confidence": 0.72,
-    "dependency_type": "unit",
-    "edge_id": "e0001",
-    "evidence": {
-     "excerpt": "uses SysUtils, InvoiceUnit in 'InvoiceUnit.pas';",
-     "file": "delphi/InvoiceCalc.dpr",
-     "line": 3,
-     "method": "regular-expression heuristic"
-    },
-    "evidence_id": "ev0001",
-    "language": "Delphi Project",
-    "source_file": "delphi/InvoiceCalc.dpr",
-    "target": "InvoiceUnit"
-   },
-   "ev0002": {
-    "confidence": 0.72,
-    "dependency_type": "unit",
-    "edge_id": "e0002",
-    "evidence": {
-     "excerpt": "uses SysUtils, InvoiceUnit in 'InvoiceUnit.pas';",
-     "file": "delphi/InvoiceCalc.dpr",
-     "line": 3,
-     "method": "regular-expression heuristic"
-    },
-    "evidence_id": "ev0002",
-    "language": "Delphi Project",
-    "source_file": "delphi/InvoiceCalc.dpr",
-    "target": "SysUtils"
-   },
-   "ev0003": {
-    "confidence": 0.7,
-    "dependency_type": "procedure-call",
-    "edge_id": "e0003",
-    "evidence": {
-     "excerpt": "revenue = LineRevenue(qty, price)",
-     "file": "vb6/InvoiceForm.frm",
-     "line": 14,
-     "method": "vb6 symbol reference"
-    },
-    "evidence_id": "ev0003",
-    "language": "Visual Basic 6 Form",
-    "source_file": "vb6/InvoiceForm.frm",
-    "target": "vb6/InvoiceEngine.bas"
-   }
-  },
-  "risk_count": 1,
-  "risks": {
-   "R-001": {
-    "category": "compatibility",
-    "evidence": [
-     {
-      "excerpt": "VERSION 5.00",
-      "file": "vb6/InvoiceForm.frm",
-      "line": 1
-     }
-    ],
-    "finding_ids": [
-     "F-0001"
-    ],
-    "id": "R-001",
-    "likelihood": "likely",
-    "match_confidence": 0.86,
-    "priority": "high",
-    "severity": "high",
-    "title": "High-severity runtime compatibility constraints"
-   }
-  },
-  "schema": "blackbox.evidence_index.v1"
- },
- "files": [
-  {
-   "binary": false,
-   "category": "unknown",
-   "extension": ".inc",
-   "language": "Unknown",
-   "legacy": false,
-   "maturity": "unsupported",
-   "path": "asp_classic/db_config.inc",
-   "sha256": "a67e93e36d3f260d467929f62200d3f462ac3d4f0b9f8c0a16119c4285faa64a",
-   "size_bytes": 197
-  },
-  {
-   "binary": false,
-   "category": "source",
-   "extension": ".asp",
-   "language": "Classic ASP",
-   "legacy": true,
-   "maturity": "heuristic",
-   "path": "asp_classic/sales_report.asp",
-   "sha256": "7e68c4583b119a4862c5f78d09bd8eec11e77cf29ac501698a0ef1f397a63c5e",
-   "size_bytes": 642
-  },
-  {
-   "binary": false,
-   "category": "source",
-   "extension": ".cbl",
-   "language": "COBOL",
-   "legacy": true,
-   "maturity": "heuristic",
-   "path": "cobol/INVOICE.CBL",
-   "sha256": "9fd1505a1d49b970fb6bb92d668d26f80c4076ee5642c24eab724b2c5501cadc",
-   "size_bytes": 691
-  },
-  {
-   "binary": false,
-   "category": "unknown",
-   "extension": ".csv",
-   "language": "Unknown",
-   "legacy": false,
-   "maturity": "unsupported",
-   "path": "data/purchases.csv",
-   "sha256": "4303f69509e1f0c92b74e56b8c4b4b9af0f2133cce3c60193cc614eb9e60919c",
-   "size_bytes": 185
-  },
-  {
-   "binary": false,
-   "category": "unknown",
-   "extension": ".csv",
-   "language": "Unknown",
-   "legacy": false,
-   "maturity": "unsupported",
-   "path": "data/sales.csv",
-   "sha256": "1a4d3a7dfad0077b4ab2f41d7cc87e0c1ab19554509fd0d15734276112653603",
-   "size_bytes": 186
-  },
-  {
-   "binary": false,
-   "category": "source",
-   "extension": ".dpr",
-   "language": "Delphi Project",
-   "legacy": true,
-   "maturity": "heuristic",
-   "path": "delphi/InvoiceCalc.dpr",
-   "sha256": "e9465aee8e4af893e32a2d289d783f001b8743dafd08f54747c12a93e566953a",
-   "size_bytes": 211
-  },
-  {
-   "binary": false,
-   "category": "source",
-   "extension": ".pas",
-   "language": "Delphi / Object Pascal",
-   "legacy": true,
-   "maturity": "heuristic",
-   "path": "delphi/InvoiceUnit.pas",
-   "sha256": "2126513165ff38442d1158896cf2c4709b7a820b858f828471a46656682056c6",
-   "size_bytes": 468
-  },
-  {
-   "binary": false,
-   "category": "documentation",
-   "extension": ".md",
-   "language": "Markdown",
-   "legacy": false,
-   "maturity": "heuristic",
-   "path": "docs/blackbox-test-plan.md",
-   "sha256": "4e8f386f0a8316eff9823eb15cf3686caf2fe26998941f98b6795efc72a30446",
-   "size_bytes": 994
-  },
-  {
-   "binary": false,
-   "category": "documentation",
-   "extension": ".md",
-   "language": "Markdown",
-   "legacy": false,
-   "maturity": "heuristic",
-   "path": "docs/business-rules.md",
-   "sha256": "0285426ef9880446176e9627a9a3f86c74d11a1b7b4ec6bcf8e3ac62640b4b74",
-   "size_bytes": 1130
-  },
-  {
-   "binary": false,
-   "category": "unknown",
-   "extension": ".f90",
-   "language": "Unknown",
-   "legacy": false,
-   "maturity": "unsupported",
-   "path": "fortran/INVOICE.f90",
-   "sha256": "246e7c2e25a128e5db68f147402a3915ad708ba8f4c59338e78a503355e56878",
-   "size_bytes": 461
-  },
-  {
-   "binary": false,
-   "category": "source",
-   "extension": ".prg",
-   "language": "Visual FoxPro",
-   "legacy": true,
-   "maturity": "experimental",
-   "path": "foxpro/INVOICE.PRG",
-   "sha256": "a7270e50126760e3405101a986a01a25a3e134713c7112f59158b9ddbbf2808b",
-   "size_bytes": 561
-  },
-  {
-   "binary": false,
-   "category": "documentation",
-   "extension": ".md",
-   "language": "Markdown",
-   "legacy": false,
-   "maturity": "heuristic",
-   "path": "README.md",
-   "sha256": "6fea108a5ad9d418be33322269a1d7ecfecedc979ded7fc28a3885486f7cc4cb",
-   "size_bytes": 2269
-  },
-  {
-   "binary": false,
-   "category": "unknown",
-   "extension": ".csv",
-   "language": "Unknown",
-   "legacy": false,
-   "maturity": "unsupported",
-   "path": "tests/expected-findings.csv",
-   "sha256": "d0ac2c61d4f1a8d2b7a941cddf597ab08716e5d42f6dad98f25cef4b1bb544e7",
-   "size_bytes": 964
-  },
-  {
-   "binary": false,
-   "category": "configuration",
-   "extension": ".json",
-   "language": "JSON",
-   "legacy": false,
-   "maturity": "heuristic",
-   "path": "tests/expected-results.json",
-   "sha256": "0805ca4356135f073059407678c22b252f505f41051fe5677a843d0fed97f065",
-   "size_bytes": 848
-  },
-  {
-   "binary": false,
-   "category": "source",
-   "extension": ".bas",
-   "language": "Visual Basic 6 Module",
-   "legacy": true,
-   "maturity": "heuristic",
-   "path": "vb6/InvoiceEngine.bas",
-   "sha256": "dbfae2aaf9007ff7133cdb30a7ed972fb43bc1699ebfb64a913ee72c7ff90084",
-   "size_bytes": 717
-  },
-  {
-   "binary": false,
-   "category": "ui-definition",
-   "extension": ".frm",
-   "language": "Visual Basic 6 Form",
-   "legacy": true,
-   "maturity": "heuristic",
-   "path": "vb6/InvoiceForm.frm",
-   "sha256": "93e054ddf4117535dfec2e2b6a72d3dbc8fadb396e13c343fe4e468411cea71a",
-   "size_bytes": 488
-  }
- ],
- "finding_review": [
-  {
-   "evidence": {
-    "excerpt": "VERSION 5.00",
-    "finding_id": "F-0001",
-    "location": "vb6/InvoiceForm.frm:1"
-   },
-   "finding_id": "F-0001",
-   "impact": {
-    "inferred": [
-     "business impact is rated high",
-     "a failure here stops the work done on the affected screens and tables"
-    ],
-    "level": "high",
-    "level_basis": "high: all 1 screens reach the affected files",
-    "proven": [
-     "the risk sits in 1 file: vb6/InvoiceForm.frm",
-     "1 of 1 screen reach these files: vb6/InvoiceForm.frm (calls one of these files directly)"
-    ],
-    "risk_id": "R-001",
-    "risk_title": "High-severity runtime compatibility constraints",
-    "state": "known",
-    "unknown": [
-     "usage of OldSupply - Sales Invoice",
-     "cost of unavailability",
-     "tolerable downtime"
-    ]
-   },
-   "priority": {
-    "justification": "High: severity high, likelihood likely, business impact high, category compatibility, 1 finding - not critical because likelihood is likely, not confirmed; category compatibility is not one of secret, integrity, security.",
-    "value": "high"
-   },
-   "probability": {
-    "claim": "execution, from a call a screen can make",
-    "confidence": 0.83,
-    "rests_on": [
-     "structure: a path exists in the graph: vb6/InvoiceForm.frm",
-     "reachability: a path from an entry point reaches the file (vb6/InvoiceForm.frm)",
-     "execution evidence (+0.08): the path starts at vb6/InvoiceForm.frm, a screen the user can open and call it from",
-     "recurrence: this is the only occurrence in the project, so nothing recurs"
-    ],
-    "value": 0.73
-   },
-   "problem": "VB6 form definition (.frm)",
-   "scores": {
-    "change": "fell",
-    "change_reason": "The score fell because the cited line does not show the problem itself (it is the file's own format declaration); the pattern appears only once, so the detector's confidence (1.0) assumed more than the cited evidence supports. It would rise with a runtime trace or a log showing the call actually happening, and fall further with a guard, a flag or a validation step between the entry point and this line that the analysis did not read.",
-    "confidence": 0.83,
-    "current": 6.0,
-    "probability": 0.73,
-    "proposed": 4.38
-   },
-   "severity": {
-    "risk_id": "R-001",
-    "value": "high"
-   }
-  }
- ],
- "findings": [
-  {
-   "category": "compatibility",
-   "file": "vb6/InvoiceForm.frm",
-   "id": "F-0001",
-   "line": 1,
-   "risk_ids": [
-    "R-001"
-   ],
-   "severity": "high",
-   "source": "compatibility finding",
-   "title": "VB6 form definition (.frm)"
-  }
- ],
- "limitations": [
-  "Language support in v0.8.5 is primarily heuristic (L1) via adapters.",
-  "Binary Oracle Forms, Reports and FoxPro artefacts require authorised exports for deep analysis.",
-  "Business-rule findings are candidates, not verified business facts.",
-  "Dependencies extracted by regular expressions may contain false positives or omissions.",
-  "No behavioural equivalence claim is made.",
-  "No source code was executed or modified."
- ],
- "modernization": {
-  "automatic_source_modification": false,
-  "global_gates": [
-   "Capture a reproducible build or runtime baseline.",
-   "Approve the scope and target architecture.",
-   "Create representative golden-master cases.",
-   "Transform one bounded component.",
-   "Compare outputs and database state.",
-   "Record differences and obtain owner approval.",
-   "Retain a tested rollback path."
-  ],
-  "plans": [
-   {
-    "decision": "Assessment required. No automatic transformation is approved by this report.",
-    "detected_files": 2,
-    "detected_types": {
-     "Visual Basic 6 Form": 1,
-     "Visual Basic 6 Module": 1
-    },
-    "migration_risk": "high",
-    "required_evidence": [
-     "VBP project graph",
-     "Forms and event handlers",
-     "COM and ActiveX inventory",
-     "Database access map",
-     "Golden-master scenarios"
-    ],
-    "target_options": [
-     "Stabilise the existing VB6 runtime",
-     "Wrap stable COM modules behind controlled APIs",
-     "Migrate selected modules to current .NET",
-     "Replace the UI after capturing behaviour"
-    ],
-    "technology_family": "Visual Basic 6"
-   },
-   {
-    "decision": "Assessment required. No automatic transformation is approved by this report.",
-    "detected_files": 1,
-    "detected_types": {
-     "Delphi / Object Pascal": 1
-    },
-    "migration_risk": "high",
-    "required_evidence": [
-     "DPR and PAS unit graph",
-     "DFM form inventory",
-     "Data-module map",
-     "Third-party component inventory",
-     "Regression outputs"
-    ],
-    "target_options": [
-     "Upgrade to a supported Delphi toolchain",
-     "Replace BDE or obsolete data-access components",
-     "Extract domain logic from forms",
-     "Move selected services to current .NET or Java"
-    ],
-    "technology_family": "Delphi"
-   },
-   {
-    "decision": "Assessment required. No automatic transformation is approved by this report.",
-    "detected_files": 1,
-    "detected_types": {
-     "Visual FoxPro": 1
-    },
-    "migration_risk": "high",
-    "required_evidence": [
-     "PRG procedure inventory",
-     "SCX and VCX exports",
-     "DBF schema and index metadata",
-     "Report samples",
-     "Data-conversion tests"
-    ],
-    "target_options": [
-     "Preserve the application while documenting DBF behaviour",
-     "Migrate data to a transactional relational database",
-     "Extract rules and reports before replacing the UI",
-     "Replace modules incrementally behind APIs"
-    ],
-    "technology_family": "Visual FoxPro"
-   },
-   {
-    "decision": "Assessment required. No automatic transformation is approved by this report.",
-    "detected_files": 1,
-    "detected_types": {
-     "COBOL": 1
-    },
-    "migration_risk": "high",
-    "required_evidence": [
-     "Program and copybook graph",
-     "JCL batch workflow",
-     "File and record layouts",
-     "Transaction boundaries",
-     "Golden-master batch outputs"
-    ],
-    "target_options": [
-     "Rehost with minimal behavioural change",
-     "Expose selected transactions as services",
-     "Refactor bounded modules",
-     "Rewrite only after differential testing is available"
-    ],
-    "technology_family": "COBOL"
-   },
-   {
-    "decision": "Assessment required. No automatic transformation is approved by this report.",
-    "detected_files": 1,
-    "detected_types": {
-     "Classic ASP": 1
-    },
-    "migration_risk": "high",
-    "required_evidence": [
-     "Include graph",
-     "Routes and query parameters",
-     "Session and application state",
-     "ADO providers",
-     "HTTP golden-master cases"
-    ],
-    "target_options": [
-     "Stabilise authentication and input handling",
-     "Map include chains and session state",
-     "Migrate endpoints incrementally",
-     "Compare HTTP responses and database side effects"
-    ],
-    "technology_family": "Classic ASP"
-   },
-   {
-    "decision": "Assessment required. No automatic transformation is approved by this report.",
-    "detected_files": 1,
-    "detected_types": {
-     "JSON": 1
-    },
-    "migration_risk": "low",
-    "required_evidence": [
-     "The schema each file follows",
-     "Which keys the code reads at runtime",
-     "Version and compatibility fields"
-    ],
-    "target_options": [
-     "Validate every configuration file against a schema",
-     "Separate build metadata from runtime configuration",
-     "Record the keys that carry behaviour, not only data"
-    ],
-    "technology_family": "JSON configuration"
-   },
-   {
-    "decision": "Assessment required. No automatic transformation is approved by this report.",
-    "detected_files": 1,
-    "detected_types": {
-     "JSON": 1
-    },
-    "migration_risk": "high",
-    "required_evidence": [
-     "manifest.json: version, permissions, host permissions",
-     "Background, content-script and popup entry points",
-     "Every message passed between the parts",
-     "Storage and network destinations",
-     "The browser versions the extension must support"
-    ],
-    "target_options": [
-     "Move to the current extension manifest version",
-     "Replace a background page with a service worker where required",
-     "Reduce permissions to what the code actually uses",
-     "Ship a versioned package and a rollback path"
-    ],
-    "technology_family": "Browser extension"
-   }
-  ],
-  "principle": "Understand first. Document second. Assess third. Modify fourth. Verify always.",
-  "recommended_approach": "Incremental modernisation with behavioural baselines."
- },
- "owner_facts_needed": [
-  "How many people use OldSupply - Sales Invoice each day, and what happens to their work when it is unavailable?",
-  "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
-  "How long may this system be unavailable before the business is affected?"
- ],
- "pipeline": [
-  {
-   "stage": "scan",
-   "status": "built",
-   "what_it_produces": "every file is inventoried with its size and hash"
-  },
-  {
-   "stage": "identify",
-   "status": "built",
-   "what_it_produces": "extension, then content, decides what a file is"
-  },
-  {
-   "stage": "analyse",
-   "status": "built",
-   "what_it_produces": "dependencies, symbols and compatibility signals per adapter"
-  },
-  {
-   "stage": "understand",
-   "status": "partial",
-   "what_it_produces": "screens, forms, data model and documents where an adapter exists; not every language has one"
-  },
-  {
-   "stage": "detect",
-   "status": "built",
-   "what_it_produces": "risk rules over the findings, each with its evidence"
-  },
-  {
-   "stage": "verify",
-   "status": "not built",
-   "what_it_produces": "no test execution, no runtime observation unless a trace is supplied"
-  },
-  {
-   "stage": "modernize",
-   "status": "partial",
-   "what_it_produces": "a plan per technology present; no target architecture is chosen"
-  },
-  {
-   "stage": "generate",
-   "status": "not built",
-   "what_it_produces": "no source is generated or modified without an approved patch"
-  },
-  {
-   "stage": "validate",
-   "status": "not built",
-   "what_it_produces": "no behavioural equivalence check exists"
-  }
- ],
- "priorities": {
-  "files": [
-   {
-    "band": "high",
-    "file": "vb6/InvoiceForm.frm",
-    "findings": 1,
-    "id": "F-0001",
-    "rank": 1,
-    "score": 4.38,
-    "worst_finding": "VB6 form definition (.frm)",
-    "worst_line": 1
-   }
-  ],
-  "items": [
-   {
-    "band": "high",
-    "claim": "execution",
-    "file": "vb6/InvoiceForm.frm",
-    "finding": "VB6 form definition (.frm)",
-    "id": "F-0001",
-    "line": 1,
-    "probability": 0.73,
-    "rank": 1,
-    "risk_id": "R-001",
-    "score": 4.38,
-    "severity": "high"
-   }
-  ],
-  "method": "One ordering, used by the findings table, the risk register and this list: the priority band of the risk that carries the finding, then the proposed score, then the finding id. A finding that no risk carries is listed as unranked rather than dropped, so the list is never empty while a risk exists. The score is severity x exposure x centrality x the probability of execution.",
-  "scored_findings": 1
- },
- "priorities_by_score": {
-  "files": [
-   {
-    "file": "vb6/InvoiceForm.frm",
-    "findings": 1,
-    "rank": 1,
-    "reason_code": "ARCH-COUPLING",
-    "score": 6.0,
-    "worst_finding": "VB6 form definition (.frm)",
-    "worst_line": 1
-   }
-  ],
-  "items": [
-   {
-    "centrality": 1,
-    "confidence": 1.0,
-    "exposure": 2,
-    "file": "vb6/InvoiceForm.frm",
-    "finding": "VB6 form definition (.frm)",
-    "line": 1,
-    "occurrences": 1,
-    "rank": 1,
-    "reason_code": "ARCH-COUPLING",
-    "score": 6.0,
-    "severity": "high",
-    "severity_value": 3
-   }
-  ],
-  "method": "Ranked with the ledger's formula: score = severity x exposure x centrality x confidence. Severity comes from the finding's reason code, exposure from the file's language and category, centrality from inbound dependency edges, confidence from the finding. This ranks compatibility findings; scan and ledger mode also rank secrets and injection findings.",
-  "scored_findings": 1
- },
- "probability": {
-  "evidence_nodes": [
-   {
-    "claim": "execution",
-    "confidence": 0.83,
-    "evidence_id": "E-0001",
-    "execution": 0.73,
-    "execution_kind": "screen",
-    "file": "vb6/InvoiceForm.frm",
-    "finding_ids": [
-     "F-0001"
-    ],
-    "line": 1,
-    "node_marginal_contribution": 4.38,
-    "node_score": 4.38,
-    "probability": 0.73,
-    "reachability": 0.77,
-    "rules": [
-     "VB6 form definition (.frm)"
-    ],
-    "statement": "line 1"
-   }
-  ],
-  "examples": {
-   "fell": {
-    "basis": [
-     "prior floor 0.45 (no evidence either way)",
-     "cited line vb6/InvoiceForm.frm:1: 'VERSION 5.00'",
-     "statement at vb6/InvoiceForm.frm line 1: 'VERSION 5.00' - the cited line is the file's own format declaration; the statement is the file's own format declaration +0.20",
-     "structure: a path exists in the graph: vb6/InvoiceForm.frm",
-     "reachability: a path from an entry point reaches the file (vb6/InvoiceForm.frm)",
-     "execution evidence (+0.08): the path starts at vb6/InvoiceForm.frm, a screen the user can open and call it from",
-     "recurrence: this is the only occurrence in the project, so nothing recurs",
-     "working: +0.45 +0.20 +0.08 +0.00 = 0.73 (probability of execution; classes: statement, reachability, execution); reachability 0.77",
-     "detector: the compatibility rule that matched this line, confidence in the match 1.0",
-     "confidence: 4 independent support factor(s) - the statement was read; a path from a screen or the startup path reaches the file; execution evidence: a screen the user can open calls it; the cited value does not read as a placeholder"
-    ],
-    "centrality": 1,
-    "change": "fell",
-    "change_reason": "The score fell because the cited line does not show the problem itself (it is the file's own format declaration); the pattern appears only once, so the detector's confidence (1.0) assumed more than the cited evidence supports. It would rise with a runtime trace or a log showing the call actually happening, and fall further with a guard, a flag or a validation step between the entry point and this line that the analysis did not read.",
-    "claim": "execution",
-    "confidence": 0.83,
-    "context_count": 1,
-    "context_partition": [
-     1
-    ],
-    "contexts": [],
-    "contexts_ref": "O-35b4206cb78609a7",
-    "current_score": 6.0,
-    "derived_from": "",
-    "evidence_classes": [
-     "statement",
-     "reachability",
-     "execution"
-    ],
-    "evidence_id": "E-0001",
-    "evidence_role": "primary",
-    "evidence_rules": [
-     "VB6 form definition (.frm)"
-    ],
-    "execution": 0.73,
-    "execution_kind": "screen",
-    "execution_weight": 0.08,
-    "exposure": 2,
-    "file": "vb6/InvoiceForm.frm",
-    "finding_id": "F-0001",
-    "further_contexts": 0,
-    "independence_score": 0.0,
-    "line": 1,
-    "marginal_contribution": 4.38,
-    "node_score": 4.38,
-    "observation": {
-     "line": null,
-     "observed": false,
-     "source": ""
-    },
-    "occurrence": {
-     "contexts": 1,
-     "count": 1,
-     "independent": 0,
-     "systemic": false,
-     "weight": 0.0
-    },
-    "probability": 0.73,
-    "proposed_score": 4.38,
-    "reachability": 0.77,
-    "reachability_established": true,
-    "severity": "high",
-    "severity_value": 3,
-    "status": "estimated",
-    "structure": {
-     "entry_kind": "screen",
-     "entry_path": [
-      "vb6/InvoiceForm.frm"
-     ],
-     "linked_from": [],
-     "path_exists": true
-    },
-    "support_factors": [
-     "the statement was read",
-     "a path from a screen or the startup path reaches the file",
-     "execution evidence: a screen the user can open calls it",
-     "the cited value does not read as a placeholder"
-    ],
-    "title": "VB6 form definition (.frm)"
-   },
-   "rose": null,
-   "unchanged": null,
-   "unknown": null
-  },
-  "items": [
-   {
-    "basis": [
-     "prior floor 0.45 (no evidence either way)",
-     "cited line vb6/InvoiceForm.frm:1: 'VERSION 5.00'",
-     "statement at vb6/InvoiceForm.frm line 1: 'VERSION 5.00' - the cited line is the file's own format declaration; the statement is the file's own format declaration +0.20",
-     "structure: a path exists in the graph: vb6/InvoiceForm.frm",
-     "reachability: a path from an entry point reaches the file (vb6/InvoiceForm.frm)",
-     "execution evidence (+0.08): the path starts at vb6/InvoiceForm.frm, a screen the user can open and call it from",
-     "recurrence: this is the only occurrence in the project, so nothing recurs",
-     "working: +0.45 +0.20 +0.08 +0.00 = 0.73 (probability of execution; classes: statement, reachability, execution); reachability 0.77",
-     "detector: the compatibility rule that matched this line, confidence in the match 1.0",
-     "confidence: 4 independent support factor(s) - the statement was read; a path from a screen or the startup path reaches the file; execution evidence: a screen the user can open calls it; the cited value does not read as a placeholder"
-    ],
-    "centrality": 1,
-    "change": "fell",
-    "change_reason": "The score fell because the cited line does not show the problem itself (it is the file's own format declaration); the pattern appears only once, so the detector's confidence (1.0) assumed more than the cited evidence supports. It would rise with a runtime trace or a log showing the call actually happening, and fall further with a guard, a flag or a validation step between the entry point and this line that the analysis did not read.",
-    "claim": "execution",
-    "confidence": 0.83,
-    "context_count": 1,
-    "context_partition": [
-     1
-    ],
-    "contexts": [],
-    "contexts_ref": "O-35b4206cb78609a7",
-    "current_score": 6.0,
-    "derived_from": "",
-    "evidence_classes": [
-     "statement",
-     "reachability",
-     "execution"
-    ],
-    "evidence_id": "E-0001",
-    "evidence_role": "primary",
-    "evidence_rules": [
-     "VB6 form definition (.frm)"
-    ],
-    "execution": 0.73,
-    "execution_kind": "screen",
-    "execution_weight": 0.08,
-    "exposure": 2,
-    "file": "vb6/InvoiceForm.frm",
-    "finding_id": "F-0001",
-    "further_contexts": 0,
-    "independence_score": 0.0,
-    "line": 1,
-    "marginal_contribution": 4.38,
-    "node_score": 4.38,
-    "observation": {
-     "line": null,
-     "observed": false,
-     "source": ""
-    },
-    "occurrence": {
-     "contexts": 1,
-     "count": 1,
-     "independent": 0,
-     "systemic": false,
-     "weight": 0.0
-    },
-    "probability": 0.73,
-    "proposed_score": 4.38,
-    "reachability": 0.77,
-    "reachability_established": true,
-    "severity": "high",
-    "severity_value": 3,
-    "status": "estimated",
-    "structure": {
-     "entry_kind": "screen",
-     "entry_path": [
-      "vb6/InvoiceForm.frm"
-     ],
-     "linked_from": [],
-     "path_exists": true
-    },
-    "support_factors": [
-     "the statement was read",
-     "a path from a screen or the startup path reaches the file",
-     "execution evidence: a screen the user can open calls it",
-     "the cited value does not read as a placeholder"
-    ],
-    "title": "VB6 form definition (.frm)"
-   }
-  ],
-  "method": "Each finding keeps the score it has today (severity x exposure x centrality x the detector's confidence). The proposed score applies the same severity, exposure and centrality with an estimated probability in place of the detector's confidence. Severity is never changed here, probability never enters a priority band, and a finding whose evidence is not available gets no estimate at all rather than a low one.",
-  "occurrence_table": [
-   {
-    "count": 1,
-    "id": "O-35b4206cb78609a7",
-    "items": [
-     {
-      "occurrences": [
-       "vb6/InvoiceForm.frm:1"
-      ],
-      "procedure": "",
-      "screen": "vb6/InvoiceForm.frm",
-      "shape": "VERSION 5.00"
-     }
-    ],
-    "occurrences": 1
-   }
-  ],
   "summary": {
-   "bands_changed": 0,
-   "could_not_estimate": 0,
-   "evidence_nodes": 1,
-   "fell": 1,
-   "findings": 1,
-   "findings_on_shared_evidence": 0,
-   "rose": 0,
-   "severity_changed": 0,
-   "total_if_each_finding_counted_separately": 4.38,
-   "total_proposed_score": 4.38,
-   "unchanged": 0
-  }
- },
- "product": {
-  "mode": "read-only static analysis",
-  "name": "BLACKBOX",
-  "owner": "Nour Samir Mohamed El-Sayed Omar",
-  "version": "0.8.5"
- },
- "risks": [
-  {
-   "affected_components": [
-    "vb6/InvoiceForm.frm"
-   ],
-   "business_impact": {
-    "basis": [
-     "the risk sits in 1 file: vb6/InvoiceForm.frm",
-     "1 of 1 screen reach these files: vb6/InvoiceForm.frm (calls one of these files directly)",
-     "high: all 1 screens reach the affected files",
-     "1 screen and 0 tables reach the affected files, and the code is not on the startup path"
-    ],
-    "continuity": "Inferred, not proven: a failure here stops the work done on the screens and tables listed above; the code is not on the startup path.",
-    "cost": "Not derivable from the code. Needs the owner's answer.",
-    "inferred": true,
-    "inferred_from": [
-     {
-      "basis": "high: all 1 screens reach the affected files",
-      "statement": "business impact is rated high"
-     },
-     {
-      "basis": "1 screen and 0 tables reach the affected files, and the code is not on the startup path",
-      "statement": "a failure here stops the work done on the affected screens and tables"
-     }
-    ],
-    "level": "high",
-    "level_basis": "high: all 1 screens reach the affected files",
-    "level_class": "inferred",
-    "needs": [
-     "How many people use OldSupply - Sales Invoice each day, and what happens to their work when it is unavailable?",
-     "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
-     "How long may this system be unavailable before the business is affected?"
-    ],
-    "operation": "1 of 1 screen and 0 of 0 tables reach these files.",
-    "owner": [
-     {
-      "field": "usage of OldSupply - Sales Invoice",
-      "question": "How many people use OldSupply - Sales Invoice each day, and what happens to their work when it is unavailable?",
-      "value": null
-     },
-     {
-      "field": "cost of unavailability",
-      "question": "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
-      "value": null
-     },
-     {
-      "field": "tolerable downtime",
-      "question": "How long may this system be unavailable before the business is affected?",
-      "value": null
-     }
-    ],
-    "proven": [
-     {
-      "evidence": "the files the findings for this risk cite",
-      "statement": "the risk sits in 1 file: vb6/InvoiceForm.frm"
-     },
-     {
-      "evidence": "the dependency graph built from the project file and the code",
-      "statement": "1 of 1 screen reach these files: vb6/InvoiceForm.frm (calls one of these files directly)"
-     }
-    ],
-    "screens": [
-     "vb6/InvoiceForm.frm"
-    ],
-    "startup_path": false,
-    "tables": [],
-    "time": "Not derivable from the code. Needs the owner's answer."
-   },
-   "category": "compatibility",
-   "confidence": 0.86,
-   "consequence": "The application may fail on current operating systems or deployment architectures.",
-   "evidence": [
-    {
-     "excerpt": "VERSION 5.00",
-     "file": "vb6/InvoiceForm.frm",
-     "line": 1,
-     "title": "VB6 form definition (.frm)"
-    }
-   ],
-   "finding_ids": [
-    "F-0001"
-   ],
-   "id": "R-001",
-   "impact": "high",
-   "justification": "High: severity high, likelihood likely, business impact high, category compatibility, 1 finding - not critical because likelihood is likely, not confirmed; category compatibility is not one of secret, integrity, security.",
-   "likelihood": "likely",
-   "likelihood_basis": "stated as likely by the rule, and the evidence allows likely: a screen can call this code, but nothing observed it running, and the screen has to be opened",
-   "needs": [
-    "How many people use OldSupply - Sales Invoice each day, and what happens to their work when it is unavailable?",
-    "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
-    "How long may this system be unavailable before the business is affected?"
-   ],
-   "owner_action": "",
-   "presence_likelihood": "likely",
-   "priority": "high",
-   "recommendation": "Build a compatibility matrix and reproduce the current runtime before migration.",
-   "severity": "high",
-   "title": "High-severity runtime compatibility constraints"
-  }
- ],
- "roadmap": {
-  "action_count": 1,
-  "actions": [
-   {
-    "action_id": "A-001",
-    "finding_ids": [
-     "F-0001"
-    ],
-    "phase_id": "P3",
-    "risk_ids": [
-     "R-001"
-    ],
-    "risk_not_applicable": "",
-    "source": "technology: VB6 Forms",
-    "title": "Remove the VB6 Forms dependency"
-   }
-  ],
-  "phases": [
-   {
-    "id": "P1",
-    "items": [
-     {
-      "action_id": null,
-      "evidence_required": [
-       "build or deployment steps that reproduce the current system",
-       "the runtime versions and components it loads"
-      ],
-      "exit_criteria": "The current system runs from a recorded procedure on a clean machine.",
-      "files": [
-       "asp_classic/sales_report.asp",
-       "cobol/INVOICE.CBL",
-       "delphi/InvoiceCalc.dpr",
-       "delphi/InvoiceUnit.pas",
-       "foxpro/INVOICE.PRG",
-       "vb6/InvoiceEngine.bas",
-       "vb6/InvoiceForm.frm"
-      ],
-      "finding_ids": [],
-      "id": "P1-1",
-      "risk_ids": [],
-      "risk_not_applicable": "Not a risk fix: this action records the system as it behaves today, before anything changes.",
-      "source": "legacy files",
-      "title": "Capture a reproducible runtime baseline",
-      "why": "Every later comparison depends on a recorded starting state."
-     },
-     {
-      "action_id": null,
-      "evidence_required": [
-       "one scenario per event handler with input and expected output",
-       "the data state before and after the scenario"
-      ],
-      "exit_criteria": "The screen's scenarios pass against the current system.",
-      "files": [
-       "vb6/InvoiceForm.frm"
-      ],
-      "finding_ids": [],
-      "id": "P1-2",
-      "risk_ids": [],
-      "risk_not_applicable": "Not a risk fix: this action records the screen's behaviour so a replacement can be compared against it.",
-      "source": "screen: vb6/InvoiceForm.frm",
-      "title": "Capture the behaviour of frmInvoice",
-      "why": "Screen 'OldSupply - Sales Invoice' must be reproducible before it is replaced."
-     }
-    ],
-    "name": "Baseline before change",
-    "objective": "Record what the system does today so every later change can be compared."
-   },
-   {
-    "id": "P3",
-    "items": [
-     {
-      "action_id": "A-001",
-      "evidence_required": [
-       "F-0001 vb6/InvoiceForm.frm:1 no longer reports VB6 form definition (.frm)"
-      ],
-      "exit_criteria": "No compatibility finding for VB6 Forms remains, and the replacement is proven on the baseline.",
-      "files": [
-       "vb6/InvoiceForm.frm"
-      ],
-      "finding_ids": [
-       "F-0001"
-      ],
-      "id": "P3-1",
-      "risk_ids": [
-       "R-001"
-      ],
-      "risk_not_applicable": "",
-      "source": "technology: VB6 Forms",
-      "title": "Remove the VB6 Forms dependency",
-      "why": "1 finding(s) tie the system to VB6 Forms: F-0001"
-     }
-    ],
-    "name": "Break the platform coupling",
-    "objective": "Remove what stops the system running on a supported platform."
-   },
-   {
-    "id": "P5",
-    "items": [
-     {
-      "action_id": null,
-      "evidence_required": [
-       "the controls and handlers listed in the system overview",
-       "the baseline scenarios for this screen"
-      ],
-      "exit_criteria": "The replacement screen passes the baseline scenarios for every handler.",
-      "files": [
-       "vb6/InvoiceForm.frm"
-      ],
-      "finding_ids": [],
-      "id": "P5-1",
-      "risk_ids": [],
-      "risk_not_applicable": "Not a risk fix: this action replaces the screen, and no risk names this screen on its own.",
-      "source": "screen: vb6/InvoiceForm.frm",
-      "title": "Replace frmInvoice",
-      "why": "0 controls and 1 handlers."
-     }
-    ],
-    "name": "Replace the screens",
-    "objective": "Rebuild the user interface on a supported platform."
-   },
-   {
-    "id": "P6",
-    "items": [
-     {
-      "action_id": null,
-      "evidence_required": [
-       "one comparison result per baseline scenario"
-      ],
-      "exit_criteria": "Every scenario matches, or each difference is recorded and accepted.",
-      "files": [
-       "asp_classic/sales_report.asp",
-       "cobol/INVOICE.CBL",
-       "delphi/InvoiceCalc.dpr",
-       "delphi/InvoiceUnit.pas",
-       "foxpro/INVOICE.PRG",
-       "vb6/InvoiceEngine.bas",
-       "vb6/InvoiceForm.frm"
-      ],
-      "finding_ids": [],
-      "id": "P6-1",
-      "risk_ids": [],
-      "risk_not_applicable": "Not a risk fix: this action proves equivalence against the baseline.",
-      "source": "baseline scenarios",
-      "title": "Compare every baseline scenario against the rebuilt system",
-      "why": "Equivalence is the only proof that the rebuild preserved behaviour."
-     },
-     {
-      "action_id": null,
-      "evidence_required": [
-       "the signed comparison report",
-       "the rollback procedure"
-      ],
-      "exit_criteria": "The legacy runtime is no longer required to run the business.",
-      "files": [
-       "asp_classic/sales_report.asp",
-       "cobol/INVOICE.CBL",
-       "delphi/InvoiceCalc.dpr",
-       "delphi/InvoiceUnit.pas",
-       "foxpro/INVOICE.PRG",
-       "vb6/InvoiceEngine.bas",
-       "vb6/InvoiceForm.frm"
-      ],
-      "finding_ids": [],
-      "id": "P6-2",
-      "risk_ids": [],
-      "risk_not_applicable": "Not a risk fix: this action retires the old runtime after the comparison is signed off.",
-      "source": "legacy files",
-      "title": "Retire the legacy runtime",
-      "why": "The old runtime stays available until the comparison is signed off."
-     }
-    ],
-    "name": "Verify and retire",
-    "objective": "Prove equivalence and switch off the old system."
-   }
-  ],
-  "work_items": 6
- },
- "six_question_check": {
-  "all_six": 1,
-  "rows": [
-   {
-    "answered": 6,
-    "answers": {
-     "evidence": true,
-     "impact": true,
-     "justification": true,
-     "priority": true,
-     "probability": true,
-     "problem": true
+    "total_files": 16,
+    "legacy_files": 9,
+    "binary_files": 0,
+    "unknown_files": 3,
+    "dependencies": 3,
+    "symbols": 10,
+    "compatibility_findings": 0,
+    "risks": 1,
+    "unreadable_files": 0,
+    "analysis_errors": 0,
+    "graph_nodes": 18,
+    "graph_edges": 3,
+    "evidence_items": 3,
+    "priority_items": 1,
+    "top_priority_file": "asp_classic/db_config.inc",
+    "languages": {
+      "Unknown": 3,
+      "Markdown": 3,
+      "Classic ASP": 2,
+      "COBOL": 1,
+      "Delphi Project": 1,
+      "Delphi / Object Pascal": 1,
+      "Fortran": 1,
+      "Visual FoxPro": 1,
+      "JSON": 1,
+      "Visual Basic 6 Module": 1,
+      "Visual Basic 6 Form": 1
     },
-    "finding_id": "F-0001",
-    "missing": []
-   }
-  ],
-  "total": 1
- },
- "sniffed_unknowns": [
-  {
-   "evidence": "printable text, no structure recognised",
-   "kind": "plain text",
-   "path": "asp_classic/db_config.inc",
-   "text": true
+    "adapter_maturity": {
+      "heuristic": 11,
+      "unsupported": 3,
+      "discovery-only": 1,
+      "experimental": 1
+    }
   },
-  {
-   "evidence": "printable text, no structure recognised",
-   "kind": "plain text",
-   "path": "data/purchases.csv",
-   "text": true
-  },
-  {
-   "evidence": "printable text, no structure recognised",
-   "kind": "plain text",
-   "path": "data/sales.csv",
-   "text": true
-  },
-  {
-   "evidence": "printable text, no structure recognised",
-   "kind": "plain text",
-   "path": "fortran/INVOICE.f90",
-   "text": true
-  },
-  {
-   "evidence": "printable text, no structure recognised",
-   "kind": "plain text",
-   "path": "tests/expected-findings.csv",
-   "text": true
-  }
- ],
- "summary": {
-  "adapter_maturity": {
-   "experimental": 1,
-   "heuristic": 10,
-   "unsupported": 5
-  },
-  "analysis_errors": 0,
-  "binary_files": 0,
-  "compatibility_findings": 1,
-  "dependencies": 3,
-  "evidence_items": 3,
-  "graph_edges": 3,
-  "graph_nodes": 18,
-  "languages": {
-   "COBOL": 1,
-   "Classic ASP": 1,
-   "Delphi / Object Pascal": 1,
-   "Delphi Project": 1,
-   "JSON": 1,
-   "Markdown": 3,
-   "Unknown": 5,
-   "Visual Basic 6 Form": 1,
-   "Visual Basic 6 Module": 1,
-   "Visual FoxPro": 1
-  },
-  "legacy_files": 7,
-  "priority_items": 1,
-  "risks": 1,
-  "symbols": 10,
-  "top_priority_file": "vb6/InvoiceForm.frm",
-  "total_files": 16,
-  "unknown_files": 5,
-  "unreadable_files": 0
- },
- "summary_check": {
-  "compatibility_findings": [
-   1,
-   "compatibility"
+  "files": [
+    {
+      "path": "asp_classic/db_config.inc",
+      "extension": ".inc",
+      "language": "Classic ASP",
+      "category": "source",
+      "size_bytes": 197,
+      "legacy": true,
+      "binary": false,
+      "maturity": "heuristic",
+      "sha256": "a67e93e36d3f260d467929f62200d3f462ac3d4f0b9f8c0a16119c4285faa64a"
+    },
+    {
+      "path": "asp_classic/sales_report.asp",
+      "extension": ".asp",
+      "language": "Classic ASP",
+      "category": "source",
+      "size_bytes": 642,
+      "legacy": true,
+      "binary": false,
+      "maturity": "heuristic",
+      "sha256": "7e68c4583b119a4862c5f78d09bd8eec11e77cf29ac501698a0ef1f397a63c5e"
+    },
+    {
+      "path": "cobol/INVOICE.CBL",
+      "extension": ".cbl",
+      "language": "COBOL",
+      "category": "source",
+      "size_bytes": 691,
+      "legacy": true,
+      "binary": false,
+      "maturity": "heuristic",
+      "sha256": "9fd1505a1d49b970fb6bb92d668d26f80c4076ee5642c24eab724b2c5501cadc"
+    },
+    {
+      "path": "data/purchases.csv",
+      "extension": ".csv",
+      "language": "Unknown",
+      "category": "unknown",
+      "size_bytes": 185,
+      "legacy": false,
+      "binary": false,
+      "maturity": "unsupported",
+      "sha256": "4303f69509e1f0c92b74e56b8c4b4b9af0f2133cce3c60193cc614eb9e60919c"
+    },
+    {
+      "path": "data/sales.csv",
+      "extension": ".csv",
+      "language": "Unknown",
+      "category": "unknown",
+      "size_bytes": 186,
+      "legacy": false,
+      "binary": false,
+      "maturity": "unsupported",
+      "sha256": "1a4d3a7dfad0077b4ab2f41d7cc87e0c1ab19554509fd0d15734276112653603"
+    },
+    {
+      "path": "delphi/InvoiceCalc.dpr",
+      "extension": ".dpr",
+      "language": "Delphi Project",
+      "category": "source",
+      "size_bytes": 211,
+      "legacy": true,
+      "binary": false,
+      "maturity": "heuristic",
+      "sha256": "e9465aee8e4af893e32a2d289d783f001b8743dafd08f54747c12a93e566953a"
+    },
+    {
+      "path": "delphi/InvoiceUnit.pas",
+      "extension": ".pas",
+      "language": "Delphi / Object Pascal",
+      "category": "source",
+      "size_bytes": 468,
+      "legacy": true,
+      "binary": false,
+      "maturity": "heuristic",
+      "sha256": "2126513165ff38442d1158896cf2c4709b7a820b858f828471a46656682056c6"
+    },
+    {
+      "path": "docs/blackbox-test-plan.md",
+      "extension": ".md",
+      "language": "Markdown",
+      "category": "documentation",
+      "size_bytes": 994,
+      "legacy": false,
+      "binary": false,
+      "maturity": "heuristic",
+      "sha256": "4e8f386f0a8316eff9823eb15cf3686caf2fe26998941f98b6795efc72a30446"
+    },
+    {
+      "path": "docs/business-rules.md",
+      "extension": ".md",
+      "language": "Markdown",
+      "category": "documentation",
+      "size_bytes": 1130,
+      "legacy": false,
+      "binary": false,
+      "maturity": "heuristic",
+      "sha256": "0285426ef9880446176e9627a9a3f86c74d11a1b7b4ec6bcf8e3ac62640b4b74"
+    },
+    {
+      "path": "fortran/INVOICE.f90",
+      "extension": ".f90",
+      "language": "Fortran",
+      "category": "source",
+      "size_bytes": 461,
+      "legacy": true,
+      "binary": false,
+      "maturity": "discovery-only",
+      "sha256": "246e7c2e25a128e5db68f147402a3915ad708ba8f4c59338e78a503355e56878"
+    },
+    {
+      "path": "foxpro/INVOICE.PRG",
+      "extension": ".prg",
+      "language": "Visual FoxPro",
+      "category": "source",
+      "size_bytes": 561,
+      "legacy": true,
+      "binary": false,
+      "maturity": "experimental",
+      "sha256": "a7270e50126760e3405101a986a01a25a3e134713c7112f59158b9ddbbf2808b"
+    },
+    {
+      "path": "README.md",
+      "extension": ".md",
+      "language": "Markdown",
+      "category": "documentation",
+      "size_bytes": 2269,
+      "legacy": false,
+      "binary": false,
+      "maturity": "heuristic",
+      "sha256": "6fea108a5ad9d418be33322269a1d7ecfecedc979ded7fc28a3885486f7cc4cb"
+    },
+    {
+      "path": "tests/expected-findings.csv",
+      "extension": ".csv",
+      "language": "Unknown",
+      "category": "unknown",
+      "size_bytes": 964,
+      "legacy": false,
+      "binary": false,
+      "maturity": "unsupported",
+      "sha256": "d0ac2c61d4f1a8d2b7a941cddf597ab08716e5d42f6dad98f25cef4b1bb544e7"
+    },
+    {
+      "path": "tests/expected-results.json",
+      "extension": ".json",
+      "language": "JSON",
+      "category": "configuration",
+      "size_bytes": 848,
+      "legacy": false,
+      "binary": false,
+      "maturity": "heuristic",
+      "sha256": "0805ca4356135f073059407678c22b252f505f41051fe5677a843d0fed97f065"
+    },
+    {
+      "path": "vb6/InvoiceEngine.bas",
+      "extension": ".bas",
+      "language": "Visual Basic 6 Module",
+      "category": "source",
+      "size_bytes": 717,
+      "legacy": true,
+      "binary": false,
+      "maturity": "heuristic",
+      "sha256": "dbfae2aaf9007ff7133cdb30a7ed972fb43bc1699ebfb64a913ee72c7ff90084"
+    },
+    {
+      "path": "vb6/InvoiceForm.frm",
+      "extension": ".frm",
+      "language": "Visual Basic 6 Form",
+      "category": "ui-definition",
+      "size_bytes": 488,
+      "legacy": true,
+      "binary": false,
+      "maturity": "heuristic",
+      "sha256": "93e054ddf4117535dfec2e2b6a72d3dbc8fadb396e13c343fe4e468411cea71a"
+    }
   ],
   "dependencies": [
-   3,
-   "dependencies"
-  ],
-  "evidence_items": [
-   3,
-   "evidence_index.items"
-  ],
-  "graph_edges": [
-   3,
-   "dependency_graph.edges"
-  ],
-  "priority_items": [
-   1,
-   "priorities.items"
-  ],
-  "risks": [
-   1,
-   "risks"
+    {
+      "source": "delphi/InvoiceCalc.dpr",
+      "target": "SysUtils",
+      "dependency_type": "unit",
+      "language": "Delphi Project",
+      "confidence": 0.72,
+      "evidence": {
+        "file": "delphi/InvoiceCalc.dpr",
+        "line": 3,
+        "excerpt": "uses SysUtils, InvoiceUnit in 'InvoiceUnit.pas';",
+        "method": "regular-expression heuristic"
+      }
+    },
+    {
+      "source": "delphi/InvoiceCalc.dpr",
+      "target": "InvoiceUnit",
+      "dependency_type": "unit",
+      "language": "Delphi Project",
+      "confidence": 0.72,
+      "evidence": {
+        "file": "delphi/InvoiceCalc.dpr",
+        "line": 3,
+        "excerpt": "uses SysUtils, InvoiceUnit in 'InvoiceUnit.pas';",
+        "method": "regular-expression heuristic"
+      }
+    },
+    {
+      "source": "vb6/InvoiceForm.frm",
+      "target": "vb6/InvoiceEngine.bas",
+      "dependency_type": "procedure-call",
+      "language": "Visual Basic 6 Form",
+      "confidence": 0.7,
+      "evidence": {
+        "file": "vb6/InvoiceForm.frm",
+        "line": 14,
+        "excerpt": "revenue = LineRevenue(qty, price)",
+        "method": "vb6 symbol reference"
+      }
+    }
   ],
   "symbols": [
-   10,
-   "symbols"
-  ]
- },
- "symbols": [
-  {
-   "confidence": 0.76,
-   "file": "cobol/INVOICE.CBL",
-   "language": "COBOL",
-   "line": 2,
-   "name": "INVOICE-CALC",
-   "symbol_type": "program"
-  },
-  {
-   "confidence": 0.76,
-   "file": "cobol/INVOICE.CBL",
-   "language": "COBOL",
-   "line": 4,
-   "name": "WORKING-STORAGE",
-   "symbol_type": "section"
-  },
-  {
-   "confidence": 0.76,
-   "file": "delphi/InvoiceUnit.pas",
-   "language": "Delphi / Object Pascal",
-   "line": 3,
-   "name": "GrossProfit",
-   "symbol_type": "routine"
-  },
-  {
-   "confidence": 0.76,
-   "file": "delphi/InvoiceUnit.pas",
-   "language": "Delphi / Object Pascal",
-   "line": 4,
-   "name": "MarginPercent",
-   "symbol_type": "routine"
-  },
-  {
-   "confidence": 0.76,
-   "file": "delphi/InvoiceUnit.pas",
-   "language": "Delphi / Object Pascal",
-   "line": 6,
-   "name": "GrossProfit",
-   "symbol_type": "routine"
-  },
-  {
-   "confidence": 0.76,
-   "file": "delphi/InvoiceUnit.pas",
-   "language": "Delphi / Object Pascal",
-   "line": 11,
-   "name": "MarginPercent",
-   "symbol_type": "routine"
-  },
-  {
-   "confidence": 0.76,
-   "file": "vb6/InvoiceEngine.bas",
-   "language": "Visual Basic 6 Module",
-   "line": 3,
-   "name": "LineRevenue",
-   "symbol_type": "routine"
-  },
-  {
-   "confidence": 0.76,
-   "file": "vb6/InvoiceEngine.bas",
-   "language": "Visual Basic 6 Module",
-   "line": 8,
-   "name": "GrossMargin",
-   "symbol_type": "routine"
-  },
-  {
-   "confidence": 0.76,
-   "file": "vb6/InvoiceEngine.bas",
-   "language": "Visual Basic 6 Module",
-   "line": 13,
-   "name": "BuildCustomerFilter",
-   "symbol_type": "routine"
-  },
-  {
-   "confidence": 0.76,
-   "file": "vb6/InvoiceForm.frm",
-   "language": "Visual Basic 6 Form",
-   "line": 7,
-   "name": "cmdCalculate_Click",
-   "symbol_type": "event-or-routine"
-  }
- ],
- "system": {
-  "data_model": [],
-  "documents": [
-   {
-    "file": "docs/blackbox-test-plan.md",
-    "headings": [
-     {
-      "level": 1,
-      "line": 1,
-      "text": "BLACKBOX Test Plan"
-     },
-     {
-      "level": 2,
-      "line": 3,
-      "text": "Static-analysis objectives"
-     },
-     {
-      "level": 2,
-      "line": 13,
-      "text": "Expected language routing"
-     },
-     {
-      "level": 2,
-      "line": 21,
-      "text": "Ground-truth cautions"
-     }
-    ],
-    "requirements": [
-     {
+    {
+      "file": "cobol/INVOICE.CBL",
+      "name": "INVOICE-CALC",
+      "symbol_type": "program",
+      "line": 2,
+      "language": "COBOL",
+      "confidence": 0.76
+    },
+    {
+      "file": "cobol/INVOICE.CBL",
+      "name": "WORKING-STORAGE",
+      "symbol_type": "section",
       "line": 4,
-      "text": "Identify each language correctly."
-     },
-     {
-      "line": 5,
-      "text": "Extract invoice, purchase, sales, stock, and margin-related procedures."
-     },
-     {
-      "line": 6,
-      "text": "Trace data from CSV/form/request input to calculations and output."
-     },
-     {
-      "line": 7,
-      "text": "Identify the unsafe SQL construction in the ASP Classic sample."
-     },
-     {
-      "line": 8,
-      "text": "Distinguish fake demo configuration strings from verified live credentials."
-     },
-     {
-      "line": 9,
-      "text": "Detect missing validation and zero-denominator handling where supported."
-     },
-     {
-      "line": 10,
-      "text": "Preserve file/line evidence and claim strength."
-     },
-     {
-      "line": 11,
-      "text": "Do not infer runtime reachability or exploitability from syntax alone."
-     },
-     {
-      "line": 14,
-      "text": "`.bas`, `.frm`: Visual Basic 6"
-     },
-     {
-      "line": 15,
-      "text": "`.cbl`: COBOL"
-     },
-     {
-      "line": 16,
-      "text": "`.pas`, `.dpr`: Delphi / Object Pascal"
-     },
-     {
-      "line": 17,
-      "text": "`.f90`: Fortran"
-     },
-     {
-      "line": 18,
-      "text": "`.prg`: FoxPro / Visual FoxPro"
-     },
-     {
-      "line": 19,
-      "text": "`.asp`, `.inc`: ASP Classic / VBScript"
-     }
-    ],
-    "title": "BLACKBOX Test Plan"
-   },
-   {
-    "file": "docs/business-rules.md",
-    "headings": [
-     {
-      "level": 1,
-      "line": 1,
-      "text": "Business and Calculation Contract"
-     },
-     {
-      "level": 2,
+      "language": "COBOL",
+      "confidence": 0.76
+    },
+    {
+      "file": "delphi/InvoiceUnit.pas",
+      "name": "GrossProfit",
+      "symbol_type": "routine",
       "line": 3,
-      "text": "Entities"
-     },
-     {
-      "level": 2,
-      "line": 10,
-      "text": "Sample calculation"
-     },
-     {
-      "level": 2,
-      "line": 16,
-      "text": "Required report fields"
-     },
-     {
-      "level": 2,
-      "line": 27,
-      "text": "Important semantic distinctions"
-     }
-    ],
-    "requirements": [
-     {
+      "language": "Delphi / Object Pascal",
+      "confidence": 0.76
+    },
+    {
+      "file": "delphi/InvoiceUnit.pas",
+      "name": "MarginPercent",
+      "symbol_type": "routine",
       "line": 4,
-      "text": "Supplier: supplies products and issues purchase invoices."
-     },
-     {
-      "line": 5,
-      "text": "Customer: buys products and receives sales invoices."
-     },
-     {
+      "language": "Delphi / Object Pascal",
+      "confidence": 0.76
+    },
+    {
+      "file": "delphi/InvoiceUnit.pas",
+      "name": "GrossProfit",
+      "symbol_type": "routine",
       "line": 6,
-      "text": "Product: stock item with a code, description, and weighted-average cost."
-     },
-     {
-      "line": 7,
-      "text": "Purchase invoice: header plus one or more purchase lines."
-     },
-     {
-      "line": 8,
-      "text": "Sales invoice: header plus one or more sales lines."
-     },
-     {
-      "line": 17,
-      "text": "invoice number and date"
-     },
-     {
-      "line": 18,
-      "text": "supplier/customer code"
-     },
-     {
-      "line": 19,
-      "text": "product code"
-     },
-     {
-      "line": 20,
-      "text": "quantity"
-     },
-     {
-      "line": 21,
-      "text": "unit price / unit cost"
-     },
-     {
-      "line": 22,
-      "text": "line revenue / line cost"
-     },
-     {
-      "line": 23,
-      "text": "COGS"
-     },
-     {
-      "line": 24,
-      "text": "gross profit"
-     },
-     {
-      "line": 25,
-      "text": "gross margin percentage"
-     }
-    ],
-    "title": "Business and Calculation Contract"
-   },
-   {
-    "file": "README.md",
-    "headings": [
-     {
-      "level": 1,
-      "line": 1,
-      "text": "OldSupply Invoicing & Profit \u2014 Legacy Multi-Language Test Project"
-     },
-     {
-      "level": 2,
-      "line": 7,
-      "text": "Legacy languages included"
-     },
-     {
-      "level": 2,
-      "line": 19,
-      "text": "Business rules"
-     },
-     {
-      "level": 2,
-      "line": 29,
-      "text": "Test data"
-     },
-     {
-      "level": 2,
-      "line": 34,
-      "text": "BLACKBOX testing notes"
-     },
-     {
-      "level": 2,
-      "line": 47,
-      "text": "Run safety"
-     }
-    ],
-    "requirements": [
-     {
-      "line": 8,
-      "text": "Visual Basic 6 (VB6)"
-     },
-     {
-      "line": 9,
-      "text": "COBOL / Mainframe"
-     },
-     {
-      "line": 10,
-      "text": "Delphi / Object Pascal"
-     },
-     {
+      "language": "Delphi / Object Pascal",
+      "confidence": 0.76
+    },
+    {
+      "file": "delphi/InvoiceUnit.pas",
+      "name": "MarginPercent",
+      "symbol_type": "routine",
       "line": 11,
-      "text": "Fortran"
-     },
-     {
-      "line": 12,
-      "text": "FoxPro / Visual FoxPro"
-     },
-     {
+      "language": "Delphi / Object Pascal",
+      "confidence": 0.76
+    },
+    {
+      "file": "vb6/InvoiceEngine.bas",
+      "name": "LineRevenue",
+      "symbol_type": "routine",
+      "line": 3,
+      "language": "Visual Basic 6 Module",
+      "confidence": 0.76
+    },
+    {
+      "file": "vb6/InvoiceEngine.bas",
+      "name": "GrossMargin",
+      "symbol_type": "routine",
+      "line": 8,
+      "language": "Visual Basic 6 Module",
+      "confidence": 0.76
+    },
+    {
+      "file": "vb6/InvoiceEngine.bas",
+      "name": "BuildCustomerFilter",
+      "symbol_type": "routine",
       "line": 13,
-      "text": "ASP Classic / VBScript"
-     },
-     {
-      "line": 20,
-      "text": "Purchase line gross cost = quantity \u00d7 unit purchase cost."
-     },
-     {
-      "line": 21,
-      "text": "Sales line revenue = quantity \u00d7 unit selling price."
-     },
-     {
-      "line": 22,
-      "text": "Cost of goods sold (COGS) = quantity sold \u00d7 weighted-average unit cost."
-     },
-     {
-      "line": 23,
-      "text": "Gross profit = sales revenue \u2212 COGS."
-     },
-     {
-      "line": 24,
-      "text": "Gross margin % = gross profit \u00f7 sales revenue \u00d7 100."
-     },
-     {
-      "line": 25,
-      "text": "If sales revenue is zero, margin is reported as undefined, not zero."
-     },
-     {
-      "line": 26,
-      "text": "Returns, taxes, discounts, freight, and inventory adjustments are deliberately"
-     },
-     {
-      "line": 36,
-      "text": "inconsistent numeric rounding between modules,"
-     },
-     {
-      "line": 37,
-      "text": "weak input validation,"
-     },
-     {
-      "line": 38,
-      "text": "an unsafe SQL string construction example,"
-     },
-     {
-      "line": 39,
-      "text": "a hard-coded demo connection string using clearly fake values,"
-     },
-     {
-      "line": 40,
-      "text": "missing zero-denominator handling in one legacy implementation,"
-     },
-     {
-      "line": 41,
-      "text": "weak error handling and implicit date parsing."
-     }
-    ],
-    "title": "OldSupply Invoicing & Profit \u2014 Legacy Multi-Language Test Project"
-   }
+      "language": "Visual Basic 6 Module",
+      "confidence": 0.76
+    },
+    {
+      "file": "vb6/InvoiceForm.frm",
+      "name": "cmdCalculate_Click",
+      "symbol_type": "event-or-routine",
+      "line": 7,
+      "language": "Visual Basic 6 Form",
+      "confidence": 0.76
+    }
   ],
-  "entry_point": null,
-  "screens": [
-   {
-    "caption": "OldSupply - Sales Invoice",
-    "controls": [],
-    "file": "vb6/InvoiceForm.frm",
-    "handlers": [
-     {
-      "control": "cmdCalculate",
-      "event": "Click",
-      "line": 7
-     }
+  "compatibility": [],
+  "findings": [
+    {
+      "id": "F-0001",
+      "title": "Sample configuration value in source",
+      "file": "asp_classic/db_config.inc",
+      "line": 5,
+      "severity": "low",
+      "category": "secret-sample",
+      "source": "risk evidence",
+      "risk_ids": [
+        "R-001"
+      ]
+    }
+  ],
+  "risks": [
+    {
+      "title": "Sample configuration value in source",
+      "severity": "low",
+      "likelihood": "possible",
+      "confidence": 1.0,
+      "consequence": "The value is a placeholder and is not a live credential, so nothing leaks today. The pattern is the risk: a real value dropped into the same constant would be readable by anyone with repository or report access.",
+      "recommendation": "Leave the placeholder in place, and keep real credentials out of source so a later edit cannot turn this constant into a live secret.",
+      "affected_components": [
+        "asp_classic/db_config.inc"
+      ],
+      "evidence": [
+        {
+          "file": "asp_classic/db_config.inc",
+          "line": 5,
+          "excerpt": "Const DEMO_DB_PASSWORD = \"[REDACTED]\"",
+          "match": "[REDACTED]",
+          "uses": [],
+          "sample_configuration": true
+        }
+      ],
+      "impact": "low",
+      "category": "secret-sample",
+      "owner_action": "No rotation is needed for a placeholder. Confirm that the value is not a real credential that was masked to look like one.",
+      "finding_ids": [
+        "F-0001"
+      ],
+      "business_impact": {
+        "level": "low",
+        "level_class": "inferred",
+        "level_basis": "low: no screen and no table in the project reaches the affected files",
+        "inferred": true,
+        "proven": [
+          {
+            "statement": "the risk sits in 1 file: asp_classic/db_config.inc",
+            "evidence": "the files the findings for this risk cite"
+          },
+          {
+            "statement": "0 of 1 screen reach these files",
+            "evidence": "the dependency graph built from the project file and the code"
+          }
+        ],
+        "inferred_from": [
+          {
+            "statement": "business impact is rated low",
+            "basis": "low: no screen and no table in the project reaches the affected files"
+          }
+        ],
+        "owner": [
+          {
+            "field": "cost of unavailability",
+            "value": null,
+            "question": "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?"
+          },
+          {
+            "field": "tolerable downtime",
+            "value": null,
+            "question": "How long may this system be unavailable before the business is affected?"
+          }
+        ],
+        "operation": "0 of 1 screen and 0 of 0 tables reach these files.",
+        "continuity": "No screen or table reaches these files, so continuity impact cannot be established from the code.",
+        "cost": "Not derivable from the code. Needs the owner's answer.",
+        "time": "Not derivable from the code. Needs the owner's answer.",
+        "basis": [
+          "the risk sits in 1 file: asp_classic/db_config.inc",
+          "0 of 1 screen reach these files",
+          "low: no screen and no table in the project reaches the affected files"
+        ],
+        "screens": [],
+        "tables": [],
+        "startup_path": false,
+        "needs": [
+          "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
+          "How long may this system be unavailable before the business is affected?"
+        ]
+      },
+      "needs": [
+        "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
+        "How long may this system be unavailable before the business is affected?"
+      ],
+      "priority": "low",
+      "justification": "Low: severity low, likelihood possible, business impact low, category secret-sample, 1 finding - not critical because severity is low, not high; likelihood is possible, not confirmed; business impact is low, not high; category secret-sample is not one of secret, integrity, security.",
+      "id": "R-001",
+      "presence_likelihood": "confirmed",
+      "likelihood_basis": "no execution evidence: the code is linked at most, and no path from an entry point was shown"
+    }
+  ],
+  "owner_facts_needed": [
+    "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
+    "How long may this system be unavailable before the business is affected?"
+  ],
+  "priorities": {
+    "method": "One ordering, used by the findings table, the risk register and this list: the priority band of the risk that carries the finding, then the proposed score, then the finding id. A finding that no risk carries is listed as unranked rather than dropped, so the list is never empty while a risk exists. The score is severity x exposure x centrality x the probability of execution.",
+    "scored_findings": 1,
+    "items": [
+      {
+        "id": "F-0001",
+        "rank": 1,
+        "band": "low",
+        "score": 4.5,
+        "finding": "Sample configuration value in source",
+        "file": "asp_classic/db_config.inc",
+        "line": 5,
+        "severity": "low",
+        "risk_id": "R-001",
+        "probability": 0.75,
+        "claim": "none"
+      }
     ],
-    "name": "frmInvoice"
-   }
+    "files": [
+      {
+        "score": 4.5,
+        "file": "asp_classic/db_config.inc",
+        "band": "low",
+        "findings": 1,
+        "worst_finding": "Sample configuration value in source",
+        "worst_line": 5,
+        "id": "F-0001",
+        "rank": 1
+      }
+    ]
+  },
+  "priorities_by_score": {
+    "method": "Ranked with the ledger's formula: score = severity x exposure x centrality x confidence. Severity comes from the finding's reason code, exposure from the file's language and category, centrality from inbound dependency edges, confidence from the finding. This ranks compatibility findings; scan and ledger mode also rank secrets and injection findings.",
+    "scored_findings": 0,
+    "items": [],
+    "files": []
+  },
+  "probability": {
+    "method": "Each finding keeps the score it has today (severity x exposure x centrality x the detector's confidence). The proposed score applies the same severity, exposure and centrality with an estimated probability in place of the detector's confidence. Severity is never changed here, probability never enters a priority band, and a finding whose evidence is not available gets no estimate at all rather than a low one.",
+    "summary": {
+      "findings": 1,
+      "unchanged": 0,
+      "rose": 0,
+      "fell": 1,
+      "could_not_estimate": 0,
+      "severity_changed": 0,
+      "bands_changed": 0,
+      "evidence_nodes": 1,
+      "findings_on_shared_evidence": 0,
+      "total_proposed_score": 4.5,
+      "total_if_each_finding_counted_separately": 4.5
+    },
+    "items": [
+      {
+        "finding_id": "F-0001",
+        "title": "Sample configuration value in source",
+        "file": "asp_classic/db_config.inc",
+        "line": 5,
+        "severity": "low",
+        "severity_value": 2,
+        "exposure": 3,
+        "centrality": 1,
+        "current_score": 6.0,
+        "probability": 0.75,
+        "claim": "none",
+        "structure": {
+          "path_exists": false,
+          "linked_from": [],
+          "entry_path": [],
+          "entry_kind": ""
+        },
+        "reachability_established": false,
+        "reachability": 0.75,
+        "execution": 0.75,
+        "occurrence": {
+          "count": 1,
+          "contexts": 1,
+          "independent": 0,
+          "systemic": false,
+          "weight": 0.0
+        },
+        "evidence_classes": [
+          "statement"
+        ],
+        "execution_kind": "",
+        "observation": {
+          "observed": false,
+          "line": null,
+          "source": ""
+        },
+        "execution_weight": 0.0,
+        "confidence": 0.59,
+        "status": "estimated",
+        "proposed_score": 4.5,
+        "change": "fell",
+        "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (1.0) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
+        "contexts": [],
+        "contexts_ref": "O-a064db0c5078336b",
+        "context_count": 1,
+        "further_contexts": 0,
+        "context_partition": [
+          1
+        ],
+        "independence_score": 0.0,
+        "support_factors": [
+          "the statement was read",
+          "the cited value does not read as a placeholder"
+        ],
+        "basis": [
+          "prior floor 0.45 (no evidence either way)",
+          "cited line asp_classic/db_config.inc:5: 'Const DEMO_DB_PASSWORD = \"[REDACTED]\"'",
+          "statement at asp_classic/db_config.inc line 5: 'Const DEMO_DB_PASSWORD = \"[REDACTED]\"' - the cited line assigns a credential-like value; the construct is visible in the statement +0.30",
+          "structure: no path to the file was found in the analysed graph",
+          "reachability: not established: nothing from a screen or the startup screen reaches the file",
+          "execution evidence (+0.00): unproven: no path to asp_classic/db_config.inc was found in the analysed dependency graph (16 files, 3 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
+          "recurrence: this is the only occurrence in the project, so nothing recurs",
+          "working: +0.45 +0.30 +0.00 +0.00 = 0.75 (probability of execution; classes: statement); reachability 0.75",
+          "detector: the risk rule that raised this evidence, confidence in the match 1.0",
+          "confidence: 2 independent support factor(s) - the statement was read; the cited value does not read as a placeholder (no execution evidence, so this confidence is about reachability, not about the code running)"
+        ],
+        "evidence_id": "E-0001",
+        "evidence_role": "primary",
+        "derived_from": "",
+        "evidence_rules": [
+          "Sample configuration value in source"
+        ],
+        "node_score": 4.5,
+        "marginal_contribution": 4.5
+      }
+    ],
+    "occurrence_table": [
+      {
+        "id": "O-a064db0c5078336b",
+        "count": 1,
+        "occurrences": 1,
+        "items": [
+          {
+            "screen": "",
+            "procedure": "",
+            "shape": "",
+            "occurrences": [
+              "asp_classic/db_config.inc:5"
+            ]
+          }
+        ]
+      }
+    ],
+    "evidence_nodes": [
+      {
+        "evidence_id": "E-0001",
+        "file": "asp_classic/db_config.inc",
+        "line": 5,
+        "statement": "",
+        "probability": 0.75,
+        "claim": "none",
+        "execution_kind": "",
+        "reachability": 0.75,
+        "execution": 0.75,
+        "confidence": 0.59,
+        "finding_ids": [
+          "F-0001"
+        ],
+        "rules": [
+          "Sample configuration value in source"
+        ],
+        "node_score": 4.5,
+        "node_marginal_contribution": 4.5
+      }
+    ],
+    "examples": {
+      "rose": null,
+      "fell": {
+        "finding_id": "F-0001",
+        "title": "Sample configuration value in source",
+        "file": "asp_classic/db_config.inc",
+        "line": 5,
+        "severity": "low",
+        "severity_value": 2,
+        "exposure": 3,
+        "centrality": 1,
+        "current_score": 6.0,
+        "probability": 0.75,
+        "claim": "none",
+        "structure": {
+          "path_exists": false,
+          "linked_from": [],
+          "entry_path": [],
+          "entry_kind": ""
+        },
+        "reachability_established": false,
+        "reachability": 0.75,
+        "execution": 0.75,
+        "occurrence": {
+          "count": 1,
+          "contexts": 1,
+          "independent": 0,
+          "systemic": false,
+          "weight": 0.0
+        },
+        "evidence_classes": [
+          "statement"
+        ],
+        "execution_kind": "",
+        "observation": {
+          "observed": false,
+          "line": null,
+          "source": ""
+        },
+        "execution_weight": 0.0,
+        "confidence": 0.59,
+        "status": "estimated",
+        "proposed_score": 4.5,
+        "change": "fell",
+        "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (1.0) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
+        "contexts": [],
+        "contexts_ref": "O-a064db0c5078336b",
+        "context_count": 1,
+        "further_contexts": 0,
+        "context_partition": [
+          1
+        ],
+        "independence_score": 0.0,
+        "support_factors": [
+          "the statement was read",
+          "the cited value does not read as a placeholder"
+        ],
+        "basis": [
+          "prior floor 0.45 (no evidence either way)",
+          "cited line asp_classic/db_config.inc:5: 'Const DEMO_DB_PASSWORD = \"[REDACTED]\"'",
+          "statement at asp_classic/db_config.inc line 5: 'Const DEMO_DB_PASSWORD = \"[REDACTED]\"' - the cited line assigns a credential-like value; the construct is visible in the statement +0.30",
+          "structure: no path to the file was found in the analysed graph",
+          "reachability: not established: nothing from a screen or the startup screen reaches the file",
+          "execution evidence (+0.00): unproven: no path to asp_classic/db_config.inc was found in the analysed dependency graph (16 files, 3 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
+          "recurrence: this is the only occurrence in the project, so nothing recurs",
+          "working: +0.45 +0.30 +0.00 +0.00 = 0.75 (probability of execution; classes: statement); reachability 0.75",
+          "detector: the risk rule that raised this evidence, confidence in the match 1.0",
+          "confidence: 2 independent support factor(s) - the statement was read; the cited value does not read as a placeholder (no execution evidence, so this confidence is about reachability, not about the code running)"
+        ],
+        "evidence_id": "E-0001",
+        "evidence_role": "primary",
+        "derived_from": "",
+        "evidence_rules": [
+          "Sample configuration value in source"
+        ],
+        "node_score": 4.5,
+        "marginal_contribution": 4.5
+      },
+      "unknown": null,
+      "unchanged": null
+    }
+  },
+  "system": {
+    "entry_point": null,
+    "screens": [
+      {
+        "file": "vb6/InvoiceForm.frm",
+        "name": "frmInvoice",
+        "caption": "OldSupply - Sales Invoice",
+        "controls": [],
+        "handlers": [
+          {
+            "control": "cmdCalculate",
+            "event": "Click",
+            "line": 7
+          }
+        ]
+      }
+    ],
+    "data_model": [],
+    "documents": [
+      {
+        "file": "docs/blackbox-test-plan.md",
+        "title": "BLACKBOX Test Plan",
+        "headings": [
+          {
+            "level": 1,
+            "text": "BLACKBOX Test Plan",
+            "line": 1
+          },
+          {
+            "level": 2,
+            "text": "Static-analysis objectives",
+            "line": 3
+          },
+          {
+            "level": 2,
+            "text": "Expected language routing",
+            "line": 13
+          },
+          {
+            "level": 2,
+            "text": "Ground-truth cautions",
+            "line": 21
+          }
+        ],
+        "requirements": [
+          {
+            "line": 4,
+            "text": "Identify each language correctly."
+          },
+          {
+            "line": 5,
+            "text": "Extract invoice, purchase, sales, stock, and margin-related procedures."
+          },
+          {
+            "line": 6,
+            "text": "Trace data from CSV/form/request input to calculations and output."
+          },
+          {
+            "line": 7,
+            "text": "Identify the unsafe SQL construction in the ASP Classic sample."
+          },
+          {
+            "line": 8,
+            "text": "Distinguish fake demo configuration strings from verified live credentials."
+          },
+          {
+            "line": 9,
+            "text": "Detect missing validation and zero-denominator handling where supported."
+          },
+          {
+            "line": 10,
+            "text": "Preserve file/line evidence and claim strength."
+          },
+          {
+            "line": 11,
+            "text": "Do not infer runtime reachability or exploitability from syntax alone."
+          },
+          {
+            "line": 14,
+            "text": "`.bas`, `.frm`: Visual Basic 6"
+          },
+          {
+            "line": 15,
+            "text": "`.cbl`: COBOL"
+          },
+          {
+            "line": 16,
+            "text": "`.pas`, `.dpr`: Delphi / Object Pascal"
+          },
+          {
+            "line": 17,
+            "text": "`.f90`: Fortran"
+          },
+          {
+            "line": 18,
+            "text": "`.prg`: FoxPro / Visual FoxPro"
+          },
+          {
+            "line": 19,
+            "text": "`.asp`, `.inc`: ASP Classic / VBScript"
+          }
+        ]
+      },
+      {
+        "file": "docs/business-rules.md",
+        "title": "Business and Calculation Contract",
+        "headings": [
+          {
+            "level": 1,
+            "text": "Business and Calculation Contract",
+            "line": 1
+          },
+          {
+            "level": 2,
+            "text": "Entities",
+            "line": 3
+          },
+          {
+            "level": 2,
+            "text": "Sample calculation",
+            "line": 10
+          },
+          {
+            "level": 2,
+            "text": "Required report fields",
+            "line": 16
+          },
+          {
+            "level": 2,
+            "text": "Important semantic distinctions",
+            "line": 27
+          }
+        ],
+        "requirements": [
+          {
+            "line": 4,
+            "text": "Supplier: supplies products and issues purchase invoices."
+          },
+          {
+            "line": 5,
+            "text": "Customer: buys products and receives sales invoices."
+          },
+          {
+            "line": 6,
+            "text": "Product: stock item with a code, description, and weighted-average cost."
+          },
+          {
+            "line": 7,
+            "text": "Purchase invoice: header plus one or more purchase lines."
+          },
+          {
+            "line": 8,
+            "text": "Sales invoice: header plus one or more sales lines."
+          },
+          {
+            "line": 17,
+            "text": "invoice number and date"
+          },
+          {
+            "line": 18,
+            "text": "supplier/customer code"
+          },
+          {
+            "line": 19,
+            "text": "product code"
+          },
+          {
+            "line": 20,
+            "text": "quantity"
+          },
+          {
+            "line": 21,
+            "text": "unit price / unit cost"
+          },
+          {
+            "line": 22,
+            "text": "line revenue / line cost"
+          },
+          {
+            "line": 23,
+            "text": "COGS"
+          },
+          {
+            "line": 24,
+            "text": "gross profit"
+          },
+          {
+            "line": 25,
+            "text": "gross margin percentage"
+          }
+        ]
+      },
+      {
+        "file": "README.md",
+        "title": "OldSupply Invoicing & Profit — Legacy Multi-Language Test Project",
+        "headings": [
+          {
+            "level": 1,
+            "text": "OldSupply Invoicing & Profit — Legacy Multi-Language Test Project",
+            "line": 1
+          },
+          {
+            "level": 2,
+            "text": "Legacy languages included",
+            "line": 7
+          },
+          {
+            "level": 2,
+            "text": "Business rules",
+            "line": 19
+          },
+          {
+            "level": 2,
+            "text": "Test data",
+            "line": 29
+          },
+          {
+            "level": 2,
+            "text": "BLACKBOX testing notes",
+            "line": 34
+          },
+          {
+            "level": 2,
+            "text": "Run safety",
+            "line": 47
+          }
+        ],
+        "requirements": [
+          {
+            "line": 8,
+            "text": "Visual Basic 6 (VB6)"
+          },
+          {
+            "line": 9,
+            "text": "COBOL / Mainframe"
+          },
+          {
+            "line": 10,
+            "text": "Delphi / Object Pascal"
+          },
+          {
+            "line": 11,
+            "text": "Fortran"
+          },
+          {
+            "line": 12,
+            "text": "FoxPro / Visual FoxPro"
+          },
+          {
+            "line": 13,
+            "text": "ASP Classic / VBScript"
+          },
+          {
+            "line": 20,
+            "text": "Purchase line gross cost = quantity × unit purchase cost."
+          },
+          {
+            "line": 21,
+            "text": "Sales line revenue = quantity × unit selling price."
+          },
+          {
+            "line": 22,
+            "text": "Cost of goods sold (COGS) = quantity sold × weighted-average unit cost."
+          },
+          {
+            "line": 23,
+            "text": "Gross profit = sales revenue − COGS."
+          },
+          {
+            "line": 24,
+            "text": "Gross margin % = gross profit ÷ sales revenue × 100."
+          },
+          {
+            "line": 25,
+            "text": "If sales revenue is zero, margin is reported as undefined, not zero."
+          },
+          {
+            "line": 26,
+            "text": "Returns, taxes, discounts, freight, and inventory adjustments are deliberately"
+          },
+          {
+            "line": 36,
+            "text": "inconsistent numeric rounding between modules,"
+          },
+          {
+            "line": 37,
+            "text": "weak input validation,"
+          },
+          {
+            "line": 38,
+            "text": "an unsafe SQL string construction example,"
+          },
+          {
+            "line": 39,
+            "text": "a hard-coded demo connection string using clearly fake values,"
+          },
+          {
+            "line": 40,
+            "text": "missing zero-denominator handling in one legacy implementation,"
+          },
+          {
+            "line": 41,
+            "text": "weak error handling and implicit date parsing."
+          }
+        ]
+      }
+    ]
+  },
+  "roadmap": {
+    "phases": [
+      {
+        "id": "P1",
+        "name": "Baseline before change",
+        "objective": "Record what the system does today so every later change can be compared.",
+        "items": [
+          {
+            "id": "P1-1",
+            "title": "Capture a reproducible runtime baseline",
+            "why": "Every later comparison depends on a recorded starting state.",
+            "files": [
+              "asp_classic/db_config.inc",
+              "asp_classic/sales_report.asp",
+              "cobol/INVOICE.CBL",
+              "delphi/InvoiceCalc.dpr",
+              "delphi/InvoiceUnit.pas",
+              "fortran/INVOICE.f90",
+              "foxpro/INVOICE.PRG",
+              "vb6/InvoiceEngine.bas",
+              "vb6/InvoiceForm.frm"
+            ],
+            "evidence_required": [
+              "build or deployment steps that reproduce the current system",
+              "the runtime versions and components it loads"
+            ],
+            "exit_criteria": "The current system runs from a recorded procedure on a clean machine.",
+            "source": "legacy files",
+            "risk_ids": [],
+            "finding_ids": [],
+            "risk_not_applicable": "Not a risk fix: this action records the system as it behaves today, before anything changes.",
+            "action_id": null
+          },
+          {
+            "id": "P1-2",
+            "title": "Capture the behaviour of frmInvoice",
+            "why": "Screen 'OldSupply - Sales Invoice' must be reproducible before it is replaced.",
+            "files": [
+              "vb6/InvoiceForm.frm"
+            ],
+            "evidence_required": [
+              "one scenario per event handler with input and expected output",
+              "the data state before and after the scenario"
+            ],
+            "exit_criteria": "The screen's scenarios pass against the current system.",
+            "source": "screen: vb6/InvoiceForm.frm",
+            "risk_ids": [],
+            "finding_ids": [],
+            "risk_not_applicable": "Not a risk fix: this action records the screen's behaviour so a replacement can be compared against it.",
+            "action_id": null
+          }
+        ]
+      },
+      {
+        "id": "P5",
+        "name": "Replace the screens",
+        "objective": "Rebuild the user interface on a supported platform.",
+        "items": [
+          {
+            "id": "P5-1",
+            "title": "Replace frmInvoice",
+            "why": "0 controls and 1 handlers.",
+            "files": [
+              "vb6/InvoiceForm.frm"
+            ],
+            "evidence_required": [
+              "the controls and handlers listed in the system overview",
+              "the baseline scenarios for this screen"
+            ],
+            "exit_criteria": "The replacement screen passes the baseline scenarios for every handler.",
+            "source": "screen: vb6/InvoiceForm.frm",
+            "risk_ids": [],
+            "finding_ids": [],
+            "risk_not_applicable": "Not a risk fix: this action replaces the screen, and no risk names this screen on its own.",
+            "action_id": null
+          }
+        ]
+      },
+      {
+        "id": "P6",
+        "name": "Verify and retire",
+        "objective": "Prove equivalence and switch off the old system.",
+        "items": [
+          {
+            "id": "P6-1",
+            "title": "Compare every baseline scenario against the rebuilt system",
+            "why": "Equivalence is the only proof that the rebuild preserved behaviour.",
+            "files": [
+              "asp_classic/db_config.inc",
+              "asp_classic/sales_report.asp",
+              "cobol/INVOICE.CBL",
+              "delphi/InvoiceCalc.dpr",
+              "delphi/InvoiceUnit.pas",
+              "fortran/INVOICE.f90",
+              "foxpro/INVOICE.PRG",
+              "vb6/InvoiceEngine.bas",
+              "vb6/InvoiceForm.frm"
+            ],
+            "evidence_required": [
+              "one comparison result per baseline scenario"
+            ],
+            "exit_criteria": "Every scenario matches, or each difference is recorded and accepted.",
+            "source": "baseline scenarios",
+            "risk_ids": [],
+            "finding_ids": [],
+            "risk_not_applicable": "Not a risk fix: this action proves equivalence against the baseline.",
+            "action_id": null
+          },
+          {
+            "id": "P6-2",
+            "title": "Retire the legacy runtime",
+            "why": "The old runtime stays available until the comparison is signed off.",
+            "files": [
+              "asp_classic/db_config.inc",
+              "asp_classic/sales_report.asp",
+              "cobol/INVOICE.CBL",
+              "delphi/InvoiceCalc.dpr",
+              "delphi/InvoiceUnit.pas",
+              "fortran/INVOICE.f90",
+              "foxpro/INVOICE.PRG",
+              "vb6/InvoiceEngine.bas",
+              "vb6/InvoiceForm.frm"
+            ],
+            "evidence_required": [
+              "the signed comparison report",
+              "the rollback procedure"
+            ],
+            "exit_criteria": "The legacy runtime is no longer required to run the business.",
+            "source": "legacy files",
+            "risk_ids": [],
+            "finding_ids": [],
+            "risk_not_applicable": "Not a risk fix: this action retires the old runtime after the comparison is signed off.",
+            "action_id": null
+          }
+        ]
+      }
+    ],
+    "actions": [],
+    "work_items": 5,
+    "action_count": 0
+  },
+  "actions": [],
+  "dependency_graph": {
+    "stats": {
+      "node_count": 18,
+      "edge_count": 3,
+      "file_node_count": 16,
+      "external_node_count": 2
+    },
+    "nodes": [
+      {
+        "id": "ext:InvoiceUnit",
+        "kind": "external",
+        "label": "InvoiceUnit",
+        "path": "InvoiceUnit",
+        "language": null,
+        "legacy": false
+      },
+      {
+        "id": "ext:SysUtils",
+        "kind": "external",
+        "label": "SysUtils",
+        "path": "SysUtils",
+        "language": null,
+        "legacy": false
+      },
+      {
+        "id": "file:asp_classic/db_config.inc",
+        "kind": "file",
+        "label": "asp_classic/db_config.inc",
+        "path": "asp_classic/db_config.inc",
+        "language": "Classic ASP",
+        "legacy": true
+      },
+      {
+        "id": "file:asp_classic/sales_report.asp",
+        "kind": "file",
+        "label": "asp_classic/sales_report.asp",
+        "path": "asp_classic/sales_report.asp",
+        "language": "Classic ASP",
+        "legacy": true
+      },
+      {
+        "id": "file:cobol/INVOICE.CBL",
+        "kind": "file",
+        "label": "cobol/INVOICE.CBL",
+        "path": "cobol/INVOICE.CBL",
+        "language": "COBOL",
+        "legacy": true
+      },
+      {
+        "id": "file:data/purchases.csv",
+        "kind": "file",
+        "label": "data/purchases.csv",
+        "path": "data/purchases.csv",
+        "language": "Unknown",
+        "legacy": false
+      },
+      {
+        "id": "file:data/sales.csv",
+        "kind": "file",
+        "label": "data/sales.csv",
+        "path": "data/sales.csv",
+        "language": "Unknown",
+        "legacy": false
+      },
+      {
+        "id": "file:delphi/InvoiceCalc.dpr",
+        "kind": "file",
+        "label": "delphi/InvoiceCalc.dpr",
+        "path": "delphi/InvoiceCalc.dpr",
+        "language": "Delphi Project",
+        "legacy": true
+      },
+      {
+        "id": "file:delphi/InvoiceUnit.pas",
+        "kind": "file",
+        "label": "delphi/InvoiceUnit.pas",
+        "path": "delphi/InvoiceUnit.pas",
+        "language": "Delphi / Object Pascal",
+        "legacy": true
+      },
+      {
+        "id": "file:docs/blackbox-test-plan.md",
+        "kind": "file",
+        "label": "docs/blackbox-test-plan.md",
+        "path": "docs/blackbox-test-plan.md",
+        "language": "Markdown",
+        "legacy": false
+      },
+      {
+        "id": "file:docs/business-rules.md",
+        "kind": "file",
+        "label": "docs/business-rules.md",
+        "path": "docs/business-rules.md",
+        "language": "Markdown",
+        "legacy": false
+      },
+      {
+        "id": "file:fortran/INVOICE.f90",
+        "kind": "file",
+        "label": "fortran/INVOICE.f90",
+        "path": "fortran/INVOICE.f90",
+        "language": "Fortran",
+        "legacy": true
+      },
+      {
+        "id": "file:foxpro/INVOICE.PRG",
+        "kind": "file",
+        "label": "foxpro/INVOICE.PRG",
+        "path": "foxpro/INVOICE.PRG",
+        "language": "Visual FoxPro",
+        "legacy": true
+      },
+      {
+        "id": "file:README.md",
+        "kind": "file",
+        "label": "README.md",
+        "path": "README.md",
+        "language": "Markdown",
+        "legacy": false
+      },
+      {
+        "id": "file:tests/expected-findings.csv",
+        "kind": "file",
+        "label": "tests/expected-findings.csv",
+        "path": "tests/expected-findings.csv",
+        "language": "Unknown",
+        "legacy": false
+      },
+      {
+        "id": "file:tests/expected-results.json",
+        "kind": "file",
+        "label": "tests/expected-results.json",
+        "path": "tests/expected-results.json",
+        "language": "JSON",
+        "legacy": false
+      },
+      {
+        "id": "file:vb6/InvoiceEngine.bas",
+        "kind": "file",
+        "label": "vb6/InvoiceEngine.bas",
+        "path": "vb6/InvoiceEngine.bas",
+        "language": "Visual Basic 6 Module",
+        "legacy": true
+      },
+      {
+        "id": "file:vb6/InvoiceForm.frm",
+        "kind": "file",
+        "label": "vb6/InvoiceForm.frm",
+        "path": "vb6/InvoiceForm.frm",
+        "language": "Visual Basic 6 Form",
+        "legacy": true
+      }
+    ],
+    "edges": [
+      {
+        "id": "e0001",
+        "source": "file:delphi/InvoiceCalc.dpr",
+        "target": "ext:InvoiceUnit",
+        "source_file": "delphi/InvoiceCalc.dpr",
+        "target_name": "InvoiceUnit",
+        "dependency_type": "unit",
+        "language": "Delphi Project",
+        "line": 3,
+        "confidence": 0.72,
+        "evidence_id": "ev0001"
+      },
+      {
+        "id": "e0002",
+        "source": "file:delphi/InvoiceCalc.dpr",
+        "target": "ext:SysUtils",
+        "source_file": "delphi/InvoiceCalc.dpr",
+        "target_name": "SysUtils",
+        "dependency_type": "unit",
+        "language": "Delphi Project",
+        "line": 3,
+        "confidence": 0.72,
+        "evidence_id": "ev0002"
+      },
+      {
+        "id": "e0003",
+        "source": "file:vb6/InvoiceForm.frm",
+        "target": "file:vb6/InvoiceEngine.bas",
+        "source_file": "vb6/InvoiceForm.frm",
+        "target_name": "vb6/InvoiceEngine.bas",
+        "dependency_type": "procedure-call",
+        "language": "Visual Basic 6 Form",
+        "line": 14,
+        "confidence": 0.7,
+        "evidence_id": "ev0003"
+      }
+    ]
+  },
+  "dependency_graph_mermaid": "graph LR\n    N1[\"InvoiceUnit\"]\n    N2[\"SysUtils\"]\n    N3[\"asp_classic/db_config.inc\"]\n    N4[\"asp_classic/sales_report.asp\"]\n    N5[\"cobol/INVOICE.CBL\"]\n    N6[\"data/purchases.csv\"]\n    N7[\"data/sales.csv\"]\n    N8[\"delphi/InvoiceCalc.dpr\"]\n    N9[\"delphi/InvoiceUnit.pas\"]\n    N10[\"docs/blackbox-test-plan.md\"]\n    N11[\"docs/business-rules.md\"]\n    N12[\"fortran/INVOICE.f90\"]\n    N13[\"foxpro/INVOICE.PRG\"]\n    N14[\"README.md\"]\n    N15[\"tests/expected-findings.csv\"]\n    N16[\"tests/expected-results.json\"]\n    N17[\"vb6/InvoiceEngine.bas\"]\n    N18[\"vb6/InvoiceForm.frm\"]\n    N8 -->|unit| N1\n    N8 -->|unit| N2\n    N18 -->|procedure-call| N17\n",
+  "evidence_index": {
+    "schema": "blackbox.evidence_index.v1",
+    "evidence_count": 3,
+    "items": {
+      "ev0001": {
+        "evidence_id": "ev0001",
+        "edge_id": "e0001",
+        "source_file": "delphi/InvoiceCalc.dpr",
+        "target": "InvoiceUnit",
+        "dependency_type": "unit",
+        "language": "Delphi Project",
+        "confidence": 0.72,
+        "evidence": {
+          "file": "delphi/InvoiceCalc.dpr",
+          "line": 3,
+          "excerpt": "uses SysUtils, InvoiceUnit in 'InvoiceUnit.pas';",
+          "method": "regular-expression heuristic"
+        }
+      },
+      "ev0002": {
+        "evidence_id": "ev0002",
+        "edge_id": "e0002",
+        "source_file": "delphi/InvoiceCalc.dpr",
+        "target": "SysUtils",
+        "dependency_type": "unit",
+        "language": "Delphi Project",
+        "confidence": 0.72,
+        "evidence": {
+          "file": "delphi/InvoiceCalc.dpr",
+          "line": 3,
+          "excerpt": "uses SysUtils, InvoiceUnit in 'InvoiceUnit.pas';",
+          "method": "regular-expression heuristic"
+        }
+      },
+      "ev0003": {
+        "evidence_id": "ev0003",
+        "edge_id": "e0003",
+        "source_file": "vb6/InvoiceForm.frm",
+        "target": "vb6/InvoiceEngine.bas",
+        "dependency_type": "procedure-call",
+        "language": "Visual Basic 6 Form",
+        "confidence": 0.7,
+        "evidence": {
+          "file": "vb6/InvoiceForm.frm",
+          "line": 14,
+          "excerpt": "revenue = LineRevenue(qty, price)",
+          "method": "vb6 symbol reference"
+        }
+      }
+    },
+    "finding_count": 1,
+    "risk_count": 1,
+    "id_count": 2,
+    "findings": {
+      "F-0001": {
+        "id": "F-0001",
+        "title": "Sample configuration value in source",
+        "file": "asp_classic/db_config.inc",
+        "line": 5,
+        "severity": "low",
+        "category": "secret-sample",
+        "source": "risk evidence",
+        "risk_ids": [
+          "R-001"
+        ]
+      }
+    },
+    "risks": {
+      "R-001": {
+        "id": "R-001",
+        "title": "Sample configuration value in source",
+        "priority": "low",
+        "severity": "low",
+        "likelihood": "confirmed",
+        "match_confidence": 1.0,
+        "category": "secret-sample",
+        "finding_ids": [
+          "F-0001"
+        ],
+        "evidence": [
+          {
+            "file": "asp_classic/db_config.inc",
+            "line": 5,
+            "excerpt": "Const DEMO_DB_PASSWORD = \"[REDACTED]\""
+          }
+        ]
+      }
+    },
+    "ids": {
+      "F-0001": "findings/F-0001",
+      "R-001": "risks/R-001"
+    }
+  },
+  "modernization": {
+    "principle": "Understand first. Document second. Assess third. Modify fourth. Verify always.",
+    "recommended_approach": "Incremental modernisation with behavioural baselines.",
+    "automatic_source_modification": false,
+    "plans": [
+      {
+        "technology_family": "Visual Basic 6",
+        "detected_files": 2,
+        "detected_types": {
+          "Visual Basic 6 Module": 1,
+          "Visual Basic 6 Form": 1
+        },
+        "migration_risk": "high",
+        "target_options": [
+          "Stabilise the existing VB6 runtime",
+          "Wrap stable COM modules behind controlled APIs",
+          "Migrate selected modules to current .NET",
+          "Replace the UI after capturing behaviour"
+        ],
+        "required_evidence": [
+          "VBP project graph",
+          "Forms and event handlers",
+          "COM and ActiveX inventory",
+          "Database access map",
+          "Golden-master scenarios"
+        ],
+        "decision": "Assessment required. No automatic transformation is approved by this report."
+      },
+      {
+        "technology_family": "Delphi",
+        "detected_files": 1,
+        "detected_types": {
+          "Delphi / Object Pascal": 1
+        },
+        "migration_risk": "high",
+        "target_options": [
+          "Upgrade to a supported Delphi toolchain",
+          "Replace BDE or obsolete data-access components",
+          "Extract domain logic from forms",
+          "Move selected services to current .NET or Java"
+        ],
+        "required_evidence": [
+          "DPR and PAS unit graph",
+          "DFM form inventory",
+          "Data-module map",
+          "Third-party component inventory",
+          "Regression outputs"
+        ],
+        "decision": "Assessment required. No automatic transformation is approved by this report."
+      },
+      {
+        "technology_family": "Visual FoxPro",
+        "detected_files": 1,
+        "detected_types": {
+          "Visual FoxPro": 1
+        },
+        "migration_risk": "high",
+        "target_options": [
+          "Preserve the application while documenting DBF behaviour",
+          "Migrate data to a transactional relational database",
+          "Extract rules and reports before replacing the UI",
+          "Replace modules incrementally behind APIs"
+        ],
+        "required_evidence": [
+          "PRG procedure inventory",
+          "SCX and VCX exports",
+          "DBF schema and index metadata",
+          "Report samples",
+          "Data-conversion tests"
+        ],
+        "decision": "Assessment required. No automatic transformation is approved by this report."
+      },
+      {
+        "technology_family": "COBOL",
+        "detected_files": 1,
+        "detected_types": {
+          "COBOL": 1
+        },
+        "migration_risk": "high",
+        "target_options": [
+          "Rehost with minimal behavioural change",
+          "Expose selected transactions as services",
+          "Refactor bounded modules",
+          "Rewrite only after differential testing is available"
+        ],
+        "required_evidence": [
+          "Program and copybook graph",
+          "JCL batch workflow",
+          "File and record layouts",
+          "Transaction boundaries",
+          "Golden-master batch outputs"
+        ],
+        "decision": "Assessment required. No automatic transformation is approved by this report."
+      },
+      {
+        "technology_family": "Classic ASP",
+        "detected_files": 2,
+        "detected_types": {
+          "Classic ASP": 2
+        },
+        "migration_risk": "high",
+        "target_options": [
+          "Stabilise authentication and input handling",
+          "Map include chains and session state",
+          "Migrate endpoints incrementally",
+          "Compare HTTP responses and database side effects"
+        ],
+        "required_evidence": [
+          "Include graph",
+          "Routes and query parameters",
+          "Session and application state",
+          "ADO providers",
+          "HTTP golden-master cases"
+        ],
+        "decision": "Assessment required. No automatic transformation is approved by this report."
+      },
+      {
+        "technology_family": "JSON configuration",
+        "detected_files": 1,
+        "detected_types": {
+          "JSON": 1
+        },
+        "migration_risk": "low",
+        "target_options": [
+          "Validate every configuration file against a schema",
+          "Separate build metadata from runtime configuration",
+          "Record the keys that carry behaviour, not only data"
+        ],
+        "required_evidence": [
+          "The schema each file follows",
+          "Which keys the code reads at runtime",
+          "Version and compatibility fields"
+        ],
+        "decision": "Assessment required. No automatic transformation is approved by this report."
+      },
+      {
+        "technology_family": "Browser extension",
+        "detected_files": 1,
+        "detected_types": {
+          "JSON": 1
+        },
+        "migration_risk": "high",
+        "target_options": [
+          "Move to the current extension manifest version",
+          "Replace a background page with a service worker where required",
+          "Reduce permissions to what the code actually uses",
+          "Ship a versioned package and a rollback path"
+        ],
+        "required_evidence": [
+          "manifest.json: version, permissions, host permissions",
+          "Background, content-script and popup entry points",
+          "Every message passed between the parts",
+          "Storage and network destinations",
+          "The browser versions the extension must support"
+        ],
+        "decision": "Assessment required. No automatic transformation is approved by this report."
+      }
+    ],
+    "global_gates": [
+      "Capture a reproducible build or runtime baseline.",
+      "Approve the scope and target architecture.",
+      "Create representative golden-master cases.",
+      "Transform one bounded component.",
+      "Compare outputs and database state.",
+      "Record differences and obtain owner approval.",
+      "Retain a tested rollback path."
+    ]
+  },
+  "unreadable_files": [],
+  "analysis_errors": [],
+  "coverage": {
+    "files_total": 16,
+    "files_analysed": 12,
+    "files_discovery_only": 1,
+    "files_not_analysed": 3,
+    "unknown_format": 3,
+    "coverage_percent": 75.0,
+    "not_analysed_by_extension": {
+      ".csv": 3
+    },
+    "not_analysed_reasons": {
+      ".csv": "no analyser is registered for this extension"
+    },
+    "unreadable": 0,
+    "analysis_errors": 0,
+    "compatibility_rules": {
+      "targeted": [
+        {
+          "language": "Visual Basic 6 Form",
+          "files": 1
+        },
+        {
+          "language": "Visual Basic 6 Module",
+          "files": 1
+        }
+      ],
+      "limited": [
+        {
+          "language": "COBOL",
+          "files": 1
+        },
+        {
+          "language": "Classic ASP",
+          "files": 2
+        },
+        {
+          "language": "Delphi / Object Pascal",
+          "files": 1
+        },
+        {
+          "language": "Delphi Project",
+          "files": 1
+        },
+        {
+          "language": "JSON",
+          "files": 1
+        },
+        {
+          "language": "Markdown",
+          "files": 3
+        },
+        {
+          "language": "Visual FoxPro",
+          "files": 1
+        }
+      ],
+      "uncovered": [
+        {
+          "language": "Unknown",
+          "files": 3
+        }
+      ],
+      "note": "Compatibility rules are written for Visual Basic 6 source, forms and project files. Every other language is only checked by the language-agnostic signatures (ADO/COM, 32-bit assumptions, legacy encodings, older .NET targets). A zero count for a language listed under limited or uncovered is a gap in the rule set, not evidence that the code is compatible."
+    },
+    "checks_run": [
+      "language and file inventory",
+      "symbols and dependency extraction where an adapter exists",
+      "compatibility signatures",
+      "risk assessment over the above"
+    ],
+    "checks_not_run": [
+      "behavioural equivalence, no runtime was executed",
+      "accuracy measurement, no ground-truth corpus exists"
+    ]
+  },
+  "limitations": [
+    "Language support in v0.8.5 is primarily heuristic (L1) via adapters.",
+    "Binary Oracle Forms, Reports and FoxPro artefacts require authorised exports for deep analysis.",
+    "Business-rule findings are candidates, not verified business facts.",
+    "Dependencies extracted by regular expressions may contain false positives or omissions.",
+    "No behavioural equivalence claim is made.",
+    "No source code was executed or modified."
+  ],
+  "capability_gaps": {
+    "project": "/tmp/bb-repo/tests/fixtures/oldsupply",
+    "files_total": 16,
+    "files_analysed": 12,
+    "coverage_percent": 75.0,
+    "files_not_analysed": 3,
+    "gaps": [
+      {
+        "extension": ".csv",
+        "count": 3,
+        "kinds": {
+          "plain text": 3
+        },
+        "examples": [
+          {
+            "path": "data/purchases.csv",
+            "kind": "plain text"
+          },
+          {
+            "path": "data/sales.csv",
+            "kind": "plain text"
+          },
+          {
+            "path": "tests/expected-findings.csv",
+            "kind": "plain text"
+          }
+        ],
+        "worth_an_adapter": true,
+        "note": "nothing to analyse until the content is identified more precisely"
+      }
+    ],
+    "next_adapter": {
+      "target": ".csv",
+      "files": 3,
+      "kinds": {
+        "plain text": 3
+      },
+      "why": "3 file(s) with this extension were not analysed and content reads them as plain text. nothing to analyse until the content is identified more precisely"
+    }
+  },
+  "adapter_limits": [
+    {
+      "language": "Markdown",
+      "files": 3,
+      "analysed": 3,
+      "maturity": "heuristic",
+      "what_a_zero_means": "read with regular expressions; a zero count means no rule fired, not that the code is compatible"
+    },
+    {
+      "language": "Unknown",
+      "files": 3,
+      "analysed": 0,
+      "maturity": "unsupported",
+      "what_a_zero_means": "not analysed; a zero count is a statement about the tool, not the code"
+    },
+    {
+      "language": "Classic ASP",
+      "files": 2,
+      "analysed": 2,
+      "maturity": "heuristic",
+      "what_a_zero_means": "read with regular expressions; a zero count means no rule fired, not that the code is compatible"
+    },
+    {
+      "language": "COBOL",
+      "files": 1,
+      "analysed": 1,
+      "maturity": "heuristic",
+      "what_a_zero_means": "read with regular expressions; a zero count means no rule fired, not that the code is compatible"
+    },
+    {
+      "language": "Delphi / Object Pascal",
+      "files": 1,
+      "analysed": 1,
+      "maturity": "heuristic",
+      "what_a_zero_means": "read with regular expressions; a zero count means no rule fired, not that the code is compatible"
+    },
+    {
+      "language": "Delphi Project",
+      "files": 1,
+      "analysed": 1,
+      "maturity": "heuristic",
+      "what_a_zero_means": "read with regular expressions; a zero count means no rule fired, not that the code is compatible"
+    },
+    {
+      "language": "Fortran",
+      "files": 1,
+      "analysed": 0,
+      "maturity": "discovery-only",
+      "what_a_zero_means": "inventoried, not read; a zero count means nothing was checked"
+    },
+    {
+      "language": "JSON",
+      "files": 1,
+      "analysed": 1,
+      "maturity": "heuristic",
+      "what_a_zero_means": "read with regular expressions; a zero count means no rule fired, not that the code is compatible"
+    },
+    {
+      "language": "Visual Basic 6 Form",
+      "files": 1,
+      "analysed": 1,
+      "maturity": "heuristic",
+      "what_a_zero_means": "read with regular expressions; a zero count means no rule fired, not that the code is compatible"
+    },
+    {
+      "language": "Visual Basic 6 Module",
+      "files": 1,
+      "analysed": 1,
+      "maturity": "heuristic",
+      "what_a_zero_means": "read with regular expressions; a zero count means no rule fired, not that the code is compatible"
+    },
+    {
+      "language": "Visual FoxPro",
+      "files": 1,
+      "analysed": 1,
+      "maturity": "experimental",
+      "what_a_zero_means": "read with experimental rules; a zero count means no rule fired, and the rules are known to be incomplete"
+    }
+  ],
+  "pipeline": [
+    {
+      "stage": "scan",
+      "status": "built",
+      "what_it_produces": "every file is inventoried with its size and hash"
+    },
+    {
+      "stage": "identify",
+      "status": "built",
+      "what_it_produces": "extension, then content, decides what a file is"
+    },
+    {
+      "stage": "analyse",
+      "status": "built",
+      "what_it_produces": "dependencies, symbols and compatibility signals per adapter"
+    },
+    {
+      "stage": "understand",
+      "status": "partial",
+      "what_it_produces": "screens, forms, data model and documents where an adapter exists; not every language has one"
+    },
+    {
+      "stage": "detect",
+      "status": "built",
+      "what_it_produces": "risk rules over the findings, each with its evidence"
+    },
+    {
+      "stage": "verify",
+      "status": "not built",
+      "what_it_produces": "no test execution, no runtime observation unless a trace is supplied"
+    },
+    {
+      "stage": "modernize",
+      "status": "partial",
+      "what_it_produces": "a plan per technology present; no target architecture is chosen"
+    },
+    {
+      "stage": "generate",
+      "status": "not built",
+      "what_it_produces": "no source is generated or modified without an approved patch"
+    },
+    {
+      "stage": "validate",
+      "status": "not built",
+      "what_it_produces": "no behavioural equivalence check exists"
+    }
+  ],
+  "sniffed_unknowns": [
+    {
+      "path": "data/purchases.csv",
+      "kind": "plain text",
+      "evidence": "printable text, no structure recognised",
+      "text": true
+    },
+    {
+      "path": "data/sales.csv",
+      "kind": "plain text",
+      "evidence": "printable text, no structure recognised",
+      "text": true
+    },
+    {
+      "path": "tests/expected-findings.csv",
+      "kind": "plain text",
+      "evidence": "printable text, no structure recognised",
+      "text": true
+    }
+  ],
+  "summary_check": {
+    "dependencies": [
+      3,
+      "dependencies"
+    ],
+    "symbols": [
+      10,
+      "symbols"
+    ],
+    "compatibility_findings": [
+      0,
+      "compatibility"
+    ],
+    "risks": [
+      1,
+      "risks"
+    ],
+    "graph_edges": [
+      3,
+      "dependency_graph.edges"
+    ],
+    "evidence_items": [
+      3,
+      "evidence_index.items"
+    ],
+    "priority_items": [
+      1,
+      "priorities.items"
+    ]
+  },
+  "finding_review": [
+    {
+      "finding_id": "F-0001",
+      "problem": "Sample configuration value in source",
+      "evidence": {
+        "location": "asp_classic/db_config.inc:5",
+        "excerpt": "Const DEMO_DB_PASSWORD = \"[REDACTED]\"",
+        "finding_id": "F-0001"
+      },
+      "probability": {
+        "value": 0.75,
+        "claim": "no path found: unproven, not disproved",
+        "confidence": 0.59,
+        "rests_on": [
+          "structure: no path to the file was found in the analysed graph",
+          "reachability: not established: nothing from a screen or the startup screen reaches the file",
+          "execution evidence (+0.00): unproven: no path to asp_classic/db_config.inc was found in the analysed dependency graph (16 files, 3 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
+          "recurrence: this is the only occurrence in the project, so nothing recurs"
+        ]
+      },
+      "impact": {
+        "state": "known",
+        "level": "low",
+        "level_basis": "low: no screen and no table in the project reaches the affected files",
+        "proven": [
+          "the risk sits in 1 file: asp_classic/db_config.inc",
+          "0 of 1 screen reach these files"
+        ],
+        "inferred": [
+          "business impact is rated low"
+        ],
+        "unknown": [
+          "cost of unavailability",
+          "tolerable downtime"
+        ],
+        "risk_id": "R-001",
+        "risk_title": "Sample configuration value in source"
+      },
+      "severity": {
+        "value": "low",
+        "risk_id": "R-001"
+      },
+      "priority": {
+        "value": "low",
+        "justification": "Low: severity low, likelihood possible, business impact low, category secret-sample, 1 finding - not critical because severity is low, not high; likelihood is possible, not confirmed; business impact is low, not high; category secret-sample is not one of secret, integrity, security."
+      },
+      "scores": {
+        "current": 6.0,
+        "probability": 0.75,
+        "confidence": 0.59,
+        "proposed": 4.5,
+        "change": "fell",
+        "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (1.0) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all."
+      }
+    }
+  ],
+  "six_question_check": {
+    "total": 1,
+    "all_six": 1,
+    "rows": [
+      {
+        "finding_id": "F-0001",
+        "answers": {
+          "problem": true,
+          "evidence": true,
+          "probability": true,
+          "impact": true,
+          "priority": true,
+          "justification": true
+        },
+        "answered": 6,
+        "missing": []
+      }
+    ]
+  },
+  "criteria_status": [
+    {
+      "number": 1,
+      "criterion": "the problem",
+      "status": "met",
+      "answered": "1 of 1",
+      "reason": "answered for all 1 findings"
+    },
+    {
+      "number": 2,
+      "criterion": "the evidence and its location",
+      "status": "met",
+      "answered": "1 of 1",
+      "reason": "answered for all 1 findings"
+    },
+    {
+      "number": 3,
+      "criterion": "the probability and what it rests on",
+      "status": "partial",
+      "answered": "1 of 1",
+      "reason": "A path in the structure is not evidence that the path is taken. The estimate separates structure, reachability, execution and occurrence, and it can only reach the probability of execution where something shows the path is used: the startup screen, a screen the user can open, or an observed occurrence. This analysis collects no trace and no log, so a theoretical path cannot become an execution probability without evidence, and the criterion stays partial. No execution trace was supplied, so nothing shows a path was taken. Measured on this project: 1 finding(s) none."
+    },
+    {
+      "number": 4,
+      "criterion": "the business impact",
+      "status": "met",
+      "answered": "1 of 1",
+      "reason": "answered for all 1 findings"
+    },
+    {
+      "number": 5,
+      "criterion": "the severity and priority",
+      "status": "met",
+      "answered": "1 of 1",
+      "reason": "answered for all 1 findings"
+    },
+    {
+      "number": 6,
+      "criterion": "the justification for that priority",
+      "status": "met",
+      "answered": "1 of 1",
+      "reason": "answered for all 1 findings"
+    }
   ]
- },
- "unreadable_files": []
 }

@@ -54,6 +54,19 @@ IGNORED_DIRECTORIES = {
     "build",
 }
 
+
+UNRECOGNISED_REASONS = {
+    ".inc": (
+        "the file was read and carries no PHP, C/C++ or Classic ASP marker, "
+        "so the include's language could not be determined"
+    ),
+    ".ctl": (
+        "the file was read and carries no DB2 control-card marker, so it could "
+        "not be classified"
+    ),
+}
+
+
 def sha256_file(path: Path) -> str:
     digest = hashlib.sha256()
 
@@ -86,6 +99,7 @@ def analyse_project(
     sniffed: dict[str, dict[str, object]] = {}
     analysis_errors = []
     analysed_files = 0
+    discovery_only_files = 0
     analysed_languages: Counter[str] = Counter()
     secrets: list[dict[str, object]] = []
     quality: list[dict[str, object]] = []
@@ -151,8 +165,14 @@ def analyse_project(
             compatibility.extend(
                 analyse_compatibility(relative, record.language, text)
             )
-            analysed_files += 1
-            analysed_languages[record.language] += 1
+            if record.maturity == "discovery-only":
+                # The file was read and its language identified, and no rule
+                # analyses it. Counting it as analysed would claim coverage that
+                # does not exist.
+                discovery_only_files += 1
+            else:
+                analysed_files += 1
+                analysed_languages[record.language] += 1
 
             for secret in iter_secret_findings(text, record.language):
                 secrets.append({"file": relative, **secret})
@@ -390,7 +410,8 @@ def analyse_project(
         "coverage": {
             "files_total": len(files),
             "files_analysed": analysed_files,
-            "files_not_analysed": len(files) - analysed_files,
+            "files_discovery_only": discovery_only_files,
+            "files_not_analysed": len(files) - analysed_files - discovery_only_files,
             "unknown_format": sum(1 for item in files if item.language == "Unknown"),
             "coverage_percent": round(
                 100.0 * analysed_files / len(files), 1
@@ -402,6 +423,20 @@ def analyse_project(
                     if item.language == "Unknown"
                 ).most_common()
             ),
+            # Why each unrecognised extension stayed unrecognised. A count on its
+            # own tells the reader a file was skipped; the reason tells them
+            # whether anything could have read it.
+            "not_analysed_reasons": {
+                extension: UNRECOGNISED_REASONS.get(
+                    extension,
+                    "no analyser is registered for this extension",
+                )
+                for extension in {
+                    (Path(item.path).suffix.lower() or "(no extension)")
+                    for item in files
+                    if item.language == "Unknown"
+                }
+            },
             "unreadable": len(unreadable),
             "analysis_errors": len(analysis_errors),
             "compatibility_rules": rule_coverage(

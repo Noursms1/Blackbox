@@ -9,19 +9,6 @@
           "version": "0.4.0",
           "rules": [
             {
-              "id": "ARCH-COUPLING",
-              "name": "Architecturalcoupling/cycle",
-              "shortDescription": {
-                "text": "Architectural coupling / cycle"
-              },
-              "fullDescription": {
-                "text": "Dependency graph contains a cycle indicating hidden coupling."
-              },
-              "defaultConfiguration": {
-                "level": "warning"
-              }
-            },
-            {
               "id": "BIT-32",
               "name": "32-bitassumption",
               "shortDescription": {
@@ -77,28 +64,6 @@
         }
       },
       "results": [
-        {
-          "ruleId": "ARCH-COUPLING",
-          "level": "warning",
-          "message": {
-            "text": "VERSION 5.00"
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "Main.frm"
-                },
-                "region": {
-                  "startLine": 1
-                }
-              }
-            }
-          ],
-          "partialFingerprints": {
-            "blackboxFingerprint/v1": "101f9a90222056d053555ac48175b6ce9a51091ee73c3103b48421b48e4c465d"
-          }
-        },
         {
           "ruleId": "COM-ACTIVEX",
           "level": "warning",
@@ -163,28 +128,6 @@
           ],
           "partialFingerprints": {
             "blackboxFingerprint/v1": "5ec185b5298c9e4af916fc87408d141d4b790ce1193ed897cfa0f1a66d38457c"
-          }
-        },
-        {
-          "ruleId": "ARCH-COUPLING",
-          "level": "warning",
-          "message": {
-            "text": "Type=Exe"
-          },
-          "locations": [
-            {
-              "physicalLocation": {
-                "artifactLocation": {
-                  "uri": "legacy.vbp"
-                },
-                "region": {
-                  "startLine": 1
-                }
-              }
-            }
-          ],
-          "partialFingerprints": {
-            "blackboxFingerprint/v1": "6c804674dec83ea9f762ebf960755157f7ee62c3772246b5e51d784cea597416"
           }
         },
         {

@@ -8,25 +8,7 @@
   },
   "items": [
     {
-      "id": 4,
-      "project": "legacy-sample",
-      "file_path": "Main.frm",
-      "reason_code": "ARCH-COUPLING",
-      "title": "VB6 form definition (.frm)",
-      "severity": 3,
-      "exposure": 2,
-      "centrality": 3,
-      "confidence": 1.0,
-      "priority_score": 18.0,
-      "status": "DETECTED",
-      "owner": "",
-      "first_seen_scan": 1,
-      "last_seen_scan": 1,
-      "last_line": 1,
-      "last_excerpt": "VERSION 5.00"
-    },
-    {
-      "id": 5,
+      "id": 3,
       "project": "legacy-sample",
       "file_path": "Main.frm",
       "reason_code": "COM-ACTIVEX",
@@ -80,25 +62,7 @@
       "last_excerpt": "Set Connection = Server.CreateObject(\"ADODB.Connection\")"
     },
     {
-      "id": 3,
-      "project": "legacy-sample",
-      "file_path": "legacy.vbp",
-      "reason_code": "ARCH-COUPLING",
-      "title": "VB6 project file (.vbp)",
-      "severity": 3,
-      "exposure": 2,
-      "centrality": 1,
-      "confidence": 1.0,
-      "priority_score": 6.0,
-      "status": "DETECTED",
-      "owner": "",
-      "first_seen_scan": 1,
-      "last_seen_scan": 1,
-      "last_line": 1,
-      "last_excerpt": "Type=Exe"
-    },
-    {
-      "id": 7,
+      "id": 5,
       "project": "legacy-sample",
       "file_path": "settings.ini",
       "reason_code": "ENC-LEGACY",
@@ -116,7 +80,7 @@
       "last_excerpt": "Encoding=CP1256"
     },
     {
-      "id": 6,
+      "id": 4,
       "project": "legacy-sample",
       "file_path": "settings.ini",
       "reason_code": "BIT-32",

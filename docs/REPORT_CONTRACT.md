@@ -53,6 +53,28 @@ on a VB6 fixture, that every counter equals the length of its collection and
 that the page prints that many rows. The tests fail on the tree before commit
 `b41e4e2`.
 
+## Coverage has three levels, and the report names which one each file got
+
+`files_analysed` counts files that at least one rule read. A file whose language
+is identified but for which no rule exists is counted in `files_discovery_only`,
+not among the analysed ones: identifying a file is not analysing it. Everything
+else is in `files_not_analysed`, and `not_analysed_reasons` gives the reason per
+extension, because a count tells the reader a file was skipped and only the
+reason tells them whether anything could have read it. A `.inc` that carries no
+PHP, C/C++ or Classic ASP marker stays `Unknown` with that sentence attached;
+it is never dropped from the file list.
+
+## What is not a finding
+
+A property of the file is not a risk in the system. `VERSION 5.00` is evidence
+that a file is a VB6 form and it says nothing about what could go wrong, so file
+formats are named on the file record and never become compatibility findings.
+The same rule applies to values: `NOT-A-REAL-PASSWORD` is a placeholder, and a
+placeholder is reported as a sample configuration value at low severity with no
+rotation instruction, because claiming a live credential there would be false.
+The value is still located, still redacted, and still counted; only the claim
+changes.
+
 ## What the report does not promise
 
 The counts are counts over the files the tool read, not over the project. The

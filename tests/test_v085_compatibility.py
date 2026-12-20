@@ -107,16 +107,21 @@ def test_createobject_still_detected():
     assert "COM or ActiveX dependency" in titles
 
 
-def test_form_and_project_formats_are_findings():
+def test_form_and_project_formats_are_not_findings():
+    # A file-format property is a fact about the file, not a risk in the system.
+    # `VERSION 5.00` says the file is a VB6 form; it does not say anything is
+    # wrong, and reporting it produced a phantom risk (R-001) in the OldSupply
+    # fixture with a confidence of 0.86. The formats are still recognised and
+    # still named on the file record; they are no longer compatibility findings.
     frm = analyse_compatibility(
         "frmMain.frm",
         "Visual Basic 6 Form",
         'VERSION 5.00\nBegin VB.Form frmMain\nEnd\n',
     )
-    assert ("VB6 form definition (.frm)", 1) in _titles_at(frm)
+    assert _titles_at(frm) == set()
 
     vbp = analyse_compatibility("Project1.vbp", "Visual Basic 6 Project", "Type=Exe\n")
-    assert ("VB6 project file (.vbp)", 1) in _titles_at(vbp)
+    assert _titles_at(vbp) == set()
 
 
 def test_vb6_rules_do_not_fire_on_other_languages():

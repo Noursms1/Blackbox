@@ -234,19 +234,28 @@ def _coverage_warning(coverage: dict) -> str:
     """Say what the unread files could change, not only how many there are."""
 
     not_analysed = int(coverage.get("files_not_analysed") or 0)
-    if not not_analysed:
+    discovery_only = int(coverage.get("files_discovery_only") or 0)
+    if not not_analysed and not discovery_only:
         return ""
     total = int(coverage.get("files_total") or 0)
     percent = coverage.get("coverage_percent", 0)
     by_extension = coverage.get("not_analysed_by_extension") or {}
+    reasons = coverage.get("not_analysed_reasons") or {}
     breakdown = ", ".join(
-        f"{count} {extension}" for extension, count in by_extension.items()
+        f"{count} {extension}"
+        + (f" ({reasons[extension]})" if extension in reasons else "")
+        for extension, count in by_extension.items()
     )
     return (
         '<div class="warning">'
         f"<p><b>{not_analysed} of {total} files were not analysed ({100 - float(percent):.1f}% "
         "of the project).</b> "
         + (f"By extension: {escape(breakdown)}. " if breakdown else "")
+        + (
+            f"{discovery_only} more were read and identified but no rule analyses them. "
+            if discovery_only
+            else ""
+        )
         + "A conclusion that the code is compatible, or that nothing was found, is "
         "not supported by this coverage: no rule could read those files. Treat "
         "every count in this report as a count over the files it read, not over "

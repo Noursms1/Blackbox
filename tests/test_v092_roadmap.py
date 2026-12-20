@@ -29,7 +29,7 @@ Option Explicit
 Public gConn As ADODB.Connection
 Public Sub OpenDatabase()
     Set gConn = New ADODB.Connection
-    gConn.ConnectionString = "Provider=SQLOLEDB;User ID=sa;Password=fake-fixture-credential"
+    gConn.ConnectionString = "Provider=SQLOLEDB;User ID=sa;Password=Qz7#Lm2vRt"
     ExecuteSQL("INSERT INTO Products(Name) VALUES('" & txtName.Text & "')")
 End Sub
 '''

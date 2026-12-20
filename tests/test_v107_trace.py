@@ -141,6 +141,17 @@ def test_the_criterion_block_follows_the_evidence(tmp_path: Path):
 
 def test_a_partial_trace_keeps_the_criterion_partial(tmp_path: Path):
     project = _project(tmp_path / "proj")
+    # A second claim-bearing file, so the trace below covers one of two claims.
+    # Without it the fixture holds a single claim and any trace covering it is
+    # full coverage, which is what the criterion reports as met.
+    (project / "Modules" / "modReport.bas").write_text(
+        'Attribute VB_Name = "modReport"\n'
+        "Option Explicit\n"
+        "Public Sub Save()\n"
+        '    ExecuteSQL("DELETE FROM Products WHERE Name='" & txtName.Text & "'")\n'
+        "End Sub\n",
+        encoding="utf-8",
+    )
     line = _claims(analyse_project(project))["Modules/modDatabase.bas"]["line"]
     path = _trace(tmp_path, f"{TRACE_HEADER}\nModules/modDatabase.bas:{line}\n")
     report = analyse_project(project, trace=load_trace(path))

@@ -17,6 +17,11 @@ LANGUAGES: dict[str, tuple[str, str, bool, str]] = {
     ".dbf": ("DBF Database", "database", True, "discovery-only"),
     ".cob": ("COBOL", "source", True, "heuristic"),
     ".cbl": ("COBOL", "source", True, "heuristic"),
+    ".f90": ("Fortran", "source", True, "discovery-only"),
+    ".f95": ("Fortran", "source", True, "discovery-only"),
+    ".f03": ("Fortran", "source", True, "discovery-only"),
+    ".for": ("Fortran", "source", True, "discovery-only"),
+    ".f": ("Fortran", "source", True, "discovery-only"),
     ".cpy": ("COBOL Copybook", "source", True, "heuristic"),
     ".jcl": ("Mainframe JCL", "source", True, "experimental"),
     ".fmb": ("Oracle Forms", "binary", True, "discovery-only"),
@@ -101,12 +106,55 @@ def _refine_control_extension(path: Path, language: str) -> str:
     return "Unknown"
 
 
+ASP_CLASSIC_MARKERS = (
+    "<%@",
+    "option explicit",
+    "request.querystring",
+    "request.form",
+    "response.write",
+    "server.createobject",
+    "dim ",
+    "const ",
+)
+PHP_MARKERS = ("<?php", "<?=")
+C_HEADER_MARKERS = ("#include", "#define", "#ifndef", "#pragma")
+
+
+def _refine_include_extension(path: Path, language: str) -> str:
+    """Identify a .inc file by what is in it, not by its extension.
+
+    `.inc` is used by several languages: ASP Classic includes, PHP includes and C
+    headers all use it. Mapping it by extension alone would be a guess, so the
+    file is read and the language is taken from its own markers. A file that
+    matches nothing stays Unknown rather than being assigned to a family.
+    """
+    try:
+        head = path.read_bytes()[:8192].decode("utf-8", errors="ignore").lower()
+    except OSError:
+        return language
+    if any(marker in head for marker in PHP_MARKERS):
+        return "PHP"
+    if any(marker in head for marker in C_HEADER_MARKERS):
+        return "C/C++ Header"
+    if any(marker in head for marker in ASP_CLASSIC_MARKERS):
+        return "Classic ASP"
+    return "Unknown"
+
+
 def detect_file(path: Path) -> dict[str, object]:
     extension = path.suffix.lower()
     language, category, legacy, maturity = LANGUAGES.get(
         extension,
         ("Unknown", "unknown", False, "unsupported"),
     )
+    if extension == ".inc":
+        language = _refine_include_extension(path, language)
+        if language == "Classic ASP":
+            category, legacy, maturity = "source", True, "heuristic"
+        elif language in ("PHP", "C/C++ Header"):
+            category, legacy, maturity = "source", False, "heuristic"
+        else:
+            category, legacy, maturity = "unknown", False, "unsupported"
     if extension == ".ctl":
         language = _refine_control_extension(path, language)
         if language == "DB2 Control Card":

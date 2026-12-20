@@ -196,24 +196,11 @@ SIGNALS: tuple[Signal, ...] = (
     ),
 )
 
-# Languages whose file format is itself a compatibility fact. Applied from the
-# detected language rather than a text pattern, with the first line as evidence.
-FORMAT_SIGNALS: dict[str, tuple[str, str, str, str, str]] = {
-    "Visual Basic 6 Form": (
-        "VB6 form definition (.frm)",
-        "VB6 Forms",
-        "high",
-        "Form layout, the control tree and event wiring live in the VB6 form format and cannot be consumed by a modern UI stack as-is.",
-        "Inventory controls and event handlers per form before choosing a UI target.",
-    ),
-    "Visual Basic 6 Project": (
-        "VB6 project file (.vbp)",
-        "VB6 Project",
-        "high",
-        "Build type, references and component registration live in the .vbp; the project cannot be built outside the VB6 IDE.",
-        "Capture references, components and build settings from the .vbp before migration.",
-    ),
-}
+# File-format signals used to live here and produced compatibility findings such
+# as "VB6 form definition (.frm)". A format is a property of the file, not a risk
+# in the system: `VERSION 5.00` is evidence that the file is a VB6 form and says
+# nothing about what could go wrong. Those findings were removed; the formats are
+# still recognised and named on the file record by `detector.py`.
 
 
 def _applies(signal: Signal, language: str) -> bool:
@@ -264,26 +251,14 @@ def analyse_compatibility(
 ) -> list[CompatibilityFinding]:
     findings: list[CompatibilityFinding] = []
 
-    format_signal = FORMAT_SIGNALS.get(language)
-    if format_signal is not None:
-        title, technology, severity, consequence, recommendation = format_signal
-        findings.append(
-            CompatibilityFinding(
-                title=title,
-                technology=technology,
-                severity=severity,
-                confidence=1.0,
-                consequence=consequence,
-                recommendation=recommendation,
-                evidence=Evidence(
-                    file=relative_path,
-                    line=1,
-                    excerpt=_first_line(text),
-                    method="file format",
-                ),
-            )
-        )
-
+    # A file's format is a property of the file, not a finding about the code.
+    # `VERSION 5.00` proves this is a VB6 form; it does not prove anything is
+    # wrong with it, and a finding built from it produced a risk register entry
+    # claiming a "likely" runtime failure with 0.86 confidence from a header
+    # line alone. The formats are still reported: each file's language and
+    # category in `files`, the screens and entry point in `system`, and the
+    # modernization plan. What changed is that they no longer enter the finding
+    # list or the risk register as if they were defects.
     for signal in SIGNALS:
         if not _applies(signal, language):
             continue

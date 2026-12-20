@@ -85,6 +85,23 @@ def _assigned_name(text: str, start: int) -> str:
 _IDENTIFIER = re.compile(r"^[A-Za-z_$][A-Za-z0-9_$]*$")
 
 
+PLACEHOLDER_MARKERS = (
+    "not-a-real", "not_a_real", "notreal", "sample", "demo", "example",
+    "placeholder", "changeme", "change-me", "dummy", "fake", "xxx", "test-only",
+)
+
+
+def looks_like_sample_configuration(value: str, name: str = "") -> bool:
+    """A value that is visibly a placeholder, not a credential.
+
+    The report must still show it, still redact it, and still say where it is,
+    but it must not claim a live credential: `NOT-A-REAL-PASSWORD` is the fixture
+    telling the reader it is not one.
+    """
+    haystack = f"{value} {name}".lower()
+    return any(marker in haystack for marker in PLACEHOLDER_MARKERS)
+
+
 def iter_secret_findings(text: str, language: str = "") -> list[dict[str, Any]]:
     """Return redacted secret findings from file text.
 
@@ -141,11 +158,15 @@ def iter_secret_findings(text: str, language: str = "") -> list[dict[str, Any]]:
                 }
             )
             continue
+        name = _assigned_name(text, span.start) or ""
         finding = {
             "line": line,
             "excerpt": redact_secret(_line_at(text, span.start), language, protected),
             "match": "[REDACTED]",
             "uses": [],
+            # A placeholder is reported, redacted and located like any other
+            # value, but it is not a credential claim: the report says so.
+            "sample_configuration": looks_like_sample_configuration(span.inner, name),
         }
         by_value[value] = finding
         findings.append(finding)

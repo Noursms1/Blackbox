@@ -90,7 +90,39 @@ def assess_risks(
             )
         )
 
-    if secrets:
+    sample = [item for item in secrets if item.get("sample_configuration")]
+    if sample:
+        risks.append(
+            Risk(
+                title="Sample configuration value in source",
+                severity="low",
+                likelihood="confirmed",
+                confidence=1.0,
+                consequence=(
+                    "The value is a placeholder and is not a live credential, so nothing "
+                    "leaks today. The pattern is the risk: a real value dropped into the "
+                    "same constant would be readable by anyone with repository or report "
+                    "access."
+                ),
+                recommendation=(
+                    "Leave the placeholder in place, and keep real credentials out of "
+                    "source so a later edit cannot turn this constant into a live secret."
+                ),
+                affected_components=sorted(
+                    {str(item.get("file", "")) for item in sample if item.get("file")}
+                )[:100],
+                evidence=sample[:20],
+                impact="low",
+                category="secret-sample",
+                owner_action=(
+                    "No rotation is needed for a placeholder. Confirm that the value is "
+                    "not a real credential that was masked to look like one."
+                ),
+            )
+        )
+
+    live = [item for item in secrets if not item.get("sample_configuration")]
+    if live:
         affected = sorted(
             {
                 str(item.get("file", ""))

@@ -8,7 +8,7 @@ from blackbox.scanner import analyse_project
 BAS = '''Attribute VB_Name = "modDb"
 Option Explicit
 Public Sub Open()
-    gConn.ConnectionString = "Provider=SQLOLEDB;User ID=sa;Password=fake-fixture-credential"
+    gConn.ConnectionString = "Provider=SQLOLEDB;User ID=sa;Password=Qz7#Lm2vRt"
 End Sub
 '''
 
@@ -46,4 +46,4 @@ def test_owner_action_is_not_part_of_the_evidence(tmp_path: Path):
     written = write_bundle(report, out)
     html = (out / "report.html").read_text(encoding="utf-8")
     assert "protects the report, not the system" in html
-    assert all("fake-fixture-credential" not in path.read_text(encoding="utf-8") for path in written)
+    assert all("Qz7#Lm2vRt" not in path.read_text(encoding="utf-8") for path in written)
