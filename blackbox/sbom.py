@@ -115,8 +115,35 @@ def _uuid_like(report: Mapping[str, Any]) -> str:
     return f"{digest[:8]}-{digest[8:12]}-{digest[12:16]}-{digest[16:20]}-{digest[20:32]}"
 
 
+def validate_sbom(document: Mapping[str, Any]) -> list[str]:
+    """Check the document against the official CycloneDX schema, offline.
+
+    The schema comes from the CycloneDX project's own package, so this is the
+    published schema and not a copy of it: a document that passes here passes
+    the same check the CycloneDX tooling runs.
+    """
+    try:
+        from cyclonedx.schema import SchemaVersion
+        from cyclonedx.validation.json import JsonStrictValidator
+    except ImportError:  # pragma: no cover - the extra is optional
+        raise RuntimeError(
+            "CycloneDX validation needs the 'cyclonedx' extra: "
+            "pip install 'blackbox-engineering[sbom]'"
+        )
+    version = str(document.get("specVersion") or SPEC_VERSION)
+    try:
+        schema_version = getattr(SchemaVersion, "V" + version.replace(".", "_"))
+    except AttributeError:
+        return [f"unsupported CycloneDX version {version!r}"]
+    error = JsonStrictValidator(schema_version).validate_str(json.dumps(document))
+    return [] if error is None else [str(error)]
+
+
 def write_sbom(report: Mapping[str, Any], output: Path, *, created_at: str = "") -> Path:
     document = build_sbom(report, created_at=created_at)
+    problems = validate_sbom(document)
+    if problems:
+        raise ValueError("the SBOM does not match the CycloneDX schema: " + "; ".join(problems[:3]))
     with output.open("w", encoding="utf-8") as stream:
         json.dump(document, stream, indent=2, ensure_ascii=False)
     return output

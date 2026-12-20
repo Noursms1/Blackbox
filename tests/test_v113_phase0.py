@@ -204,3 +204,92 @@ def test_the_export_does_not_change_the_report(report):
     build_sbom(report, created_at="2026-12-20T00:00:00Z")
     ExportServer(build_export(report)).list_findings({})
     assert json.dumps(report, sort_keys=True, default=str) == before
+
+
+# ---- P0: the official CycloneDX validator, offline
+def test_the_sbom_passes_the_official_cyclonedx_validator(report):
+    pytest.importorskip("cyclonedx", reason="the CycloneDX validator is an extra")
+    from blackbox.sbom import validate_sbom
+
+    document = build_sbom(report, created_at="2026-12-20T00:00:00Z")
+    assert validate_sbom(document) == []
+
+
+def test_the_cyclonedx_validator_rejects_a_broken_sbom(report):
+    pytest.importorskip("cyclonedx", reason="the CycloneDX validator is an extra")
+    from blackbox.sbom import validate_sbom
+
+    document = build_sbom(report, created_at="2026-12-20T00:00:00Z")
+    document["components"] = [{"type": "not-a-real-type", "bom-ref": "x", "name": "x"}]
+    problems = validate_sbom(document)
+    assert problems and "not-a-real-type" in problems[0]
+
+
+def test_write_sbom_refuses_a_document_the_validator_rejects(tmp_path, monkeypatch, report):
+    from blackbox import sbom as module
+
+    monkeypatch.setattr(module, "build_sbom", lambda *a, **k: {"bomFormat": "CycloneDX", "specVersion": "1.5", "components": [{"type": "nonsense"}]})
+    with pytest.raises(ValueError):
+        module.write_sbom(report, tmp_path / "sbom.json", created_at="2026-12-20T00:00:00Z")
+
+
+# ---- P0: the MCP server as a real process, over its real transport
+def test_the_mcp_server_runs_as_a_process_and_answers_the_protocol(tmp_path, export):
+    import subprocess
+    import sys
+
+    path = tmp_path / "export.json"
+    path.write_text(json.dumps(export), encoding="utf-8")
+    finding_id = export["findings"][0]["finding_id"]
+
+    messages = [
+        {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "test", "version": "0"}}},
+        {"jsonrpc": "2.0", "method": "notifications/initialized"},
+        {"jsonrpc": "2.0", "id": 2, "method": "tools/list"},
+        {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {"name": "list_findings", "arguments": {"limit": 2}}},
+        {"jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": {"name": "get_finding", "arguments": {"finding_id": finding_id}}},
+        {"jsonrpc": "2.0", "id": 5, "method": "tools/call", "params": {"name": "validate", "arguments": {}}},
+        {"jsonrpc": "2.0", "id": 6, "method": "tools/call", "params": {"name": "delete_finding", "arguments": {}}},
+        {"jsonrpc": "2.0", "id": 7, "method": "no/such/method"},
+    ]
+    payload = "\n".join(json.dumps(message) for message in messages) + "\n"
+
+    completed = subprocess.run(
+        [sys.executable, "-m", "blackbox", "export", "mcp", "--export", str(path)],
+        input=payload,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        cwd=Path(__file__).resolve().parents[1],
+    )
+    assert completed.returncode == 0, completed.stderr
+    replies = [json.loads(line) for line in completed.stdout.splitlines() if line.strip()]
+    # One reply per request, and none for the notification.
+    assert len(replies) == len(messages) - 1
+    assert replies[0]["result"]["serverInfo"]["name"] == "blackbox-export"
+    assert replies[0]["result"]["capabilities"]["tools"] == {"listChanged": False}
+    names = {tool["name"] for tool in replies[1]["result"]["tools"]}
+    assert "get_finding" in names and "validate" in names
+    listed = json.loads(replies[2]["result"]["content"][0]["text"])
+    assert listed["count"] == len(export["findings"]) and len(listed["findings"]) == 2
+    got = json.loads(replies[3]["result"]["content"][0]["text"])
+    assert got["finding"]["finding_id"] == finding_id
+    assert json.loads(replies[4]["result"]["content"][0]["text"])["valid"] is True
+    assert replies[5]["error"]["code"] == -32601
+    assert replies[6]["error"]["code"] == -32601
+
+
+def test_the_mcp_process_leaves_the_export_untouched(tmp_path, export):
+    import subprocess
+    import sys
+
+    path = tmp_path / "export.json"
+    path.write_text(json.dumps(export), encoding="utf-8")
+    before = hashlib.sha256(path.read_bytes()).hexdigest()
+    payload = json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": "list_evidence", "arguments": {}}}) + "\n"
+    subprocess.run(
+        [sys.executable, "-m", "blackbox", "export", "mcp", "--export", str(path)],
+        input=payload, capture_output=True, text=True, timeout=120,
+        cwd=Path(__file__).resolve().parents[1],
+    )
+    assert hashlib.sha256(path.read_bytes()).hexdigest() == before

@@ -24,6 +24,11 @@ dev = [
     "pytest>=8.0",
 ]
 # The demo service has its own web dependencies; its tests skip without them.
+# Phase 0: the CycloneDX validator, so an SBOM is checked against the
+# published schema offline rather than by inspection.
+sbom = [
+    "cyclonedx-python-lib>=11",
+]
 demo = [
     "fastapi==0.115.6",
     "uvicorn==0.34.0",

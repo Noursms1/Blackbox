@@ -60,6 +60,13 @@ its file read-only; a test asserts that no write-mode open, `write_text`,
 `unlink`, `os.remove` or `subprocess` appears in it, and that calling every tool
 leaves the export's bytes unchanged.
 
+The protocol is tested through a **real process**: `blackbox export mcp` is
+spawned, the messages are written to its stdin and its stdout is read back, so
+the test covers the transport and not just the handler. It drives `initialize`,
+the `initialized` notification (which must produce no reply), `tools/list`, a
+`tools/call` for a listing, a lookup and a validation, an unknown tool and an
+unknown method, and checks the export's hash is unchanged afterwards.
+
 ## 3. SBOM
 
 `blackbox export sbom --report report.json --out sbom.json --created-at <iso>`
@@ -68,6 +75,12 @@ CycloneDX 1.5. Components are the files the dependency inventory names, each wit
 its role and language as properties; relations are the inventory's own edges. No
 package, version or licence is invented: the engine does not resolve packages, so
 none is reported, and the document says so in `metadata.properties`.
+
+Every document is checked against the **published CycloneDX schema**, offline,
+by the CycloneDX project's own validator (`cyclonedx-python-lib`, the `sbom`
+extra). `write_sbom` refuses to write a document that fails, and a test feeds
+the validator a deliberately broken component to prove the check is real and
+not a rubber stamp.
 
 ## What this layer deliberately does not do
 
