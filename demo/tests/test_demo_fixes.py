@@ -207,3 +207,15 @@ def test_the_page_shows_the_result_as_soon_as_the_status_says_done(demo):
     # And the upload row for this file carries its real size.
     index = client.get("/", headers=AUTH).text
     assert "0.0 MB" not in index
+
+
+def test_the_job_page_names_the_build_the_job_was_scanned_with(demo):
+    client = _client(demo)
+    old = "a" * 31 + "b"
+    _job(demo, old, status="ok", summary={"total_files": 2}, files=[])
+    page = client.get(f"/job/{old}/", headers=AUTH).text
+    assert "build not recorded" in page
+    fresh = "c" * 31 + "d"
+    _job(demo, fresh, status="ok", summary={"total_files": 2}, files=[], engine_build="2247c9d")
+    page = client.get(f"/job/{fresh}/", headers=AUTH).text
+    assert "build 2247c9d" in page

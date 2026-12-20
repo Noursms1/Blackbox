@@ -398,6 +398,8 @@ def _run_scan(token: str, job_dir: Path, source_dir: Path, out_dir: Path) -> Non
         if completed.returncode != 0 or not report_path.is_file():
             job.update(
                 status="failed",
+                engine_build=ENGINE_BUILD,
+                app_version=APP_VERSION,
                 duration_seconds=duration,
                 exit_code=completed.returncode,
                 stdout=completed.stdout[-4000:],
@@ -408,6 +410,8 @@ def _run_scan(token: str, job_dir: Path, source_dir: Path, out_dir: Path) -> Non
             report = json.loads(report_path.read_text(encoding="utf-8"))
             job.update(
                 status="ok",
+                engine_build=ENGINE_BUILD,
+                app_version=APP_VERSION,
                 duration_seconds=duration,
                 summary=report.get("summary", {}),
                 coverage=report.get("coverage", {}),
@@ -541,7 +545,7 @@ def job_page(token: str) -> HTMLResponse:
             "project comes back with zero legacy files, which is a result, not a failure.</p>"
         )
     body = f"""<h1>{html.escape(job.get('name', 'job'))}</h1>
-<p class="sub">Engine {html.escape(str(job.get('product_version')))} &middot; build {html.escape(ENGINE_BUILD)} &middot; scanned in {job.get('duration_seconds')} s
+<p class="sub">Engine {html.escape(str(job.get('product_version')))} &middot; build {html.escape(str(job.get('engine_build') or 'not recorded'))} &middot; scanned in {job.get('duration_seconds')} s
 &middot; {job.get('files_in_zip', '?')} files in the zip &middot; {html.escape(job.get('created', ''))}</p>
 <p class="sub">Languages detected: {lang_line}</p>
 {legacy_note}
