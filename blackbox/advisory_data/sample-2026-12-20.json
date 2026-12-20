@@ -1,0 +1,28 @@
+{
+  "source": "sample snapshot, hand-curated for testing the mapping",
+  "snapshot": "2026-12-20",
+  "note": "Three advisories, kept so the mapping can be tested offline. This is not a vulnerability feed and must not be used as one.",
+  "advisories": [
+    {
+      "id": "CVE-2021-44228",
+      "package": {"ecosystem": "maven", "name": "log4j-core"},
+      "affected": {"introduced": "2.0.0", "fixed": "2.15.0"},
+      "cvss": 10.0,
+      "summary": "Remote code execution through a crafted lookup in a logged string."
+    },
+    {
+      "id": "CVE-2021-23337",
+      "package": {"ecosystem": "npm", "name": "lodash"},
+      "affected": {"introduced": "0.0.0", "fixed": "4.17.21"},
+      "cvss": 7.2,
+      "summary": "Command injection through the template function."
+    },
+    {
+      "id": "CVE-2018-18074",
+      "package": {"ecosystem": "pypi", "name": "requests"},
+      "affected": {"introduced": "2.0.0", "fixed": "2.20.0"},
+      "cvss": 7.5,
+      "summary": "The Authorization header is kept on a redirect to another host."
+    }
+  ]
+}

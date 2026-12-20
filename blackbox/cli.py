@@ -723,6 +723,12 @@ def _run_export(argv: list[str]) -> int:
     sbom.add_argument("--out", type=Path, required=True, help="Where to write the SBOM.")
     sbom.add_argument("--created-at", default="", help="Snapshot timestamp recorded in the SBOM.")
 
+    advisories = sub.add_parser("advisories", help="Map a package inventory to an offline advisory snapshot.")
+    advisories.add_argument("--manifest", type=Path, action="append", default=[], help="A manifest to read packages from (package.json, requirements.txt). Repeatable.")
+    advisories.add_argument("--inventory", type=Path, default=None, help="A JSON inventory: {packages: [{name, version, ecosystem}]}.")
+    advisories.add_argument("--db", type=Path, required=True, help="The advisory snapshot to match against.")
+    advisories.add_argument("--out", type=Path, required=True, help="Where to write the mapping.")
+
     mcp = sub.add_parser("mcp", help="Serve an export read-only over MCP on stdio.")
     mcp.add_argument("--export", type=Path, required=True, help="Path to the versioned export.")
 
@@ -742,6 +748,26 @@ def _run_export(argv: list[str]) -> int:
         report = _json.loads(args.report.read_text(encoding="utf-8"))
         path = write_sbom(report, args.out, created_at=args.created_at)
         print(f"SBOM: {path}")
+        return 0
+
+    if args.export_command == "advisories":
+        from blackbox.advisories import load_advisories, map_inventory, read_manifest
+
+        inventory: list[dict] = []
+        for manifest in args.manifest:
+            inventory.extend(read_manifest(manifest))
+        if args.inventory:
+            payload = _json.loads(args.inventory.read_text(encoding="utf-8"))
+            inventory.extend(payload.get("packages") or [])
+        snapshot = load_advisories(args.db)
+        mapping = map_inventory(inventory, snapshot)
+        with args.out.open("w", encoding="utf-8") as stream:
+            _json.dump(mapping, stream, indent=2, ensure_ascii=False)
+        print(
+            f"Advisories: {mapping['summary']['matched']} matched, "
+            f"{mapping['summary']['unresolved']} unresolved, "
+            f"{mapping['summary']['no_advisory']} with no advisory -> {args.out}"
+        )
         return 0
 
     from blackbox.mcp import serve
