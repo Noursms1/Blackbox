@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "blackbox.export/v1",
+  "title": "BLACKBOX export, version 1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "schema_version", "generator", "run", "claim_vocabulary", "summary", "findings", "evidence", "call_graph", "risks", "provenance"],
+  "properties": {
+    "schema": {"const": "blackbox.export/v1"},
+    "schema_version": {"type": "string"},
+    "generator": {
+      "type": "object",
+      "required": ["product", "version"],
+      "properties": {"product": {"type": "string"}, "version": {"type": "string"}},
+      "additionalProperties": false
+    },
+    "run": {
+      "type": "object",
+      "required": ["input", "exported_at", "report_sha256", "engine_commit"],
+      "properties": {
+        "input": {"type": "string"},
+        "exported_at": {"type": "string"},
+        "report_sha256": {"type": "string"},
+        "engine_commit": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "claim_vocabulary": {"type": "object"},
+    "summary": {
+      "type": "object",
+      "required": ["total_files", "legacy_files", "findings", "risks", "evidence", "graph_nodes", "graph_edges"],
+      "properties": {
+        "total_files": {"type": ["integer", "null"]},
+        "legacy_files": {"type": ["integer", "null"]},
+        "findings": {"type": "integer"},
+        "risks": {"type": "integer"},
+        "evidence": {"type": "integer"},
+        "graph_nodes": {"type": "integer"},
+        "graph_edges": {"type": "integer"}
+      },
+      "additionalProperties": false
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["finding_id", "engine_id", "title", "file", "line", "severity", "category", "source", "risk_ids", "evidence_sha256", "provenance"],
+        "properties": {
+          "finding_id": {"type": "string", "pattern": "^BF-[0-9a-f]{16}(-[0-9]+)?$"},
+          "engine_id": {"type": ["string", "null"]},
+          "title": {"type": "string"},
+          "file": {"type": "string"},
+          "line": {"type": ["integer", "null"]},
+          "severity": {"type": ["string", "null"]},
+          "category": {"type": ["string", "null"]},
+          "source": {"type": ["string", "null"]},
+          "risk_ids": {"type": "array", "items": {"type": "string"}},
+          "evidence_sha256": {"type": "string"},
+          "claim": {"type": ["string", "null"]},
+          "probability": {"type": ["number", "null"]},
+          "context_count": {"type": ["integer", "null"]},
+          "further_contexts": {"type": ["integer", "null"]},
+          "contexts_ref": {"type": ["string", "null"]},
+          "provenance": {"type": "object"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["evidence_id", "file", "line", "excerpt_sha256", "excerpt"],
+        "properties": {
+          "evidence_id": {"type": "string", "pattern": "^BE-[0-9a-f]{16}$"},
+          "file": {"type": "string"},
+          "line": {"type": ["integer", "null"]},
+          "excerpt_sha256": {"type": "string"},
+          "excerpt": {"type": "string"},
+          "uses": {"type": "array"},
+          "risk": {"type": ["string", "null"]},
+          "citations": {"type": "integer"}
+        },
+        "additionalProperties": false
+      }
+    },
+    "call_graph": {
+      "type": "object",
+      "required": ["nodes", "edges"],
+      "properties": {
+        "nodes": {"type": "array", "items": {"type": "object", "required": ["id", "kind"], "properties": {"id": {"type": "string"}, "kind": {"type": ["string", "null"]}, "label": {"type": ["string", "null"]}, "path": {"type": ["string", "null"]}, "language": {"type": ["string", "null"]}, "legacy": {"type": ["boolean", "null"]}}, "additionalProperties": false}},
+        "edges": {"type": "array", "items": {"type": "object", "required": ["source", "target"], "properties": {"source": {"type": ["string", "null"]}, "target": {"type": ["string", "null"]}, "type": {"type": ["string", "null"]}, "confidence": {"type": ["number", "null"]}}, "additionalProperties": false}}
+      },
+      "additionalProperties": false
+    },
+    "risks": {"type": "array"},
+    "provenance": {"type": "object", "required": ["engine", "product_version", "method"], "properties": {"engine": {"type": "string"}, "product_version": {"type": "string"}, "method": {"type": "string"}}, "additionalProperties": false}
+  }
+}

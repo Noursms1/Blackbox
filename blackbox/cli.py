@@ -702,6 +702,54 @@ def _run_repo(argv: list[str]) -> int:
         return 2
 
 
+def _run_export(argv: list[str]) -> int:
+    """Phase 0: the versioned export, the SBOM and the read-only MCP surface.
+
+    Each reads a report the engine already wrote. None of them analyses
+    anything, and none of them can change a result.
+    """
+    import json as _json
+
+    parser = argparse.ArgumentParser(prog="blackbox export")
+    sub = parser.add_subparsers(dest="export_command", required=True)
+
+    versioned = sub.add_parser("json", help="Write the versioned export of a report.")
+    versioned.add_argument("--report", type=Path, required=True, help="Path to report.json.")
+    versioned.add_argument("--out", type=Path, required=True, help="Where to write the export.")
+    versioned.add_argument("--input-label", default="", help="What was analysed, recorded in the export.")
+
+    sbom = sub.add_parser("sbom", help="Write a CycloneDX SBOM from the dependency inventory.")
+    sbom.add_argument("--report", type=Path, required=True, help="Path to report.json.")
+    sbom.add_argument("--out", type=Path, required=True, help="Where to write the SBOM.")
+    sbom.add_argument("--created-at", default="", help="Snapshot timestamp recorded in the SBOM.")
+
+    mcp = sub.add_parser("mcp", help="Serve an export read-only over MCP on stdio.")
+    mcp.add_argument("--export", type=Path, required=True, help="Path to the versioned export.")
+
+    args = parser.parse_args(argv)
+
+    if args.export_command == "json":
+        from blackbox.export import write_export
+
+        report = _json.loads(args.report.read_text(encoding="utf-8"))
+        path = write_export(report, args.out, input_label=args.input_label)
+        print(f"Export: {path}")
+        return 0
+
+    if args.export_command == "sbom":
+        from blackbox.sbom import write_sbom
+
+        report = _json.loads(args.report.read_text(encoding="utf-8"))
+        path = write_sbom(report, args.out, created_at=args.created_at)
+        print(f"SBOM: {path}")
+        return 0
+
+    from blackbox.mcp import serve
+
+    serve(args.export)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
 
@@ -714,6 +762,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_ledger(argv[1:])
         if argv and argv[0] == "repo":
             return _run_repo(argv[1:])
+        if argv and argv[0] == "export":
+            return _run_export(argv[1:])
 
         # Legacy mode (including --help / -h)
         if not argv or argv[0] in {"-h", "--help"}:
