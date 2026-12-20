@@ -1,0 +1,48 @@
+# Blackbox demo service
+
+The small web service that runs at the public demo: token-protected upload of a
+project zip, a background scan, and the report served back.
+
+## Where this came from
+
+Imported unmodified from the running deployment on 2026-12-20. Before this
+import it existed only as five untracked files in a working directory and as the
+image Railway built from them, so this directory is now the only durable copy of
+the source.
+
+| File | sha256 of the imported copy |
+| --- | --- |
+| `app.py` | `7300a126073c9a27c04daef0b77f4e7164b4efd00ea64b8ca5f40096a57c01ad` |
+| `Dockerfile` | `abddbbfa2b9d05f71f91929cccfbd7c4c706cb9534f18f72c8074d2b7cbe0d24` |
+| `requirements.txt` | `d8f59be18f5cda664733db3901b8aa9a825ea6531d5a25f7479b6709fbba3111` |
+| `.dockerignore` | `0e8f9f122bb9d321058bf1aa63a4c747fa9bedf8f3f037b9f80563d28675be23` |
+| `build_commit.txt` | `fa53a95a5d73b56219df21363942860faed7719a753dfd137d4bd552b0b78f86` |
+
+`build_commit.txt` reads `8c8ef01f`, which is what the live service reports at
+`/healthz`, so the imported app.py is the version that is serving.
+
+The Dockerfile is the one change to the imported files: it now copies from the
+repository root (`COPY demo/app.py ./app.py`) because the build context moved
+from a scratch directory to this repository. Nothing else in it changed, and the
+Railway build path is declared in `railway.toml` at the repository root.
+
+## Running it
+
+```
+pip install -r demo/requirements.txt
+AUTH_TOKEN=dev DATA_DIR=/tmp/blackbox-demo COOKIE_SECURE=0 \
+  uvicorn app:app --app-dir demo --port 8080
+```
+
+`DATA_DIR` is where jobs and the upload log live. The service needs the engine
+installed (`pip install -e .` at the repository root) because it scans by
+running `python -m blackbox`.
+
+## Tests
+
+```
+python -m pytest demo/tests
+```
+
+The tests skip themselves when `fastapi` is not installed, so the engine's own
+suite does not depend on the demo's dependencies.

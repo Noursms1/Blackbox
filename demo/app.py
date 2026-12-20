@@ -1,0 +1,507 @@
+"""Blackbox demo service: authenticated upload, background scan, report serving.
+
+Every route requires the shared token (bearer header or HTTP basic password).
+Each job gets its own unguessable path token. Scans run in a background thread,
+so the upload request returns at once and the job page reports progress.
+"""
+
+from __future__ import annotations
+
+import base64
+import hmac
+import html
+import json
+import os
+import secrets
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import traceback
+import zipfile
+from pathlib import Path
+
+from fastapi import FastAPI, Request, UploadFile
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
+
+APP_VERSION = "0.8.5"
+try:
+    ENGINE_BUILD = Path(__file__).with_name("build_commit.txt").read_text(encoding="utf-8").strip()
+except Exception:
+    ENGINE_BUILD = "unknown"
+AUTH_TOKEN = os.environ.get("AUTH_TOKEN", "").strip()
+DATA_DIR = Path(os.environ.get("DATA_DIR", "/data")).resolve()
+JOBS_DIR = DATA_DIR / "jobs"
+ATTEMPTS = DATA_DIR / "uploads.jsonl"
+MAX_ZIP_BYTES = int(os.environ.get("MAX_ZIP_BYTES", str(60 * 1024 * 1024)))
+MAX_UNCOMPRESSED = int(os.environ.get("MAX_UNCOMPRESSED_BYTES", str(250 * 1024 * 1024)))
+MAX_FILES = int(os.environ.get("MAX_FILES", "5000"))
+SCAN_TIMEOUT = int(os.environ.get("SCAN_TIMEOUT_SECONDS", "600"))
+
+app = FastAPI(title="Blackbox demo", docs_url=None, redoc_url=None, openapi_url=None)
+
+
+def _mb(n: int) -> str:
+    return f"{n / (1024 * 1024):.1f} MB"
+
+
+def _log(message: str) -> None:
+    print(f"[demo] {message}", flush=True)
+
+
+def _record_attempt(name: str, size: int, outcome: str, reason: str = "", token: str = "") -> None:
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        with ATTEMPTS.open("a", encoding="utf-8") as handle:
+            handle.write(
+                json.dumps(
+                    {
+                        "at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                        "name": name,
+                        "bytes": size,
+                        "outcome": outcome,
+                        "reason": reason,
+                        "token": token,
+                    }
+                )
+                + "\n"
+            )
+    except Exception:
+        pass
+    _log(f"upload name={name!r} bytes={size} outcome={outcome} reason={reason!r}")
+
+
+def _recent_attempts(limit: int = 12) -> list[dict]:
+    if not ATTEMPTS.is_file():
+        return []
+    rows = []
+    for line in ATTEMPTS.read_text(encoding="utf-8", errors="replace").splitlines()[-200:]:
+        try:
+            rows.append(json.loads(line))
+        except Exception:
+            continue
+    return list(reversed(rows))[:limit]
+
+
+def _authorised(request: Request) -> bool:
+    if not AUTH_TOKEN:
+        return False
+    header = request.headers.get("authorization", "")
+    lowered = header.lower()
+    if lowered.startswith("bearer "):
+        return hmac.compare_digest(header[7:].strip(), AUTH_TOKEN)
+    if lowered.startswith("basic "):
+        try:
+            decoded = base64.b64decode(header[6:].strip()).decode("utf-8", "replace")
+        except Exception:
+            return False
+        _, _, password = decoded.partition(":")
+        return hmac.compare_digest(password, AUTH_TOKEN)
+    return False
+
+
+def _unauthorised(request: Request):
+    """A 401 the browser can show. Same basic-auth challenge, readable body."""
+    wants_html = "text/html" in request.headers.get("accept", "")
+    headers = {"WWW-Authenticate": 'Basic realm="Blackbox demo"'}
+    if wants_html:
+        body = _page(
+            "Password required",
+            "<h1>This demo is private</h1>"
+            '<p class="sub">It needs the access password. Your browser should ask for it: '
+            "any username, and the demo password in the password field.</p>"
+            '<p class="sub">If no prompt appeared, open this page in your normal browser '
+            "(not inside a chat app), or reload it.</p>",
+        )
+        return HTMLResponse(body.body, status_code=401, headers=headers)
+    return JSONResponse({"error": "unauthorised"}, status_code=401, headers=headers)
+
+
+COOKIE_NAME = "blackbox_demo"
+COOKIE_MAX_AGE = 12 * 3600
+COOKIE_SECURE = os.environ.get("COOKIE_SECURE", "1") != "0"
+
+
+def _cookie_value() -> str:
+    nonce = secrets.token_hex(8)
+    sig = hmac.new(AUTH_TOKEN.encode(), nonce.encode(), "sha256").hexdigest()[:32]
+    return f"{nonce}.{sig}"
+
+
+def _cookie_ok(value: str | None) -> bool:
+    if not value or "." not in value or not AUTH_TOKEN:
+        return False
+    nonce, _, sig = value.partition(".")
+    expected = hmac.new(AUTH_TOKEN.encode(), nonce.encode(), "sha256").hexdigest()[:32]
+    return hmac.compare_digest(sig, expected)
+
+
+@app.get("/enter")
+def enter(t: str = ""):
+    """The one-tap front door: the link carries the token once, this sets the
+    session cookie and lands on the app without leaving the token anywhere."""
+    if not AUTH_TOKEN or not hmac.compare_digest(t, AUTH_TOKEN):
+        return _unauthorised(_HtmlRequest())
+    landing = HTMLResponse(
+        """<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="refresh" content="0;url=/">
+<title>Blackbox demo</title><style>body{font:15px -apple-system,Segoe UI,Roboto,sans-serif;background:#0f1115;color:#e6e8ee;padding:40px}</style>
+</head><body><p>Opening the demo… <a href="/">Continue</a></p>
+<script>location.replace("/");</script></body></html>""",
+        status_code=200,
+        headers={"Referrer-Policy": "no-referrer", "Cache-Control": "no-store"},
+    )
+    landing.set_cookie(
+        COOKIE_NAME, _cookie_value(), max_age=COOKIE_MAX_AGE,
+        httponly=True, samesite="lax", secure=COOKIE_SECURE, path="/",
+    )
+    return landing
+
+
+class _HtmlRequest:
+    """Minimal stand-in so the 401 page renders as HTML from /enter."""
+
+    headers = {"accept": "text/html"}
+
+
+@app.middleware("http")
+async def require_token(request: Request, call_next):
+    if request.url.path == "/enter":
+        return await call_next(request)
+    if not _authorised(request) and not _cookie_ok(request.cookies.get(COOKIE_NAME)):
+        return _unauthorised(request)
+    return await call_next(request)
+
+
+STYLE = """
+body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:#0f1115;color:#e6e8ee}
+main{max-width:900px;margin:0 auto;padding:32px 20px 64px}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:16px;margin:28px 0 8px}
+p.sub{color:#98a1b3;margin:0 0 24px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:left;padding:7px 8px;border-bottom:1px solid #232733;vertical-align:top}
+th{color:#98a1b3;font-weight:600}
+a{color:#7cc4ff}code,pre{background:#1a1e27;padding:2px 6px;border-radius:4px}
+pre{padding:12px;overflow:auto;font-size:12px}
+form{margin:18px 0;padding:16px;border:1px solid #232733;border-radius:10px;background:#141821}
+input[type=file]{color:#e6e8ee}
+button{background:#2563eb;color:#fff;border:0;padding:9px 16px;border-radius:8px;font-size:14px;cursor:pointer}
+.notice{border:1px solid #6b2b2b;background:#1e1214;color:#ffb4b4;padding:12px 14px;border-radius:8px;margin:16px 0}
+.ok{color:#8ce99a}.warn{color:#ffd43b}.bad{color:#ff8787}
+.caps{color:#98a1b3;font-size:13px}
+"""
+
+
+def _page(title: str, body: str, refresh: int | None = None) -> HTMLResponse:
+    meta = f'<meta http-equiv="refresh" content="{refresh}">' if refresh else ""
+    return HTMLResponse(
+        f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">{meta}
+<title>{html.escape(title)}</title><style>{STYLE}</style></head>
+<body><main>{body}</main></body></html>"""
+    )
+
+
+def _caps_line() -> str:
+    return (
+        f'<p class="caps">Limits: zip up to {_mb(MAX_ZIP_BYTES)}, '
+        f'up to {_mb(MAX_UNCOMPRESSED)} once unzipped, up to {MAX_FILES} files, '
+        f'scan timeout {SCAN_TIMEOUT} s.</p>'
+    )
+
+
+def _job_dirs():
+    if not JOBS_DIR.is_dir():
+        return []
+    return sorted(
+        (p for p in JOBS_DIR.iterdir() if (p / "job.json").is_file()),
+        key=lambda p: (p / "job.json").stat().st_mtime,
+        reverse=True,
+    )
+
+
+def _load_job(token: str) -> dict | None:
+    if not token.isalnum() or len(token) != 32:
+        return None
+    path = JOBS_DIR / token / "job.json"
+    if not path.is_file():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+
+def _save_job(token: str, job: dict) -> None:
+    (JOBS_DIR / token / "job.json").write_text(json.dumps(job, indent=1), encoding="utf-8")
+
+
+@app.get("/", response_class=HTMLResponse)
+def index() -> HTMLResponse:
+    rows = []
+    for job_dir in _job_dirs():
+        job = json.loads((job_dir / "job.json").read_text(encoding="utf-8"))
+        summary = job.get("summary") or {}
+        status = job.get("status", "?")
+        css = {"ok": "ok", "failed": "bad", "running": "warn", "queued": "warn"}.get(status, "")
+        rows.append(
+            f"<tr><td><a href=\"/job/{job['token']}/\">{html.escape(job.get('name', 'job'))}</a></td>"
+            f"<td class=\"{css}\">{html.escape(status)}</td>"
+            f"<td>{summary.get('total_files', '-')}</td>"
+            f"<td>{summary.get('risks', '-')}</td>"
+            f"<td>{html.escape(job.get('created', ''))}</td></tr>"
+        )
+    table = (
+        "<table><tr><th>Job</th><th>Status</th><th>Files</th><th>Risks</th><th>Created</th></tr>"
+        + "".join(rows)
+        + "</table>"
+        if rows
+        else '<p class="sub">No jobs yet.</p>'
+    )
+    attempts = _recent_attempts()
+    if attempts:
+        arows = "".join(
+            f"<tr><td>{html.escape(a.get('name') or '')}</td><td>{_mb(int(a.get('bytes') or 0))}</td>"
+            f"<td class=\"{'ok' if a.get('outcome') == 'accepted' else 'bad'}\">{html.escape(a.get('outcome') or '')}</td>"
+            f"<td>{html.escape(a.get('reason') or '')}</td><td>{html.escape(a.get('at') or '')}</td></tr>"
+            for a in attempts
+        )
+        atable = (
+            "<table><tr><th>Upload</th><th>Size</th><th>Result</th><th>Reason</th><th>When</th></tr>"
+            + arows
+            + "</table>"
+        )
+    else:
+        atable = ""
+    body = f"""<h1>Blackbox {APP_VERSION}</h1>
+<p class="sub">Legacy system intelligence. Upload a project zip; the report is written to the mounted volume and kept after the scan.</p>
+<form action="/scan" method="post" enctype="multipart/form-data">
+<input type="file" name="file" required>
+<button type="submit">Scan</button>
+</form>
+{_caps_line()}
+<h2>Jobs</h2>{table}
+<h2>Recent uploads</h2>{atable or '<p class="sub">Nothing uploaded yet.</p>'}"""
+    return _page("Blackbox demo", body)
+
+
+def _safe_extract(archive: zipfile.ZipFile, target: Path) -> int:
+    total = 0
+    count = 0
+    for info in archive.infolist():
+        name = info.filename
+        if name.endswith("/"):
+            continue
+        if name.startswith("/") or ".." in Path(name).parts or (len(name) > 1 and name[1] == ":"):
+            raise ValueError(f"the zip contains an unsafe path: {name}")
+        count += 1
+        if count > MAX_FILES:
+            raise ValueError(f"the zip holds more than {MAX_FILES} files")
+        total += info.file_size
+        if total > MAX_UNCOMPRESSED:
+            raise ValueError(f"the zip expands to more than {_mb(MAX_UNCOMPRESSED)}")
+        destination = target / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with archive.open(info) as source, destination.open("wb") as sink:
+            while True:
+                chunk = source.read(65536)
+                if not chunk:
+                    break
+                sink.write(chunk)
+    return count
+
+
+def _run_scan(token: str, job_dir: Path, source_dir: Path, out_dir: Path) -> None:
+    started = time.time()
+    job = _load_job(token) or {}
+    try:
+        env = dict(os.environ)
+        env["HOME"] = str(job_dir)
+        env["PYTHONUNBUFFERED"] = "1"
+        completed = subprocess.run(
+            [sys.executable, "-m", "blackbox", str(source_dir), "--out", str(out_dir)],
+            cwd=str(Path(__file__).resolve().parent),
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=SCAN_TIMEOUT,
+        )
+        duration = round(time.time() - started, 1)
+        report_path = out_dir / "report.json"
+        if completed.returncode != 0 or not report_path.is_file():
+            job.update(
+                status="failed",
+                duration_seconds=duration,
+                exit_code=completed.returncode,
+                stdout=completed.stdout[-4000:],
+                stderr=completed.stderr[-4000:],
+            )
+            _log(f"scan failed token={token} exit={completed.returncode}")
+        else:
+            report = json.loads(report_path.read_text(encoding="utf-8"))
+            job.update(
+                status="ok",
+                duration_seconds=duration,
+                summary=report.get("summary", {}),
+                coverage=report.get("coverage", {}),
+                product_version=(report.get("product") or {}).get("version"),
+                files=sorted(p.name for p in out_dir.iterdir() if p.is_file()),
+                cli_stdout=completed.stdout[-4000:],
+            )
+            _log(f"scan ok token={token} seconds={duration} files={job['summary'].get('total_files')}")
+    except subprocess.TimeoutExpired:
+        job.update(status="failed", stderr=f"the scan did not finish within {SCAN_TIMEOUT} s")
+        _log(f"scan timeout token={token}")
+    except Exception:
+        job.update(status="failed", stderr=traceback.format_exc()[-4000:])
+        _log(f"scan error token={token}")
+    finally:
+        _save_job(token, job)
+        # The uploaded source and the zip are not kept: only the report survives.
+        shutil.rmtree(source_dir, ignore_errors=True)
+        try:
+            (job_dir / "upload.zip").unlink()
+        except FileNotFoundError:
+            pass
+
+
+@app.post("/scan")
+async def scan(request: Request, file: UploadFile):
+    name = file.filename or "upload.zip"
+    payload = await file.read()
+    size = len(payload)
+
+    if not payload:
+        _record_attempt(name, size, "rejected", "the upload was empty")
+        return _page("Empty upload", "<h1>Empty upload</h1>"
+                     '<p class="sub">The file arrived empty. Pick a .zip and try again.</p>'
+                     f"{_caps_line()}<p><a href=\"/\">Back</a></p>", refresh=5)
+    if size > MAX_ZIP_BYTES:
+        reason = f"your file is {_mb(size)}; this demo accepts zips up to {_mb(MAX_ZIP_BYTES)}"
+        _record_attempt(name, size, "rejected", reason)
+        return _page("Too large", f"<h1>Not scanned: the file is too large</h1>"
+                     f'<div class="notice">{html.escape(name)} is {_mb(size)}. '
+                     f'This demo accepts zips up to {_mb(MAX_ZIP_BYTES)}.</div>'
+                     f"{_caps_line()}<p><a href=\"/\">Back</a></p>", refresh=5)
+
+    token = secrets.token_hex(16)
+    job_dir = JOBS_DIR / token
+    source_dir = job_dir / "src"
+    out_dir = job_dir / "out"
+    source_dir.mkdir(parents=True, exist_ok=True)
+    zip_path = job_dir / "upload.zip"
+    zip_path.write_bytes(payload)
+
+    try:
+        with zipfile.ZipFile(zip_path) as archive:
+            count = _safe_extract(archive, source_dir)
+    except (zipfile.BadZipFile, ValueError) as exc:
+        shutil.rmtree(job_dir, ignore_errors=True)
+        message = (
+            "the file is not a readable zip archive"
+            if isinstance(exc, zipfile.BadZipFile)
+            else str(exc)
+        )
+        _record_attempt(name, size, "rejected", message)
+        return _page("Rejected", f"<h1>Not scanned: the archive was rejected</h1>"
+                     f'<div class="notice">{html.escape(name)}: {html.escape(message)}.</div>'
+                     f"{_caps_line()}<p><a href=\"/\">Back</a></p>", refresh=5)
+
+    job = {
+        "token": token,
+        "name": name,
+        "bytes": size,
+        "files_in_zip": count,
+        "created": time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
+        "status": "queued",
+    }
+    _save_job(token, job)
+    _record_attempt(name, size, "accepted", f"{count} files in the zip", token)
+    threading.Thread(target=_run_scan, args=(token, job_dir, source_dir, out_dir), daemon=True).start()
+    return RedirectResponse(f"/job/{token}/", status_code=303)
+
+
+@app.get("/job/{token}/", response_class=HTMLResponse)
+def job_page(token: str) -> HTMLResponse:
+    job = _load_job(token)
+    if job is None:
+        return _page("Not found", "<h1>Not found</h1><p class=\"sub\">No such job.</p>"
+                     "<p><a href=\"/\">Back</a></p>")
+    status = job.get("status")
+    summary = job.get("summary") or {}
+    coverage = job.get("coverage") or {}
+
+    if status in ("queued", "running"):
+        body = f"""<h1>{html.escape(job.get('name', 'job'))}</h1>
+<p class="sub">Scan in progress. This page refreshes itself.</p>
+<div class="notice">The scan is running on the host. A small project takes seconds; a large one can take a few minutes.</div>
+<p class="caps">Uploaded {_mb(int(job.get('bytes') or 0))}, {job.get('files_in_zip', '?')} files, started {html.escape(job.get('created', ''))}.</p>
+<p><a href="/">Back</a></p>"""
+        return _page("Scanning", body, refresh=3)
+
+    if status != "ok":
+        detail = (job.get("stderr") or job.get("stdout") or "")[-2500:]
+        body = f"""<h1>Scan failed</h1>
+<p class="sub">{html.escape(job.get('name', 'job'))}</p>
+<div class="notice">The engine could not finish this archive. The reason it gave is below.</div>
+<pre>{html.escape(detail) or 'no output'}</pre>
+<p><a href="/">Back</a></p>"""
+        return _page("Scan failed", body)
+
+    rows = "".join(
+        f"<tr><td><a href=\"/job/{token}/files/{html.escape(name)}\">{html.escape(name)}</a></td></tr>"
+        for name in job.get("files", [])
+    )
+    metrics = "".join(
+        f"<tr><th>{html.escape(str(key))}</th><td>{html.escape(str(value))}</td></tr>"
+        for key, value in summary.items()
+    )
+    languages = summary.get("languages") or {}
+    if languages:
+        lang_line = ", ".join(f"{html.escape(str(k))} ({v})" for k, v in languages.items())
+    else:
+        lang_line = "none recognised"
+    legacy = summary.get("legacy_files", 0)
+    if legacy:
+        legacy_note = f'<p class="sub">{legacy} file(s) in a legacy language were analysed.</p>'
+    else:
+        legacy_note = (
+            '<p class="sub"><strong>No legacy-language files were found in this archive.</strong> '
+            "The engine reports what it did analyse below; a JavaScript, web or configuration "
+            "project comes back with zero legacy files, which is a result, not a failure.</p>"
+        )
+    body = f"""<h1>{html.escape(job.get('name', 'job'))}</h1>
+<p class="sub">Engine {html.escape(str(job.get('product_version')))} &middot; build {html.escape(ENGINE_BUILD)} &middot; scanned in {job.get('duration_seconds')} s
+&middot; {job.get('files_in_zip', '?')} files in the zip &middot; {html.escape(job.get('created', ''))}</p>
+<p class="sub">Languages detected: {lang_line}</p>
+{legacy_note}
+<p><a href="/job/{token}/files/report.html">Open the report</a></p>
+<h2>Summary</h2><table>{metrics}</table>
+<h2>Coverage</h2><table>{''.join(f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>" for k, v in coverage.items())}</table>
+<h2>Files</h2><table>{rows}</table>
+<p><a href="/">Back</a></p>"""
+    return _page(job.get("name", "Job"), body)
+
+
+@app.get("/job/{token}/files/{name}")
+def job_file(token: str, name: str):
+    job = _load_job(token)
+    if job is None or job.get("status") != "ok":
+        return JSONResponse({"error": "not found"}, status_code=404)
+    if name not in (job.get("files") or []):
+        return JSONResponse({"error": "not found"}, status_code=404)
+    out_dir = (JOBS_DIR / token / "out").resolve()
+    path = (out_dir / name).resolve()
+    if path.parent != out_dir or not path.is_file():
+        return JSONResponse({"error": "not found"}, status_code=404)
+    media = "text/html" if name.endswith(".html") else "application/octet-stream"
+    return FileResponse(path, media_type=media, headers={"X-Robots-Tag": "noindex"})
+
+
+@app.get("/healthz")
+def healthz():
+    return {"ok": True, "engine": APP_VERSION, "build": ENGINE_BUILD, "data_dir": str(DATA_DIR),
+            "limits": {"zip_bytes": MAX_ZIP_BYTES, "uncompressed_bytes": MAX_UNCOMPRESSED,
+                       "files": MAX_FILES, "timeout_seconds": SCAN_TIMEOUT}}
