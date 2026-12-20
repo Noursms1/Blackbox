@@ -1,0 +1,10 @@
+*.pyc
+.git
+.gitignore
+.railway
+.venv
+__pycache__
+archive
+demo/tests
+docs
+tests

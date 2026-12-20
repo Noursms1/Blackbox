@@ -15,7 +15,7 @@ the source.
 | `app.py` | `7300a126073c9a27c04daef0b77f4e7164b4efd00ea64b8ca5f40096a57c01ad` |
 | `Dockerfile` | `abddbbfa2b9d05f71f91929cccfbd7c4c706cb9534f18f72c8074d2b7cbe0d24` |
 | `requirements.txt` | `d8f59be18f5cda664733db3901b8aa9a825ea6531d5a25f7479b6709fbba3111` |
-| `.dockerignore` | `0e8f9f122bb9d321058bf1aa63a4c747fa9bedf8f3f037b9f80563d28675be23` |
+| `.dockerignore` | `0e8f9f122bb9d321058bf1aa63a4c747fa9bedf8f3f037b9f80563d28675be23` (now at the repository root, since that is the build context) |
 | `build_commit.txt` | `fa53a95a5d73b56219df21363942860faed7719a753dfd137d4bd552b0b78f86` |
 
 `build_commit.txt` read `8c8ef01f` at import, which is what the live service
