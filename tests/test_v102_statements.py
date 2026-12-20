@@ -394,10 +394,13 @@ def test_renaming_the_whole_project_leaves_the_confidence_vector_identical(tmp_p
         for title in before_rows
     )
     def labels(report: dict) -> list[str]:
+        from blackbox.occurrences import contexts_for
+
+        view = report["probability"]
         return [
             item["screen"]
-            for row in report["probability"]["items"]
-            for item in row["contexts"]
+            for row in view["items"]
+            for item in contexts_for(view, row)
             if item["screen"]
         ]
 

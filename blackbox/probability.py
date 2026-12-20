@@ -20,6 +20,7 @@ import re
 from typing import Any, Iterable, Mapping
 
 from blackbox.scoring import centrality_for, exposure_for, priority_score
+from blackbox.occurrences import OccurrenceTable
 from blackbox.statements import Statement, enclosing_procedure, logical_statement
 
 METHOD = (
@@ -270,6 +271,7 @@ def estimate(
     observed_line: int | None = None,
     trace_source: str = "",
     occurrences: list[dict[str, Any]] | None = None,
+    occurrence_table: "OccurrenceTable | None" = None,
     method_note: str,
     graph_files: int = 0,
     graph_edges: int = 0,
@@ -753,15 +755,37 @@ def estimate(
         "higher": higher,
         "lower": lower,
         "placeholder_note": placeholder_note,
-        "contexts": [
-            {
-                "screen": key[0],
-                "procedure": key[1],
-                "shape": key[2],
-                "occurrences": places,
-            }
-            for key, places in contexts.items()
-        ],
+        # The contexts themselves live once in the report's occurrence table;
+        # the row carries the reference and the counts that were computed from
+        # them, so nothing about the finding changes, only where the list sits.
+        "contexts": (
+            [
+                {
+                    "screen": key[0],
+                    "procedure": key[1],
+                    "shape": key[2],
+                    "occurrences": places,
+                }
+                for key, places in contexts.items()
+            ]
+            if occurrence_table is None
+            else []
+        ),
+        "contexts_ref": (
+            occurrence_table.add(
+                [
+                    {
+                        "screen": key[0],
+                        "procedure": key[1],
+                        "shape": key[2],
+                        "occurrences": places,
+                    }
+                    for key, places in contexts.items()
+                ]
+            )
+            if occurrence_table is not None
+            else ""
+        ),
         "context_count": distinct_contexts,
         "further_contexts": further_contexts,
         "context_partition": sorted(len(places) for places in contexts.values()),
@@ -921,6 +945,7 @@ def build_probability_view(
 
     rows: list[dict[str, Any]] = []
     evidence_nodes: list[dict[str, Any]] = []
+    occurrence_table = OccurrenceTable()
     for position, (identity, members) in enumerate(nodes.items(), start=1):
         node_id = f"E-{position:04d}"
         primary = max(
@@ -932,6 +957,7 @@ def build_probability_view(
             ),
         )
         estimate_row = estimate(
+            occurrence_table=occurrence_table,
             finding=primary["finding"],
             severity_value=primary["severity_value"],
             detector_confidence=primary["detector_confidence"],
@@ -1080,6 +1106,7 @@ def build_probability_view(
                     "change": own_change,
                     "change_reason": own_reason,
                     "contexts": estimate_row["contexts"],
+                    "contexts_ref": estimate_row.get("contexts_ref", ""),
                     "context_count": estimate_row["context_count"],
                     "further_contexts": estimate_row["further_contexts"],
                     "context_partition": estimate_row["context_partition"],
@@ -1156,6 +1183,7 @@ def build_probability_view(
         "method": METHOD,
         "summary": summary,
         "items": rows,
+        "occurrence_table": occurrence_table.rows(),
         "evidence_nodes": evidence_nodes,
         "examples": examples,
     }

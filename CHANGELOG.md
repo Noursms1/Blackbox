@@ -12,6 +12,7 @@ and `tests/test_v110_changelog.py` fails if one is missing.
 ## 0.8.5 — in progress, not yet tagged
 
 ### Memory
+- Each finding used to carry its own copy of the places its construct occurs, so a project of N findings with N occurrences produced N x N entries: at 1,000 files that was a 672 MB report holding the same information many times. The occurrences now live once in a table in the report, and a finding carries a reference to its entry plus the counts computed from it. On the same input, 1,000 files went from 1,213 MB peak and 54.2 s to 177 MB and 12.4 s, and the report from 672 MB to 71.7 MB. Nothing about a finding changes: `tests/test_v112_occurrence_equivalence.py` resolves every reference and compares the result with a stored copy of the report the previous build wrote, field by field. `PENDING`
 - The report is no longer copied to be redacted, and `report.json` is streamed to the file instead of being built as one string and encoded again. On a 400-file project the same scan went from 996 MB peak to 246 MB and from 19.1 s to 10.0 s; 600 files went from being killed at 1,760 MB to finishing at 484 MB. `ab30c97`
 ### The demo service
 - The demo page no longer promises 5,000 files. The limits it states are the ones it has been tested at (250 files, 2.4 MB uncompressed, 5 MB zip), an archive over either is refused before a scan starts with a message saying which limit it crossed, and the page says the numbers are tested rather than targets. 250 files finished; 300 was tested and was killed for lack of memory. `50cf479`
