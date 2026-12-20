@@ -5,7 +5,7 @@ releases against it.
 
 ## The numbers
 
-Measured at commit `6ea1b1f` on master, 2026-12-20. Build caches
+Measured at commit `84cd658` on master, 2026-12-20. Build caches
 (`__pycache__`, `*.pyc`) are excluded from every count, and this file is
 excluded from the `docs/` count so the number stays the one it records.
 
