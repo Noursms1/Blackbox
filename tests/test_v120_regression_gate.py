@@ -40,3 +40,50 @@ def test_no_synthetic_value_reaches_any_artefact(tmp_path: Path):
         text = path.read_text(encoding="utf-8", errors="replace")
         for value in FIXTURE_VALUES:
             assert value not in text, f"{value} reached {path.name}"
+
+
+def _report() -> dict:
+    return analyse_project(FIXTURE)
+
+
+def test_every_ranked_finding_keeps_its_evidence_claim_and_confidence():
+    report = _report()
+    items = report["probability"]["items"]
+    assert items
+    # Findings may share an evidence node; what matters is that every ranked
+    # finding names one and carries the claim and the confidence it rests on.
+    for item in items:
+        assert item["finding_id"]
+        assert item["evidence_id"], item["finding_id"]
+        assert item["file"] and isinstance(item["line"], int) and item["line"] > 0
+        assert item["claim"] in {"none", "structure", "execution"}, item["claim"]
+        assert 0.0 < float(item["confidence"]) <= 1.0, item["confidence"]
+        assert 0.0 <= float(item["probability"]) <= 1.0, item["probability"]
+        # The claim is a statement about what was proven, so it carries its basis.
+        assert item["basis"], item["finding_id"]
+
+
+def test_every_risk_evidence_item_has_a_location_and_an_excerpt():
+    report = _report()
+    assert report["risks"]
+    for risk in report["risks"]:
+        for item in risk["evidence"]:
+            assert item["file"], risk["title"]
+            assert isinstance(item["line"], int) and item["line"] > 0, risk["title"]
+            assert str(item["excerpt"]).strip(), risk["title"]
+
+
+def test_every_path_traced_risk_carries_its_claim_and_trace():
+    report = _report()
+    traced = [
+        risk
+        for risk in report["risks"]
+        if risk["category"] in {"security", "integrity"}
+    ]
+    assert traced, "the fixture must exercise at least one traced family"
+    for risk in traced:
+        for item in risk["evidence"]:
+            assert item.get("claim"), risk["title"]
+            assert item.get("trace"), risk["title"]
+            for step in item["trace"]:
+                assert step["role"] and step["line"] and step["excerpt"]
