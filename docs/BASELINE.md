@@ -5,7 +5,7 @@ releases against it.
 
 ## The numbers
 
-Measured at commit `3f995cb` on master, 2026-12-20. Build caches
+Measured at commit `6ea1b1f` on master, 2026-12-20. Build caches
 (`__pycache__`, `*.pyc`) are excluded from every count, and this file is
 excluded from the `docs/` count so the number stays the one it records.
 
@@ -13,7 +13,7 @@ excluded from the `docs/` count so the number stays the one it records.
 | --- | --- | --- |
 | `blackbox/` | files | 67 |
 | `blackbox/` | active Python files | 65 |
-| `blackbox/` | Python lines | 16,032 |
+| `blackbox/` | Python lines | 16,035 |
 | `tests/` | files | 96 |
 | `tests/` | passing tests | 481 |
 | `tests/` | run time | about 13 seconds, warm cache |
@@ -22,7 +22,7 @@ excluded from the `docs/` count so the number stays the one it records.
 | `demo/` | files | 7 |
 | `archive/` | files | 413 |
 | `archive/` | archived Python lines | 12,656 |
-| repository | commits | 183 |
+| repository | commits | 186 |
 | repository | tags | v0.2.0 through v0.8.5 |
 
 How each number is produced, so a later test measures the same thing:
