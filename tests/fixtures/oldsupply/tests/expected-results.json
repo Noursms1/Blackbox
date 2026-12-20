@@ -1,0 +1,29 @@
+{
+  "currency": "fictional units",
+  "assumptions": {
+    "item_a_opening_qty": 0,
+    "item_b_opening_qty": 0,
+    "cost_method": "weighted_average",
+    "tax_discount_freight_excluded": true
+  },
+  "expected": {
+    "item_a_purchase_qty": 150,
+    "item_a_purchase_cost": 1900.0,
+    "item_a_weighted_average_cost": 12.6666666667,
+    "item_a_sales_qty": 80,
+    "item_a_revenue": 1620.0,
+    "item_a_cogs": 1013.3333333336,
+    "item_a_gross_profit": 606.6666666664,
+    "item_b_purchase_qty": 80,
+    "item_b_purchase_cost": 580.0,
+    "item_b_weighted_average_cost": 7.25,
+    "item_b_sales_qty": 30,
+    "item_b_revenue": 360.0,
+    "item_b_cogs": 217.5,
+    "item_b_gross_profit": 142.5,
+    "total_revenue": 1980.0,
+    "total_cogs": 1230.8333333336,
+    "total_gross_profit": 749.1666666664,
+    "gross_margin_percent": 37.8367003367
+  }
+}

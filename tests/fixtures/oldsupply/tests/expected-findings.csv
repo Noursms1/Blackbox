@@ -1,0 +1,7 @@
+target_id,area,intended_review_target,evidence_expectation,claim_limit
+T-001,Input validation,Quantity and unit price validation is incomplete,Trace input to calculation,Do not claim runtime exploitability
+T-002,SQL construction,ASP Classic builds SQL using request input,Show source and data flow,Do not claim reachable database without deployment evidence
+T-003,Credential-like string,Demo connection string contains fake username/password tokens,Redact values and label as sample configuration,Do not claim real credential
+T-004,Division,One implementation divides by sales total without zero guard,Show denominator and missing guard,Do not claim crash without execution
+T-005,Error handling,Legacy error handling suppresses useful diagnostics,Show handler and affected operation,Do not infer all failures are hidden
+T-006,Numeric precision,Some modules round line totals before aggregation,Compare calculation order,Do not claim monetary loss without scenario

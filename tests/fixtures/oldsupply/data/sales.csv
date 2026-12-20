@@ -1,0 +1,4 @@
+invoice_no,date,customer_code,product_code,quantity,unit_price
+S-2001,2024-01-15,CUS-01,ITEM-A,60,20.00
+S-2002,2024-01-18,CUS-02,ITEM-B,30,12.00
+S-2003,2024-01-20,CUS-01,ITEM-A,20,21.00

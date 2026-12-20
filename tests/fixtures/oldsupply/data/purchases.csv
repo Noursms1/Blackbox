@@ -1,0 +1,4 @@
+invoice_no,date,supplier_code,product_code,quantity,unit_cost
+P-1001,2024-01-03,SUP-01,ITEM-A,100,12.50
+P-1002,2024-01-10,SUP-02,ITEM-A,50,13.00
+P-1003,2024-01-12,SUP-01,ITEM-B,80,7.25
