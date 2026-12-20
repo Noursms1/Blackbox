@@ -18,7 +18,7 @@ excluded from the `docs/` count so the number stays the one it records.
 | `tests/` | passing tests | 504 |
 | `tests/` | run time | about 13 seconds, warm cache |
 | `docs/` | files | 17 (16 excluding this file) |
-| `docs/` | lines | 1,688 (excluding this file) |
+| `docs/` | lines | 1,700 (excluding this file) |
 | `demo/` | files | 7 |
 | `archive/` | files | 413 |
 | `archive/` | archived Python lines | 12,656 |
@@ -110,7 +110,7 @@ discovery, migration risk assessment, a modernization roadmap, evidence for
 every conclusion, and business impact. Automatic code conversion and system
 rebuilds are out of scope.
 
-474 passing tests are not evidence that the product is commercially complete.
+504 passing tests are not evidence that the product is commercially complete.
 
 ## Provenance
 
