@@ -15,7 +15,7 @@ and `tests/test_v110_changelog.py` fails if one is missing.
 - The demo service that runs at the public demo is now in the repository, under `demo/`, imported unmodified from the running deployment (engine 0.8.5, build `8c8ef01f`) with its Dockerfile, requirements and tests. Before this it existed only as untracked files and a built image, so nothing about it could be reviewed or rolled back. `0e7c502`
 - A small upload is shown in the unit it needs: a 411-byte zip reads "411 B" instead of "0.0 MB", and the exact byte count is one hover away. The same formatter prints the limits, so a row and the limits line can no longer disagree. `ad7cc2b`
 - The job page follows the scan instead of reloading on a fixed 3-second timer: it asks the server for the job's state every 400 ms and shows the result the moment it is done. The job record is now written atomically, so a page load can no longer catch half a record and call a live job "not found", and a report that exists on disk is served even if the record has not caught up. `ad7cc2b`
-- A job page now names the build that job was scanned with, instead of the build running when the page is opened. Jobs recorded before this change say "build not recorded" rather than claim a build they were not scanned by. `PENDING`
+- A job page now names the build that job was scanned with, instead of the build running when the page is opened. Jobs recorded before this change say "build not recorded" rather than claim a build they were not scanned by. `4b9faa0`
 
 ### Version and release hygiene
 - The product version now comes from one place, so a report cannot print a version the code is not. `d2853f7`
