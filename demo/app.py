@@ -14,6 +14,7 @@ import json
 import os
 import secrets
 import shutil
+import resource
 import subprocess
 import sys
 import threading
@@ -410,6 +411,12 @@ def _run_scan(token: str, job_dir: Path, source_dir: Path, out_dir: Path) -> Non
             timeout=SCAN_TIMEOUT,
         )
         duration = round(time.time() - started, 1)
+        # Peak RSS of the scan process. RUSAGE_CHILDREN is the maximum over every
+        # child this container has reaped, so it is the peak of the heaviest scan
+        # the container has run, which is what the memory limit has to survive.
+        peak_rss_mb = round(
+            resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024
+        )
         report_path = out_dir / "report.json"
         if completed.returncode != 0 or not report_path.is_file():
             job.update(
@@ -417,6 +424,7 @@ def _run_scan(token: str, job_dir: Path, source_dir: Path, out_dir: Path) -> Non
                 engine_build=ENGINE_BUILD,
                 app_version=APP_VERSION,
                 duration_seconds=duration,
+                peak_rss_mb=peak_rss_mb,
                 exit_code=completed.returncode,
                 stdout=completed.stdout[-4000:],
                 stderr=completed.stderr[-4000:],
@@ -429,6 +437,8 @@ def _run_scan(token: str, job_dir: Path, source_dir: Path, out_dir: Path) -> Non
                 engine_build=ENGINE_BUILD,
                 app_version=APP_VERSION,
                 duration_seconds=duration,
+                peak_rss_mb=peak_rss_mb,
+                report_bytes=report_path.stat().st_size,
                 summary=report.get("summary", {}),
                 coverage=report.get("coverage", {}),
                 product_version=(report.get("product") or {}).get("version"),
@@ -589,6 +599,9 @@ def job_status(token: str):
             "total_files": summary.get("total_files"),
             "risks": summary.get("risks"),
             "duration_seconds": job.get("duration_seconds"),
+            "peak_rss_mb": job.get("peak_rss_mb"),
+            "report_bytes": job.get("report_bytes"),
+            "exit_code": job.get("exit_code"),
             "created": job.get("created"),
         },
         headers={"Cache-Control": "no-store"},
