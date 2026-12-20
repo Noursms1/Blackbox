@@ -260,6 +260,68 @@ def _impact_block(impact: dict) -> str:
 
 
 
+def _write_document(report: dict[str, Any], output: Path, chunks: list[str]) -> None:
+    """Write the page one chunk at a time, with the same bytes as before.
+
+    The page used to be one f-string, so the whole document existed as a string
+    on top of the sections that built it. Each chunk is now written as it is
+    produced, and the navigation the page needs is computed from the headings
+    first, so the result is identical byte for byte.
+    """
+
+    prepared: list[tuple[str, list[tuple[int, int, str]]]] = []
+    links: list[str] = []
+    used: set[str] = set()
+    index = 0
+
+    for chunk in chunks:
+        replacements: list[tuple[int, int, str]] = []
+        for match in re.finditer(r"<section>\s*<h2>(.*?)</h2>", chunk, re.S):
+            index += 1
+            heading = re.sub(r"<[^>]+>", "", match.group(1)).strip()
+            slug = (
+                re.sub(r"[^a-z0-9]+", "-", heading.lower()).strip("-")
+                or f"section-{index}"
+            )
+            while slug in used:
+                slug = f"{slug}-{index}"
+            used.add(slug)
+            links.append(f'<li><a href="#{slug}">{escape(heading)}</a></li>')
+            replacements.append(
+                (
+                    match.start(),
+                    match.end(),
+                    f'<section id="{slug}">\n<h2>{match.group(1)}</h2>',
+                )
+            )
+        prepared.append((chunk, replacements))
+
+    nav = (
+        '<nav class="toc"><p class="empty">Contents</p><ol>'
+        + "".join(links)
+        + "</ol></nav>"
+    )
+
+    with output.open("w", encoding="utf-8") as stream:
+        for position, (chunk, replacements) in enumerate(prepared):
+            pieces: list[str] = []
+            cursor = 0
+            for begin, stop, replacement in replacements:
+                pieces.append(chunk[cursor:begin])
+                pieces.append(replacement)
+                cursor = stop
+            pieces.append(chunk[cursor:])
+            text = "".join(pieces)
+            if position == 0:
+                text = text.replace("<main>", "<main>" + nav, 1)
+            stream.write(text)
+            # Chunks were split at section boundaries; the newline between them
+            # is written here so a chunk that already ends with one is not
+            # given a second.
+            if not text.endswith("\n"):
+                stream.write("\n")
+
+
 def _add_navigation(html: str) -> str:
     """Give every section an id and a nav list, so the file navigates offline.
 
@@ -1308,7 +1370,8 @@ def write_html(
         f"<li>{escape(item)}</li>" for item in report["limitations"]
     )
 
-    html = f"""<!doctype html>
+    chunks: list[str] = [
+        f"""<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -1412,16 +1475,16 @@ footer {{
     <h1>BLACKBOX</h1>
     <p>Legacy System Intelligence &amp; Modernization Engineering</p>
 </header>
-<main>
-    <section>
+<main>""",
+        f"""    <section>
         <h2>What this tool could not read, and what it read instead</h2>
         {_gaps_html(report)}
-    </section>
-    <section>
+    </section>""",
+        f"""    <section>
         <h2>Criterion status</h2>
         {_criteria_html(report)}
-    </section>
-    <section>
+    </section>""",
+        f"""    <section>
         <h2>Executive summary</h2>
         <p>
             Project: {escape(report["analysis"]["project_path"])}<br>
@@ -1430,29 +1493,38 @@ footer {{
         </p>
         <div class="metrics">{metric_html}</div>
         {coverage_html}
-    </section>
-    <section><h2>System overview</h2>{system_html}</section>
-    <section><h2>Detected technologies</h2>{languages}</section>
-    <section><h2>Dependency evidence</h2>{dependencies}</section>
-    <section>
+    </section>""",
+        f"""    <section><h2>System overview</h2>{system_html}</section>
+""",
+        f"""    <section><h2>Detected technologies</h2>{languages}</section>
+""",
+        f"""    <section><h2>Dependency evidence</h2>{dependencies}</section>
+""",
+        f"""    <section>
         <h2>Compatibility findings</h2>
         {compatibility}
         {compat_rules_html}
-    </section>
-    <section><h2>Risk assessment</h2>
+    </section>""",
+        f"""    <section><h2>Risk assessment</h2>
     <p class="empty">Business impact is reported in three classes and they are
     never mixed: what the analysis proved, with the reference that proves it;
     what was inferred, with the facts the inference rests on; and what is unknown
     until the owner supplies it, left empty with the question stated. No cost and
     no downtime figure is estimated from the code.</p>
-    {risk_html}{evidence_html}{needs_html}</section>
-    <section><h2>Six-question check, one row per finding</h2>{_six_question_html(report)}</section>
-    <section><h2>Every finding, the six questions</h2>{review_html}</section>
-    <section><h2>Probability estimate per finding</h2>{probability_html}</section>
-    <section><h2>Priority list</h2>{priority_html}</section>
-    <section><h2>Roadmap</h2>{roadmap_html}</section>
-    <section><h2>Modernization plans</h2>{plans}</section>
-    <section>
+    {risk_html}{evidence_html}{needs_html}</section>""",
+        f"""    <section><h2>Six-question check, one row per finding</h2>{_six_question_html(report)}</section>
+""",
+        f"""    <section><h2>Every finding, the six questions</h2>{review_html}</section>
+""",
+        f"""    <section><h2>Probability estimate per finding</h2>{probability_html}</section>
+""",
+        f"""    <section><h2>Priority list</h2>{priority_html}</section>
+""",
+        f"""    <section><h2>Roadmap</h2>{roadmap_html}</section>
+""",
+        f"""    <section><h2>Modernization plans</h2>{plans}</section>
+""",
+        f"""    <section>
         <h2>Limitations</h2>
         <div class="warning">
             This report does not prove behavioural equivalence and does not
@@ -1466,11 +1538,9 @@ footer {{
     Preserve its knowledge. Modernize with evidence.
 </footer>
 </body>
-</html>
-"""
-
-    html = _add_navigation(html)
-    output.write_text(html, encoding="utf-8")
+</html>""",
+    ]
+    _write_document(report, output, chunks)
 
 
 def write_bundle(report: dict[str, Any], output: Path) -> list[Path]:

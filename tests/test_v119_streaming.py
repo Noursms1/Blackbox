@@ -43,3 +43,21 @@ def test_the_derived_sections_are_the_last_three_keys(tmp_path: Path):
         "six_question_check",
         "criteria_status",
     ]
+
+
+def test_the_page_is_written_in_chunks_and_still_one_document(tmp_path: Path):
+    from blackbox.reports import write_html
+
+    report = analyse_project(FIXTURE)
+    write_html(report, tmp_path / "page.html")
+    page = (tmp_path / "page.html").read_text(encoding="utf-8")
+
+    # One document: it opens and closes once, the contents list sits directly
+    # after <main>, every section carries an id, and the file ends with a
+    # newline exactly as the assembled page did.
+    assert page.startswith("<!doctype html>")
+    assert page.rstrip().endswith("</html>")
+    assert page.endswith("\n")
+    assert page.count("<nav class=\"toc\">") == 1
+    assert page.index("<nav class=\"toc\">") > page.index("<main>")
+    assert page.count("<section") == page.count('<section id="')
