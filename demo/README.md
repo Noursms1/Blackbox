@@ -46,3 +46,24 @@ python -m pytest demo/tests
 
 The tests skip themselves when `fastapi` is not installed, so the engine's own
 suite does not depend on the demo's dependencies.
+
+## What the page promises
+
+**Sizes.** `_human()` picks the unit from the value, so a 411-byte upload reads
+`411 B` and a 2.2 MB one reads `2.2 MB`. No file that has bytes can read `0.0`
+of anything, and the exact byte count sits in the cell's `title`. The limits
+line uses the same formatter, so "zips up to 60 MB" and the size in a row can
+never disagree about units.
+
+**Status.** `/job/<token>/status.json` is the single answer to "is it done".
+The scanning page asks it every 400 ms and replaces itself the moment `done`
+is true; the meta refresh on that page is a 30-second fallback for clients that
+run no JavaScript, not the mechanism. The job record is written atomically
+(temporary file, then `os.replace`), so a reader never sees half a document and
+never gets "no such job" for a job that exists. A file that is on disk is served
+whatever the record still says, so a finished report cannot answer 404 behind a
+status field that has not caught up.
+
+Both are held by `demo/tests/test_demo_fixes.py`, including an end-to-end scan
+that asserts the invariant the old page broke: at the instant the status says
+done, the page shows the summary and the report answers 200.

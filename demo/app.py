@@ -42,8 +42,31 @@ SCAN_TIMEOUT = int(os.environ.get("SCAN_TIMEOUT_SECONDS", "600"))
 app = FastAPI(title="Blackbox demo", docs_url=None, redoc_url=None, openapi_url=None)
 
 
-def _mb(n: int) -> str:
-    return f"{n / (1024 * 1024):.1f} MB"
+def _human(n: int) -> str:
+    """A size a person can read. Never "0.0 MB" for a file that has bytes.
+
+    The unit is chosen from the value, so a 411-byte upload reads "411 B" and a
+    2.2 MB one reads "2.2 MB". One decimal place is kept only where it carries
+    information: 60 MB, not 60.0 MB.
+    """
+    n = int(n)
+    if n < 1024:
+        return f"{n} B"
+    if n < 1024 ** 2:
+        return f"{_trim(n / 1024)} KB"
+    if n < 1024 ** 3:
+        return f"{_trim(n / 1024 ** 2)} MB"
+    return f"{_trim(n / 1024 ** 3)} GB"
+
+
+def _trim(value: float) -> str:
+    text = f"{value:.1f}"
+    return text[:-2] if text.endswith(".0") else text
+
+
+def _size_cell(n: int) -> str:
+    """The readable size, with the exact byte count one hover away."""
+    return f'<td title="{int(n)} bytes">{_human(n)}</td>'
 
 
 def _log(message: str) -> None:
@@ -194,20 +217,51 @@ button{background:#2563eb;color:#fff;border:0;padding:9px 16px;border-radius:8px
 """
 
 
-def _page(title: str, body: str, refresh: int | None = None) -> HTMLResponse:
+def _page(
+    title: str, body: str, refresh: int | None = None, script: str = ""
+) -> HTMLResponse:
+    """One page shell.
+
+    `refresh` is a fallback for clients that run no JavaScript. Pages that can
+    ask the server for their own state pass `script` and a long fallback, so the
+    visible state follows the real one instead of a fixed timer.
+    """
     meta = f'<meta http-equiv="refresh" content="{refresh}">' if refresh else ""
+    tail = f"<script>{script}</script>" if script else ""
     return HTMLResponse(
         f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">{meta}
 <title>{html.escape(title)}</title><style>{STYLE}</style></head>
-<body><main>{body}</main></body></html>"""
+<body><main>{body}</main>{tail}</body></html>"""
     )
+
+
+_POLL_SCRIPT = """
+(function () {{
+  var token = "{token}";
+  var started = Date.now();
+  var state = document.getElementById("state");
+  var elapsed = document.getElementById("elapsed");
+  function tick() {{
+    var seconds = Math.round((Date.now() - started) / 1000);
+    if (elapsed) {{ elapsed.textContent = "Waiting " + seconds + " s."; }}
+    fetch("/job/" + token + "/status.json", {{cache: "no-store"}})
+      .then(function (r) {{ return r.ok ? r.json() : null; }})
+      .then(function (job) {{
+        if (job && job.done) {{ location.replace("/job/" + token + "/"); return; }}
+        setTimeout(tick, 400);
+      }})
+      .catch(function () {{ setTimeout(tick, 1500); }});
+  }}
+  setTimeout(tick, 250);
+}})();
+"""
 
 
 def _caps_line() -> str:
     return (
-        f'<p class="caps">Limits: zip up to {_mb(MAX_ZIP_BYTES)}, '
-        f'up to {_mb(MAX_UNCOMPRESSED)} once unzipped, up to {MAX_FILES} files, '
+        f'<p class="caps">Limits: zip up to {_human(MAX_ZIP_BYTES)}, '
+        f'up to {_human(MAX_UNCOMPRESSED)} once unzipped, up to {MAX_FILES} files, '
         f'scan timeout {SCAN_TIMEOUT} s.</p>'
     )
 
@@ -235,7 +289,16 @@ def _load_job(token: str) -> dict | None:
 
 
 def _save_job(token: str, job: dict) -> None:
-    (JOBS_DIR / token / "job.json").write_text(json.dumps(job, indent=1), encoding="utf-8")
+    """Write the job record atomically.
+
+    A reader that lands mid-write must never see half a JSON document: it would
+    look like a job that does not exist. The record is written to a temporary
+    file and renamed over the old one in a single step.
+    """
+    path = JOBS_DIR / token / "job.json"
+    tmp = path.with_name("job.json.tmp")
+    tmp.write_text(json.dumps(job, indent=1), encoding="utf-8")
+    os.replace(tmp, path)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -263,7 +326,7 @@ def index() -> HTMLResponse:
     attempts = _recent_attempts()
     if attempts:
         arows = "".join(
-            f"<tr><td>{html.escape(a.get('name') or '')}</td><td>{_mb(int(a.get('bytes') or 0))}</td>"
+            f"<tr><td>{html.escape(a.get('name') or '')}</td>{_size_cell(int(a.get('bytes') or 0))}"
             f"<td class=\"{'ok' if a.get('outcome') == 'accepted' else 'bad'}\">{html.escape(a.get('outcome') or '')}</td>"
             f"<td>{html.escape(a.get('reason') or '')}</td><td>{html.escape(a.get('at') or '')}</td></tr>"
             for a in attempts
@@ -301,7 +364,7 @@ def _safe_extract(archive: zipfile.ZipFile, target: Path) -> int:
             raise ValueError(f"the zip holds more than {MAX_FILES} files")
         total += info.file_size
         if total > MAX_UNCOMPRESSED:
-            raise ValueError(f"the zip expands to more than {_mb(MAX_UNCOMPRESSED)}")
+            raise ValueError(f"the zip expands to more than {_human(MAX_UNCOMPRESSED)}")
         destination = target / name
         destination.parent.mkdir(parents=True, exist_ok=True)
         with archive.open(info) as source, destination.open("wb") as sink:
@@ -317,6 +380,8 @@ def _run_scan(token: str, job_dir: Path, source_dir: Path, out_dir: Path) -> Non
     started = time.time()
     job = _load_job(token) or {}
     try:
+        job["status"] = "running"
+        _save_job(token, job)
         env = dict(os.environ)
         env["HOME"] = str(job_dir)
         env["PYTHONUNBUFFERED"] = "1"
@@ -379,11 +444,11 @@ async def scan(request: Request, file: UploadFile):
                      '<p class="sub">The file arrived empty. Pick a .zip and try again.</p>'
                      f"{_caps_line()}<p><a href=\"/\">Back</a></p>", refresh=5)
     if size > MAX_ZIP_BYTES:
-        reason = f"your file is {_mb(size)}; this demo accepts zips up to {_mb(MAX_ZIP_BYTES)}"
+        reason = f"your file is {_human(size)}; this demo accepts zips up to {_human(MAX_ZIP_BYTES)}"
         _record_attempt(name, size, "rejected", reason)
         return _page("Too large", f"<h1>Not scanned: the file is too large</h1>"
-                     f'<div class="notice">{html.escape(name)} is {_mb(size)}. '
-                     f'This demo accepts zips up to {_mb(MAX_ZIP_BYTES)}.</div>'
+                     f'<div class="notice">{html.escape(name)} is {_human(size)}. '
+                     f'This demo accepts zips up to {_human(MAX_ZIP_BYTES)}.</div>'
                      f"{_caps_line()}<p><a href=\"/\">Back</a></p>", refresh=5)
 
     token = secrets.token_hex(16)
@@ -435,11 +500,14 @@ def job_page(token: str) -> HTMLResponse:
 
     if status in ("queued", "running"):
         body = f"""<h1>{html.escape(job.get('name', 'job'))}</h1>
-<p class="sub">Scan in progress. This page refreshes itself.</p>
+<p class="sub" id="state">Scan in progress. This page follows the job, so it changes the moment the scan finishes.</p>
 <div class="notice">The scan is running on the host. A small project takes seconds; a large one can take a few minutes.</div>
-<p class="caps">Uploaded {_mb(int(job.get('bytes') or 0))}, {job.get('files_in_zip', '?')} files, started {html.escape(job.get('created', ''))}.</p>
+<p class="caps">Uploaded <span title="{int(job.get('bytes') or 0)} bytes">{_human(int(job.get('bytes') or 0))}</span>, {job.get('files_in_zip', '?')} files, started {html.escape(job.get('created', ''))}.</p>
+<p class="caps" id="elapsed"></p>
 <p><a href="/">Back</a></p>"""
-        return _page("Scanning", body, refresh=3)
+        # The fallback reload is long: the poll below is what actually moves the
+        # page, and it moves it as soon as the server says the scan is done.
+        return _page("Scanning", body, refresh=30, script=_POLL_SCRIPT.format(token=token))
 
     if status != "ok":
         detail = (job.get("stderr") or job.get("stdout") or "")[-2500:]
@@ -485,13 +553,35 @@ def job_page(token: str) -> HTMLResponse:
     return _page(job.get("name", "Job"), body)
 
 
+@app.get("/job/{token}/status.json")
+def job_status(token: str):
+    """What the job page polls. One source of truth for "is it done yet"."""
+    job = _load_job(token)
+    if job is None:
+        return JSONResponse({"error": "not found"}, status_code=404)
+    status = job.get("status")
+    summary = job.get("summary") or {}
+    return JSONResponse(
+        {
+            "status": status,
+            "done": status in ("ok", "failed"),
+            "files_in_zip": job.get("files_in_zip"),
+            "total_files": summary.get("total_files"),
+            "risks": summary.get("risks"),
+            "duration_seconds": job.get("duration_seconds"),
+            "created": job.get("created"),
+        },
+        headers={"Cache-Control": "no-store"},
+    )
+
+
 @app.get("/job/{token}/files/{name}")
 def job_file(token: str, name: str):
     job = _load_job(token)
-    if job is None or job.get("status") != "ok":
+    if job is None:
         return JSONResponse({"error": "not found"}, status_code=404)
-    if name not in (job.get("files") or []):
-        return JSONResponse({"error": "not found"}, status_code=404)
+    # Serve a file that exists, whatever the status field still says: a result
+    # that is on disk must never answer 404 because the record lags it.
     out_dir = (JOBS_DIR / token / "out").resolve()
     path = (out_dir / name).resolve()
     if path.parent != out_dir or not path.is_file():
