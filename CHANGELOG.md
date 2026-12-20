@@ -12,8 +12,8 @@ and `tests/test_v110_changelog.py` fails if one is missing.
 ## 0.8.5 — in progress, not yet tagged
 
 ### Export layer (Phase 0)
-- Every SBOM is now checked against the published CycloneDX schema, offline, with the CycloneDX project's own validator before it is written, and a broken document is rejected by that same check. `PENDING`
-- The MCP surface is tested through a real process over its real transport: the server is started, the protocol messages go in on stdin and the replies come back on stdout, covering initialize, the initialized notification, tools/list, listing, lookup, validation, an unknown tool and an unknown method. `PENDING`
+- Every SBOM is now checked against the published CycloneDX schema, offline, with the CycloneDX project's own validator before it is written, and a broken document is rejected by that same check. `3ebebc6`
+- The MCP surface is tested through a real process over its real transport: the server is started, the protocol messages go in on stdin and the replies come back on stdout, covering initialize, the initialized notification, tools/list, listing, lookup, validation, an unknown tool and an unknown method. `3ebebc6`
 - A versioned JSON export of a report, schema `blackbox.export/v1` at version 1.0.0, with the schema shipped in the repository and every exported document checked against it before it is written. Findings carry content-addressed ids (`BF-...`) beside the engine's own, so ids are stable across exports and across a reordering of the same results. `8354667`
 - A read-only MCP surface over an export: eight tools that read findings, evidence, the call graph, the summary and the schema. There is no write tool and no command tool, and a test asserts the module cannot open a file for writing. `8354667`
 - A CycloneDX 1.5 SBOM built from the dependency inventory the engine already produced, with the snapshot date and data source recorded and no package, version or licence invented. `8354667`
