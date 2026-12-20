@@ -623,7 +623,7 @@
       "justification": "High: severity high, likelihood likely, business impact high, category compatibility, 4 findings - not critical because likelihood is likely, not confirmed; category compatibility is not one of secret, integrity, security.",
       "id": "R-001",
       "presence_likelihood": "likely",
-      "likelihood_basis": "stated as likely by the rule, and the evidence allows confirmed: the code is on the startup path, so it runs when the system starts; no trace was needed to establish that, and none was supplied"
+      "likelihood_basis": "stated as likely by the rule; the evidence allows up to confirmed, so nothing was reduced: the code is on the startup path, so it runs when the system starts; no trace was needed to establish that, and none was supplied"
     }
   ],
   "owner_facts_needed": [

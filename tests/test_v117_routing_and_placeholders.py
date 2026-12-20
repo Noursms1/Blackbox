@@ -20,6 +20,7 @@ from blackbox.scanner import analyse_project
 def _project(root: Path, files: dict[str, str]) -> Path:
     root.mkdir(parents=True, exist_ok=True)
     for name, text in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
         (root / name).write_text(text, encoding="utf-8")
     return root
 
@@ -141,3 +142,122 @@ def test_a_file_format_is_never_a_finding_or_a_risk(tmp_path: Path):
     assert "VB6 project file (.vbp)" not in titles
     for risk in report["risks"]:
         assert "format" not in risk["title"].lower()
+
+
+# Every credential-looking value in this file is synthetic and exists only to
+# exercise detection, classification and redaction. None of them is, or ever
+# was, a credential for any system:
+#
+#   NOT-A-REAL-PASSWORD  obvious placeholder; the value says it is not real
+#   changeme-demo-key    obvious placeholder by name
+#   Qz7#Lm2vRt           secret-like, no placeholder marker: must be detected
+#                        and redacted, and must never appear in the report
+#   Xy9$Kp3wQ7!          a second secret-like value, to prove redaction is per
+#                        value and not a single hard-coded string
+PLACEHOLDER_VALUES = ["NOT-A-REAL-PASSWORD", "changeme-demo-key"]
+SECRET_LIKE_VALUES = ["Qz7#Lm2vRt", "Xy9$Kp3wQ7!"]
+
+
+def _report_text(report: dict) -> str:
+    import json
+
+    return json.dumps(report, ensure_ascii=False)
+
+
+def test_no_synthetic_value_ever_appears_in_the_report(tmp_path: Path):
+    files = {
+        "asp_classic/db_config.inc": (
+            "<%\nOption Explicit\n"
+            'Const DEMO_DB_PASSWORD = "NOT-A-REAL-PASSWORD"\n'
+            'Const DEMO_API_KEY = "changeme-demo-key"\n'
+            "%>\n"
+        ),
+        "vb6/modDb.bas": (
+            'Attribute VB_Name = "modDb"\nOption Explicit\n'
+            "Public Sub Open()\n"
+            '    gConn.ConnectionString = "Provider=SQLOLEDB;User ID=sa;'
+            'Password=Qz7#Lm2vRt"\n'
+            '    sApiKey = "Xy9$Kp3wQ7!"\n'
+            "End Sub\n"
+        ),
+        "vb6/Inventory.vbp": "Type=Exe\n",
+    }
+    report = analyse_project(_project(tmp_path / "p", files))
+    body = _report_text(report)
+    for value in PLACEHOLDER_VALUES + SECRET_LIKE_VALUES:
+        assert value not in body, value
+    # The location survives even though the value does not.
+    assert "[REDACTED]" in body
+    assert "asp_classic/db_config.inc" in body
+
+
+def test_each_placeholder_is_classified_as_a_sample(tmp_path: Path):
+    report = analyse_project(
+        _project(
+            tmp_path / "p",
+            {
+                "asp_classic/db_config.inc": (
+                    "<%\nOption Explicit\n"
+                    'Const DEMO_DB_PASSWORD = "NOT-A-REAL-PASSWORD"\n'
+                    'Const DEMO_API_KEY = "changeme-demo-key"\n'
+                    "%>\n"
+                )
+            },
+        )
+    )
+    assert [f["title"] for f in report["findings"]] == [
+        "Sample configuration value in source"
+    ] * len(PLACEHOLDER_VALUES)
+    assert all(f["severity"] == "low" for f in report["findings"])
+    categories = [risk["category"] for risk in report["risks"]]
+    assert "secret" not in categories
+
+
+def test_each_secret_like_value_is_detected_and_redacted(tmp_path: Path):
+    report = analyse_project(
+        _project(
+            tmp_path / "p",
+            {
+                "vb6/modDb.bas": (
+                    'Attribute VB_Name = "modDb"\nOption Explicit\n'
+                    "Public Sub Open()\n"
+                    '    sPassword = "Qz7#Lm2vRt"\n'
+                    '    sApiKey = "Xy9$Kp3wQ7!"\n'
+                    "End Sub\n"
+                ),
+                "vb6/Inventory.vbp": "Type=Exe\n",
+            },
+        )
+    )
+    secrets = [risk for risk in report["risks"] if risk["category"] == "secret"]
+    assert secrets
+    evidence = _report_text(secrets[0]["evidence"])
+    for value in SECRET_LIKE_VALUES:
+        assert value not in evidence, value
+    assert "secret-sample" not in [risk["category"] for risk in report["risks"]]
+
+
+def test_the_sample_risk_states_what_it_means(tmp_path: Path):
+    report = analyse_project(
+        _project(
+            tmp_path / "p",
+            {
+                "db_config.inc": (
+                    "<%\nOption Explicit\n"
+                    'Const DEMO_DB_PASSWORD = "NOT-A-REAL-PASSWORD"\n%\n'
+                )
+            },
+        )
+    )
+    risk = report["risks"][0]
+    assert risk["category"] == "secret-sample"
+    assert risk["severity"] == "low"
+    # Confidence is confidence in this assessment; likelihood is whether the
+    # risk materialises, and nothing shows a real secret replacing the value.
+    assert risk["confidence"] == 1.0
+    assert risk["likelihood"] == "unlikely"
+    assert "confirmed placeholder, not an exposed credential" in risk["consequence"]
+    assert "future replacement with a real secret" in risk["consequence"]
+    assert risk["owner_action"].startswith(
+        "Prevent storing real secrets in demo configuration files"
+    )

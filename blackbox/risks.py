@@ -92,21 +92,27 @@ def assess_risks(
 
     sample = [item for item in secrets if item.get("sample_configuration")]
     if sample:
+        # A confirmed placeholder is not an exposed credential. The risk is the
+        # pattern: a real value can be dropped into the same constant later.
+        # Likelihood measures whether the risk materialises, and nothing shows a
+        # real secret replacing this one, so it is stated as unlikely rather than
+        # possible. Confidence is confidence in this assessment, which is high
+        # because the value itself says it is not real.
         risks.append(
             Risk(
                 title="Sample configuration value in source",
                 severity="low",
-                likelihood="confirmed",
+                likelihood="unlikely",
                 confidence=1.0,
                 consequence=(
-                    "The value is a placeholder and is not a live credential, so nothing "
-                    "leaks today. The pattern is the risk: a real value dropped into the "
-                    "same constant would be readable by anyone with repository or report "
-                    "access."
+                    "The detected value is a confirmed placeholder, not an exposed "
+                    "credential. The risk concerns future replacement with a real "
+                    "secret without appropriate protection."
                 ),
                 recommendation=(
-                    "Leave the placeholder in place, and keep real credentials out of "
-                    "source so a later edit cannot turn this constant into a live secret."
+                    "Keep real credentials out of source and out of demo "
+                    "configuration, so a later edit cannot turn this constant into "
+                    "a live secret."
                 ),
                 affected_components=sorted(
                     {str(item.get("file", "")) for item in sample if item.get("file")}
@@ -115,8 +121,8 @@ def assess_risks(
                 impact="low",
                 category="secret-sample",
                 owner_action=(
-                    "No rotation is needed for a placeholder. Confirm that the value is "
-                    "not a real credential that was masked to look like one."
+                    "Prevent storing real secrets in demo configuration files. No "
+                    "rotation is needed for the placeholder itself."
                 ),
             )
         )

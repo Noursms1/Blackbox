@@ -383,12 +383,18 @@ def apply_evidence_likelihood(
         )
         row["presence_likelihood"] = stated
         row["likelihood"] = effective
-        row["likelihood_basis"] = (
-            reason
-            if effective == cap and stated != cap
-            else f"stated as {stated} by the rule, and the evidence allows {cap}: "
-            + reason
-        )
+        if effective == cap and stated != cap:
+            # The rule claimed more than the evidence supports; the cap is why
+            # this value, and not the stated one, is in the report.
+            basis = reason
+        elif effective == stated and stated != cap:
+            basis = (
+                f"stated as {stated} by the rule; the evidence allows up to "
+                f"{cap}, so nothing was reduced: {reason}"
+            )
+        else:
+            basis = f"stated as {stated} by the rule, which the evidence allows: " + reason
+        row["likelihood_basis"] = basis
         row["priority"] = priority_band(
             severity=str(row.get("severity", "")),
             likelihood=effective,

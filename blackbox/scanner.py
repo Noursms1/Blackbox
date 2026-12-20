@@ -155,6 +155,16 @@ def analyse_project(
                 unanalysed_languages[record.language] += 1
                 continue
 
+            # Every analyser reads the redacted text, so no excerpt, context,
+            # evidence item or review line can carry a credential into any
+            # section of the report. The value is found in the original first,
+            # so the finding keeps its location and its redacted excerpt.
+            secret_rows = [
+                {"file": relative, **secret}
+                for secret in iter_secret_findings(text, record.language)
+            ]
+            text = redact_text(text, record.language)
+
             adapter = registry.resolve(record.language)
             dependencies.extend(
                 adapter.extract_dependencies(relative, record.language, text)
@@ -174,8 +184,7 @@ def analyse_project(
                 analysed_files += 1
                 analysed_languages[record.language] += 1
 
-            for secret in iter_secret_findings(text, record.language):
-                secrets.append({"file": relative, **secret})
+            secrets.extend(secret_rows)
 
             quality.extend(analyse_quality(relative, record.language, text))
 

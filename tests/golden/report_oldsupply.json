@@ -361,10 +361,10 @@
     {
       "title": "Sample configuration value in source",
       "severity": "low",
-      "likelihood": "possible",
+      "likelihood": "unlikely",
       "confidence": 1.0,
-      "consequence": "The value is a placeholder and is not a live credential, so nothing leaks today. The pattern is the risk: a real value dropped into the same constant would be readable by anyone with repository or report access.",
-      "recommendation": "Leave the placeholder in place, and keep real credentials out of source so a later edit cannot turn this constant into a live secret.",
+      "consequence": "The detected value is a confirmed placeholder, not an exposed credential. The risk concerns future replacement with a real secret without appropriate protection.",
+      "recommendation": "Keep real credentials out of source and out of demo configuration, so a later edit cannot turn this constant into a live secret.",
       "affected_components": [
         "asp_classic/db_config.inc"
       ],
@@ -380,7 +380,7 @@
       ],
       "impact": "low",
       "category": "secret-sample",
-      "owner_action": "No rotation is needed for a placeholder. Confirm that the value is not a real credential that was masked to look like one.",
+      "owner_action": "Prevent storing real secrets in demo configuration files. No rotation is needed for the placeholder itself.",
       "finding_ids": [
         "F-0001"
       ],
@@ -439,10 +439,10 @@
         "How long may this system be unavailable before the business is affected?"
       ],
       "priority": "low",
-      "justification": "Low: severity low, likelihood possible, business impact low, category secret-sample, 1 finding - not critical because severity is low, not high; likelihood is possible, not confirmed; business impact is low, not high; category secret-sample is not one of secret, integrity, security.",
+      "justification": "Low: severity low, likelihood unlikely, business impact low, category secret-sample, 1 finding - not critical because severity is low, not high; likelihood is unlikely, not confirmed; business impact is low, not high; category secret-sample is not one of secret, integrity, security.",
       "id": "R-001",
-      "presence_likelihood": "confirmed",
-      "likelihood_basis": "no execution evidence: the code is linked at most, and no path from an entry point was shown"
+      "presence_likelihood": "unlikely",
+      "likelihood_basis": "stated as unlikely by the rule; the evidence allows up to possible, so nothing was reduced: no execution evidence: the code is linked at most, and no path from an entry point was shown"
     }
   ],
   "owner_facts_needed": [
@@ -1416,7 +1416,7 @@
         "title": "Sample configuration value in source",
         "priority": "low",
         "severity": "low",
-        "likelihood": "confirmed",
+        "likelihood": "unlikely",
         "match_confidence": 1.0,
         "category": "secret-sample",
         "finding_ids": [
@@ -1949,7 +1949,7 @@
       },
       "priority": {
         "value": "low",
-        "justification": "Low: severity low, likelihood possible, business impact low, category secret-sample, 1 finding - not critical because severity is low, not high; likelihood is possible, not confirmed; business impact is low, not high; category secret-sample is not one of secret, integrity, security."
+        "justification": "Low: severity low, likelihood unlikely, business impact low, category secret-sample, 1 finding - not critical because severity is low, not high; likelihood is unlikely, not confirmed; business impact is low, not high; category secret-sample is not one of secret, integrity, security."
       },
       "scores": {
         "current": 6.0,
