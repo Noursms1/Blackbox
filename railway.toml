@@ -1,5 +1,0 @@
-# The demo service builds from the repository root so it can install the engine
-# from the same commit it is deployed with.
-[build]
-builder = "DOCKERFILE"
-dockerfilePath = "demo/Dockerfile"

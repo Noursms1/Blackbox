@@ -26,10 +26,12 @@ After the import, `build_commit.txt` names the last commit that changed the
 engine (`blackbox/`), because that is what the image actually contains. It is
 updated in a commit that contains nothing else, so the stamp can be trusted.
 
-The Dockerfile is the one change to the imported files: it now copies from the
-repository root (`COPY demo/app.py ./app.py`) because the build context moved
-from a scratch directory to this repository. Nothing else in it changed, and the
-Railway build path is declared in `railway.toml` at the repository root.
+The Dockerfile is the one change to the imported files: it now lives at the
+repository root and copies the service from `demo/` (`COPY demo/app.py
+./app.py`), because the build context moved from a scratch directory to this
+repository. Railway builds a Dockerfile at the root of what it is given, which
+is what the previous deploys did; nothing in the service's Railway settings
+changed.
 
 ## Running it
 

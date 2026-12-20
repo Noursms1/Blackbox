@@ -8,8 +8,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Build context is the repository root, so the engine and the demo service are
-# copied from the same tree that carries them in git.
+# The deploy entry point. Railway builds this file with the repository root as
+# the build context, so the engine and the demo service come from the same tree
+# that carries them in git.
 COPY demo/requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
