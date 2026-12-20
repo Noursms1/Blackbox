@@ -219,3 +219,55 @@ def test_the_job_page_names_the_build_the_job_was_scanned_with(demo):
     _job(demo, fresh, status="ok", summary={"total_files": 2}, files=[], engine_build="2247c9d")
     page = client.get(f"/job/{fresh}/", headers=AUTH).text
     assert "build 2247c9d" in page
+
+
+# ------------------------------------------------------- operating limits
+
+
+def test_the_limits_are_the_tested_ones(demo):
+    assert demo.MAX_FILES == 250
+    assert demo.MAX_UNCOMPRESSED == 2560096
+    assert demo.MAX_ZIP_BYTES == 5 * 1024 * 1024
+
+
+def test_the_page_states_the_tested_basis_and_does_not_promise_5000(demo):
+    page = _client(demo).get("/", headers=AUTH).text
+    assert "up to 250 files" in page
+    assert "5000" not in page
+    assert "tested" in page
+
+
+def _zip_of(files: int, size: int = 20) -> bytes:
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w") as archive:
+        for i in range(files):
+            archive.writestr(f"m{i}.bas", "x" * size)
+    return buffer.getvalue()
+
+
+def test_an_archive_over_the_file_limit_is_refused_before_a_scan(demo):
+    client = _client(demo)
+    before = len(list(demo.JOBS_DIR.glob("*"))) if demo.JOBS_DIR.is_dir() else 0
+    response = client.post(
+        "/scan", headers=AUTH,
+        files={"file": ("big.zip", _zip_of(251), "application/zip")},
+        follow_redirects=False,
+    )
+    assert response.status_code == 200
+    body = response.text
+    assert "Not scanned" in body
+    assert "251 files" in body and "up to 250" in body
+    after = len(list(demo.JOBS_DIR.glob("*"))) if demo.JOBS_DIR.is_dir() else 0
+    assert after == before, "a refused archive must not leave a job behind"
+
+
+def test_an_archive_over_the_byte_limit_is_refused(demo):
+    client = _client(demo)
+    response = client.post(
+        "/scan", headers=AUTH,
+        files={"file": ("wide.zip", _zip_of(20, 200_000), "application/zip")},
+        follow_redirects=False,
+    )
+    assert response.status_code == 200
+    assert "Not scanned" in response.text
+    assert "largest this demo has been tested with" in response.text

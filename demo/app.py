@@ -34,9 +34,15 @@ AUTH_TOKEN = os.environ.get("AUTH_TOKEN", "").strip()
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/data")).resolve()
 JOBS_DIR = DATA_DIR / "jobs"
 ATTEMPTS = DATA_DIR / "uploads.jsonl"
-MAX_ZIP_BYTES = int(os.environ.get("MAX_ZIP_BYTES", str(60 * 1024 * 1024)))
-MAX_UNCOMPRESSED = int(os.environ.get("MAX_UNCOMPRESSED_BYTES", str(250 * 1024 * 1024)))
-MAX_FILES = int(os.environ.get("MAX_FILES", "5000"))
+# The operating limits are the sizes this demo has actually been run at, not a
+# target. Measured on the deployed build on 2026-12-20: 250 files totalling
+# 2,560,096 bytes (2.4 MB) finished in 42 s; 300 files totalling 84 KB was
+# killed for lack of memory. Size is not what binds - the file count is - so the
+# byte limit is only the largest archive tested, not a second working point. The file limit is the tested one; the byte limit is the largest
+# archive tested. Anything larger is refused before a scan starts.
+MAX_ZIP_BYTES = int(os.environ.get("MAX_ZIP_BYTES", str(5 * 1024 * 1024)))
+MAX_UNCOMPRESSED = int(os.environ.get("MAX_UNCOMPRESSED_BYTES", str(2560096)))
+MAX_FILES = int(os.environ.get("MAX_FILES", "250"))
 SCAN_TIMEOUT = int(os.environ.get("SCAN_TIMEOUT_SECONDS", "600"))
 
 app = FastAPI(title="Blackbox demo", docs_url=None, redoc_url=None, openapi_url=None)
@@ -262,7 +268,10 @@ def _caps_line() -> str:
     return (
         f'<p class="caps">Limits: zip up to {_human(MAX_ZIP_BYTES)}, '
         f'up to {_human(MAX_UNCOMPRESSED)} once unzipped, up to {MAX_FILES} files, '
-        f'scan timeout {SCAN_TIMEOUT} s.</p>'
+        f'scan timeout {SCAN_TIMEOUT} s. These are the largest archives this demo '
+        f'has been tested with: {MAX_FILES} files and {_human(MAX_UNCOMPRESSED)} '
+        "finish; a larger archive is refused before the scan starts, because it "
+        "would run the container out of memory.</p>"
     )
 
 
@@ -361,10 +370,17 @@ def _safe_extract(archive: zipfile.ZipFile, target: Path) -> int:
             raise ValueError(f"the zip contains an unsafe path: {name}")
         count += 1
         if count > MAX_FILES:
-            raise ValueError(f"the zip holds more than {MAX_FILES} files")
+            raise ValueError(
+                f"this archive holds {len([i for i in archive.infolist() if not i.filename.endswith('/')])} "
+                f"files and the demo scans up to {MAX_FILES}. It is refused before a scan "
+                "starts: 300 files was tested and ran the container out of memory"
+            )
         total += info.file_size
         if total > MAX_UNCOMPRESSED:
-            raise ValueError(f"the zip expands to more than {_human(MAX_UNCOMPRESSED)}")
+            raise ValueError(
+                f"this archive expands to more than {_human(MAX_UNCOMPRESSED)}, which is "
+                "the largest this demo has been tested with"
+            )
         destination = target / name
         destination.parent.mkdir(parents=True, exist_ok=True)
         with archive.open(info) as source, destination.open("wb") as sink:

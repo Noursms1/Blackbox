@@ -74,3 +74,32 @@ status field that has not caught up.
 Both are held by `demo/tests/test_demo_fixes.py`, including an end-to-end scan
 that asserts the invariant the old page broke: at the instant the status says
 done, the page shows the summary and the report answers 200.
+
+## Operating limits, and why they are these numbers
+
+The page used to advertise 5,000 files. That number was never tested and is not
+achievable: the container is killed long before it. The limits are now the sizes
+this demo has actually been run at on the deployed build, measured on
+2026-12-20:
+
+| Archive | Result |
+| --- | --- |
+| 120 files, 25 KB | finished, 2.1 s |
+| 200 files, 55 KB | finished, 11.3 s |
+| 250 files, 68 KB | finished, 15.1 s |
+| 250 files, 1.0 MB | finished, 7.4 s |
+| 250 files, 2,560,096 bytes (2.4 MB) | finished, 42.2 s |
+| 300 files, 84 KB | killed, no report |
+| 350 files, 98 KB | killed, no report |
+| 400 files, 112 KB | killed, no report |
+| 600 files, 164 KB | killed, no report |
+| 3,000 files, 829 KB | killed, no report |
+
+So the file count is what binds, not the bytes: 250 files of 2.4 MB finishes
+while 300 files of 84 KB dies. `MAX_FILES` is 250 and `MAX_UNCOMPRESSED_BYTES`
+is the largest archive tested (2,560,096). An archive over either limit is
+refused before a scan starts, with a message that says which limit it crossed,
+instead of starting a job that is known to crash the service.
+
+The real fix is the memory work: these limits are the honest statement of what
+works today, not the goal.

@@ -12,6 +12,7 @@ and `tests/test_v110_changelog.py` fails if one is missing.
 ## 0.8.5 — in progress, not yet tagged
 
 ### The demo service
+- The demo page no longer promises 5,000 files. The limits it states are the ones it has been tested at (250 files, 2.4 MB uncompressed, 5 MB zip), an archive over either is refused before a scan starts with a message saying which limit it crossed, and the page says the numbers are tested rather than targets. 250 files finished; 300 was tested and was killed for lack of memory. `PENDING`
 - The demo service that runs at the public demo is now in the repository, under `demo/`, imported unmodified from the running deployment (engine 0.8.5, build `8c8ef01f`) with its Dockerfile, requirements and tests. Before this it existed only as untracked files and a built image, so nothing about it could be reviewed or rolled back. `0e7c502`
 - A small upload is shown in the unit it needs: a 411-byte zip reads "411 B" instead of "0.0 MB", and the exact byte count is one hover away. The same formatter prints the limits, so a row and the limits line can no longer disagree. `ad7cc2b`
 - The job page follows the scan instead of reloading on a fixed 3-second timer: it asks the server for the job's state every 400 ms and shows the result the moment it is done. The job record is now written atomically, so a page load can no longer catch half a record and call a live job "not found", and a report that exists on disk is served even if the record has not caught up. `ad7cc2b`
