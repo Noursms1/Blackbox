@@ -20,6 +20,10 @@ and `tests/test_v110_changelog.py` fails if one is missing.
 
 ## 0.8.6 — released
 
+### The suite no longer depends on where it runs (tests, approved change)
+- The report goldens recorded the fixture's absolute path, so the same code passed in one checkout and failed in another and a green run proved less than it looked like it did. The fixture root is replaced with `<PROJECT>` on both sides (`tests/golden_support.py`) and the two report goldens are re-recorded with it; the only other difference in them is the version string. `1c6e701`
+- The ledger golden no longer pins `blackbox_version`. It failed on every version bump while saying nothing about the ledger, which is the same defect in a smaller place. `1c6e701`
+- On this checkout the suite went from 11 failures to 2: `test_version_consistency` needs installed package metadata (`pip install -e .`) and `test_v113_phase0::test_write_sbom_refuses_a_document_the_validator_rejects` needs the optional `cyclonedx` extra. Both are missing dependencies in the environment, not defects in the code. `1c6e701`
 ### Configuration examples are read, and the files left alone are named (engine, approved change)
 - `.env.example` and `*.json.example` are now identified by the format they are examples of and read as text, so the rules that look for credentials run on them. A `.env` file itself, which has no suffix and used to fall through to `Unknown`, is read the same way. On the arsenal scan this moves 2 of the 8 unanalysed files into analysis and leaves `LICENSE`, `.gitignore`, `.python-version` and `.gitkeep` unanalysed **by decision**: they hold no content any rule can act on, and they are listed with that reason rather than skipped in silence. `86f39df`
 - An environment variable that qualifies the word it is named after - `AWS_ACCESS_KEY_ID`, `STRIPE_SECRET_KEY`, `GITHUB_TOKEN_VALUE` - now matches the credential key pattern. Before this the key stopped at the bare word, the `=` was never adjacent, and the most common way a credential is written in a `.env` file was invisible. `86f39df`
