@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from typing import Any
 
 from blackbox.models import Dependency, FileRecord, serialise
@@ -27,6 +28,60 @@ def _safe_mermaid_label(value: str, limit: int = 80) -> str:
 def _sanitize_mermaid_id(raw: str) -> str:
     # Only used as a fallback; primary IDs are generated as N1, N2...
     return re.sub(r"[^A-Za-z0-9_]", "_", raw) or "N"
+
+
+MODULE_SUFFIXES = (".py", ".rb")
+STDLIB_MODULES = frozenset(getattr(sys, "stdlib_module_names", ()))
+PACKAGE_INITIALISERS = ("__init__.py",)
+
+
+def _module_index(files: list[FileRecord]) -> dict[tuple[str, ...], list[str]]:
+    """Every way a module name can be written, mapped to the files that carry it.
+
+    A module name is a path with dots instead of separators: `a.b.c` is `a/b/c.py`
+    or the package `a/b/c/`. The tree's root is not known - a checkout may sit
+    under any directory - so each file registers every suffix of its path, and a
+    name is placed only when exactly one file answers to it.
+    """
+
+    index: dict[tuple[str, ...], list[str]] = {}
+    for record in files:
+        path = record.path.replace("\\", "/")
+        parts = path.split("/")
+        name = parts[-1]
+        if name in PACKAGE_INITIALISERS:
+            segments = parts[:-1]
+        elif name.endswith(MODULE_SUFFIXES):
+            segments = parts[:-1] + [name.rsplit(".", 1)[0]]
+        else:
+            continue
+        if not segments:
+            continue
+        for start in range(len(segments)):
+            index.setdefault(tuple(segments[start:]), []).append(path)
+    return index
+
+
+def _resolve_module(
+    target: str, index: dict[tuple[str, ...], list[str]]
+) -> tuple[str | None, str]:
+    """The file a module name names, and which of three states it is in.
+
+    `placed` is one file and one only. `ambiguous` is more than one, which happens
+    when a tree carries two copies of a package: picking one would be a guess, so
+    the name stays unresolved. `unplaced` is no file at all, which is what a
+    standard-library or third-party module looks like from inside a tree.
+    """
+
+    segments = tuple(part for part in target.split(".") if part)
+    if not segments:
+        return None, "unplaced"
+    candidates = sorted(set(index.get(segments, [])))
+    if len(candidates) == 1:
+        return candidates[0], "placed"
+    if len(candidates) > 1:
+        return None, "ambiguous"
+    return None, "unplaced"
 
 
 def build_dependency_graph(
@@ -62,14 +117,28 @@ def build_dependency_graph(
 
     edges: list[dict[str, Any]] = []
     evidence_index: dict[str, dict[str, Any]] = {}
+    known_paths = {record.path for record in files}
+    module_index = _module_index(files)
+    module_states = {"placed": 0, "ambiguous": 0, "unplaced": 0}
+    stdlib_unplaced = 0
 
     for index, dep in enumerate(ordered_deps, start=1):
         edge_id = f"e{index:04d}"
         evidence_id = f"ev{index:04d}"
         source_key = _node_key_for_file(dep.source)
+        resolved_target: str | None = None
+        if dep.target in known_paths:
+            resolved_target = dep.target
+        else:
+            resolved_target, state = _resolve_module(dep.target, module_index)
+            module_states[state] += 1
+            if state == "unplaced":
+                head = dep.target.split(".")[0]
+                if dep.language == "Python" and head in STDLIB_MODULES:
+                    stdlib_unplaced += 1
         target_key = (
-            _node_key_for_file(dep.target)
-            if dep.target in {record.path for record in files}
+            _node_key_for_file(resolved_target)
+            if resolved_target
             else _node_key_for_target(dep.target)
         )
 
@@ -132,6 +201,10 @@ def build_dependency_graph(
             "external_node_count": sum(
                 1 for n in ordered_nodes if n["kind"] == "external"
             ),
+            "modules_placed": module_states["placed"],
+            "modules_ambiguous": module_states["ambiguous"],
+            "modules_unplaced": module_states["unplaced"],
+            "modules_unplaced_standard_library": stdlib_unplaced,
         },
     }
 

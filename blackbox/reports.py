@@ -456,6 +456,11 @@ def _graphs_html(report: dict) -> str:
     if modules_named > len(module_rank):
         ranked += f", and {modules_named - len(module_rank)} more modules"
 
+    graph_stats = (report.get("dependency_graph") or {}).get("stats") or {}
+    ambiguous = int(graph_stats.get("modules_ambiguous") or 0)
+    unplaced = int(graph_stats.get("modules_unplaced") or len(to_module))
+    stdlib_unplaced = int(graph_stats.get("modules_unplaced_standard_library") or 0)
+
     call_graph = report.get("call_graph") or {}
     call_edges = [
         (str(edge.get("caller") or edge.get("source") or ""), str(edge.get("target") or ""))
@@ -473,30 +478,32 @@ def _graphs_html(report: dict) -> str:
         the dependency evidence below.</p>"""
     ]
 
+    counts = (
+        f"Import edges: {import_total}. {len(to_file)} resolve to a file in this "
+        f"tree. {ambiguous} name a module that matches more than one file in this "
+        f"tree, and are counted rather than guessed, because picking one of two "
+        f"copies would be an invention. {unplaced} name a module that is not in "
+        f"this tree: {escape(ranked)}. {stdlib_unplaced} of those are Python "
+        f"standard-library modules, which no tree contains; the rest are "
+        f"third-party or otherwise outside it."
+    )
+
     if len(to_file) >= 3:
         import_svg, import_shown, import_nodes = render(to_file)
         parts.append(
             f"""        <h3>Import layer: which file needs which file</h3>
-        <p class="empty">One edge per import statement. Import edges:
-        {import_total}, of which {len(to_file)} resolve to a file in this tree and
-        are drawn: {import_shown} of them across {import_nodes} files, one edge per
-        file before a second from any file. The other {len(to_module)} name a
-        module the engine did not resolve to a file and are counted here, not
-        drawn: {escape(ranked)}. The full list is in the machine-readable
-        dependency graph.</p>
+        <p class="empty">One edge per import statement. {counts} The drawing shows
+        {import_shown} of the resolved edges across {import_nodes} files, one edge
+        per file before a second from any file. The full list is in the
+        machine-readable dependency graph.</p>
         {import_svg}"""
         )
     else:
         parts.append(
             f"""        <h3>Import layer: which file needs which file</h3>
-        <p class="empty">One edge per import statement. Import edges:
-        {import_total}, of which {len(to_file)} resolve to a file in this tree, too
-        few to draw. The other {len(to_module)} name a module the engine did not
-        resolve to a file, and they are counted here rather than drawn: {escape(ranked)}.
-        This is a limit of the resolver, not a property of the tree: an import is
-        resolved to a file only when the statement names one, so a module of this
-        tree is counted here with the rest instead of being guessed into place. The
-        full list is in the machine-readable dependency graph.</p>"""
+        <p class="empty">One edge per import statement. {counts} Too few of them
+        reach a file in this tree to draw. The full list is in the machine-readable
+        dependency graph.</p>"""
         )
 
     if call_total:

@@ -126,7 +126,7 @@ def test_the_import_layer_draws_only_edges_that_reach_a_file():
 def test_the_import_layer_says_so_when_too_little_reaches_a_file():
     section = _graphs_html(_report(["ext:hashlib", "ext:json"], []))
     assert "<svg" not in section
-    assert "too" in section and "few to draw" in section
+    assert "Too few of them reach a file in this tree to draw" in " ".join(section.split())
     assert "hashlib (1), json (1)" in section
 
 
