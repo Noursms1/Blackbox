@@ -116,3 +116,31 @@ def test_a_risk_in_the_startup_screen_is_high_and_says_which_fact_it_is(tmp_path
     assert impact["startup_path"] is False, (
         "the startup screen is not a destination reached by a path from itself"
     )
+
+
+def test_a_level_that_rests_on_unanswered_owner_facts_is_conditional(tmp_path: Path):
+    """A medium that nobody can justify yet says so instead of looking settled."""
+
+    project = tmp_path / "proj"
+    (project / "templates").mkdir(parents=True)
+    (project / "static").mkdir(parents=True)
+    (project / "templates" / "index.html").write_text(
+        PAGE.format(title="Index", secret=SECRET), encoding="utf-8"
+    )
+    (project / "templates" / "detail.html").write_text(
+        PAGE_WITH_SCRIPT.format(title="Detail"), encoding="utf-8"
+    )
+    (project / "static" / "app.js").write_text(
+        'const apiKey = "%s";\n' % SECRET, encoding="utf-8"
+    )
+
+    report = analyse_project(project)
+    risk = _screen_risk(report)
+    impact = risk["business_impact"]
+
+    assert impact["level"] == "medium"
+    assert impact["level_status"] == "conditional"
+    assert "NOT PROVIDED" in impact["level_condition"]
+    assert any(
+        row["status"] == "NOT PROVIDED" for row in impact["owner"]
+    )

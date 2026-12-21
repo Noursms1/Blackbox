@@ -220,8 +220,9 @@ def _impact_cell(item: dict) -> str:
         else:
             unknown.append("owner facts")
     unknown = list(dict.fromkeys(unknown))
+    status = str(impact.get("level_status") or "inferred")
     return (
-        f"<b>{escape(level)}</b>, inferred"
+        f"<b>{escape(level)}</b>, {escape(status)}"
         + ("<br>proven: " + escape(", ".join(proven)) if proven else "")
         + (
             "<br>unknown: " + escape(", ".join(dict.fromkeys(unknown)))

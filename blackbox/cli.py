@@ -737,6 +737,77 @@ def _run_repo(argv: list[str]) -> int:
         return 2
 
 
+def _run_record(argv: list[str]) -> int:
+    """Run a Python project under the line tracer and write a v2 trace.
+
+    The run happens here, in this process: the recorder is for a project the user
+    has decided to execute, and the report's read-only mode is untouched because
+    recording is a separate command.
+    """
+    from blackbox.record import record
+
+    parser = argparse.ArgumentParser(prog="blackbox record")
+    parser.add_argument("--project", type=Path, required=True, help="The project root the trace is recorded against.")
+    parser.add_argument("--out", type=Path, required=True, help="Where to write the trace.")
+    parser.add_argument("--max-events", type=int, default=200000, help="Cap on recorded line events.")
+    parser.add_argument("--entry-point", default="", help="What the run starts from, recorded in the trace.")
+    parser.add_argument("script", type=Path, help="The Python script to run.")
+    parser.add_argument("script_args", nargs="*", help="Arguments passed to the script.")
+    args = parser.parse_args(argv)
+
+    summary = record(
+        args.project,
+        args.script,
+        args.out,
+        argv=args.script_args,
+        max_events=args.max_events,
+        entry_point=args.entry_point,
+    )
+    print(f"Trace: {summary['path']}")
+    print(
+        f"Recorded {summary['events']} line event(s) across "
+        f"{summary['files_watched']} file(s); coverage complete: {summary['complete']}"
+    )
+    print(f"Project sha256: {summary['project_sha256']}")
+    return 0
+
+
+def _run_compare(argv: list[str]) -> int:
+    """Diff two reports of the same project, and fail on an unexplained movement."""
+    from blackbox.compare import compare_files
+
+    parser = argparse.ArgumentParser(prog="blackbox compare")
+    parser.add_argument("before", type=Path, help="The report before the change.")
+    parser.add_argument("after", type=Path, help="The report after the change.")
+    parser.add_argument("--out", type=Path, default=None, help="Where to write the JSON diff.")
+    args = parser.parse_args(argv)
+
+    result = compare_files(args.before, args.after)
+    findings = result["findings"]
+    print(
+        f"Findings: {findings['before']} -> {findings['after']} "
+        f"({len(findings['added'])} added, {len(findings['removed'])} removed, "
+        f"{len(findings['changed'])} changed)"
+    )
+    for row in findings["changed"]:
+        marker = "explained" if row["evidence_changed"] else "UNEXPLAINED"
+        print(f"  [{marker}] {row['file']}:{row['line']} {row['summary']} - {row['reason']}")
+    for row in result["risks"]["changed"]:
+        marker = "explained" if row["evidence_changed"] else "UNEXPLAINED"
+        print(f"  [{marker}] risk {row['key']} {row['summary']} - {row['reason']}")
+    gate = result["gate"]
+    print(
+        f"Gate: {'passed' if gate['passed'] else 'FAILED'} "
+        f"({gate['explained']} explained, {gate['unexplained']} unexplained)"
+    )
+    if args.out:
+        args.out.write_text(
+            json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        print(f"Comparison: {args.out}")
+    return 0 if gate["passed"] else 1
+
+
 def _run_calibrate(argv: list[str]) -> int:
     """Score the estimates against what a trace observed, and say what that is worth.
 
@@ -796,6 +867,11 @@ def _run_calibrate(argv: list[str]) -> int:
         f"Brier: {document['brier']} against {document['brier_at_base_rate']} at the "
         f"base rate (skill {document['skill']})"
     )
+    for state, count in (document.get("not_scored_by_state") or {}).items():
+        print(
+            f"  not scored, {state}: {count} finding(s). Absence of an event is not "
+            "evidence that the code did not run."
+        )
     for band in document["bands"]:
         if band["findings"]:
             print(
@@ -1007,6 +1083,12 @@ def main(argv: list[str] | None = None) -> int:
             print("  blackbox ledger drift --project <name> --since-scan <id> [--until-scan <id>] [--db <file>]")
             print("  blackbox ledger export --project <name> --format csv|json|sarif --out <file> [--db <file>]")
             print("")
+            print("Record a run:")
+            print("  blackbox record --project <path> --out <trace> <script.py> [args...]")
+            print("")
+            print("Compare:")
+            print("  blackbox compare <before.json> <after.json> [--out <file>]")
+            print("")
             print("Calibration:")
             print("  blackbox calibrate <path> --trace <file> [--out <file>]")
             print("  blackbox calibrate --manifest <file> [--out <file>]")
@@ -1031,6 +1113,10 @@ def main(argv: list[str] | None = None) -> int:
             return _run_facts(argv[1:])
         if argv and argv[0] == "calibrate":
             return _run_calibrate(argv[1:])
+        if argv and argv[0] == "compare":
+            return _run_compare(argv[1:])
+        if argv and argv[0] == "record":
+            return _run_record(argv[1:])
 
         args = _legacy_parser().parse_args(argv)
         return _run_legacy(

@@ -51,20 +51,34 @@ def test_the_inputs_are_hashed_into_the_result(result):
     assert len(result["inputs"]["trace_sha256"]) == 64
 
 
-def test_a_trace_that_observes_nothing_scores_the_floor(tmp_path: Path):
-    # The trace format refuses a header with no records, so this one records a
-    # line that no finding cites: the run happened and observed nothing relevant.
+def test_a_line_the_trace_never_watched_is_not_scored_as_not_executed(tmp_path: Path):
+    """Absence of an event is not evidence that the code did not run.
+
+    A line format trace records only what it saw. Every finding it did not
+    mention is NOT_OBSERVED, which says nothing about execution, so it is left
+    out of the arithmetic and counted apart instead of being scored as a zero.
+    """
+
     empty = tmp_path / "none.trace"
-    empty.write_text(
-        "blackbox-trace v1\nREADME.md:1\n", encoding="utf-8"
-    )
+    empty.write_text("blackbox-trace v1\nREADME.md:1\n", encoding="utf-8")
     scored = calibrate(PROJECT, empty)
+
+    assert scored["scored"] == 0
     assert scored["observed"] == 0
-    assert scored["base_rate"] == 0.0
-    rows = scored["rows"]
-    assert scored["brier"] == pytest.approx(
-        round(sum(row["probability"] ** 2 for row in rows) / len(rows), 6)
+    assert scored["unestimated"] == 0
+    assert scored["not_scored_by_state"], scored
+    assert set(scored["not_scored_by_state"]) <= {"NOT_OBSERVED", "INSUFFICIENT_COVERAGE"}
+
+
+def test_the_four_states_are_reported_separately():
+    result = calibrate(FIXTURES / "legacy_sample", CALIBRATION / "legacy_sample_v2.trace")
+    states = {row["state"] for row in result["rows"]}
+    assert states <= {"OBSERVED_EXECUTION", "OBSERVED_NOT_EXECUTED"}
+    assert result["not_scored_by_state"], (
+        "the fixture has findings in files the trace did not watch, and they must "
+        "be counted as insufficient coverage rather than as not executed"
     )
+    assert result["observed"] == sum(row["observed"] for row in result["rows"])
 
 
 def test_a_corpus_pools_its_pairs_and_states_what_the_traces_are():

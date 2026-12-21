@@ -132,6 +132,22 @@ def analyse_project(
     analysed_texts: dict[str, str] = {}
     unanalysed_languages: Counter[str] = Counter()
 
+    # A trace is evidence about one tree. If it names the tree it was recorded
+    # against and that is not this one, it is not evidence about this one, and
+    # the run stops rather than applying it.
+    declared = ""
+    if trace is not None:
+        declared = str(((getattr(trace, "run", {}) or {}).get("project") or {}).get("sha256") or "")
+    if declared:
+        from blackbox.record import project_digest
+
+        actual = project_digest(project_path)
+        if actual != declared:
+            raise ValueError(
+                "the trace was recorded against a different tree: it names "
+                f"{declared[:16]}..., this project hashes to {actual[:16]}..."
+            )
+
     from blackbox.paths import collect_source_files
     paths, skipped_outside_root = collect_source_files(project_path)
     for skipped in skipped_outside_root:

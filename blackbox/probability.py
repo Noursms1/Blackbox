@@ -20,6 +20,7 @@ import re
 from typing import Any, Iterable, Mapping
 
 from blackbox.claims import EXECUTION, NONE, STRUCTURE
+from blackbox.trace import OBSERVED_EXECUTION
 from blackbox.scoring import centrality_for, exposure_for, priority_score
 from blackbox.occurrences import OccurrenceTable
 from blackbox.statements import (
@@ -107,6 +108,17 @@ def _evidence_signals(excerpt: str) -> dict[str, Any]:
         "placeholder": placeholder,
         "notes": notes,
     }
+
+
+def _observation_state(trace: Any, file: str, start: Any, end: Any) -> str:
+    """The trace's answer for this line, or an empty string when there is none."""
+
+    if trace is None:
+        return ""
+    try:
+        return trace.state(file, start, end)
+    except AttributeError:  # a trace object from before the four states existed
+        return OBSERVED_EXECUTION if trace.observed(file, start, end) else "NOT_OBSERVED"
 
 
 def _reachable_files(
@@ -275,6 +287,7 @@ def estimate(
     path_kind: str = "",
     structural_sources: list[str] | None = None,
     observed: bool = False,
+    observation_state: str = "",
     observed_line: int | None = None,
     trace_source: str = "",
     occurrences: list[dict[str, Any]] | None = None,
@@ -763,15 +776,16 @@ def estimate(
         "occurrence": occurrence,
         "evidence_classes": evidence_classes,
         "execution_kind": execution_kind,
-        "observation": (
-            {
-                "observed": True,
-                "line": observed_line,
-                "source": trace_source,
-            }
-            if observed
-            else {"observed": False, "line": None, "source": trace_source}
-        ),
+        "observation": {
+            "observed": bool(observed),
+            # What the trace could say about this line, out of four states. A
+            # miss is only "did not execute" when the trace proves it watched
+            # the line; otherwise it is NOT_OBSERVED or INSUFFICIENT_COVERAGE,
+            # and neither is evidence that the code did not run.
+            "state": observation_state or ("NOT_OBSERVED" if not observed else OBSERVED_EXECUTION),
+            "line": observed_line if observed else None,
+            "source": trace_source,
+        },
         "confidence": confidence,
         "status": "estimated",
         "basis": basis,
@@ -1002,9 +1016,9 @@ def build_probability_view(
                 else None
             ),
             path=reach_paths.get(primary["path"]),
-            observed=bool(
-                trace
-                and trace.observed(
+            observed=(
+                _observation_state(
+                    trace,
                     primary["path"],
                     primary.get("statement").start
                     if primary.get("statement")
@@ -1013,6 +1027,17 @@ def build_probability_view(
                     if primary.get("statement")
                     else primary.get("line"),
                 )
+                == OBSERVED_EXECUTION
+            ),
+            observation_state=_observation_state(
+                trace,
+                primary["path"],
+                primary.get("statement").start
+                if primary.get("statement")
+                else primary.get("line"),
+                primary.get("statement").end
+                if primary.get("statement")
+                else primary.get("line"),
             ),
             observed_line=primary.get("line"),
             trace_source=(trace.path if trace else ""),

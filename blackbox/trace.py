@@ -26,15 +26,68 @@ stops with the file and line named.
 from __future__ import annotations
 
 import hashlib
-from dataclasses import dataclass
+import json
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping
 
 TRACE_HEADER = "blackbox-trace v1"
+TRACE_JSON_FORMAT = "blackbox-trace/v2"
+
+# What a trace can say about one line of code. Two of these are observations and
+# two are admissions: absence of an event is not evidence that the code did not
+# run, and a trace that watched only the login flow says nothing about the
+# invoice screen.
+OBSERVED_EXECUTION = "OBSERVED_EXECUTION"
+OBSERVED_NOT_EXECUTED = "OBSERVED_NOT_EXECUTED"
+NOT_OBSERVED = "NOT_OBSERVED"
+INSUFFICIENT_COVERAGE = "INSUFFICIENT_COVERAGE"
+STATES: tuple[str, ...] = (
+    OBSERVED_EXECUTION,
+    OBSERVED_NOT_EXECUTED,
+    NOT_OBSERVED,
+    INSUFFICIENT_COVERAGE,
+)
+# Only these two are scored against a probability: one observed to run, one
+# observed not to run because the mechanism proves absence.
+SCORABLE_STATES: tuple[str, ...] = (OBSERVED_EXECUTION, OBSERVED_NOT_EXECUTED)
 
 
 class TraceFormatError(ValueError):
     """The file is not a trace this parser can read. Nothing is half-read."""
+
+
+@dataclass(frozen=True)
+class Coverage:
+    """What the recording mechanism actually watched, and what it proves.
+
+    `complete` is the strong claim: for the watched files, the mechanism would
+    have recorded an event if the line had run, so absence is evidence. Without
+    it, absence proves nothing and the line is NOT_OBSERVED.
+    """
+
+    watched: tuple[str, ...] = ()
+    complete: bool = False
+    limits: str = ""
+
+    def covers(self, file: str) -> bool:
+        from fnmatch import fnmatch
+
+        normalised = _normalise(file)
+        for pattern in self.watched:
+            candidate = _normalise(pattern)
+            if fnmatch(normalised, candidate) or normalised.startswith(
+                candidate.rstrip("*").rstrip("/") + "/"
+            ):
+                return True
+        return False
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "watched": list(self.watched),
+            "complete": self.complete,
+            "limits": self.limits,
+        }
 
 
 @dataclass(frozen=True)
@@ -44,6 +97,8 @@ class Trace:
     records: int
     hits: Mapping[str, frozenset[int]]
     tails: Mapping[str, frozenset[int]]
+    coverage: Coverage = Coverage()
+    run: Mapping[str, Any] = field(default_factory=dict)
 
     def observed(self, file: str, start: int | None, end: int | None = None) -> bool:
         """Whether the trace records execution of this file at or inside a range."""
@@ -59,12 +114,32 @@ class Trace:
         last = end if end is not None else start
         return any(start <= number <= max(last, start) for number in lines)
 
+    def state(self, file: str, start: int | None, end: int | None = None) -> str:
+        """What this trace can say about one line, out of four possible answers.
+
+        A hit is an observation of execution. A miss is only an observation of
+        non-execution when the mechanism proves it watched that line; otherwise
+        the honest answers are "not observed" or "coverage was insufficient",
+        and neither may be scored as "did not run".
+        """
+
+        if self.observed(file, start, end):
+            return OBSERVED_EXECUTION
+        watched = self.coverage.covers(file)
+        if not watched and (self.coverage.watched or self.coverage.limits):
+            return INSUFFICIENT_COVERAGE
+        if watched and self.coverage.complete:
+            return OBSERVED_NOT_EXECUTED
+        return NOT_OBSERVED
+
     def as_dict(self) -> dict[str, Any]:
         return {
             "path": self.path,
             "sha256": self.sha256,
             "records": self.records,
             "files": len(self.hits),
+            "coverage": self.coverage.as_dict(),
+            "run": dict(self.run),
         }
 
 
@@ -76,7 +151,12 @@ def _normalise(path: str) -> str:
 
 
 def load_trace(path: Path) -> Trace:
-    """Read a trace, or refuse it and say which line is wrong."""
+    """Read a trace, or refuse it and say what is wrong with it.
+
+    Two formats: the line format above, and a JSON document that also carries
+    what was watched and under which run. The line format can only ever say
+    OBSERVED_EXECUTION or NOT_OBSERVED, because it makes no coverage claim.
+    """
 
     try:
         raw = path.read_text(encoding="utf-8")
@@ -84,6 +164,98 @@ def load_trace(path: Path) -> Trace:
         raise TraceFormatError(f"{path}: cannot be read ({error})") from error
     except UnicodeDecodeError as error:
         raise TraceFormatError(f"{path}: is not UTF-8 text ({error})") from error
+
+    for line in raw.splitlines():
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        if stripped.startswith("{"):
+            return _load_json_trace(path, raw)
+        break
+    return _load_line_trace(path, raw)
+
+
+def _load_json_trace(path: Path, raw: str) -> Trace:
+    """The JSON format: events plus what the run watched and under what run id."""
+
+    try:
+        document = json.loads(raw)
+    except json.JSONDecodeError as error:
+        raise TraceFormatError(f"{path}: is not valid JSON ({error})") from error
+    if not isinstance(document, dict):
+        raise TraceFormatError(f"{path}: the document must be an object")
+    if document.get("format") != TRACE_JSON_FORMAT:
+        raise TraceFormatError(
+            f"{path}: expected format {TRACE_JSON_FORMAT!r}, found "
+            f"{document.get('format')!r}"
+        )
+
+    events = document.get("events")
+    if not isinstance(events, list) or not events:
+        raise TraceFormatError(f"{path}: has no events, so it proves nothing")
+
+    hits: dict[str, set[int]] = {}
+    tails: dict[str, set[int]] = {}
+    records = 0
+    for index, event in enumerate(events, start=1):
+        if not isinstance(event, dict):
+            raise TraceFormatError(f"{path}: event {index} is not an object")
+        file = str(event.get("file") or "").strip()
+        line = event.get("line")
+        if not file:
+            raise TraceFormatError(f"{path}: event {index} has no file")
+        if not isinstance(line, int) or isinstance(line, bool) or line < 1:
+            raise TraceFormatError(
+                f"{path}: event {index} has no line number, so it locates nothing"
+            )
+        outcome = str(event.get("outcome") or "executed").strip().lower()
+        if outcome not in {"executed", "not_executed"}:
+            raise TraceFormatError(
+                f"{path}: event {index} has outcome {outcome!r}; expected "
+                "'executed' or 'not_executed'"
+            )
+        if outcome == "not_executed":
+            # An explicit miss is a coverage claim, not a hit.
+            continue
+        normalised = _normalise(file)
+        hits.setdefault(normalised, set()).add(line)
+        tails.setdefault(normalised.rsplit("/", 1)[-1], set()).add(line)
+        records += 1
+
+    coverage_document = document.get("coverage") or {}
+    if not isinstance(coverage_document, dict):
+        raise TraceFormatError(f"{path}: coverage must be an object")
+    watched = coverage_document.get("watched") or []
+    if not isinstance(watched, list):
+        raise TraceFormatError(f"{path}: coverage.watched must be a list")
+    coverage = Coverage(
+        watched=tuple(str(item) for item in watched),
+        complete=bool(coverage_document.get("complete")),
+        limits=str(coverage_document.get("limits") or ""),
+    )
+    if not records and not watched:
+        raise TraceFormatError(
+            f"{path}: records no executed event and claims no coverage, so it "
+            "proves nothing"
+        )
+
+    return Trace(
+        path=str(path),
+        sha256=hashlib.sha256(raw.encode("utf-8")).hexdigest(),
+        records=records,
+        hits={name: frozenset(values) for name, values in hits.items()},
+        tails={name: frozenset(values) for name, values in tails.items()},
+        coverage=coverage,
+        run={
+            key: document.get(key)
+            for key in ("project", "run")
+            if isinstance(document.get(key), dict)
+        },
+    )
+
+
+def _load_line_trace(path: Path, raw: str) -> Trace:
+    """The original line format: a hit list, with no coverage claim."""
 
     hits: dict[str, set[int]] = {}
     tails: dict[str, set[int]] = {}

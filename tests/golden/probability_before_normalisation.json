@@ -49,6 +49,7 @@
       "execution_kind": "",
       "observation": {
         "observed": false,
+        "state": "NOT_OBSERVED",
         "line": null,
         "source": ""
       },
@@ -146,6 +147,7 @@
       "execution_kind": "",
       "observation": {
         "observed": false,
+        "state": "NOT_OBSERVED",
         "line": null,
         "source": ""
       },
@@ -249,6 +251,7 @@
       "execution_kind": "startup",
       "observation": {
         "observed": false,
+        "state": "NOT_OBSERVED",
         "line": null,
         "source": ""
       },
@@ -354,6 +357,7 @@
       "execution_kind": "startup",
       "observation": {
         "observed": false,
+        "state": "NOT_OBSERVED",
         "line": null,
         "source": ""
       },
@@ -452,6 +456,7 @@
       "execution_kind": "",
       "observation": {
         "observed": false,
+        "state": "NOT_OBSERVED",
         "line": null,
         "source": ""
       },
@@ -538,6 +543,7 @@
       "execution_kind": "",
       "observation": {
         "observed": false,
+        "state": "NOT_OBSERVED",
         "line": null,
         "source": ""
       },
@@ -624,6 +630,7 @@
       "execution_kind": "",
       "observation": {
         "observed": false,
+        "state": "NOT_OBSERVED",
         "line": null,
         "source": ""
       },
@@ -894,6 +901,7 @@
       "execution_kind": "startup",
       "observation": {
         "observed": false,
+        "state": "NOT_OBSERVED",
         "line": null,
         "source": ""
       },
@@ -975,6 +983,7 @@
       "execution_kind": "",
       "observation": {
         "observed": false,
+        "state": "NOT_OBSERVED",
         "line": null,
         "source": ""
       },

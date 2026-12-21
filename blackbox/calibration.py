@@ -26,7 +26,7 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 from blackbox.scanner import analyse_project
-from blackbox.trace import load_trace
+from blackbox.trace import OBSERVED_EXECUTION, SCORABLE_STATES, load_trace
 
 SCHEMA = "blackbox.calibration.v1"
 
@@ -71,6 +71,12 @@ def _score_rows(items: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
             # left out of the arithmetic rather than scored as zero.
             continue
         observation = item.get("observation") or {}
+        state = str(observation.get("state") or "NOT_OBSERVED")
+        if state not in SCORABLE_STATES:
+            # Absence of an event is not evidence that the code did not run, and
+            # a trace that did not watch this file says nothing about it. Scoring
+            # either as 0 would be a false negative, so they are counted apart.
+            continue
         rows.append(
             {
                 "finding_id": item.get("finding_id"),
@@ -78,7 +84,8 @@ def _score_rows(items: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
                 "line": item.get("line"),
                 "claim": item.get("claim"),
                 "probability": float(probability),
-                "observed": 1 if observation.get("observed") else 0,
+                "state": state,
+                "observed": 1 if state == OBSERVED_EXECUTION else 0,
                 "band": _band(float(probability)),
             }
         )
@@ -127,6 +134,14 @@ def calibrate(project: str | Path, trace_path: str | Path, *, facts: Any = None)
     report = analyse_project(Path(project), trace=trace, include_review=False, facts=facts)
     items = (report.get("probability") or {}).get("items") or []
     rows = _score_rows(items)
+    not_scored: dict[str, int] = {}
+    for item in items:
+        if item.get("probability") is None:
+            continue
+        state = str((item.get("observation") or {}).get("state") or "NOT_OBSERVED")
+        if state in SCORABLE_STATES:
+            continue
+        not_scored[state] = not_scored.get(state, 0) + 1
     observed = sum(row["observed"] for row in rows)
     base_rate = round(observed / len(rows), 6) if rows else 0.0
     brier = _brier(rows)
@@ -137,8 +152,11 @@ def calibrate(project: str | Path, trace_path: str | Path, *, facts: Any = None)
         "trace_records": trace.records,
         "findings": len(items),
         "scored": len(rows),
-        "unestimated": len(items) - len(rows),
+        # Findings the model could not estimate at all, as distinct from the ones
+        # it estimated and the trace could not speak to.
+        "unestimated": sum(1 for item in items if item.get("probability") is None),
         "observed": observed,
+        "not_scored_by_state": dict(sorted(not_scored.items())),
         "base_rate": base_rate,
         "brier": brier,
         "brier_at_base_rate": baseline,
@@ -181,6 +199,21 @@ def calibrate_corpus(
         "findings": sum(result["findings"] for result in results),
         "scored": len(pooled),
         "observed": observed,
+        "not_scored_by_state": dict(
+            sorted(
+                {
+                    state: sum(
+                        result["not_scored_by_state"].get(state, 0)
+                        for result in results
+                    )
+                    for state in {
+                        key
+                        for result in results
+                        for key in result["not_scored_by_state"]
+                    }
+                }.items()
+            )
+        ),
         "base_rate": base_rate,
         "brier": brier,
         "brier_at_base_rate": baseline,

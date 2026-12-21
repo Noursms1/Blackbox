@@ -564,6 +564,8 @@
       "business_impact": {
         "level": "high",
         "level_class": "inferred",
+        "level_status": "conditional",
+        "level_condition": "conditional on the owner facts still NOT PROVIDED: cost of unavailability, deadline that must not be missed, tolerable downtime",
         "level_basis": "high: the risk sits in the startup screen itself, so it is met the moment the system opens",
         "inferred": true,
         "proven": [
@@ -702,6 +704,8 @@
       "business_impact": {
         "level": "low",
         "level_class": "inferred",
+        "level_status": "inferred",
+        "level_condition": "",
         "level_basis": "low: no screen and no table in the project reaches the affected files",
         "inferred": true,
         "proven": [
@@ -1099,6 +1103,7 @@
         "execution_kind": "",
         "observation": {
           "observed": false,
+          "state": "NOT_OBSERVED",
           "line": null,
           "source": ""
         },
@@ -1179,6 +1184,7 @@
         "execution_kind": "",
         "observation": {
           "observed": false,
+          "state": "NOT_OBSERVED",
           "line": null,
           "source": ""
         },
@@ -1265,6 +1271,7 @@
         "execution_kind": "startup",
         "observation": {
           "observed": false,
+          "state": "NOT_OBSERVED",
           "line": null,
           "source": ""
         },
@@ -1353,6 +1360,7 @@
         "execution_kind": "startup",
         "observation": {
           "observed": false,
+          "state": "NOT_OBSERVED",
           "line": null,
           "source": ""
         },
@@ -1434,6 +1442,7 @@
         "execution_kind": "",
         "observation": {
           "observed": false,
+          "state": "NOT_OBSERVED",
           "line": null,
           "source": ""
         },
@@ -1511,6 +1520,7 @@
         "execution_kind": "",
         "observation": {
           "observed": false,
+          "state": "NOT_OBSERVED",
           "line": null,
           "source": ""
         },
@@ -1588,6 +1598,7 @@
         "execution_kind": "",
         "observation": {
           "observed": false,
+          "state": "NOT_OBSERVED",
           "line": null,
           "source": ""
         },
@@ -1849,6 +1860,7 @@
         "execution_kind": "startup",
         "observation": {
           "observed": false,
+          "state": "NOT_OBSERVED",
           "line": null,
           "source": ""
         },
@@ -1930,6 +1942,7 @@
         "execution_kind": "",
         "observation": {
           "observed": false,
+          "state": "NOT_OBSERVED",
           "line": null,
           "source": ""
         },

@@ -405,9 +405,30 @@ def analyse_impact(
     owner.append(asked("tolerable_downtime"))
     needs = open_questions(owner)
 
+    # A level that rests on proven technical facts but whose business weight
+    # needs facts nobody has supplied yet is conditional, not settled. The report
+    # says so rather than leaving the number looking decided.
+    unanswered = [
+        row["field"] for row in owner if row.get("status") != "provided"
+    ]
+    level_status = (
+        "conditional"
+        if level in {"high", "medium"} and unanswered
+        else "inferred"
+    )
+    level_condition = (
+        "conditional on the owner facts still NOT PROVIDED: "
+        + ", ".join(unanswered[:6])
+        + ("" if len(unanswered) <= 6 else f", and {len(unanswered) - 6} more")
+        if level_status == "conditional"
+        else ""
+    )
+
     return {
         "level": level,
         "level_class": "inferred",
+        "level_status": level_status,
+        "level_condition": level_condition,
         "level_basis": level_basis,
         "inferred": True,
         "proven": proven,

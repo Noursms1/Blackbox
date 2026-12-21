@@ -285,6 +285,44 @@ Forms/frmProducts.frm:49 3
 Any run log, access log or profiler trace can be brought into this shape with a
 one-line conversion; the parser does not guess at other formats.
 
+### The four states a trace can report
+
+Absence of an event is not evidence that the code did not run. Every line a
+finding cites gets one of four answers, and only the first two are scored:
+
+| State | What it means | Scored |
+| --- | --- | --- |
+| `OBSERVED_EXECUTION` | the trace records an event at or inside the cited range | yes, as 1 |
+| `OBSERVED_NOT_EXECUTED` | the mechanism proves it watched that line and no event fired | yes, as 0 |
+| `NOT_OBSERVED` | the trace says nothing about this line | no |
+| `INSUFFICIENT_COVERAGE` | the trace watched other files, or states its own limits | no |
+
+The second state needs proof, not silence: a mechanism that would have recorded
+the line had it run. A line-format trace can never make that claim, so it reports
+only `OBSERVED_EXECUTION` or `NOT_OBSERVED`. The calibration harness leaves the
+two unscored states out of the arithmetic and counts them by state, so a run that
+watched the login flow cannot report the invoice screen as "did not execute".
+
+### The JSON format, and what it records
+
+`blackbox-trace/v2` is a JSON document that carries the run beside the events:
+
+```json
+{
+  "format": "blackbox-trace/v2",
+  "project": {"id": "...", "sha256": "...", "commit": "..."},
+  "run": {"id": "...", "timestamp": "...", "entry_point": "...", "command": "..."},
+  "coverage": {"watched": ["Modules/", "Forms/"], "complete": true,
+               "limits": "only the login flow was exercised"},
+  "events": [{"file": "Modules/x.bas", "line": 12, "function": "OpenDatabase",
+              "outcome": "executed", "evidence": "debugger breakpoint"}]
+}
+```
+
+`coverage.watched` is what the mechanism actually watched, `complete` is the claim
+that absence would have been recorded, and `limits` is what was not watched. An
+event with `outcome: "not_executed"` is an explicit miss and is not a hit.
+
 ### What it does, and what it refuses
 
 A finding whose cited statement the trace records is reported as
