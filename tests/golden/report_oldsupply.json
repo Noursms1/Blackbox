@@ -4761,5 +4761,23 @@
     ]
   },
   "truncated_files": [],
-  "unreadable_files": []
+  "unreadable_files": [],
+  "vb6_dependencies": {
+    "dependencies": [],
+    "method": "Each dependency is one row with the source of every field. A version or a vendor appears only when a source states it. installation and runtime_reachability are NOT_PROVEN on every row: a project reference is not proof of installation and not proof of a call at run time. presence says whether the artefact is in this tree, which is not the same as installed on the machine the project runs on.",
+    "stats": {
+      "by_identity_type": {},
+      "by_status": {
+        "IDENTIFIED": 0,
+        "NOT_PRESENT": 0,
+        "PARTIALLY_IDENTIFIED": 0,
+        "UNRESOLVED": 0
+      },
+      "present_in_tree": 0,
+      "row_count": 0,
+      "vb6_project_count": 0,
+      "with_vendor": 0,
+      "with_version": 0
+    }
+  }
 }

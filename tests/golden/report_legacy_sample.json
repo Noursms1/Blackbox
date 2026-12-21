@@ -4069,5 +4069,47 @@
     ]
   },
   "truncated_files": [],
-  "unreadable_files": []
+  "unreadable_files": [],
+  "vb6_dependencies": {
+    "dependencies": [
+      {
+        "confidence": 0.9,
+        "evidence": {
+          "excerpt": "Reference=*\\G{00000205-0000-0010-8000-00AA006D2EA4}#2.8#0#C:\\Windows\\System32\\stdole2.tlb#OLE Automation",
+          "line": 3
+        },
+        "guid": "{00000205-0000-0010-8000-00AA006D2EA4}",
+        "identity_type": "com_reference",
+        "installation": "NOT_PROVEN",
+        "name": "OLE Automation",
+        "path": "C:\\Windows\\System32\\stdole2.tlb",
+        "presence": "NOT_IN_TREE",
+        "prog_id": "",
+        "resolution_status": "PARTIALLY_IDENTIFIED",
+        "runtime_reachability": "NOT_PROVEN",
+        "source_file": "legacy.vbp",
+        "vendor": "",
+        "vendor_source": "",
+        "version": "2.8",
+        "version_source": "vbp reference line"
+      }
+    ],
+    "method": "Each dependency is one row with the source of every field. A version or a vendor appears only when a source states it. installation and runtime_reachability are NOT_PROVEN on every row: a project reference is not proof of installation and not proof of a call at run time. presence says whether the artefact is in this tree, which is not the same as installed on the machine the project runs on.",
+    "stats": {
+      "by_identity_type": {
+        "com_reference": 1
+      },
+      "by_status": {
+        "IDENTIFIED": 0,
+        "NOT_PRESENT": 0,
+        "PARTIALLY_IDENTIFIED": 1,
+        "UNRESOLVED": 0
+      },
+      "present_in_tree": 0,
+      "row_count": 1,
+      "vb6_project_count": 1,
+      "with_vendor": 0,
+      "with_version": 1
+    }
+  }
 }

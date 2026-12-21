@@ -153,3 +153,38 @@ def test_a_component_beside_the_project_is_read_and_one_elsewhere_is_not():
     }
     rows = _rows(files)
     assert [row["name"] for row in rows if row["identity_type"] == "binary"] == ["MSCOMCTL.OCX"]
+
+
+def _section(html: str) -> str:
+    body = html[html.index("<h2>VB6 dependencies</h2>") :]
+    return body[: body.index("</section>")]
+
+
+def test_the_report_carries_the_rows_and_says_what_is_not_proven(tmp_path: Path):
+    from blackbox.reports import write_html
+    from blackbox.scanner import analyse_project
+
+    fixture = Path(__file__).resolve().parent / "fixtures" / "legacy_sample"
+    report = analyse_project(fixture)
+    assert report["vb6_dependencies"]["stats"]["row_count"] == 1
+    out = tmp_path / "report.html"
+    write_html(report, out)
+    section = _section(out.read_text(encoding="utf-8"))
+    assert "OLE Automation" in section
+    assert "NOT_PROVEN" in section
+    assert "NOT_IN_TREE" in section
+    assert "vbp reference line" in section
+
+
+def test_a_tree_without_a_vb6_project_says_so_instead_of_showing_a_table(tmp_path: Path):
+    from blackbox.reports import write_html
+    from blackbox.scanner import analyse_project
+
+    (tmp_path / "app.py").write_text("def run():\n    return 1\n", encoding="utf-8")
+    report = analyse_project(tmp_path)
+    assert report["vb6_dependencies"]["stats"]["row_count"] == 0
+    out = tmp_path / "report.html"
+    write_html(report, out)
+    section = _section(out.read_text(encoding="utf-8"))
+    assert "No VB6 project is in this tree" in section
+    assert "<table>" not in section

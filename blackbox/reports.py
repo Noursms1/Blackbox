@@ -536,6 +536,88 @@ def _graphs_html(report: dict) -> str:
     return "\n".join(parts)
 
 
+def _vb6_dependencies_html(report: dict) -> str:
+    """What a VB6 project says it needs, and what this analysis cannot prove.
+
+    A row here is a declaration with its evidence, not an installation. The two
+    things a reader would otherwise assume - that the component is installed and
+    that it is called at run time - are stated as NOT_PROVEN on every row, and a
+    tree with no VB6 project says that instead of showing an empty table that
+    reads like a clean result.
+    """
+
+    block = report.get("vb6_dependencies") or {}
+    stats = block.get("stats") or {}
+    rows = block.get("dependencies") or []
+    projects = int(stats.get("vb6_project_count") or 0)
+
+    if not projects or not rows:
+        return f"""    <section>
+        <h2>VB6 dependencies</h2>
+        <p class="empty">No VB6 project is in this tree, so no VB6 dependency was
+        identified. That is a result about this tree, not a clean bill: nothing
+        here was checked for VB6 components, and a project outside this tree
+        would carry its own.</p>
+    </section>"""
+
+    by_status = stats.get("by_status") or {}
+    statuses = ", ".join(f"{name} {count}" for name, count in by_status.items() if count)
+    with_version = int(stats.get("with_version") or 0)
+    with_vendor = int(stats.get("with_vendor") or 0)
+    present = int(stats.get("present_in_tree") or 0)
+
+    header = (
+        "<tr><th>Name</th><th>Type</th><th>Version</th><th>GUID</th>"
+        "<th>ProgID</th><th>In tree</th><th>Status</th><th>Evidence</th></tr>"
+    )
+    body_rows = []
+    not_stated = '<span class="muted">not stated</span>'
+    for row in rows[:80]:
+        evidence = row.get("evidence") or {}
+        where = str(row.get("source_file") or "")
+        if evidence.get("line"):
+            where += f":{evidence['line']}"
+        version = str(row.get("version") or "")
+        if version and row.get("version_source"):
+            note = " (" + escape(str(row["version_source"])) + ")"
+            version += ' <span class="muted">' + note + "</span>"
+        body_rows.append(
+            "<tr>"
+            f"<td>{escape(str(row.get('name') or ''))}</td>"
+            f"<td>{escape(str(row.get('identity_type') or ''))}</td>"
+            f"<td>{version or not_stated}</td>"
+            f"<td>{escape(str(row.get('guid') or ''))}</td>"
+            f"<td>{escape(str(row.get('prog_id') or ''))}</td>"
+            f"<td>{escape(str(row.get('presence') or ''))}</td>"
+            f"<td>{escape(str(row.get('resolution_status') or ''))}</td>"
+            f"<td>{escape(where)}</td>"
+            "</tr>"
+        )
+    projects_label = f"{projects} VB6 project file" + ("" if projects == 1 else "s")
+    rows_label = f"{len(rows)} dependenc" + ("y" if len(rows) == 1 else "ies")
+    shown_note = ""
+    if len(rows) > 80:
+        shown_note = (
+            f" The table shows 80 of {len(rows)} rows; the rest are in the "
+            "machine-readable report."
+        )
+
+    return f"""    <section>
+        <h2>VB6 dependencies</h2>
+        <p class="empty">{projects_label} in this tree, {rows_label} declared or
+        carried: {escape(statuses)}. With a version and the source that states it:
+        {with_version}. With a vendor: {with_vendor}. Naming an artefact that is
+        in this tree: {present}. A version or a vendor appears only where a source
+        states it, with the source named.
+        <strong>Installation and run-time reachability are NOT_PROVEN on every
+        row</strong>: a project reference says the project needs the component, and
+        proves neither that it is installed nor that it is called. A row whose
+        artefact is absent from this tree is not a component missing from the
+        machine.{shown_note}</p>
+        <table>{header}{''.join(body_rows)}</table>
+    </section>"""
+
+
 def _gaps_html(report: dict) -> str:
     """The capability gap record, the sniffed identities, and the limits."""
 
@@ -1651,6 +1733,7 @@ footer {{
         f"""    <section><h2>Dependency evidence</h2>{dependencies}</section>
 """,
         _graphs_html(report),
+        _vb6_dependencies_html(report),
         f"""    <section>
         <h2>Compatibility findings</h2>
         {compatibility}

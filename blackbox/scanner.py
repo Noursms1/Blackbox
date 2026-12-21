@@ -411,6 +411,14 @@ def analyse_project(
     # reading. A signal map, not ownership: the report says so where it prints it.
     from blackbox.responsibility import map_project
 
+    # What a VB6 project says its dependencies are, with the source of every
+    # field. A tree with no .vbp or .vbg yields no rows, and the report says so.
+    from blackbox.vb6_dependencies import build_dependency_identities
+
+    vb6_dependencies = build_dependency_identities(
+        {item.path: analysed_texts.get(item.path, "") for item in files}
+    )
+
     responsibility_map = map_project(
         [(path, text_languages.get(path, ""), text) for path, text in analysed_texts.items()]
     )
@@ -641,6 +649,9 @@ def analyse_project(
         "references_not_checked": references_not_checked,
         # Roles each file shows, with the line and signal for each. Not ownership.
         "responsibility_map": responsibility_map,
+        # VB6 dependencies with the source of every field. installation and
+        # runtime_reachability are NOT_PROVEN on every row.
+        "vb6_dependencies": vb6_dependencies,
         # Files read only in part, with how much of each was read. A finding
         # from one of these carries `input_truncated`.
         "truncated_files": truncated,
