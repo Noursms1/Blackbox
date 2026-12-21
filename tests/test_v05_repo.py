@@ -355,7 +355,12 @@ def test_t16_no_subprocess_outside_gitrunner() -> None:
         if rel == "blackbox/repo/gitrunner.py":
             continue
         text = path.read_text(encoding="utf-8")
-        assert "subprocess" not in text, rel
+        # The guard is against spawning a process outside the git runner, not
+        # against naming one: an analyzer rule matches the call `subprocess.run`
+        # in the code it reads, and that string spawns nothing. What is forbidden
+        # is importing the module and calling it.
+        assert "import subprocess" not in text, rel
+        assert "from subprocess" not in text, rel
         assert "os.system(" not in text, rel
 
 

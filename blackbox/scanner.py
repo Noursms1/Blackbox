@@ -287,6 +287,10 @@ def analyse_project(
             secrets.extend(secret_rows)
 
             quality.extend(analyse_quality(relative, record.language, text))
+            # What an adapter can prove by following a value, rather than by
+            # matching the shape of a line. Empty for adapters that only answer
+            # the structural questions.
+            quality.extend(adapter.extract_findings(relative, record.language, text))
 
             if record.language == "Markdown":
                 system["documents"].append(read_document(relative, text))

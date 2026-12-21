@@ -24,5 +24,9 @@ def test_registry_resolves_java_and_python() -> None:
     assert java.detect(__import__("pathlib").Path("Example.java")) is True
 
     py = reg.resolve("Python")
-    # v0.7: no dedicated Python adapter; Python resolves to generic fallback.
-    assert py.id == "generic"
+    # Python resolves to the behavioural adapter, which delegates the structural
+    # questions to the generic one so nothing Python already had is lost.
+    assert py.id == "python-taint-ast"
+    assert py.maturity == "behavioural"
+    targets = [edge.target for edge in py.extract_dependencies("app.py", "Python", "import os\n")]
+    assert "os" in targets

@@ -39,6 +39,9 @@ def default_registry() -> AdapterRegistry:
     from blackbox.adapters.css_adapter import CssAdapter
     from blackbox.adapters.html_adapter import HtmlAdapter
 
+    from blackbox.adapters.taint_ast import TaintAdapter
+
+    registry.register(TaintAdapter())
     registry.register(HtmlAdapter())
     registry.register(CssAdapter())
     try:
