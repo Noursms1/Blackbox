@@ -2661,9 +2661,13 @@
   "dependency_graph_mermaid": "graph LR\n    N1[\"ADODB\"]\n    N2[\"CALCTAX\"]\n    N3[\"Classes\"]\n    N4[\"customers\"]\n    N5[\"database.asp\"]\n    N6[\"DB\"]\n    N7[\"EMPLOYEE\"]\n    N8[\"OLE Automation\"]\n    N9[\"Payments.bas\"]\n    N10[\"SysUtils\"]\n    N11[\"Windows\"]\n    N12[\"customer.asp\"]\n    N13[\"Customer.pas\"]\n    N14[\"legacy.vbp\"]\n    N15[\"Main.frm\"]\n    N16[\"package_body.pkb\"]\n    N17[\"payroll.cbl\"]\n    N18[\"settings.ini\"]\n    N12 -->|include| N5\n    N13 -->|unit| N1\n    N13 -->|unit| N3\n    N13 -->|unit| N6\n    N13 -->|unit| N10\n    N13 -->|unit| N11\n    N14 -->|project-item| N15\n    N14 -->|component-reference| N8\n    N14 -->|project-item| N9\n    N16 -->|database-object| N4\n    N17 -->|program-call| N2\n    N17 -->|copybook| N7\n",
   "call_graph": {
     "schema": "blackbox.call_graph.v1",
-    "method": "Python call edges from `ast`. The caller is the qualified name of the function or method the call sits in; the callee is the name written at the call site, with the file and line. A call resolves only to a definition this tree contains that Python's own scoping puts in reach of the caller: the same file, an enclosing function, the module body. Everything else is counted as unresolved with its reason and is not an edge. The import graph is a separate layer and is unchanged by this one.",
+    "method": "Call edges from a parse tree, never from a pattern. Python is read with `ast`, Ruby with the `tree-sitter-ruby` grammar. The caller is the qualified name of the function or method the call sits in; the callee is the name written at the call site, with the file and line. A Python call resolves only to a definition this tree contains that Python's own scoping puts in reach of the caller: the same file, an enclosing function, the module body. A Ruby call resolves only when it has no receiver and names a definition of the same kind in the class the caller sits in, in the same file. Everything else is counted as unresolved with its reason and is not an edge. The import graph is a separate layer and is unchanged by this one.",
     "stats": {
       "files_parsed": 0,
+      "files_by_language": {
+        "Python": 0
+      },
+      "definitions_by_language": {},
       "files_unparsed": 0,
       "definitions": 0,
       "call_sites": 0,

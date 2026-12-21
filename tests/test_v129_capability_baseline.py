@@ -146,6 +146,18 @@ def test_the_recorder_row_agrees_with_the_instrumentation_document():
         assert language not in row[2] + row[1], f"the recorder row claims {language}"
 
 
+def test_the_call_graph_row_names_exactly_the_languages_the_layer_reads():
+    from blackbox.callgraph import LANGUAGES
+
+    row = next(row for row in _matrix() if row[0] == "Ownership / Call Graph")
+    assert row[1] == "available"
+    for language, parser in LANGUAGES:
+        assert language in row[2], f"the row does not name {language}"
+        assert parser in row[2], f"the row does not name the parser for {language}"
+    for other in ("Java", "JavaScript", "TypeScript", "PHP", "C#", "VB6", "Go"):
+        assert other not in row[1] + row[2], f"the row claims {other}"
+
+
 def test_the_calibration_row_agrees_with_the_only_corpus():
     kind = json.loads(MANIFEST.read_text(encoding="utf-8"))["kind"]
     assert kind == "synthetic", f"the corpus is now {kind!r}; the row must be re-measured"

@@ -81,6 +81,7 @@ what moved rather than what the test wanted.
 
 | Date | Golden | What moved, and why |
 | --- | --- | --- |
-| 2026-12-21 | `tests/golden/report_oldsupply.json`, `tests/golden/report_legacy_sample.json` | Two counters added and no finding changed: `summary.truncated_files` and `coverage.truncated`. A file over the input budget is now read up to the budget and flagged instead of refused whole, so the report says how many files were read in part. Both fixtures are far below the budget, so both counts are zero and every existing field is unchanged. The diff is exactly those two keys. |
+| 2026-12-21 | `tests/golden/report_oldsupply.json`, `tests/golden/report_legacy_sample.json` | The call layer gained Ruby, so `call_graph.method` now states both parsers, and `call_graph.stats` gained `files_by_language` and `definitions_by_language`. Both fixtures hold no Ruby file, so their counts are Python only and no node, edge or finding changed. |
+| 2026-12-21 | same two | Two counters added and no finding changed: `summary.truncated_files` and `coverage.truncated`. A file over the input budget is now read up to the budget and flagged instead of refused whole, so the report says how many files were read in part. Both fixtures are far below the budget, so both counts are zero and every existing field is unchanged. The diff is exactly those two keys. |
 
 `tests/test_v130_input_budget.py` holds the behaviour the two counters describe.

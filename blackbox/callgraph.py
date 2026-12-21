@@ -27,14 +27,24 @@ from typing import Any, Mapping
 
 SCHEMA_ID = "blackbox.call_graph.v1"
 
+# The languages this layer reads, and the parser it reads each with. The
+# capability baseline names them, and its test compares the two lists.
+LANGUAGES: tuple[tuple[str, str], ...] = (
+    ("Python", "ast"),
+    ("Ruby", "tree-sitter-ruby"),
+)
+
 METHOD = (
-    "Python call edges from `ast`. The caller is the qualified name of the "
-    "function or method the call sits in; the callee is the name written at the "
-    "call site, with the file and line. A call resolves only to a definition "
-    "this tree contains that Python's own scoping puts in reach of the caller: "
-    "the same file, an enclosing function, the module body. Everything else is "
-    "counted as unresolved with its reason and is not an edge. The import graph "
-    "is a separate layer and is unchanged by this one."
+    "Call edges from a parse tree, never from a pattern. Python is read with "
+    "`ast`, Ruby with the `tree-sitter-ruby` grammar. The caller is the "
+    "qualified name of the function or method the call sits in; the callee is "
+    "the name written at the call site, with the file and line. A Python call "
+    "resolves only to a definition this tree contains that Python's own scoping "
+    "puts in reach of the caller: the same file, an enclosing function, the "
+    "module body. A Ruby call resolves only when it has no receiver and names a "
+    "definition of the same kind in the class the caller sits in, in the same "
+    "file. Everything else is counted as unresolved with its reason and is not "
+    "an edge. The import graph is a separate layer and is unchanged by this one."
 )
 
 # Why a call has no edge. The report carries the count per reason, so a reader
@@ -57,6 +67,7 @@ class Definition:
     file: str
     line: int
     kind: str  # function, method or class
+    language: str = "Python"
 
 
 @dataclass(frozen=True)
@@ -68,6 +79,9 @@ class CallSite:
     file: str
     line: int
     attribute: bool = False
+    language: str = "Python"
+    owner: str = ""
+    owner_kind: str = "top"
 
 
 @dataclass
@@ -257,7 +271,10 @@ class _Walker:
             self._walk(child, qname, scopes, class_scope, in_class)
 
 
-def build_call_graph(python_texts: Mapping[str, str]) -> dict[str, Any]:
+def build_call_graph(
+    python_texts: Mapping[str, str],
+    ruby_texts: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
     """Build the call layer from the Python sources of one project.
 
     `python_texts` maps a repository-relative path to the text that was
@@ -301,6 +318,16 @@ def build_call_graph(python_texts: Mapping[str, str]) -> dict[str, Any]:
         for caller, chain in walker.chains.items():
             chains[(path, caller)] = chain
 
+    ruby_index: dict[tuple[str, str, str], dict[str, str]] = {}
+    if ruby_texts:
+        from blackbox import callgraph_ruby
+
+        ruby_definitions, ruby_calls, ruby_unparsed = callgraph_ruby.extract(ruby_texts)
+        definitions.extend(ruby_definitions)
+        calls.extend(ruby_calls)
+        unparsed.extend(ruby_unparsed)
+        ruby_index = callgraph_ruby.build_index(ruby_definitions)
+
     nodes = [
         {
             "id": definition.qname,
@@ -308,7 +335,7 @@ def build_call_graph(python_texts: Mapping[str, str]) -> dict[str, Any]:
             "label": definition.name,
             "path": definition.file,
             "line": definition.line,
-            "language": "Python",
+            "language": definition.language,
         }
         for definition in sorted(definitions, key=lambda item: (item.qname, item.file))
     ]
@@ -320,7 +347,11 @@ def build_call_graph(python_texts: Mapping[str, str]) -> dict[str, Any]:
         key=lambda item: (item.file, item.line, item.caller, item.callee_name),
     ):
         chain = chains.get((call.file, call.caller))
-        if call.attribute:
+        if call.language == "Ruby":
+            from blackbox import callgraph_ruby
+
+            target, reason = callgraph_ruby.resolve(call, ruby_index)
+        elif call.attribute:
             # `obj.method()`: what `obj` is is not known here, and a subclass may
             # answer the same call differently, so this is not an edge.
             target, reason = None, REASON_ATTRIBUTE
@@ -364,7 +395,15 @@ def build_call_graph(python_texts: Mapping[str, str]) -> dict[str, Any]:
         "schema": SCHEMA_ID,
         "method": METHOD,
         "stats": {
-            "files_parsed": len(python_texts) - len(unparsed),
+            "files_parsed": len(python_texts) + len(ruby_texts or {}) - len(unparsed),
+            "files_by_language": {
+                "Python": len(python_texts),
+                **({"Ruby": len(ruby_texts)} if ruby_texts else {}),
+            },
+            "definitions_by_language": {
+                language: sum(1 for node in nodes if node["language"] == language)
+                for language in sorted({str(node["language"]) for node in nodes})
+            },
             "files_unparsed": len(unparsed),
             "definitions": len(nodes),
             "call_sites": len(calls),

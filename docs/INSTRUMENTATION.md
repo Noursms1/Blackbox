@@ -32,6 +32,7 @@ present and `php`, `dotnet`, `mono`, `wine`, `xdebug` and `gdb` absent.
 | --- | --- | --- |
 | Python | `sys.settrace` line events, standard library | **proven** |
 | Java | JVMTI agent, or `-javaagent` coverage (JaCoCo) | needs a named tool we do not ship; `java` is present, no agent |
+| Ruby | `TracePoint` (`:call`, `:line`, `:return`) under a Ruby runtime | no `ruby` here, so no event has been recorded; the call graph reads Ruby, the recorder does not |
 | JavaScript / TypeScript | V8 inspector protocol (`node --inspect`) or istanbul | needs a small CDP client we do not have; `node` is present |
 | PHP | Xdebug or a PHP userland tick function | `php` and `xdebug` absent |
 | C# / .NET | CLR profiling API, `dotnet-trace` | `dotnet` absent |
