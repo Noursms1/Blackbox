@@ -102,6 +102,33 @@ def _mark_truncated(value: Any, paths: set[str]) -> None:
             _mark_truncated(item, paths)
 
 
+def _drop_superseded(findings: list[dict]) -> list[dict]:
+    """Keep the stronger finding when two name the same line and the same CWE.
+
+    A rule pack matches the shape of a line; the taint analyzer follows the value
+    that reaches it. When both report one line for one weakness, the flow is the
+    stronger evidence and the pack's row is dropped rather than counted twice.
+    The pack still reports wherever the flow does not fire, which is most of the
+    time: on the sample in `tests/test_v141_language_rules.py` the pack carries
+    the deserialization finding and the taint analyzer carries the SQL one.
+    """
+
+    strong = {
+        (row.get("line"), (row.get("cwe") or "").upper())
+        for row in findings
+        if row.get("analysis") == "ast"
+    }
+    kept: list[dict] = []
+    for row in findings:
+        if row.get("analysis") == "rule_pack" and (
+            row.get("line"),
+            (row.get("cwe") or "").upper(),
+        ) in strong:
+            continue
+        kept.append(row)
+    return kept
+
+
 def analyse_project(
     project_path: Path,
     registry: AdapterRegistry | None = None,
@@ -287,10 +314,15 @@ def analyse_project(
             secrets.extend(secret_rows)
 
             quality.extend(analyse_quality(relative, record.language, text))
-            # What an adapter can prove by following a value, rather than by
-            # matching the shape of a line. Empty for adapters that only answer
-            # the structural questions.
-            quality.extend(adapter.extract_findings(relative, record.language, text))
+            # Every adapter that can report a finding for this language, not
+            # only the one that speaks for its structure: the taint analyzer and
+            # the rule packs answer different questions about the same file.
+            adapter_findings: list[dict] = []
+            for source in registry.finding_adapters(record.language):
+                adapter_findings.extend(
+                    source.extract_findings(relative, record.language, text)
+                )
+            quality.extend(_drop_superseded(adapter_findings))
 
             if record.language == "Markdown":
                 system["documents"].append(read_document(relative, text))

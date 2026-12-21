@@ -26,6 +26,17 @@ class AdapterRegistry:
                 return adapter
         return self._fallback
 
+    def finding_adapters(self, language: str) -> list[LanguageAdapter]:
+        """Every adapter that can report a finding for this language.
+
+        Resolution answers "which adapter speaks for this language" and returns
+        one. A finding is different: the taint analyzer and the rule packs answer
+        different questions about the same Python file, and returning only the
+        first would silently drop the other.
+        """
+
+        return [adapter for adapter in self._adapters if adapter.supports(language)]
+
     @property
     def adapters(self) -> tuple[LanguageAdapter, ...]:
         return tuple([*self._adapters, self._fallback])
@@ -51,4 +62,10 @@ def default_registry() -> AdapterRegistry:
     except Exception:
         # tree-sitter-java may be unavailable on some platforms; keep core working.
         pass
+    # Registered last on purpose: the rule packs delegate the structural
+    # questions to the generic adapter, so a language that has its own
+    # structural adapter (Java) must still resolve to it.
+    from blackbox.adapters.rule_packs import RulePackAdapter
+
+    registry.register(RulePackAdapter())
     return registry
