@@ -552,7 +552,7 @@ def _vb6_dependencies_html(report: dict) -> str:
     projects = int(stats.get("vb6_project_count") or 0)
 
     if not projects or not rows:
-        return f"""    <section>
+        return f"""    <section id="vb6-section">
         <h2>VB6 dependencies</h2>
         <p class="empty">No VB6 project is in this tree, so no VB6 dependency was
         identified. That is a result about this tree, not a clean bill: nothing
@@ -561,7 +561,7 @@ def _vb6_dependencies_html(report: dict) -> str:
     </section>"""
 
     by_status = stats.get("by_status") or {}
-    statuses = ", ".join(f"{name} {count}" for name, count in by_status.items() if count)
+    statuses = ", ".join(f"{name}: {count}" for name, count in by_status.items() if count)
     with_version = int(stats.get("with_version") or 0)
     with_vendor = int(stats.get("with_vendor") or 0)
     present = int(stats.get("present_in_tree") or 0)
@@ -602,7 +602,7 @@ def _vb6_dependencies_html(report: dict) -> str:
             "machine-readable report."
         )
 
-    return f"""    <section>
+    return f"""    <section id="vb6-section">
         <h2>VB6 dependencies</h2>
         <p class="empty">{projects_label} in this tree, {rows_label} declared or
         carried: {escape(statuses)}. With a version and the source that states it:
