@@ -9,6 +9,7 @@ turned into an edge.
 
 from __future__ import annotations
 
+import importlib.util
 from pathlib import Path
 
 from blackbox.callgraph import build_call_graph
@@ -134,3 +135,43 @@ def test_the_report_reads_ruby_files_and_says_so_in_the_stats(tmp_path: Path):
     }
     # The file is analysed as Ruby, not left unknown.
     assert [item["language"] for item in report["files"] if item["path"] == "lib/cart.rb"] == ["Ruby"]
+
+
+def _measure_module():
+    path = Path(__file__).resolve().parents[1] / "scripts" / "measure_call_graph.py"
+    spec = importlib.util.spec_from_file_location("measure_call_graph", path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_measurement_counts_what_it_read_and_never_a_dead_field(tmp_path: Path):
+    root = tmp_path / "tree"
+    (root / "lib").mkdir(parents=True)
+    (root / "spec").mkdir()
+    (root / "lib" / "cart.rb").write_text(SOURCE, encoding="utf-8")
+    (root / "spec" / "cart_spec.rb").write_text("describe Cart do\n  it { total(1) }\nend\n", encoding="utf-8")
+
+    document = _measure_module().measure(root)
+
+    # The corpus description is the directories that were read, with counts.
+    assert document["corpus"]["files_total"] == 2
+    assert {name: row["files"] for name, row in document["corpus"]["directories"].items()} == {
+        "lib": 1,
+        "spec": 1,
+    }
+    assert "lib 1" in document["note"] and "spec 1" in document["note"]
+
+    # call_sites is the per-file count, never a field left at zero.
+    per_file = document["per_file"]
+    for path, row in per_file.items():
+        assert row["call_sites"] == row["resolved"] + sum(row["unresolved"].values()), path
+
+    # Summing the per-file rows reproduces the summary exactly.
+    stats = document["stats"]
+    assert sum(row["definitions"] for row in per_file.values()) == stats["definitions"]
+    assert sum(row["resolved"] for row in per_file.values()) == stats["resolved_edges"]
+    assert sum(row["call_sites"] for row in per_file.values()) == stats["call_sites"]
+    assert sum(sum(row["unresolved"].values()) for row in per_file.values()) == stats["unresolved_calls"]
+    assert stats["call_sites"] == stats["resolved_edges"] + stats["unresolved_calls"]
