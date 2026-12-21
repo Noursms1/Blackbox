@@ -553,19 +553,64 @@
         ],
         "owner": [
           {
+            "fact": "screen_usage",
+            "class": "commercial",
+            "subject": "OldSupply - Sales Invoice",
             "field": "usage of OldSupply - Sales Invoice",
+            "question": "How many people use OldSupply - Sales Invoice each day?",
             "value": null,
-            "question": "How many people use OldSupply - Sales Invoice each day, and what happens to their work when it is unavailable?"
+            "status": "NOT PROVIDED",
+            "source": "",
+            "recorded_at": "",
+            "project": "<PROJECT>"
           },
           {
+            "fact": "downtime_effect",
+            "class": "commercial",
+            "subject": "OldSupply - Sales Invoice",
+            "field": "effect of losing OldSupply - Sales Invoice",
+            "question": "What happens to their work when OldSupply - Sales Invoice is unavailable?",
+            "value": null,
+            "status": "NOT PROVIDED",
+            "source": "",
+            "recorded_at": "",
+            "project": "<PROJECT>"
+          },
+          {
+            "fact": "cost_of_unavailability",
+            "class": "commercial",
+            "subject": "",
             "field": "cost of unavailability",
+            "question": "What does one hour of this system being unavailable cost?",
             "value": null,
-            "question": "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?"
+            "status": "NOT PROVIDED",
+            "source": "",
+            "recorded_at": "",
+            "project": "<PROJECT>"
           },
           {
-            "field": "tolerable downtime",
+            "fact": "hard_deadline",
+            "class": "regulatory",
+            "subject": "",
+            "field": "deadline that must not be missed",
+            "question": "Is there a deadline this system must not miss, and what is it?",
             "value": null,
-            "question": "How long may this system be unavailable before the business is affected?"
+            "status": "NOT PROVIDED",
+            "source": "",
+            "recorded_at": "",
+            "project": "<PROJECT>"
+          },
+          {
+            "fact": "tolerable_downtime",
+            "class": "commercial",
+            "subject": "",
+            "field": "tolerable downtime",
+            "question": "How long may this system be unavailable before the business is affected?",
+            "value": null,
+            "status": "NOT PROVIDED",
+            "source": "",
+            "recorded_at": "",
+            "project": "<PROJECT>"
           }
         ],
         "operation": "screens reaching a file other than themselves: 1 of 1; tables reached: 0 of 0.",
@@ -586,14 +631,18 @@
         "startup_path": false,
         "startup_is_affected": false,
         "needs": [
-          "How many people use OldSupply - Sales Invoice each day, and what happens to their work when it is unavailable?",
-          "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
+          "How many people use OldSupply - Sales Invoice each day?",
+          "What happens to their work when OldSupply - Sales Invoice is unavailable?",
+          "What does one hour of this system being unavailable cost?",
+          "Is there a deadline this system must not miss, and what is it?",
           "How long may this system be unavailable before the business is affected?"
         ]
       },
       "needs": [
-        "How many people use OldSupply - Sales Invoice each day, and what happens to their work when it is unavailable?",
-        "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
+        "How many people use OldSupply - Sales Invoice each day?",
+        "What happens to their work when OldSupply - Sales Invoice is unavailable?",
+        "What does one hour of this system being unavailable cost?",
+        "Is there a deadline this system must not miss, and what is it?",
         "How long may this system be unavailable before the business is affected?"
       ],
       "priority": "high",
@@ -690,19 +739,64 @@
         ],
         "owner": [
           {
+            "fact": "screen_usage",
+            "class": "commercial",
+            "subject": "OldSupply - Sales Invoice",
             "field": "usage of OldSupply - Sales Invoice",
+            "question": "How many people use OldSupply - Sales Invoice each day?",
             "value": null,
-            "question": "How many people use OldSupply - Sales Invoice each day, and what happens to their work when it is unavailable?"
+            "status": "NOT PROVIDED",
+            "source": "",
+            "recorded_at": "",
+            "project": "<PROJECT>"
           },
           {
+            "fact": "downtime_effect",
+            "class": "commercial",
+            "subject": "OldSupply - Sales Invoice",
+            "field": "effect of losing OldSupply - Sales Invoice",
+            "question": "What happens to their work when OldSupply - Sales Invoice is unavailable?",
+            "value": null,
+            "status": "NOT PROVIDED",
+            "source": "",
+            "recorded_at": "",
+            "project": "<PROJECT>"
+          },
+          {
+            "fact": "cost_of_unavailability",
+            "class": "commercial",
+            "subject": "",
             "field": "cost of unavailability",
+            "question": "What does one hour of this system being unavailable cost?",
             "value": null,
-            "question": "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?"
+            "status": "NOT PROVIDED",
+            "source": "",
+            "recorded_at": "",
+            "project": "<PROJECT>"
           },
           {
-            "field": "tolerable downtime",
+            "fact": "hard_deadline",
+            "class": "regulatory",
+            "subject": "",
+            "field": "deadline that must not be missed",
+            "question": "Is there a deadline this system must not miss, and what is it?",
             "value": null,
-            "question": "How long may this system be unavailable before the business is affected?"
+            "status": "NOT PROVIDED",
+            "source": "",
+            "recorded_at": "",
+            "project": "<PROJECT>"
+          },
+          {
+            "fact": "tolerable_downtime",
+            "class": "commercial",
+            "subject": "",
+            "field": "tolerable downtime",
+            "question": "How long may this system be unavailable before the business is affected?",
+            "value": null,
+            "status": "NOT PROVIDED",
+            "source": "",
+            "recorded_at": "",
+            "project": "<PROJECT>"
           }
         ],
         "operation": "screens reaching a file other than themselves: 1 of 1; tables reached: 0 of 0.",
@@ -723,14 +817,18 @@
         "startup_path": false,
         "startup_is_affected": false,
         "needs": [
-          "How many people use OldSupply - Sales Invoice each day, and what happens to their work when it is unavailable?",
-          "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
+          "How many people use OldSupply - Sales Invoice each day?",
+          "What happens to their work when OldSupply - Sales Invoice is unavailable?",
+          "What does one hour of this system being unavailable cost?",
+          "Is there a deadline this system must not miss, and what is it?",
           "How long may this system be unavailable before the business is affected?"
         ]
       },
       "needs": [
-        "How many people use OldSupply - Sales Invoice each day, and what happens to their work when it is unavailable?",
-        "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
+        "How many people use OldSupply - Sales Invoice each day?",
+        "What happens to their work when OldSupply - Sales Invoice is unavailable?",
+        "What does one hour of this system being unavailable cost?",
+        "Is there a deadline this system must not miss, and what is it?",
         "How long may this system be unavailable before the business is affected?"
       ],
       "priority": "medium",
@@ -798,14 +896,40 @@
         ],
         "owner": [
           {
+            "fact": "cost_of_unavailability",
+            "class": "commercial",
+            "subject": "",
             "field": "cost of unavailability",
+            "question": "What does one hour of this system being unavailable cost?",
             "value": null,
-            "question": "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?"
+            "status": "NOT PROVIDED",
+            "source": "",
+            "recorded_at": "",
+            "project": "<PROJECT>"
           },
           {
-            "field": "tolerable downtime",
+            "fact": "hard_deadline",
+            "class": "regulatory",
+            "subject": "",
+            "field": "deadline that must not be missed",
+            "question": "Is there a deadline this system must not miss, and what is it?",
             "value": null,
-            "question": "How long may this system be unavailable before the business is affected?"
+            "status": "NOT PROVIDED",
+            "source": "",
+            "recorded_at": "",
+            "project": "<PROJECT>"
+          },
+          {
+            "fact": "tolerable_downtime",
+            "class": "commercial",
+            "subject": "",
+            "field": "tolerable downtime",
+            "question": "How long may this system be unavailable before the business is affected?",
+            "value": null,
+            "status": "NOT PROVIDED",
+            "source": "",
+            "recorded_at": "",
+            "project": "<PROJECT>"
           }
         ],
         "operation": "screens reaching a file other than themselves: 0 of 1; tables reached: 0 of 0.",
@@ -823,12 +947,14 @@
         "startup_path": false,
         "startup_is_affected": false,
         "needs": [
-          "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
+          "What does one hour of this system being unavailable cost?",
+          "Is there a deadline this system must not miss, and what is it?",
           "How long may this system be unavailable before the business is affected?"
         ]
       },
       "needs": [
-        "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
+        "What does one hour of this system being unavailable cost?",
+        "Is there a deadline this system must not miss, and what is it?",
         "How long may this system be unavailable before the business is affected?"
       ],
       "priority": "medium",
@@ -886,14 +1012,40 @@
         ],
         "owner": [
           {
+            "fact": "cost_of_unavailability",
+            "class": "commercial",
+            "subject": "",
             "field": "cost of unavailability",
+            "question": "What does one hour of this system being unavailable cost?",
             "value": null,
-            "question": "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?"
+            "status": "NOT PROVIDED",
+            "source": "",
+            "recorded_at": "",
+            "project": "<PROJECT>"
           },
           {
-            "field": "tolerable downtime",
+            "fact": "hard_deadline",
+            "class": "regulatory",
+            "subject": "",
+            "field": "deadline that must not be missed",
+            "question": "Is there a deadline this system must not miss, and what is it?",
             "value": null,
-            "question": "How long may this system be unavailable before the business is affected?"
+            "status": "NOT PROVIDED",
+            "source": "",
+            "recorded_at": "",
+            "project": "<PROJECT>"
+          },
+          {
+            "fact": "tolerable_downtime",
+            "class": "commercial",
+            "subject": "",
+            "field": "tolerable downtime",
+            "question": "How long may this system be unavailable before the business is affected?",
+            "value": null,
+            "status": "NOT PROVIDED",
+            "source": "",
+            "recorded_at": "",
+            "project": "<PROJECT>"
           }
         ],
         "operation": "screens reaching a file other than themselves: 0 of 1; tables reached: 0 of 0.",
@@ -911,12 +1063,14 @@
         "startup_path": false,
         "startup_is_affected": false,
         "needs": [
-          "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
+          "What does one hour of this system being unavailable cost?",
+          "Is there a deadline this system must not miss, and what is it?",
           "How long may this system be unavailable before the business is affected?"
         ]
       },
       "needs": [
-        "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
+        "What does one hour of this system being unavailable cost?",
+        "Is there a deadline this system must not miss, and what is it?",
         "How long may this system be unavailable before the business is affected?"
       ],
       "priority": "low",
@@ -927,8 +1081,10 @@
     }
   ],
   "owner_facts_needed": [
-    "How many people use OldSupply - Sales Invoice each day, and what happens to their work when it is unavailable?",
-    "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
+    "How many people use OldSupply - Sales Invoice each day?",
+    "What happens to their work when OldSupply - Sales Invoice is unavailable?",
+    "What does one hour of this system being unavailable cost?",
+    "Is there a deadline this system must not miss, and what is it?",
     "How long may this system be unavailable before the business is affected?"
   ],
   "priorities": {
@@ -3726,7 +3882,9 @@
         ],
         "unknown": [
           "usage of OldSupply - Sales Invoice",
+          "effect of losing OldSupply - Sales Invoice",
           "cost of unavailability",
+          "deadline that must not be missed",
           "tolerable downtime"
         ],
         "risk_id": "R-001",
@@ -3782,7 +3940,9 @@
         ],
         "unknown": [
           "usage of OldSupply - Sales Invoice",
+          "effect of losing OldSupply - Sales Invoice",
           "cost of unavailability",
+          "deadline that must not be missed",
           "tolerable downtime"
         ],
         "risk_id": "R-001",
@@ -3838,7 +3998,9 @@
         ],
         "unknown": [
           "usage of OldSupply - Sales Invoice",
+          "effect of losing OldSupply - Sales Invoice",
           "cost of unavailability",
+          "deadline that must not be missed",
           "tolerable downtime"
         ],
         "risk_id": "R-001",
@@ -3894,7 +4056,9 @@
         ],
         "unknown": [
           "usage of OldSupply - Sales Invoice",
+          "effect of losing OldSupply - Sales Invoice",
           "cost of unavailability",
+          "deadline that must not be missed",
           "tolerable downtime"
         ],
         "risk_id": "R-002",
@@ -3950,7 +4114,9 @@
         ],
         "unknown": [
           "usage of OldSupply - Sales Invoice",
+          "effect of losing OldSupply - Sales Invoice",
           "cost of unavailability",
+          "deadline that must not be missed",
           "tolerable downtime"
         ],
         "risk_id": "R-002",
@@ -4006,7 +4172,9 @@
         ],
         "unknown": [
           "usage of OldSupply - Sales Invoice",
+          "effect of losing OldSupply - Sales Invoice",
           "cost of unavailability",
+          "deadline that must not be missed",
           "tolerable downtime"
         ],
         "risk_id": "R-002",
@@ -4061,6 +4229,7 @@
         ],
         "unknown": [
           "cost of unavailability",
+          "deadline that must not be missed",
           "tolerable downtime"
         ],
         "risk_id": "R-003",
@@ -4115,6 +4284,7 @@
         ],
         "unknown": [
           "cost of unavailability",
+          "deadline that must not be missed",
           "tolerable downtime"
         ],
         "risk_id": "R-004",

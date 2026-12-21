@@ -181,6 +181,9 @@ def build_register(
     system: dict[str, Any] | None = None,
     dependencies: list[Dependency] | None = None,
     texts: dict[str, str] | None = None,
+    tree_texts: dict[str, str] | None = None,
+    facts: Any = None,
+    project: Any = None,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Give every finding and every risk a stable id, and link them.
 
@@ -254,6 +257,9 @@ def build_register(
             dependencies=dependencies,
             entry_point=system.get("entry_point"),
             texts=texts,
+            tree_texts=tree_texts,
+            owner_facts=facts,
+            project=project,
         )
         row["business_impact"] = impact
         row["impact"] = impact["level"]

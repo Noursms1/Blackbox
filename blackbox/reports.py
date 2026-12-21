@@ -207,11 +207,19 @@ def _impact_cell(item: dict) -> str:
             proven.append("on the startup path")
         elif statement.startswith("the files are not on the startup path"):
             proven.append("not on the startup path")
-    unknown = [
-        "cost" if str(entry.get("field") or "") == "cost of unavailability" else "downtime"
-        for entry in impact.get("owner") or []
-        if str(entry.get("field") or "") in {"cost of unavailability", "tolerable downtime"}
-    ]
+    # One short line: what is still missing, by name where it matters and by
+    # count where there are many. An unprovided fact is never rendered as a
+    # number, and a provided one is never hidden behind "unknown".
+    unknown: list[str] = []
+    for entry in impact.get("owner") or []:
+        if entry.get("status") != "NOT PROVIDED":
+            continue
+        field = str(entry.get("field") or "")
+        if field in {"cost of unavailability", "tolerable downtime"}:
+            unknown.append("cost" if field == "cost of unavailability" else "downtime")
+        else:
+            unknown.append("owner facts")
+    unknown = list(dict.fromkeys(unknown))
     return (
         f"<b>{escape(level)}</b>, inferred"
         + ("<br>proven: " + escape(", ".join(proven)) if proven else "")
@@ -240,12 +248,28 @@ def _impact_block(impact: dict) -> str:
         f"{escape(str(entry.get('basis') or ''))}</span></li>"
         for entry in impact.get("inferred_from") or []
     )
-    owner = "".join(
-        f"<li>{escape(str(entry.get('field') or ''))}: not supplied"
-        f'<br><span class="empty">question for the owner: '
-        f"{escape(str(entry.get('question') or ''))}</span></li>"
-        for entry in impact.get("owner") or []
-    )
+    owner_parts: list[str] = []
+    for entry in impact.get("owner") or []:
+        field = escape(str(entry.get("field") or ""))
+        if entry.get("status") == "provided":
+            # A recorded answer shows its value and where it came from, so a
+            # reader can weigh it the same way the analysis weighs its own facts.
+            source = escape(str(entry.get("source") or ""))
+            when = escape(str(entry.get("recorded_at") or ""))
+            owner_parts.append(
+                f"<li>{field}: {escape(str(entry.get('value') or ''))}"
+                f'<br><span class="empty">'
+                f"{escape(str(entry.get('class') or ''))} fact, source: {source}"
+                + (f", recorded {when}" if when else "")
+                + "</span></li>"
+            )
+        else:
+            owner_parts.append(
+                f"<li>{field}: <b>NOT PROVIDED</b>"
+                f'<br><span class="empty">question for the owner: '
+                f"{escape(str(entry.get('question') or ''))}</span></li>"
+            )
+    owner = "".join(owner_parts)
     return (
         "<h4>Business impact, in three classes</h4>"
         "<p><b>Proven by the analysis</b></p>"

@@ -69,7 +69,10 @@ reader never mistakes an estimate for a measurement.
 
 - `report.json`: `risks[].business_impact.proven`, `.inferred_from`, `.owner`,
   `.level_class`, `.level_basis`, plus `.cost` and `.time`, which state that the
-  figure is not derivable and needs the owner's answer.
+  figure is not derivable and needs the owner's answer. Each `.owner` row carries
+  `fact`, `class`, `subject`, `status` (`provided` or `NOT PROVIDED`), `value`,
+  `source`, `recorded_at` and the `project` the answer belongs to; see
+  `docs/OWNER_FACTS.md` for the six facts and the rules the store enforces.
 - `report.html`: the risk table's "Business impact" column, one line per class,
   and the "Business impact, in three classes" block inside each risk.
 - `owner_facts_needed`: the deduplicated list of owner questions across all

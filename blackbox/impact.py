@@ -1,15 +1,38 @@
 from __future__ import annotations
 
 import re
+from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 from blackbox.models import Dependency
+from blackbox.ownerfacts import OwnerFacts, entry, open_questions
 
 LEVEL_ORDER = {"high": 3, "medium": 2, "low": 1}
 
 
 def _plural(count: int, word: str) -> str:
     return f"{count} {word}" + ("" if count == 1 else "s")
+
+
+def _table_references(
+    table: str, tree_texts: Mapping[str, str] | None, affected: set[str]
+) -> list[str]:
+    """Files outside the affected set that name the table.
+
+    The old search looked only at the files the findings cite, so a table used by
+    a report generator three directories away was invisible. This reads the whole
+    tree. It matches the name, which is evidence that the file mentions the table
+    and not proof that it queries it, and the report says so beside the count.
+    """
+
+    if not tree_texts:
+        return []
+    pattern = re.compile(rf"\b{re.escape(table)}\b", re.I)
+    return sorted(
+        path
+        for path, body in tree_texts.items()
+        if path not in affected and body and pattern.search(body)
+    )
 
 
 def _paths_from(start: str, edges: Iterable[tuple[str, str]]) -> dict[str, list[str]]:
@@ -47,6 +70,9 @@ def analyse_impact(
     dependencies: list[Dependency],
     entry_point: dict[str, Any] | None,
     texts: Mapping[str, str] | None = None,
+    tree_texts: Mapping[str, str] | None = None,
+    owner_facts: OwnerFacts | None = None,
+    project: str | Path | None = None,
 ) -> dict[str, Any]:
     """Business impact inferred from what the analysis read, and nothing more.
 
@@ -328,44 +354,56 @@ def analyse_impact(
 
     # What only the owner can supply. The value stays empty; the question is
     # stated instead, so the report never fills a figure it was not given.
+    # Each question is one of the six facts, asked of one subject, and answered
+    # only from a record that names the project, the source and the date. What is
+    # not recorded stays NOT PROVIDED: it is never filled with a zero, an empty
+    # string or an estimate.
+    def asked(fact: str, subject: str = "", derived: str | None = None, source: str = ""):
+        answer = (
+            owner_facts.answer_for(project, fact, subject)
+            if owner_facts is not None
+            else None
+        )
+        return entry(
+            fact,
+            subject=subject,
+            answer=answer,
+            derived=derived,
+            derived_source=source,
+            project=project,
+        )
+
     owner: list[dict[str, Any]] = []
     for screen_file in touched_screens[:5]:
         screen = next(item for item in screens if item["file"] == screen_file)
         label = screen.get("caption") or screen.get("name") or screen_file
-        owner.append(
-            {
-                "field": f"usage of {label}",
-                "value": None,
-                "question": f"How many people use {label} each day, and what "
-                "happens to their work when it is unavailable?",
-            }
-        )
+        owner.append(asked("screen_usage", label))
+        owner.append(asked("downtime_effect", label))
     for table in touched_tables[:5]:
-        owner.append(
-            {
-                "field": f"dependents of {table}",
-                "value": None,
-                "question": f"Which reports or obligations depend on the {table} "
-                "table?",
-            }
+        # The technical half is established here, from the whole tree; the
+        # obligation half is not in the code and is asked for by name.
+        references = _table_references(table, tree_texts, affected_set)
+        derived = (
+            f"{len(references)} file(s) outside the affected set name the table"
+            + (": " + ", ".join(references[:5]) if references else "")
+            + ("" if len(references) <= 5 else f", and {len(references) - 5} more")
         )
-    owner.append(
-        {
-            "field": "cost of unavailability",
-            "value": None,
-            "question": "What does one hour of this system being unavailable cost, "
-            "and is there a deadline it must not miss?",
-        }
-    )
-    owner.append(
-        {
-            "field": "tolerable downtime",
-            "value": None,
-            "question": "How long may this system be unavailable before the "
-            "business is affected?",
-        }
-    )
-    needs = [item["question"] for item in owner]
+        owner.append(
+            asked(
+                "table_dependents_technical",
+                table,
+                derived=derived,
+                source=(
+                    "the analysed tree, matched by table name; a name match is not "
+                    "proof of a SQL reference"
+                ),
+            )
+        )
+        owner.append(asked("table_dependents_obligations", table))
+    owner.append(asked("cost_of_unavailability"))
+    owner.append(asked("hard_deadline"))
+    owner.append(asked("tolerable_downtime"))
+    needs = open_questions(owner)
 
     return {
         "level": level,

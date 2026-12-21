@@ -82,6 +82,7 @@ def analyse_project(
     registry: AdapterRegistry | None = None,
     trace: Any = None,
     include_review: bool = True,
+    facts: Any = None,
 ) -> dict[str, object]:
     """Analyse a project and return the report.
 
@@ -321,6 +322,11 @@ def analyse_project(
         system=system,
         dependencies=dependencies,
         texts=vb6_texts,
+        # The impact layer reads the whole tree for table use, and reads the
+        # owner's answers only for this project.
+        tree_texts=analysed_texts,
+        facts=facts,
+        project=project_path,
     )
     priorities = rank_compatibility_findings(compatibility, files, dependencies)
     excerpts: dict[tuple[str, object], str] = {}

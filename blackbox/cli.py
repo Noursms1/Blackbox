@@ -60,6 +60,16 @@ def _legacy_parser() -> argparse.ArgumentParser:
             "evidence; without it every estimate stays static."
         ),
     )
+    parser.add_argument(
+        "--facts",
+        type=Path,
+        default=None,
+        help=(
+            "Owner-facts store to read answers from (default: "
+            "$BLACKBOX_HOME/owner_facts.json or ~/.blackbox/owner_facts.json when "
+            "it exists). Answers are matched to this project only."
+        ),
+    )
     return parser
 
 
@@ -92,13 +102,30 @@ def _scans_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _run_legacy(project: Path, out: Path, trace_path: Path | None = None) -> int:
+def _run_legacy(
+    project: Path,
+    out: Path,
+    trace_path: Path | None = None,
+    facts_path: Path | None = None,
+) -> int:
+    from blackbox.ownerfacts import OwnerFacts, default_path
+
     output = out.resolve()
     output.mkdir(parents=True, exist_ok=True)
 
     print(f"BLACKBOX v{__version__}")
     print(f"Analysing: {project.resolve()}")
     print("Safety mode: read-only; imported source will not be executed.")
+
+    # The store is read only when it is named or already exists, and it is
+    # matched to this project by identity: an answer given for another system is
+    # never applied here. Which store was read is printed, so a report never
+    # depends on ambient state without saying so.
+    store_path = facts_path if facts_path is not None else default_path()
+    facts = OwnerFacts(store_path) if store_path.exists() else None
+    if facts is not None:
+        recorded = len(facts.entries(project))
+        print(f"Owner facts: {store_path} ({recorded} answer(s) for this project)")
 
     trace = None
     if trace_path is not None:
@@ -113,7 +140,7 @@ def _run_legacy(project: Path, out: Path, trace_path: Path | None = None) -> int
             f"{len(trace.hits)} file(s))"
         )
 
-    report = analyse_project(project, trace=trace, include_review=False)
+    report = analyse_project(project, trace=trace, include_review=False, facts=facts)
 
     write_bundle(report, output)
 
@@ -709,6 +736,88 @@ def _run_repo(argv: list[str]) -> int:
         return 2
 
 
+def _run_facts(argv: list[str]) -> int:
+    """Record, list, forget and copy the facts only the owner can answer.
+
+    An answer is stored with the project it belongs to, where it came from and
+    when. Copying one to another project is a separate act that has to be asked
+    for, because an answer given for one system is not an answer for another.
+    """
+    from blackbox.ownerfacts import FACT_CATALOGUE, OwnerFacts, OwnerFactError
+
+    parser = argparse.ArgumentParser(prog="blackbox facts")
+    parser.add_argument(
+        "--store",
+        type=Path,
+        default=None,
+        help="Owner-facts store (default: $BLACKBOX_HOME/owner_facts.json or ~/.blackbox/owner_facts.json).",
+    )
+    sub = parser.add_subparsers(dest="facts_command", required=True)
+
+    record = sub.add_parser("record", help="Record one answer for one project.")
+    record.add_argument("--project", type=Path, required=True)
+    record.add_argument("--fact", required=True, choices=sorted(FACT_CATALOGUE))
+    record.add_argument("--subject", default="", help="The screen or table the answer is about, if any.")
+    record.add_argument("--value", required=True)
+    record.add_argument("--source", required=True, help="Where the answer came from and who gave it.")
+
+    listing = sub.add_parser("list", help="List the answers recorded for a project.")
+    listing.add_argument("--project", type=Path, required=True)
+
+    forget = sub.add_parser("forget", help="Remove one answer.")
+    forget.add_argument("--project", type=Path, required=True)
+    forget.add_argument("--fact", required=True, choices=sorted(FACT_CATALOGUE))
+    forget.add_argument("--subject", default="")
+
+    copy = sub.add_parser("copy", help="Carry an answer to another project, with explicit approval.")
+    copy.add_argument("--from", dest="source_project", type=Path, required=True)
+    copy.add_argument("--to", dest="target_project", type=Path, required=True)
+    copy.add_argument("--fact", required=True, choices=sorted(FACT_CATALOGUE))
+    copy.add_argument("--subject", default="")
+    copy.add_argument("--confirm", action="store_true", help="Required: state that the answer applies to the other project.")
+
+    args = parser.parse_args(argv)
+    store = OwnerFacts(args.store)
+
+    try:
+        if args.facts_command == "record":
+            answer = store.record(
+                args.project, args.fact, args.value, args.source, args.subject
+            )
+            print(f"Recorded {answer.fact} for {answer.project_path}: {answer.value}")
+            return 0
+        if args.facts_command == "list":
+            entries = store.entries(args.project)
+            if not entries:
+                print(f"No answers recorded for {args.project.resolve()}")
+                return 0
+            for answer in entries:
+                subject = f" [{answer.subject}]" if answer.subject else ""
+                print(
+                    f"{answer.fact}{subject} = {answer.value} "
+                    f"(source: {answer.source}; {answer.recorded_at})"
+                )
+            return 0
+        if args.facts_command == "forget":
+            removed = store.forget(args.project, args.fact, args.subject)
+            print("Removed" if removed else "Nothing recorded for that fact")
+            return 0 if removed else 1
+        if args.facts_command == "copy":
+            answer = store.copy(
+                args.source_project,
+                args.target_project,
+                args.fact,
+                args.subject,
+                confirm=args.confirm,
+            )
+            print(f"Copied {answer.fact} to {answer.project_path}")
+            return 0
+    except OwnerFactError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    return 2
+
+
 def _run_export(argv: list[str]) -> int:
     """Phase 0: the versioned export, the SBOM and the read-only MCP surface.
 
@@ -819,6 +928,11 @@ def main(argv: list[str] | None = None) -> int:
             print("  blackbox ledger drift --project <name> --since-scan <id> [--until-scan <id>] [--db <file>]")
             print("  blackbox ledger export --project <name> --format csv|json|sarif --out <file> [--db <file>]")
             print("")
+            print("Owner facts:")
+            print("  blackbox facts record --project <path> --fact <name> [--subject <screen|table>] --value <v> --source <where>")
+            print("  blackbox facts list --project <path>")
+            print("  blackbox facts copy --from <path> --to <path> --fact <name> [--subject <s>] --confirm")
+            print("")
             print("Repo mode:")
             print("  blackbox repo add <name> <source> [--allow-local] [--db <file>]")
             print("  blackbox repo list [--db <file>]")
@@ -830,8 +944,16 @@ def main(argv: list[str] | None = None) -> int:
             print("  blackbox repo rollback <name> --rollback <id> [--yes] [--db <file>]")
             return 0
 
+        if argv and argv[0] == "facts":
+            return _run_facts(argv[1:])
+
         args = _legacy_parser().parse_args(argv)
-        return _run_legacy(args.project, args.out, getattr(args, "trace", None))
+        return _run_legacy(
+            args.project,
+            args.out,
+            getattr(args, "trace", None),
+            getattr(args, "facts", None),
+        )
 
     except (FileNotFoundError, NotADirectoryError, ValueError, RuntimeError) as exc:
         print(f"Input error: {exc}", file=sys.stderr)
