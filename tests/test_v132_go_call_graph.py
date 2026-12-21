@@ -94,21 +94,38 @@ def test_the_three_languages_are_declared_with_their_parsers():
 def test_definitions_carry_the_package_and_the_receiver():
     nodes = _nodes(_graph({"internal/command/a.go": A_GO, "internal/command/v.go": VALUES_GO}))
 
-    assert nodes["command.Run"] == "function"
-    assert nodes["command.helper"] == "function"
-    assert nodes["command.Server.Start"] == "method"
-    assert nodes["command.Boot"] == "function"
+    assert nodes["internal.command.Run"] == "function"
+    assert nodes["internal.command.helper"] == "function"
+    assert nodes["internal.command.Server.Start"] == "method"
+    assert nodes["internal.command.Boot"] == "function"
 
 
 def test_a_bare_call_resolves_across_the_files_of_its_package():
     graph = _graph({"internal/command/a.go": A_GO, "internal/command/b.go": B_GO})
-    assert ("command.Run", "command.helper") in _edges(graph)
-    assert ("command.Other", "command.Run") in _edges(graph)
+    assert ("internal.command.Run", "internal.command.helper") in _edges(graph)
+    assert ("internal.command.Other", "internal.command.Run") in _edges(graph)
+
+
+def test_two_directories_with_the_same_package_name_get_distinct_node_ids():
+    # Several Go commands are all `package main`. A node id built from the
+    # package name alone would merge them, and a merged node is a false edge
+    # waiting to happen.
+    graph = _graph(
+        {
+            "cmd/first/main.go": "package main\n\nfunc main() { run() }\n\nfunc run() {}\n",
+            "cmd/second/main.go": "package main\n\nfunc main() { run() }\n\nfunc run() {}\n",
+        }
+    )
+    ids = [node["id"] for node in graph["nodes"]]
+    assert len(ids) == len(set(ids)), ids
+    assert "cmd.first.run" in ids and "cmd.second.run" in ids
+    assert ("cmd.first.main", "cmd.first.run") in _edges(graph)
+    assert ("cmd.second.main", "cmd.second.run") in _edges(graph)
 
 
 def test_the_same_package_name_in_another_directory_is_another_package():
     graph = _graph({"internal/command/a.go": A_GO, "other/command/c.go": OTHER_DIR_GO})
-    assert ("command.Only", "command.helper") not in _edges(graph)
+    assert ("other.command.Only", "internal.command.helper") not in _edges(graph)
     assert _reasons(graph)[("helper", 3)] == "unknown_name"
 
 
@@ -129,7 +146,7 @@ def test_a_shadowing_local_is_never_resolved_to_the_package_function():
     reasons = _reasons(graph)
     assert reasons[("helper", 7)] == "local_binding"
     assert reasons[("f", 9)] == "local_binding"
-    assert ("command.Use", "command.helper") not in _edges(graph)
+    assert ("internal.command.Use", "internal.command.helper") not in _edges(graph)
 
 
 def test_a_function_literal_call_and_a_builtin_are_counted():
@@ -163,7 +180,23 @@ def test_the_report_reads_go_files_and_counts_them_by_language(tmp_path: Path):
 
     assert stats["files_by_language"] == {"Python": 1, "Go": 1}
     assert stats["definitions_by_language"] == {"Python": 1, "Go": 2}
-    assert ("main.main", "main.run") in {
+    assert ("cmd.main", "cmd.run") in {
         (edge["source"], edge["target"]) for edge in report["call_graph"]["edges"]
     }
     assert [item["language"] for item in report["files"] if item["path"] == "cmd/main.go"] == ["Go"]
+
+
+def test_a_build_tag_variant_is_one_node_and_counted():
+    # The same function in two build-tag variants is one name in the package;
+    # an edge names the name, so the graph keeps one node and says how many
+    # definitions it merged.
+    graph = _graph(
+        {
+            "internal/command/run_linux.go": "package command\n\nfunc run() {}\n",
+            "internal/command/run_windows.go": "package command\n\nfunc run() {}\n",
+        }
+    )
+    ids = [node["id"] for node in graph["nodes"]]
+    assert ids == ["internal.command.run"]
+    assert graph["stats"]["definitions"] == 1
+    assert graph["stats"]["definitions_redefined"] == 1

@@ -325,7 +325,7 @@ def build_call_graph(
         for caller, chain in walker.chains.items():
             chains[(path, caller)] = chain
 
-    go_index: dict[tuple[str, str], dict[str, str]] = {}
+    go_index: dict[str, dict[str, str]] = {}
     if go_texts:
         from blackbox import callgraph_go
 
@@ -345,6 +345,18 @@ def build_call_graph(
         unparsed.extend(ruby_unparsed)
         ruby_index = callgraph_ruby.build_index(ruby_definitions)
 
+    # A qualified name can be defined more than once: a Go package keeps one
+    # variant per build tag, and Ruby reopens a class in another file. One node
+    # per name, because an edge names a name; the extra definitions are counted
+    # rather than silently merged.
+    unique: dict[str, Definition] = {}
+    redefined = 0
+    for definition in sorted(definitions, key=lambda item: (item.qname, item.file)):
+        if definition.qname in unique:
+            redefined += 1
+            continue
+        unique[definition.qname] = definition
+
     nodes = [
         {
             "id": definition.qname,
@@ -354,7 +366,7 @@ def build_call_graph(
             "line": definition.line,
             "language": definition.language,
         }
-        for definition in sorted(definitions, key=lambda item: (item.qname, item.file))
+        for definition in unique.values()
     ]
 
     edges: list[dict[str, Any]] = []
@@ -428,6 +440,10 @@ def build_call_graph(
             },
             "files_unparsed": len(unparsed),
             "definitions": len(nodes),
+            # Names defined more than once in the tree (build-tag variants,
+            # reopened classes). They are one node each, and this says how many
+            # definitions that left out.
+            "definitions_redefined": redefined,
             "call_sites": len(calls),
             "resolved_edges": len(edges),
             "unresolved_calls": len(unresolved),

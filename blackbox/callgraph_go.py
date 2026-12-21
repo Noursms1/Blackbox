@@ -173,6 +173,11 @@ class _GoWalker:
         self.path = path
         self.package = package
         self.imports = imports or set()
+        # A Go package is a directory, and the package name alone is not unique:
+        # several commands are all `package main`. The directory qualifies the
+        # name, so two files never share a node id.
+        directory = path.rsplit("/", 1)[0] if "/" in path else "."
+        self.prefix = directory.replace("/", ".")
         self.definitions: list[Definition] = []
         self.calls: list[CallSite] = []
 
@@ -189,7 +194,7 @@ class _GoWalker:
     ) -> None:
         if node.type == "function_declaration":
             name = _text(node.child_by_field_name("name"), source)
-            qname = f"{self.package}.{name}"
+            qname = f"{self.prefix}.{name}"
             self.definitions.append(
                 Definition(
                     qname=qname,
@@ -210,7 +215,7 @@ class _GoWalker:
         if node.type == "method_declaration":
             name = _text(node.child_by_field_name("name"), source)
             receiver = _receiver_type(node, source)
-            qname = f"{self.package}.{receiver}.{name}" if receiver else f"{self.package}.{name}"
+            qname = f"{self.prefix}.{receiver}.{name}" if receiver else f"{self.prefix}.{name}"
             self.definitions.append(
                 Definition(
                     qname=qname,
@@ -253,7 +258,7 @@ class _GoWalker:
                     dynamic = True
             self.calls.append(
                 CallSite(
-                    caller=caller or self.package,
+                    caller=caller or self.prefix,
                     callee_name=callee,
                     file=self.path,
                     line=node.start_point[0] + 1,
@@ -310,28 +315,27 @@ def _first_error(node: Any) -> Any:
     return None
 
 
-def build_index(definitions: list[Definition]) -> dict[tuple[str, str], dict[str, str]]:
-    """Package name to its package-level functions.
+def build_index(definitions: list[Definition]) -> dict[str, dict[str, str]]:
+    """Directory to the package-level functions defined in it.
 
-    Methods are definitions in the report but not in this index: nothing in this
-    layer resolves a method call, so indexing them would only invite an edge that
-    the boundary refuses.
+    A Go package is a directory, so the directory is the whole key. Methods are
+    definitions in the report but not in this index: nothing in this layer
+    resolves a method call, so indexing them would only invite an edge the
+    boundary refuses.
     """
 
-    index: dict[tuple[str, str], dict[str, str]] = {}
+    index: dict[str, dict[str, str]] = {}
     for definition in definitions:
         if definition.kind != "function":
             continue
-        package = definition.qname.rsplit(".", 1)[0]
-        index.setdefault((definition.file.rsplit("/", 1)[0] if "/" in definition.file else ".", package), {})[
-            definition.name
-        ] = definition.qname
+        directory = definition.file.rsplit("/", 1)[0] if "/" in definition.file else "."
+        index.setdefault(directory, {})[definition.name] = definition.qname
     return index
 
 
 def resolve(
     call: CallSite,
-    index: Mapping[tuple[str, str], Mapping[str, str]],
+    index: Mapping[str, Mapping[str, str]],
 ) -> tuple[str | None, str | None]:
     """The package-level function a Go call names, or why it names none."""
 
@@ -345,7 +349,7 @@ def resolve(
         return None, REASON_LOCAL
 
     directory = call.file.rsplit("/", 1)[0] if "/" in call.file else "."
-    found = index.get((directory, call.owner), {}).get(call.callee_name)
+    found = index.get(directory, {}).get(call.callee_name)
     if found is not None:
         return found, None
     if call.callee_name in BUILTINS:

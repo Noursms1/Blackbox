@@ -2670,6 +2670,7 @@
       "definitions_by_language": {},
       "files_unparsed": 0,
       "definitions": 0,
+      "definitions_redefined": 0,
       "call_sites": 0,
       "resolved_edges": 0,
       "unresolved_calls": 0,
