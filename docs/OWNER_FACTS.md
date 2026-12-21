@@ -63,3 +63,11 @@ It does not estimate, interpolate or default any of the six. A risk whose facts
 are unanswered is reported with `NOT PROVIDED` beside every question, and the
 impact level is decided from what the analysis proved, never from an assumed
 answer.
+
+## Known limitation: the store has no locking
+
+The store is a plain JSON file. Two runs that record facts at the same moment can
+overwrite each other's write, because nothing coordinates them. This is recorded
+rather than fixed: it is a small window on a file that is written rarely, and a
+lock would be a new failure mode of its own. A run that reads facts is unaffected;
+only two simultaneous writes are at risk.
