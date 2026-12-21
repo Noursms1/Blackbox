@@ -419,6 +419,79 @@ def _coverage_warning(coverage: dict) -> str:
 
 
 
+def _graphs_html(report: dict) -> str:
+    """The two graphs, drawn, labelled, and honest about what they leave out.
+
+    A reader must be able to tell an import edge from a call edge without being
+    told twice, so each diagram is titled with the question it answers and the
+    layer it is, and each carries the count it was drawn from and the cap it was
+    drawn to.
+    """
+
+    from blackbox.graphsvg import render
+
+    import_edges = [
+        (str(edge.get("source") or ""), str(edge.get("target") or ""))
+        for edge in (report.get("dependency_graph") or {}).get("edges", [])
+    ]
+    import_svg, import_shown, import_nodes = render(import_edges)
+    import_total = len(import_edges)
+
+    call_graph = report.get("call_graph") or {}
+    call_edges = [
+        (str(edge.get("caller") or edge.get("source") or ""), str(edge.get("target") or ""))
+        for edge in call_graph.get("edges", [])
+    ]
+    call_total = len(call_edges)
+
+    parts = [
+        """    <section>
+        <h2>Two graphs, two questions</h2>
+        <p>These are different layers of the same tree, and they are not
+        interchangeable. The first says which file needs which file. The second
+        says which function calls which.</p>"""
+    ]
+
+    parts.append(
+        f"""        <h3>Import layer: which file needs which file</h3>
+        <p class="empty">One edge per import statement, resolved to a file in
+        this tree. Import edges: {import_total}. The drawing shows {import_shown}
+        of them across {import_nodes} files, taking one edge per file before a
+        second from any file, so it shows the shape of the tree rather than one
+        file's neighbourhood. The full list is in the machine-readable dependency
+        graph.</p>
+        {import_svg}"""
+    )
+
+    if call_total:
+        call_svg, call_shown, call_nodes = render(call_edges, max_edges=60)
+        unresolved = (call_graph.get("unresolved") or {}).get("count", 0)
+        by_reason = (call_graph.get("unresolved") or {}).get("by_reason") or {}
+        reasons = ", ".join(f"{name} {count}" for name, count in by_reason.items())
+        parts.append(
+            f"""        <h3>Call layer: which function calls which</h3>
+        <p class="empty">One edge per call this engine could resolve, from the
+        caller's qualified name to the definition it reaches. Resolved call
+        edges: {call_total}. The drawing shows {call_shown} of them across
+        {call_nodes} names, one edge per caller before a second from any caller;
+        names are cut at the front, so the end of a name is what you read.
+        Unresolved calls, not drawn: {unresolved} ({escape(reasons)}). A line here
+        is a call written in the source, not a call observed at run time.</p>
+        {call_svg}"""
+        )
+    else:
+        parts.append(
+            """        <h3>Call layer: which function calls which</h3>
+        <p class="empty">No call edge was resolved in this tree, so there is
+        nothing to draw. That is a result, not a gap: the call layer reads
+        Python, Ruby and Go, and the unresolved calls are counted by reason in the
+        machine-readable call graph.</p>"""
+        )
+
+    parts.append("    </section>")
+    return "\n".join(parts)
+
+
 def _gaps_html(report: dict) -> str:
     """The capability gap record, the sniffed identities, and the limits."""
 
@@ -1533,6 +1606,7 @@ footer {{
 """,
         f"""    <section><h2>Dependency evidence</h2>{dependencies}</section>
 """,
+        _graphs_html(report),
         f"""    <section>
         <h2>Compatibility findings</h2>
         {compatibility}
