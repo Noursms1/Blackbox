@@ -22,18 +22,24 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from blackbox.callgraph import build_call_graph  # noqa: E402
 
 
-def _read(root: Path) -> dict[str, str]:
+EXTENSIONS = {"ruby": "*.rb", "go": "*.go"}
+
+
+def _read(root: Path, language: str) -> dict[str, str]:
     texts: dict[str, str] = {}
-    for path in sorted(root.rglob("*.rb")):
+    for path in sorted(root.rglob(EXTENSIONS[language])):
         texts[path.relative_to(root).as_posix()] = path.read_text(
             encoding="utf-8", errors="replace"
         )
     return texts
 
 
-def measure(root: Path) -> dict:
-    texts = _read(root)
-    graph = build_call_graph({}, texts)
+def measure(root: Path, language: str = "ruby") -> dict:
+    texts = _read(root, language)
+    if language == "go":
+        graph = build_call_graph({}, {}, texts)
+    else:
+        graph = build_call_graph({}, texts)
 
     per_file: dict[str, dict] = {}
     for path in texts:
@@ -74,7 +80,7 @@ def measure(root: Path) -> dict:
 
     return {
         "note": (
-            "Output of blackbox.callgraph.build_call_graph({}, ruby_texts) over the .rb files under "
+            f"Output of the {language} call layer over the {EXTENSIONS[language]} files under "
             f"{root.resolve()}. Directories actually read, with file counts: {listed}; "
             f"{len(texts)} files in total. nodes and edges are complete. unresolved.by_reason is the "
             "count per reason for the whole corpus; the individual unresolved rows are omitted for "
@@ -102,10 +108,11 @@ def measure(root: Path) -> dict:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
+    parser.add_argument("--lang", choices=sorted(EXTENSIONS), default="ruby")
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
 
-    document = measure(args.root)
+    document = measure(args.root, args.lang)
 
     # The claim the note makes is checked before the file is written.
     per_file = document["per_file"]

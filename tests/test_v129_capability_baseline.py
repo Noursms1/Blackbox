@@ -166,8 +166,12 @@ def test_the_call_graph_row_names_exactly_the_languages_the_layer_reads():
     for language, parser in LANGUAGES:
         assert language in row[2], f"the row does not name {language}"
         assert parser in row[2], f"the row does not name the parser for {language}"
-    for other in ("Java", "JavaScript", "TypeScript", "PHP", "C#", "VB6", "Go"):
-        assert other not in row[1] + row[2], f"the row claims {other}"
+    # Any language named in the row must be one the layer reads. The universe is
+    # the languages the engine knows; a row that names another one fails here.
+    claimed = {language for language, _ in LANGUAGES}
+    for other in ("Python", "Ruby", "Go", "Java", "JavaScript", "TypeScript", "PHP", "C#", "VB6"):
+        if re.search(rf"\b{re.escape(other)}\b", row[1] + " " + row[2]):
+            assert other in claimed, f"the row claims {other}, which the layer does not read"
 
 
 def test_the_calibration_row_agrees_with_the_only_corpus():

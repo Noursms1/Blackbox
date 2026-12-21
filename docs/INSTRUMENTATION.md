@@ -33,6 +33,7 @@ present and `php`, `dotnet`, `mono`, `wine`, `xdebug` and `gdb` absent.
 | Python | `sys.settrace` line events, standard library | **proven** |
 | Java | JVMTI agent, or `-javaagent` coverage (JaCoCo) | needs a named tool we do not ship; `java` is present, no agent |
 | Ruby | `TracePoint` (`:call`, `:line`, `:return`) under a Ruby runtime | no `ruby` here, so no event has been recorded; the call graph reads Ruby, the recorder does not |
+| Go | `go test -coverprofile` records executed blocks, not lines; `runtime/trace` is coarser still | `go` 1.26.6 is present, so the mechanism is reachable, but no run has been recorded here and no line-level state can be claimed from a coverage profile; the call graph reads Go, the recorder does not |
 | JavaScript / TypeScript | V8 inspector protocol (`node --inspect`) or istanbul | needs a small CDP client we do not have; `node` is present |
 | PHP | Xdebug or a PHP userland tick function | `php` and `xdebug` absent |
 | C# / .NET | CLR profiling API, `dotnet-trace` | `dotnet` absent |

@@ -154,6 +154,7 @@ def analyse_project(
     # a call site can never carry a credential the rest of the report removed.
     python_texts: dict[str, str] = {}
     ruby_texts: dict[str, str] = {}
+    go_texts: dict[str, str] = {}
     # Every analysed text, kept only until the probability view has read it, so
     # a statement that spans lines is joined in the language it was written in
     # rather than in VB6 only. Released below: it is the whole source tree.
@@ -332,6 +333,8 @@ def analyse_project(
                 python_texts[relative] = text
             elif record.language == "Ruby":
                 ruby_texts[relative] = text
+            elif record.language == "Go":
+                go_texts[relative] = text
             analysed_texts[relative] = text
 
         except OSError as exc:
@@ -415,7 +418,7 @@ def analyse_project(
     # Two layers, kept apart on purpose: the import graph says which file needs
     # which file, the call layer says which function calls which. Neither is
     # derived from the other, and neither replaces the other in the report.
-    call_graph = build_call_graph(python_texts, ruby_texts)
+    call_graph = build_call_graph(python_texts, ruby_texts, go_texts)
     evidence_index = build_evidence_index(graph)
     evidence_index.update(evidence_ids(finding_index, risk_rows))
 

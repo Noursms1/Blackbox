@@ -32,18 +32,22 @@ SCHEMA_ID = "blackbox.call_graph.v1"
 LANGUAGES: tuple[tuple[str, str], ...] = (
     ("Python", "ast"),
     ("Ruby", "tree-sitter-ruby"),
+    ("Go", "tree-sitter-go"),
 )
 
 METHOD = (
     "Call edges from a parse tree, never from a pattern. Python is read with "
-    "`ast`, Ruby with the `tree-sitter-ruby` grammar. The caller is the "
+    "`ast`, Ruby with the `tree-sitter-ruby` grammar, Go with `tree-sitter-go`. The caller is the "
     "qualified name of the function or method the call sits in; the callee is "
     "the name written at the call site, with the file and line. A Python call "
     "resolves only to a definition this tree contains that Python's own scoping "
     "puts in reach of the caller: the same file, an enclosing function, the "
     "module body. A Ruby call resolves only when it has no receiver and names a "
     "definition of the same kind in the class the caller sits in, in the same "
-    "file. Everything else is counted as unresolved with its reason and is not "
+    "file. A Go call resolves only when it names a package-level function of the "
+    "same package, across the files of that package; a selector call, a call "
+    "into another package, a function value and reflection are never resolved. "
+    "Everything else is counted as unresolved with its reason and is not "
     "an edge. The import graph is a separate layer and is unchanged by this one."
 )
 
@@ -82,6 +86,8 @@ class CallSite:
     language: str = "Python"
     owner: str = ""
     owner_kind: str = "top"
+    dynamic: bool = False
+    local: bool = False
 
 
 @dataclass
@@ -274,6 +280,7 @@ class _Walker:
 def build_call_graph(
     python_texts: Mapping[str, str],
     ruby_texts: Mapping[str, str] | None = None,
+    go_texts: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Build the call layer from the Python sources of one project.
 
@@ -318,6 +325,16 @@ def build_call_graph(
         for caller, chain in walker.chains.items():
             chains[(path, caller)] = chain
 
+    go_index: dict[tuple[str, str], dict[str, str]] = {}
+    if go_texts:
+        from blackbox import callgraph_go
+
+        go_definitions, go_calls, go_unparsed = callgraph_go.extract(go_texts)
+        definitions.extend(go_definitions)
+        calls.extend(go_calls)
+        unparsed.extend(go_unparsed)
+        go_index = callgraph_go.build_index(go_definitions)
+
     ruby_index: dict[tuple[str, str, str], dict[str, str]] = {}
     if ruby_texts:
         from blackbox import callgraph_ruby
@@ -351,6 +368,10 @@ def build_call_graph(
             from blackbox import callgraph_ruby
 
             target, reason = callgraph_ruby.resolve(call, ruby_index)
+        elif call.language == "Go":
+            from blackbox import callgraph_go
+
+            target, reason = callgraph_go.resolve(call, go_index)
         elif call.attribute:
             # `obj.method()`: what `obj` is is not known here, and a subclass may
             # answer the same call differently, so this is not an edge.
@@ -395,10 +416,11 @@ def build_call_graph(
         "schema": SCHEMA_ID,
         "method": METHOD,
         "stats": {
-            "files_parsed": len(python_texts) + len(ruby_texts or {}) - len(unparsed),
+            "files_parsed": len(python_texts) + len(ruby_texts or {}) + len(go_texts or {}) - len(unparsed),
             "files_by_language": {
                 "Python": len(python_texts),
                 **({"Ruby": len(ruby_texts)} if ruby_texts else {}),
+                **({"Go": len(go_texts)} if go_texts else {}),
             },
             "definitions_by_language": {
                 language: sum(1 for node in nodes if node["language"] == language)

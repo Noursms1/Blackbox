@@ -54,6 +54,7 @@ LANGUAGES: dict[str, tuple[str, str, bool, str]] = {
     ".rb": ("Ruby", "source", False, "heuristic"),
     ".rake": ("Ruby", "source", False, "heuristic"),
     ".gemspec": ("Ruby", "source", False, "heuristic"),
+    ".go": ("Go", "source", False, "heuristic"),
     ".xml": ("XML", "configuration", False, "heuristic"),
     ".md": ("Markdown", "documentation", False, "heuristic"),
     ".ini": ("INI Configuration", "configuration", True, "heuristic"),
