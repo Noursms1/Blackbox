@@ -37,7 +37,19 @@ def _read(root: Path, language: str) -> dict[str, str]:
 def measure(root: Path, language: str = "ruby") -> dict:
     texts = _read(root, language)
     if language == "go":
-        graph = build_call_graph({}, {}, texts)
+        from blackbox.callgraph_go import parse_go_mod
+
+        modules = []
+        for mod_path in sorted(root.rglob("go.mod")):
+            if any(part in {"vendor", "node_modules", ".git"} for part in mod_path.parts):
+                continue
+            module = parse_go_mod(
+                mod_path.read_text(encoding="utf-8", errors="replace"),
+                mod_path.parent.relative_to(root).as_posix() or ".",
+            )
+            if module is not None:
+                modules.append(module)
+        graph = build_call_graph({}, {}, texts, modules)
     else:
         graph = build_call_graph({}, texts)
 
@@ -99,6 +111,7 @@ def measure(root: Path, language: str = "ruby") -> dict:
             "by_reason": graph["unresolved"]["by_reason"],
         },
         "unparsed_files": graph["unparsed_files"],
+        "reachability": graph["reachability"],
         "per_file": dict(sorted(per_file.items())),
         "nodes": graph["nodes"],
         "edges": graph["edges"],

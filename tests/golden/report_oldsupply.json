@@ -3132,7 +3132,21 @@
       "by_reason": {},
       "items": []
     },
-    "unparsed_files": []
+    "unparsed_files": [],
+    "reachability": {
+      "method": "Reachability over resolved call edges only, from the functions named main or init. A lower bound: a function counted unreachable may still be reached by a call this layer refused. The frontier is every refused call whose caller is reachable, counted by the reason it was refused.",
+      "entry_point_count": 0,
+      "entry_points": [],
+      "definitions": 0,
+      "reachable": 0,
+      "reachable_percent": 0.0,
+      "unreachable": 0,
+      "frontier": {
+        "count": 0,
+        "by_reason": {}
+      },
+      "by_directory": {}
+    }
   },
   "evidence_index": {
     "schema": "blackbox.evidence_index.v1",

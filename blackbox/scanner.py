@@ -177,6 +177,27 @@ def analyse_project(
                 f"{declared[:16]}..., this project hashes to {actual[:16]}..."
             )
 
+    # Every go.mod in the tree, so a cross-package Go call can be resolved
+    # through the module path rather than guessed from a directory name.
+    go_modules: list[Any] = []
+    try:
+        from blackbox.callgraph_go import parse_go_mod
+
+        for mod_path in sorted(project_path.rglob("go.mod")):
+            if any(part in {"vendor", "node_modules", ".git"} for part in mod_path.parts):
+                continue
+            try:
+                module = parse_go_mod(
+                    mod_path.read_text(encoding="utf-8", errors="replace"),
+                    mod_path.parent.relative_to(project_path).as_posix() or ".",
+                )
+            except OSError:
+                continue
+            if module is not None:
+                go_modules.append(module)
+    except OSError:
+        pass
+
     from blackbox.paths import collect_source_files
     paths, skipped_outside_root = collect_source_files(project_path)
     for skipped in skipped_outside_root:
@@ -418,7 +439,7 @@ def analyse_project(
     # Two layers, kept apart on purpose: the import graph says which file needs
     # which file, the call layer says which function calls which. Neither is
     # derived from the other, and neither replaces the other in the report.
-    call_graph = build_call_graph(python_texts, ruby_texts, go_texts)
+    call_graph = build_call_graph(python_texts, ruby_texts, go_texts, go_modules)
     evidence_index = build_evidence_index(graph)
     evidence_index.update(evidence_ids(finding_index, risk_rows))
 

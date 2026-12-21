@@ -59,6 +59,14 @@ REASON_LOCAL = "local_binding"  # a parameter or an assignment, not a definition
 REASON_BUILTIN = "builtin"  # len, print, isinstance
 REASON_UNKNOWN = "unknown_name"  # nothing in this tree defines it
 REASON_DYNAMIC = "dynamic_callee"  # the callee is itself an expression
+# A cross-package Go call that the module layout does not let this layer answer
+# soundly. Each is its own reason, because each breaks the assumption in a
+# different way and the reader is entitled to see which one.
+REASON_OUTSIDE = "outside_module"  # the import path is not a package of a module in this tree
+REASON_VENDOR = "vendor_package"  # the package is vendored, so the copy here may not be the one built
+REASON_REPLACED = "replaced_package"  # go.mod replaces this path, so the path does not name this code
+REASON_GENERATED = "generated_target"  # the definition is generated code
+REASON_AMBIGUOUS = "ambiguous_definition"  # the name has more than one definition (build-tag variants)
 REASON_UNPARSED = "unparsed"  # the file did not parse, so it has no calls at all
 
 
@@ -72,6 +80,7 @@ class Definition:
     line: int
     kind: str  # function, method or class
     language: str = "Python"
+    generated: bool = False  # generated code: a target this layer will not follow into
 
 
 @dataclass(frozen=True)
@@ -88,6 +97,7 @@ class CallSite:
     owner_kind: str = "top"
     dynamic: bool = False
     local: bool = False
+    target_path: str = ""  # the import path a selector call names, when the file imports it
 
 
 @dataclass
@@ -281,6 +291,7 @@ def build_call_graph(
     python_texts: Mapping[str, str],
     ruby_texts: Mapping[str, str] | None = None,
     go_texts: Mapping[str, str] | None = None,
+    go_modules: Any = None,
 ) -> dict[str, Any]:
     """Build the call layer from the Python sources of one project.
 
@@ -325,7 +336,7 @@ def build_call_graph(
         for caller, chain in walker.chains.items():
             chains[(path, caller)] = chain
 
-    go_index: dict[str, dict[str, str]] = {}
+    go_index: dict[str, Any] = {}
     if go_texts:
         from blackbox import callgraph_go
 
@@ -383,7 +394,7 @@ def build_call_graph(
         elif call.language == "Go":
             from blackbox import callgraph_go
 
-            target, reason = callgraph_go.resolve(call, go_index)
+            target, reason = callgraph_go.resolve(call, go_index, go_modules or [])
         elif call.attribute:
             # `obj.method()`: what `obj` is is not known here, and a subclass may
             # answer the same call differently, so this is not an edge.
@@ -458,7 +469,18 @@ def build_call_graph(
             "items": unresolved,
         },
         "unparsed_files": unparsed,
+        "reachability": reachability_of(nodes, edges, unresolved),
     }
+
+
+def reachability_of(
+    nodes: list[dict[str, Any]],
+    edges: list[dict[str, Any]],
+    unresolved: list[dict[str, Any]],
+) -> dict[str, Any]:
+    from blackbox.reach import reachability
+
+    return reachability({"nodes": nodes, "edges": edges, "unresolved": {"items": unresolved}})
 
 
 def graph_to_json(call_graph: Mapping[str, Any]) -> dict[str, Any]:

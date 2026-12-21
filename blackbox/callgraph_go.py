@@ -1,35 +1,42 @@
 """Call edges from Go, read from the parse tree, with the boundary stated.
 
-Go's boundary is friendlier than Ruby's in one place and no better in another,
-and both halves are written down here because the number this module produces is
-only worth what its boundary is worth.
+Go's boundary is wider than Ruby's because Go's own rules are stricter, and it
+is still a boundary. Both halves are written here, because the number this
+module produces is worth exactly what its boundary is worth.
 
-**Sound, and taken:** a package in Go is one compilation unit. A call to a bare
-name resolves to a package-level function of that name in the same package,
-across files, because the compiler resolves it the same way and nothing at run
-time can change which function that name means. No monkey patching, no reopen.
+**Taken, inside a package:** a package is one compilation unit. A bare name
+resolves to a package-level function of that name in the same package, across
+files, because the compiler resolves it the same way and nothing at run time can
+change which function that name means.
 
-**Not taken, and refused:** a call through a selector is not resolved, whatever
-the receiver looks like. `x.Method()` may dispatch on an interface, `pkg.F()` is
-another package, `f()` where `f` is a value is a function value: all of these
-are decided at run time or in another package. `reflect` is dynamic by
-definition. A local name that shadows a package function is never resolved to it,
-because the compiler would not.
+**Taken, across packages, through the module:** an import path names a package
+directory through `go.mod`'s module path, and nothing at run time rebinds it. A
+call written `alias.Name(...)` resolves to the package-level function `Name` in
+the directory that import path names, when all of these hold: the path belongs
+to a module in this tree, the directory is in the tree, the directory is not
+vendored, the path is not replaced by a `replace` directive, the name has one
+definition there, and that definition is not generated code.
 
-**What a resolved edge therefore means:** this package-level function is called
-by name from this file and line. It does not mean the call is reached at run
-time, and it says nothing about methods, interfaces or function values.
+**Refused, each with its own reason:** a selector on a value (`attribute_call`),
+a path that is not a package of a module here, including the standard library
+(`outside_module`), a vendored package (`vendor_package`), a path `go.mod`
+replaces (`replaced_package`), a definition that is generated code
+(`generated_target`), a name with more than one definition such as build-tag
+variants (`ambiguous_definition`), a name bound locally in the function
+(`local_binding`), a Go builtin (`builtin`), a function value, type assertion,
+index expression or reflection (`dynamic_callee`), and a file that does not
+parse (`unparsed`).
 
-Every refusal is counted with its reason: `attribute_call` (a selector call),
-`imported_alias` (a call into another package), `local_binding` (the name is a
-local variable, parameter or receiver in this function), `builtin` (a Go builtin),
-`dynamic_callee` (the callee is a literal, a type assertion, an index or reflect),
-`unknown_name` (nothing in this package defines it), `unparsed` (the file did not
-parse).
+**What a resolved edge means:** this package-level function is called by name
+from this file and line, and the import path that names it is the one this
+module builds. It does not mean the call is reached at run time, and it says
+nothing about methods, interfaces or function values.
 """
 
 from __future__ import annotations
 
+import re
+from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import Any, Mapping
 
@@ -37,13 +44,17 @@ import tree_sitter
 import tree_sitter_go
 
 from blackbox.callgraph import (
+    REASON_AMBIGUOUS,
     REASON_ATTRIBUTE,
     REASON_BUILTIN,
     REASON_DYNAMIC,
-    REASON_IMPORTED,
+    REASON_GENERATED,
     REASON_LOCAL,
+    REASON_OUTSIDE,
+    REASON_REPLACED,
     REASON_UNKNOWN,
     REASON_UNPARSED,
+    REASON_VENDOR,
     CallSite,
     Definition,
 )
@@ -59,7 +70,6 @@ BUILTINS = frozenset(
     }
 )
 
-# Nodes whose names are bindings inside the enclosing function.
 _LOCAL_DECLARATIONS = {
     "parameter_declaration",
     "variadic_parameter_declaration",
@@ -69,6 +79,46 @@ _LOCAL_DECLARATIONS = {
     "range_clause",
     "receive_statement",
 }
+
+_GENERATED = re.compile(r"^// Code generated .* DO NOT EDIT\.$", re.MULTILINE)
+
+
+@dataclass
+class Module:
+    """One go.mod in the tree: the path it declares and what it replaces."""
+
+    path: str
+    root: str  # directory of go.mod, "." for the tree root
+    replaces: dict[str, str] = field(default_factory=dict)
+
+
+def parse_go_mod(text: str, root: str = ".") -> Module | None:
+    module = ""
+    replaces: dict[str, str] = {}
+    in_replace_block = False
+    for raw in text.splitlines():
+        line = raw.split("//", 1)[0].strip()
+        if not line:
+            continue
+        if line.startswith("module "):
+            module = line.split(None, 1)[1].strip().strip('"')
+            continue
+        if line.startswith("replace ("):
+            in_replace_block = True
+            continue
+        if in_replace_block and line == ")":
+            in_replace_block = False
+            continue
+        if line.startswith("replace "):
+            line = line.split(None, 1)[1]
+        elif not in_replace_block:
+            continue
+        if "=>" in line:
+            old, new = (part.strip() for part in line.split("=>", 1))
+            replaces[old.split()[0]] = new.split()[0]
+    if not module:
+        return None
+    return Module(path=module, root=root, replaces=replaces)
 
 
 @lru_cache(maxsize=1)
@@ -99,15 +149,14 @@ def _receiver_type(method: Any, source: bytes) -> str:
         declared = parameter.child_by_field_name("type")
         if declared is None:
             continue
-        text = _text(declared, source)
-        return text.lstrip("*").strip()
+        return _text(declared, source).lstrip("*").strip()
     return ""
 
 
 def _names_in(declaration: Any, source: bytes) -> set[str]:
     names: set[str] = set()
-    for field in ("name", "left"):
-        node = declaration.child_by_field_name(field)
+    for field_name in ("name", "left"):
+        node = declaration.child_by_field_name(field_name)
         if node is None:
             continue
         if node.type == "identifier":
@@ -123,9 +172,7 @@ def _locals(function: Any, source: bytes) -> set[str]:
     """Every name bound inside this function, wherever it is bound.
 
     Collected over the whole body rather than per block, which can only refuse
-    more edges, never fewer: a name bound in a nested block is treated as bound
-    for the whole function, so a shadowing binding is never resolved to a
-    package function it hides.
+    more edges, never fewer.
     """
 
     found: set[str] = set()
@@ -140,58 +187,45 @@ def _locals(function: Any, source: bytes) -> set[str]:
     return found
 
 
-def _imports(root: Any, source: bytes) -> set[str]:
-    """The names this file may use for another package.
+def _imports(root: Any, source: bytes) -> dict[str, str]:
+    """Alias to import path, for the packages this file may name."""
 
-    Only these make a selector call a call into another package. Any other
-    operand is a value, and a call on a value is a method call, which this layer
-    does not resolve.
-    """
-
-    aliases: set[str] = set()
+    aliases: dict[str, str] = {}
 
     def walk(node: Any) -> None:
         if node.type == "import_spec":
-            name = node.child_by_field_name("name")
-            if name is not None:
-                aliases.add(_text(name, source))
-            path = node.child_by_field_name("path")
-            if path is not None:
-                raw = _text(path, source).strip('"')
-                aliases.add(raw.rsplit("/", 1)[-1])
+            path_node = node.child_by_field_name("path")
+            if path_node is not None:
+                path = _text(path_node, source).strip('"')
+                name_node = node.child_by_field_name("name")
+                alias = _text(name_node, source) if name_node is not None else path.rsplit("/", 1)[-1]
+                if alias not in {"_", "."}:
+                    aliases[alias] = path
         for child in node.children:
             walk(child)
 
     walk(root)
-    aliases.discard("_")
-    aliases.discard(".")
     return aliases
 
 
 class _GoWalker:
-    def __init__(self, path: str, package: str, imports: set[str] | None = None) -> None:
+    def __init__(self, path: str, package: str, imports: dict[str, str] | None = None) -> None:
         self.path = path
         self.package = package
-        self.imports = imports or set()
+        self.imports = imports or {}
         # A Go package is a directory, and the package name alone is not unique:
         # several commands are all `package main`. The directory qualifies the
         # name, so two files never share a node id.
         directory = path.rsplit("/", 1)[0] if "/" in path else "."
         self.prefix = directory.replace("/", ".")
+        self.generated = bool(_GENERATED.search(_decode_head(path)))
         self.definitions: list[Definition] = []
         self.calls: list[CallSite] = []
 
     def walk(self, root: Any, source: bytes) -> None:
-        self._visit(root, source, None, set(), "")
+        self._visit(root, source, None, set())
 
-    def _visit(
-        self,
-        node: Any,
-        source: bytes,
-        caller: str | None,
-        locals_: set[str],
-        owner_kind: str,
-    ) -> None:
+    def _visit(self, node: Any, source: bytes, caller: str | None, locals_: set[str]) -> None:
         if node.type == "function_declaration":
             name = _text(node.child_by_field_name("name"), source)
             qname = f"{self.prefix}.{name}"
@@ -203,13 +237,14 @@ class _GoWalker:
                     line=node.start_point[0] + 1,
                     kind="function",
                     language=LANGUAGE,
+                    generated=self.generated,
                 )
             )
             body = node.child_by_field_name("body")
             inner = _locals(node, source)
             if body is not None:
                 for child in body.children:
-                    self._visit(child, source, qname, inner, "package")
+                    self._visit(child, source, qname, inner)
             return
 
         if node.type == "method_declaration":
@@ -224,36 +259,35 @@ class _GoWalker:
                     line=node.start_point[0] + 1,
                     kind="method",
                     language=LANGUAGE,
+                    generated=self.generated,
                 )
             )
             body = node.child_by_field_name("body")
             inner = _locals(node, source)
             if body is not None:
                 for child in body.children:
-                    self._visit(child, source, qname, inner, "method")
+                    self._visit(child, source, qname, inner)
             return
 
         if node.type == "call_expression":
             target = node.child_by_field_name("function")
             callee = ""
             attribute = False
-            imported = False
             dynamic = False
+            target_path = ""
             if target is not None:
                 if target.type == "identifier":
                     callee = _text(target, source)
                 elif target.type == "selector_expression":
                     attribute = True
-                    field = target.child_by_field_name("field")
-                    callee = _text(field, source) if field is not None else ""
+                    field_node = target.child_by_field_name("field")
+                    callee = _text(field_node, source) if field_node is not None else ""
                     operand = target.child_by_field_name("operand")
                     if operand is not None and operand.type == "identifier":
-                        # A qualifier from this file's imports is a call into
-                        # another package; anything else is a value.
                         name = _text(operand, source)
-                        imported = name in self.imports
-                        # Reflection decides the target from a value at run time.
-                        dynamic = name == "reflect"
+                        target_path = self.imports.get(name, "")
+                        if name == "reflect":
+                            dynamic = True
                 else:
                     dynamic = True
             self.calls.append(
@@ -264,23 +298,40 @@ class _GoWalker:
                     line=node.start_point[0] + 1,
                     attribute=attribute,
                     language=LANGUAGE,
-                    owner=self.package,
-                    owner_kind="attribute" if imported else "package",
+                    owner=self.prefix,
                     dynamic=dynamic,
                     local=bool(callee) and callee in locals_,
+                    target_path=target_path,
                 )
             )
 
         for child in node.children:
-            self._visit(child, source, caller, locals_, owner_kind)
+            self._visit(child, source, caller, locals_)
 
 
-def extract(texts: Mapping[str, str]) -> tuple[
-    list[Definition], list[CallSite], list[dict[str, Any]]
-]:
+def _decode_head(path: str) -> str:
+    """The header of the file, for the generated-code marker.
+
+    The marker is a convention the Go toolchain reads from the first lines of a
+    file, so it is read from the text the walker was given rather than from the
+    filesystem.
+    """
+
+    return _HEADERS.get(path, "")
+
+
+_HEADERS: dict[str, str] = {}
+
+
+def extract(
+    texts: Mapping[str, str],
+) -> tuple[list[Definition], list[CallSite], list[dict[str, Any]]]:
     definitions: list[Definition] = []
     calls: list[CallSite] = []
     unparsed: list[dict[str, Any]] = []
+
+    _HEADERS.clear()
+    _HEADERS.update(texts)
 
     for path in sorted(texts):
         source = texts[path].encode("utf-8")
@@ -315,43 +366,81 @@ def _first_error(node: Any) -> Any:
     return None
 
 
-def build_index(definitions: list[Definition]) -> dict[str, dict[str, str]]:
-    """Directory to the package-level functions defined in it.
+def _directory(path: str) -> str:
+    return path.rsplit("/", 1)[0] if "/" in path else "."
 
-    A Go package is a directory, so the directory is the whole key. Methods are
-    definitions in the report but not in this index: nothing in this layer
-    resolves a method call, so indexing them would only invite an edge the
-    boundary refuses.
+
+def build_index(
+    definitions: list[Definition],
+) -> dict[str, dict[str, list[Definition]]]:
+    """Directory to name to the definitions that carry it.
+
+    A Go package is a directory, so the directory is the whole key. A name can
+    appear more than once there (build-tag variants), so the value is a list and
+    the resolver decides what an ambiguous name means.
     """
 
-    index: dict[str, dict[str, str]] = {}
+    index: dict[str, dict[str, list[Definition]]] = {}
     for definition in definitions:
         if definition.kind != "function":
             continue
-        directory = definition.file.rsplit("/", 1)[0] if "/" in definition.file else "."
-        index.setdefault(directory, {})[definition.name] = definition.qname
+        index.setdefault(_directory(definition.file), {}).setdefault(definition.name, []).append(definition)
     return index
+
+
+def _module_directory(import_path: str, modules: list[Module], directories: set[str]) -> tuple[str, str | None]:
+    """The directory an import path names, or the reason it names none."""
+
+    for module in modules:
+        if import_path == module.path:
+            candidate = module.root
+        elif import_path.startswith(module.path + "/"):
+            rest = import_path[len(module.path) + 1 :]
+            candidate = rest if module.root in {"", "."} else f"{module.root}/{rest}"
+        else:
+            continue
+        if import_path in module.replaces:
+            return "", REASON_REPLACED
+        # A vendored copy sits at vendor/<import path> and is what the build
+        # uses, so the package in the tree is not necessarily the one compiled.
+        if f"vendor/{import_path}" in directories:
+            return "", REASON_VENDOR
+        if "vendor" in candidate.split("/"):
+            return "", REASON_VENDOR
+        if candidate not in directories:
+            return "", REASON_OUTSIDE
+        return candidate, None
+    return "", REASON_OUTSIDE
 
 
 def resolve(
     call: CallSite,
-    index: Mapping[str, Mapping[str, str]],
+    index: Mapping[str, Mapping[str, list[Definition]]],
+    modules: list[Module] | None = None,
 ) -> tuple[str | None, str | None]:
     """The package-level function a Go call names, or why it names none."""
 
     if call.dynamic or not call.callee_name:
         return None, REASON_DYNAMIC
-    if call.owner_kind == "attribute":
-        return None, REASON_IMPORTED
-    if call.attribute:
-        return None, REASON_ATTRIBUTE
     if call.local:
         return None, REASON_LOCAL
 
-    directory = call.file.rsplit("/", 1)[0] if "/" in call.file else "."
-    found = index.get(directory, {}).get(call.callee_name)
-    if found is not None:
-        return found, None
-    if call.callee_name in BUILTINS:
-        return None, REASON_BUILTIN
-    return None, REASON_UNKNOWN
+    if call.attribute:
+        if not call.target_path:
+            return None, REASON_ATTRIBUTE
+        directory, reason = _module_directory(call.target_path, modules or [], set(index))
+        if reason is not None:
+            return None, reason
+        candidates = index.get(directory, {}).get(call.callee_name, [])
+    else:
+        candidates = index.get(_directory(call.file), {}).get(call.callee_name, [])
+
+    if not candidates:
+        if not call.attribute and call.callee_name in BUILTINS:
+            return None, REASON_BUILTIN
+        return None, REASON_UNKNOWN
+    if len(candidates) > 1:
+        return None, REASON_AMBIGUOUS
+    if candidates[0].generated:
+        return None, REASON_GENERATED
+    return candidates[0].qname, None
