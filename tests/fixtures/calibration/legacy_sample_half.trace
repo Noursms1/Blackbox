@@ -1,0 +1,5 @@
+blackbox-trace v1
+# synthetic: every other finding line, to make a corpus that is not perfect
+Main.frm:13
+customer.asp:6
+settings.ini:4

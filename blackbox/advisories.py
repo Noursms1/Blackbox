@@ -24,12 +24,7 @@ from typing import Any, Iterable, Mapping
 
 from blackbox.severity import band_for_cvss, band_for_severity, vocabulary
 
-CLAIM_VOCABULARY = {
-    "execution": "the construct was observed to execute, in a trace supplied with the run",
-    "reachability": "a path to the construct was found in the analysed graph",
-    "structure": "the construct exists in the code; no path to it was found",
-    "none": "neither execution nor a path was established",
-}
+from blackbox.claims import VOCABULARY as CLAIM_VOCABULARY
 
 RESOLUTION = {
     "resolved": "the inventory states a package name, ecosystem and version",

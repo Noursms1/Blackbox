@@ -19,6 +19,7 @@ import hashlib
 import re
 from typing import Any, Iterable, Mapping
 
+from blackbox.claims import EXECUTION, NONE, STRUCTURE
 from blackbox.scoring import centrality_for, exposure_for, priority_score
 from blackbox.occurrences import OccurrenceTable
 from blackbox.statements import (
@@ -411,21 +412,21 @@ def estimate(
             + (trace_source or "supplied")
             + f" records execution at {file}:{observed_line}"
         )
-        claim = "execution"
+        claim = EXECUTION
     elif path_kind == "startup" and path:
         execution_weight = WEIGHT_EXEC_STARTUP
         execution_note = (
             f"the path starts at the startup screen {path[0]}, so it is taken when "
             "the system starts"
         )
-        claim = "execution"
+        claim = EXECUTION
     elif path_kind == "screen" and path:
         execution_weight = WEIGHT_EXEC_SCREEN
         execution_note = (
             f"the path starts at {path[0]}, a screen the user can open and call it "
             "from"
         )
-        claim = "execution"
+        claim = EXECUTION
     elif path or structural_sources:
         execution_weight = 0.0
         execution_note = (
@@ -434,7 +435,7 @@ def estimate(
             + ") but no screen and no startup path reaches it, so a path in the "
             "structure is not a path taken"
         )
-        claim = "structure"
+        claim = STRUCTURE
     else:
         execution_weight = 0.0
         execution_note = (
@@ -443,7 +444,7 @@ def estimate(
             f"{GRAPH_SOURCES}). That graph does not represent {GRAPH_LIMITS}. "
             "Reachability is unproven, not disproved"
         )
-        claim = "none"
+        claim = NONE
 
     occurrence_count = len(occurrences or [])
     contexts: dict[tuple[str, str, str], list[str]] = {}

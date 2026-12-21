@@ -306,3 +306,33 @@ With a trace, the likelihood criterion reports what that run proves: met when th
 trace records execution for every finding, partial otherwise, with the count of
 observed findings and the trace named. Without a trace nothing changes: the
 criterion stays partial and the reason says no trace was supplied.
+
+## Calibration: the estimate scored against what was observed
+
+An argument for a weight is not evidence that the weight is right. Calibration is
+the separate question: of the findings the model scored at a given level, what
+share were observed to execute?
+
+```
+blackbox calibrate <project> --trace <file> [--out calibration.json]
+blackbox calibrate --manifest corpus/manifest.json [--out calibration.json]
+```
+
+The document (`blackbox.calibration.v1`) carries the scored count, the observed
+count, the base rate, the Brier score, the same score for a model that always
+predicts the base rate, the skill against that baseline, a fixed-band table, and
+the sha256 of the project and the trace, so a figure can be tied to the inputs
+that produced it. The bands are fixed rather than fitted: a result that moves the
+buckets is not a result.
+
+Two limits are stated in the document rather than left to the reader:
+
+- a trace is evidence of one run. A finding absent from the trace was not
+  observed to execute, which is not the same as observed not to execute;
+- `corpus_kind` says whether the traces were recorded from real runs or written
+  to exercise the harness. A synthetic corpus measures the harness.
+
+The acceptance condition is a corpus of traces recorded from real runs, with the
+result reproducible from the manifest. Until such a corpus exists the criterion
+stays open and the model stays PARTIAL: the harness being built is not the same
+as the model being calibrated.

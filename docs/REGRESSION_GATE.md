@@ -55,3 +55,21 @@ misread, and a defect no rule looks for cannot be caught by a comparison.
 Only in the change that alters the result on purpose, and only with the diff
 explained item by item. Re-taking a golden to make a failing test pass, without
 saying what moved, is the one thing this policy exists to stop.
+
+## The standing gates added for evidence integrity
+
+`tests/test_v124_invariants.py` holds the relations that must survive any future
+change. Each one is a defect that was found once:
+
+| Gate | The defect it prevents |
+| --- | --- |
+| every claim is one the engine declares, and the export ships the same vocabulary | a word drifting between the engine, the report and the export |
+| `claim: none` never carries `reachability_established`, `execution` always does | a number claiming a reach the graph does not have |
+| without execution evidence the probability never exceeds the reachability estimate | a graph path raising the probability of execution |
+| a high or medium impact names a proven reach entry | an impact level with nothing under it |
+| a screen that is itself affected is never in the list of screens that reach | a file counted as reaching itself |
+| an owner fact is either answered with a source or NOT PROVIDED | a missing fact becoming a zero or a guess |
+| two runs of the same project are byte-identical | a result that depends on the run |
+
+`tests/test_v125_calibration.py` holds the calibration harness: the arithmetic,
+determinism, the hashed inputs, and that the corpus states what its traces are.

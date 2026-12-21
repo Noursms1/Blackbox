@@ -22,12 +22,10 @@ SCHEMA_ID = "blackbox.export/v1"
 SCHEMA_VERSION = "1.0.0"
 SCHEMA_PATH = Path(__file__).with_name("schema") / "export-v1.json"
 
-CLAIM_VOCABULARY = {
-    "execution": "the construct was observed to execute, in a trace supplied with the run",
-    "reachability": "a path to the construct was found in the analysed graph",
-    "structure": "the construct exists in the code; no path to it was found",
-    "none": "neither execution nor a path was established",
-}
+# One source for the words and their meanings, shared with the engine and with
+# the advisory layer, so the export cannot describe a word differently from the
+# report that produced it.
+from blackbox.claims import VOCABULARY as CLAIM_VOCABULARY  # noqa: E402
 
 
 def _sha256(value: Any) -> str:

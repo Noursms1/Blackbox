@@ -1,0 +1,7 @@
+blackbox-trace v1
+# synthetic: written to exercise the calibration harness, not recorded from a run
+Main.frm:13
+customer.asp:3
+customer.asp:6
+settings.ini:3
+settings.ini:4

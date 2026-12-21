@@ -1,0 +1,26 @@
+{
+  "kind": "synthetic",
+  "note": "Traces are written by hand from the findings list to exercise the harness. They are not records of a real run, so the numbers measure the harness, not the model.",
+  "pairs": [
+    {
+      "label": "legacy_sample (all findings observed)",
+      "project": "../legacy_sample",
+      "trace": "legacy_sample_all.trace"
+    },
+    {
+      "label": "legacy_sample (half observed)",
+      "project": "../legacy_sample",
+      "trace": "legacy_sample_half.trace"
+    },
+    {
+      "label": "oldsupply (all findings observed)",
+      "project": "../oldsupply",
+      "trace": "oldsupply_all.trace"
+    },
+    {
+      "label": "oldsupply (half observed)",
+      "project": "../oldsupply",
+      "trace": "oldsupply_half.trace"
+    }
+  ]
+}

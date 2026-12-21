@@ -1,0 +1,10 @@
+blackbox-trace v1
+# synthetic: written to exercise the calibration harness, not recorded from a run
+asp_classic/db_config.inc:5
+asp_classic/sales_report.asp:8
+asp_classic/sales_report.asp:15
+delphi/InvoiceUnit.pas:14
+foxpro/INVOICE.PRG:6
+foxpro/INVOICE.PRG:20
+vb6/InvoiceEngine.bas:11
+vb6/InvoiceEngine.bas:16

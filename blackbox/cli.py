@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -736,6 +737,84 @@ def _run_repo(argv: list[str]) -> int:
         return 2
 
 
+def _run_calibrate(argv: list[str]) -> int:
+    """Score the estimates against what a trace observed, and say what that is worth.
+
+    One project with one trace, or a manifest of pairs. Nothing is adjusted and
+    nothing is smoothed: the number that comes out is the number the model
+    earned on the evidence supplied.
+    """
+    from blackbox.calibration import calibrate, calibrate_corpus, load_manifest
+    from blackbox.ownerfacts import OwnerFacts
+
+    parser = argparse.ArgumentParser(prog="blackbox calibrate")
+    parser.add_argument("project", type=Path, nargs="?", help="Project to analyse.")
+    parser.add_argument("--trace", type=Path, help="A blackbox-trace v1 file recorded from a run.")
+    parser.add_argument("--manifest", type=Path, help="A corpus manifest of project/trace pairs.")
+    parser.add_argument("--out", type=Path, default=None, help="Where to write the JSON document.")
+    parser.add_argument("--facts", type=Path, default=None, help="Owner-facts store to read.")
+
+    args = parser.parse_args(argv)
+    facts = OwnerFacts(args.facts) if args.facts else None
+
+    if args.manifest:
+        manifest = load_manifest(args.manifest)
+        document = calibrate_corpus(manifest["pairs"], corpus_kind=manifest["kind"])
+    elif args.project and args.trace:
+        document = {
+            "schema": "blackbox.calibration.v1",
+            "corpus_kind": "single pair",
+            "pairs": 1,
+            "results": [calibrate(args.project, args.trace, facts=facts)],
+        }
+        result = document["results"][0]
+        document.update(
+            {
+                "findings": result["findings"],
+                "scored": result["scored"],
+                "observed": result["observed"],
+                "base_rate": result["base_rate"],
+                "brier": result["brier"],
+                "brier_at_base_rate": result["brier_at_base_rate"],
+                "skill": result["skill"],
+                "bands": result["bands"],
+            }
+        )
+    else:
+        print(
+            "Give a project and --trace, or a --manifest of pairs.",
+            file=sys.stderr,
+        )
+        return 2
+
+    print(f"Calibration corpus: {document['corpus_kind']} ({document['pairs']} pair(s))")
+    print(
+        f"Scored findings: {document['scored']} of {document['findings']}, "
+        f"{document['observed']} observed"
+    )
+    print(
+        f"Brier: {document['brier']} against {document['brier_at_base_rate']} at the "
+        f"base rate (skill {document['skill']})"
+    )
+    for band in document["bands"]:
+        if band["findings"]:
+            print(
+                f"  {band['band']}: {band['findings']} finding(s), "
+                f"predicted {band['mean_predicted']}, observed {band['observed_rate']}"
+            )
+    if document["corpus_kind"] == "synthetic":
+        print(
+            "These traces were written to exercise the harness, not recorded from a "
+            "real run: the numbers measure the harness, not the model's calibration."
+        )
+    if args.out:
+        args.out.write_text(
+            json.dumps(document, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+        )
+        print(f"Calibration: {args.out}")
+    return 0
+
+
 def _run_facts(argv: list[str]) -> int:
     """Record, list, forget and copy the facts only the owner can answer.
 
@@ -928,6 +1007,10 @@ def main(argv: list[str] | None = None) -> int:
             print("  blackbox ledger drift --project <name> --since-scan <id> [--until-scan <id>] [--db <file>]")
             print("  blackbox ledger export --project <name> --format csv|json|sarif --out <file> [--db <file>]")
             print("")
+            print("Calibration:")
+            print("  blackbox calibrate <path> --trace <file> [--out <file>]")
+            print("  blackbox calibrate --manifest <file> [--out <file>]")
+            print("")
             print("Owner facts:")
             print("  blackbox facts record --project <path> --fact <name> [--subject <screen|table>] --value <v> --source <where>")
             print("  blackbox facts list --project <path>")
@@ -946,6 +1029,8 @@ def main(argv: list[str] | None = None) -> int:
 
         if argv and argv[0] == "facts":
             return _run_facts(argv[1:])
+        if argv and argv[0] == "calibrate":
+            return _run_calibrate(argv[1:])
 
         args = _legacy_parser().parse_args(argv)
         return _run_legacy(

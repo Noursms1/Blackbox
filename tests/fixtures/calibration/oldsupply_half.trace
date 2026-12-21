@@ -1,0 +1,6 @@
+blackbox-trace v1
+# synthetic: every other finding line, to make a corpus that is not perfect
+asp_classic/db_config.inc:5
+asp_classic/sales_report.asp:15
+foxpro/INVOICE.PRG:6
+vb6/InvoiceEngine.bas:11
