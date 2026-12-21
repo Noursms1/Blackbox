@@ -148,6 +148,9 @@ def build_export(
                 "context_count": (estimates.get(item.get("id")) or {}).get("context_count"),
                 "further_contexts": (estimates.get(item.get("id")) or {}).get("further_contexts"),
                 "contexts_ref": (estimates.get(item.get("id")) or {}).get("contexts_ref"),
+                # A finding from a file read only in part says so here, so an
+                # export never implies a whole reading it did not do.
+                "input_truncated": True if item.get("input_truncated") else None,
                 "provenance": {
                     "engine": "blackbox",
                     "product_version": product.get("version"),

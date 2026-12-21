@@ -15,6 +15,7 @@
     "compatibility_findings": 6,
     "risks": 2,
     "unreadable_files": 0,
+    "truncated_files": 0,
     "analysis_errors": 0,
     "graph_nodes": 18,
     "graph_edges": 12,
@@ -3128,6 +3129,7 @@
     ]
   },
   "unreadable_files": [],
+  "truncated_files": [],
   "analysis_errors": [],
   "coverage": {
     "files_total": 7,
@@ -3139,6 +3141,7 @@
     "not_analysed_by_extension": {},
     "not_analysed_reasons": {},
     "unreadable": 0,
+    "truncated": 0,
     "analysis_errors": 0,
     "compatibility_rules": {
       "targeted": [

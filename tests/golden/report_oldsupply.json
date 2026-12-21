@@ -15,6 +15,7 @@
     "compatibility_findings": 0,
     "risks": 4,
     "unreadable_files": 0,
+    "truncated_files": 0,
     "analysis_errors": 0,
     "graph_nodes": 18,
     "graph_edges": 3,
@@ -3565,6 +3566,7 @@
     ]
   },
   "unreadable_files": [],
+  "truncated_files": [],
   "analysis_errors": [],
   "coverage": {
     "files_total": 16,
@@ -3580,6 +3582,7 @@
       ".csv": "no analyser is registered for this extension"
     },
     "unreadable": 0,
+    "truncated": 0,
     "analysis_errors": 0,
     "compatibility_rules": {
       "targeted": [

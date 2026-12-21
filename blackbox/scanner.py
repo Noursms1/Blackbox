@@ -35,7 +35,7 @@ from blackbox.review import criteria_status, finding_review, six_question_check
 from blackbox.roadmap import build_roadmap
 from blackbox.system import describe_form, parse_project_entry, parse_schema, read_document
 from blackbox.vb6 import VB6_CODE_LANGUAGES, build_reference_edges, companion_edges
-from blackbox.reader import read_text
+from blackbox.reader import read_text_budgeted
 from blackbox.risks import assess_risks
 
 IGNORED_DIRECTORIES = {
@@ -77,12 +77,38 @@ def sha256_file(path: Path) -> str:
 
     return digest.hexdigest()
 
+def _mark_truncated(value: Any, paths: set[str]) -> None:
+    """Mark every finding that names a file whose input was cut short.
+
+    A finding carries `input_truncated` when the file it came from was read
+    under a budget and the file was larger than that budget. The mark is put on
+    the finding, not on the file record alone, because the reader of a finding
+    is the one who would otherwise take it for a reading of the whole file.
+    """
+
+    if isinstance(value, dict):
+        named = value.get("file")
+        if isinstance(named, str) and named in paths:
+            value["input_truncated"] = True
+        evidence = value.get("evidence")
+        if isinstance(evidence, dict):
+            cited = evidence.get("file")
+            if isinstance(cited, str) and cited in paths:
+                value["input_truncated"] = True
+        for item in value.values():
+            _mark_truncated(item, paths)
+    elif isinstance(value, list):
+        for item in value:
+            _mark_truncated(item, paths)
+
+
 def analyse_project(
     project_path: Path,
     registry: AdapterRegistry | None = None,
     trace: Any = None,
     include_review: bool = True,
     facts: Any = None,
+    input_budget: int | None = None,
 ) -> dict[str, object]:
     """Analyse a project and return the report.
 
@@ -108,6 +134,7 @@ def analyse_project(
     rules = []
     compatibility = []
     unreadable = []
+    truncated: list[dict[str, object]] = []
     sniffed: dict[str, dict[str, object]] = {}
     analysis_errors = []
     analysed_files = 0
@@ -183,7 +210,21 @@ def analyse_project(
                     }
                 continue
 
-            text, error = read_text(path)
+            read = read_text_budgeted(path, input_budget)
+            text, error = read.text, read.error
+
+            if read.truncated:
+                # The file was read, and only in part. Every finding that names
+                # it carries `input_truncated`, so no finding implies a whole
+                # reading it did not do.
+                truncated.append(
+                    {
+                        "path": relative,
+                        "bytes_read": read.bytes_read,
+                        "bytes_total": read.bytes_total,
+                        "budget": read.budget,
+                    }
+                )
 
             if error:
                 unreadable.append({"path": relative, "error": redact_text(error)})
@@ -439,6 +480,7 @@ def analyse_project(
             "compatibility_findings": len(compatibility),
             "risks": len(risks),
             "unreadable_files": len(unreadable),
+            "truncated_files": len(truncated),
             "analysis_errors": len(analysis_errors),
             "graph_nodes": graph["stats"]["node_count"],
             "graph_edges": graph["stats"]["edge_count"],
@@ -472,6 +514,9 @@ def analyse_project(
         "evidence_index": evidence_index,
         "modernization": create_plan(files),
         "unreadable_files": unreadable,
+        # Files read only in part, with how much of each was read. A finding
+        # from one of these carries `input_truncated`.
+        "truncated_files": truncated,
         "analysis_errors": analysis_errors,
         "coverage": {
             "files_total": len(files),
@@ -504,6 +549,7 @@ def analyse_project(
                 }
             },
             "unreadable": len(unreadable),
+            "truncated": len(truncated),
             "analysis_errors": len(analysis_errors),
             "compatibility_rules": rule_coverage(
                 analysed_languages,
@@ -587,6 +633,8 @@ def analyse_project(
         ],
         "priority_items": [len(report["priorities"]["items"]), "priorities.items"],
     }
+    if truncated:
+        _mark_truncated(report, {str(row["path"]) for row in truncated})
     if include_review:
         report["finding_review"] = finding_review(report)
         report["six_question_check"] = six_question_check(report)

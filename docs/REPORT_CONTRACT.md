@@ -28,10 +28,31 @@ in the coverage block beside it.
 | `call_nodes` | `call_graph.nodes` | `report.json` and `call_graph.json`; the page does not draw the call layer yet |
 | `call_edges` | `call_graph.edges` | same |
 | `unresolved_calls` | `call_graph.unresolved.count` | same |
+| `truncated_files` | `truncated_files` | the "what it could not read" block, beside the unreadable files |
 
 `report.json` also carries `summary_check`, which repeats each counter next to
 the name of the collection it was taken from, so a reader can check the
 arithmetic without reading the code.
+
+## When a file was read only in part
+
+A file larger than the input budget (10 MB) is read up to the budget rather than
+refused. The cut falls on a line boundary inside the budget, so no analyser ever
+sees half a statement. `truncated_files` names each such file with `bytes_read`,
+`bytes_total` and `budget`, the coverage block counts them under `truncated`, and
+every finding that names one of those files carries `input_truncated: true` in
+the report and in the export.
+
+The rule behind the flag: a finding may not imply that its file was read whole.
+A finding without the flag comes from a file read in full; a finding with it
+comes from a file whose input stopped at the budget, and what was in the rest of
+the file was not read. `tests/test_v130_input_budget.py` holds both directions:
+the flag is present when the read was partial, and absent when it was not.
+
+One path deliberately does not truncate: `blackbox scan` extracts dependencies
+for its store and refuses a file over the budget instead, because it records no
+finding that could carry the flag, and a partial dependency list stored without
+a mark would under-report silently.
 
 ## When a table is shorter than its count
 

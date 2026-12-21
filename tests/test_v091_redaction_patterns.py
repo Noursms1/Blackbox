@@ -140,10 +140,21 @@ def test_analysis_errors_are_redacted(tmp_path: Path, monkeypatch):
     project.mkdir()
     (project / "broken.bas").write_text("Attribute VB_Name = \"x\"\n", encoding="utf-8")
 
-    def failing_read_text(path):
-        raise OSError('cannot read: Password=fake-fixture-credential in "Password=fake-fixture-credential"')
+    from blackbox.reader import Text
 
-    monkeypatch.setattr(scanner, "read_text", failing_read_text)
+    def failing_read_text(path, budget=None):
+        # A read that fails carries the failure, and the report must not carry
+        # the credential that was in the message.
+        return Text(
+            "",
+            'cannot read: Password=fake-fixture-credential in "Password=fake-fixture-credential"',
+            False,
+            0,
+            0,
+            budget or 0,
+        )
+
+    monkeypatch.setattr(scanner, "read_text_budgeted", failing_read_text)
 
     report = analyse_project(project)
     payload = json.dumps(report["unreadable_files"] + report["analysis_errors"])

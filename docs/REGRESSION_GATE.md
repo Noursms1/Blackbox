@@ -73,3 +73,14 @@ change. Each one is a defect that was found once:
 
 `tests/test_v125_calibration.py` holds the calibration harness: the arithmetic,
 determinism, the hashed inputs, and that the corpus states what its traces are.
+
+## Re-measurements of the report goldens
+
+A golden is re-taken only with the reason written here, and the reason names
+what moved rather than what the test wanted.
+
+| Date | Golden | What moved, and why |
+| --- | --- | --- |
+| 2026-12-21 | `tests/golden/report_oldsupply.json`, `tests/golden/report_legacy_sample.json` | Two counters added and no finding changed: `summary.truncated_files` and `coverage.truncated`. A file over the input budget is now read up to the budget and flagged instead of refused whole, so the report says how many files were read in part. Both fixtures are far below the budget, so both counts are zero and every existing field is unchanged. The diff is exactly those two keys. |
+
+`tests/test_v130_input_budget.py` holds the behaviour the two counters describe.

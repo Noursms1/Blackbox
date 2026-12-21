@@ -63,6 +63,7 @@
           "context_count": {"type": ["integer", "null"]},
           "further_contexts": {"type": ["integer", "null"]},
           "contexts_ref": {"type": ["string", "null"]},
+          "input_truncated": {"type": ["boolean", "null"]},
           "contexts": {"type": "array"},
           "provenance": {"type": "object"}
         },
