@@ -13,7 +13,8 @@ hides which line means what.
 
 from __future__ import annotations
 
-from typing import Any, Iterable
+import re
+from typing import Iterable
 from xml.sax.saxutils import escape
 
 COLUMN_WIDTH = 360
@@ -22,17 +23,74 @@ PADDING = 16
 NODE_WIDTH = 320
 
 
-def _short(value: str, limit: int = 46) -> str:
-    """Keep the end of a name, which is the part that tells two names apart.
+SEGMENT = re.compile(r"[^./]+|[./]")
 
-    A qualified name shares its prefix with every name beside it, so cutting the
-    tail off leaves a column of identical labels. The last segment is what the
-    reader is looking for, so the cut happens at the front.
+
+def _tokens(value: str) -> list[str]:
+    return SEGMENT.findall(value)
+
+
+def _common_prefix(names: list[str], keep: int = 2) -> str:
+    """The part every name in a column shares, which the column need not repeat.
+
+    A call graph's useful label is the qualified function name; the file it sits
+    in is stated once in the section, not once per row. The shared prefix is
+    dropped from every label and marked with a leading ellipsis, so a reader sees
+    what differs between two rows. The last `keep` segments always stay: a label
+    of "…is_termux_verified" without its class says less than the full name.
+    """
+
+    if len(names) < 2:
+        return ""
+
+    def segments(tokens: list[str]) -> int:
+        return sum(1 for token in tokens if token not in "./")
+
+    tokenised = [_tokens(name) for name in names]
+    shortest = min(segments(tokens) for tokens in tokenised)
+    allowed = max(0, shortest - keep)
+
+    length = 0
+    taken = 0
+    while length < len(tokenised[0]) and taken < allowed:
+        token = tokenised[0][length]
+        if any(len(tokens) <= length or tokens[length] != token for tokens in tokenised):
+            break
+        if token not in "./":
+            taken += 1
+        length += 1
+
+    prefix = "".join(tokenised[0][:length]).rstrip("./")
+    return prefix if len(prefix) < min(len(name) for name in names) else ""
+
+
+def _short(value: str, limit: int = 46) -> str:
+    """Shorten a name by dropping whole leading segments, and say that it was cut.
+
+    Cutting mid-token leaves text a reader takes for a typo; cutting whole
+    segments from the front keeps the end, which is the part that tells two names
+    apart, and the leading ellipsis says a cut happened.
     """
 
     if len(value) <= limit:
         return value
-    return "…" + value[-(limit - 1):]
+    tokens = _tokens(value)
+    suffix = ""
+    for token in reversed(tokens):
+        if len(token) + len(suffix) + 1 > limit:
+            break
+        suffix = token + suffix
+    suffix = suffix.lstrip("./")
+    if not suffix:
+        return "…"
+    return "…" + suffix
+
+
+def _label(name: str, prefix: str, limit: int = 46) -> str:
+    shown = name
+    if prefix and shown.startswith(prefix) and len(shown) > len(prefix):
+        shown = "…" + shown[len(prefix) :].lstrip("./")
+    return _short(shown, limit)
 
 
 def _spread(pairs: list[tuple[str, str]], limit: int) -> list[tuple[str, str]]:
@@ -69,7 +127,9 @@ def _spread(pairs: list[tuple[str, str]], limit: int) -> list[tuple[str, str]]:
     return shown
 
 
-def _column(nodes: list[str], x: int, height: int) -> tuple[str, dict[str, float]]:
+def _column(
+    nodes: list[str], labels: dict[str, str], x: int
+) -> tuple[str, dict[str, float]]:
     positions: dict[str, float] = {}
     parts: list[str] = []
     for index, node in enumerate(nodes):
@@ -81,7 +141,7 @@ def _column(nodes: list[str], x: int, height: int) -> tuple[str, dict[str, float
         )
         parts.append(
             f'<text x="{x + 8}" y="{y + 15}" font-family="monospace" font-size="11" '
-            f'fill="#1f2933">{escape(_short(node))}</text>'
+            f'fill="#1f2933">{escape(labels.get(node, node))}</text>'
         )
     return "".join(parts), positions
 
@@ -121,8 +181,13 @@ def render(
     height = PADDING * 2 + rows * ROW_HEIGHT
     width = PADDING * 2 + COLUMN_WIDTH * 2
 
-    left, left_y = _column(sources, PADDING, height)
-    right, right_y = _column(targets, PADDING + COLUMN_WIDTH, height)
+    source_prefix = _common_prefix(sources)
+    target_prefix = _common_prefix(targets)
+    left_labels = {node: _label(node, source_prefix) for node in sources}
+    right_labels = {node: _label(node, target_prefix) for node in targets}
+
+    left, left_y = _column(sources, left_labels, PADDING)
+    right, right_y = _column(targets, right_labels, PADDING + COLUMN_WIDTH)
 
     lines: list[str] = []
     for source, target in shown:

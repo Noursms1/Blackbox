@@ -426,7 +426,16 @@ def _graphs_html(report: dict) -> str:
     told twice, so each diagram is titled with the question it answers and the
     layer it is, and each carries the count it was drawn from and the cap it was
     drawn to.
+
+    The import layer draws only the edges that resolve to a file in this tree.
+    An import the engine could not resolve to a file is a module name, and a
+    column of module names says nothing about the shape of the tree, so those are
+    counted and ranked in the text instead of drawn. They are not called external:
+    the engine does not resolve a module of this tree to its file either, and this
+    page will not guess which names are the tree's own.
     """
+
+    from collections import Counter
 
     from blackbox.graphsvg import render
 
@@ -434,8 +443,18 @@ def _graphs_html(report: dict) -> str:
         (str(edge.get("source") or ""), str(edge.get("target") or ""))
         for edge in (report.get("dependency_graph") or {}).get("edges", [])
     ]
-    import_svg, import_shown, import_nodes = render(import_edges)
     import_total = len(import_edges)
+    to_file = [(source, target) for source, target in import_edges if target.startswith("file:")]
+    to_module = [
+        target.split(":", 1)[1]
+        for source, target in import_edges
+        if target and not target.startswith("file:")
+    ]
+    module_rank = Counter(to_module).most_common(8)
+    modules_named = len(set(to_module))
+    ranked = ", ".join(f"{name} ({count})" for name, count in module_rank)
+    if modules_named > len(module_rank):
+        ranked += f", and {modules_named - len(module_rank)} more modules"
 
     call_graph = report.get("call_graph") or {}
     call_edges = [
@@ -445,23 +464,40 @@ def _graphs_html(report: dict) -> str:
     call_total = len(call_edges)
 
     parts = [
-        """    <section>
+        """    <section id="two-graphs">
         <h2>Two graphs, two questions</h2>
         <p>These are different layers of the same tree, and they are not
         interchangeable. The first says which file needs which file. The second
-        says which function calls which.</p>"""
+        says which function calls which. Both drop the prefix their labels share,
+        so a row shows the part that differs; the file a name belongs to is in
+        the dependency evidence below.</p>"""
     ]
 
-    parts.append(
-        f"""        <h3>Import layer: which file needs which file</h3>
-        <p class="empty">One edge per import statement, resolved to a file in
-        this tree. Import edges: {import_total}. The drawing shows {import_shown}
-        of them across {import_nodes} files, taking one edge per file before a
-        second from any file, so it shows the shape of the tree rather than one
-        file's neighbourhood. The full list is in the machine-readable dependency
-        graph.</p>
+    if len(to_file) >= 3:
+        import_svg, import_shown, import_nodes = render(to_file)
+        parts.append(
+            f"""        <h3>Import layer: which file needs which file</h3>
+        <p class="empty">One edge per import statement. Import edges:
+        {import_total}, of which {len(to_file)} resolve to a file in this tree and
+        are drawn: {import_shown} of them across {import_nodes} files, one edge per
+        file before a second from any file. The other {len(to_module)} name a
+        module the engine did not resolve to a file and are counted here, not
+        drawn: {escape(ranked)}. The full list is in the machine-readable
+        dependency graph.</p>
         {import_svg}"""
-    )
+        )
+    else:
+        parts.append(
+            f"""        <h3>Import layer: which file needs which file</h3>
+        <p class="empty">One edge per import statement. Import edges:
+        {import_total}, of which {len(to_file)} resolve to a file in this tree, too
+        few to draw. The other {len(to_module)} name a module the engine did not
+        resolve to a file, and they are counted here rather than drawn: {escape(ranked)}.
+        This is a limit of the resolver, not a property of the tree: an import is
+        resolved to a file only when the statement names one, so a module of this
+        tree is counted here with the rest instead of being guessed into place. The
+        full list is in the machine-readable dependency graph.</p>"""
+        )
 
     if call_total:
         call_svg, call_shown, call_nodes = render(call_edges, max_edges=60)
@@ -473,10 +509,11 @@ def _graphs_html(report: dict) -> str:
         <p class="empty">One edge per call this engine could resolve, from the
         caller's qualified name to the definition it reaches. Resolved call
         edges: {call_total}. The drawing shows {call_shown} of them across
-        {call_nodes} names, one edge per caller before a second from any caller;
-        names are cut at the front, so the end of a name is what you read.
-        Unresolved calls, not drawn: {unresolved} ({escape(reasons)}). A line here
-        is a call written in the source, not a call observed at run time.</p>
+        {call_nodes} names, one edge per caller before a second from any caller.
+        Names are shortened by dropping whole leading segments, and the cut is
+        marked with a leading ellipsis. Unresolved calls, not drawn: {unresolved}
+        ({escape(reasons)}). A line here is a call written in the source, not a
+        call observed at run time.</p>
         {call_svg}"""
         )
     else:
