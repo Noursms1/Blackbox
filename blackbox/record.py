@@ -105,6 +105,28 @@ def record(
             events[key] = frame.f_code.co_name
         return tracer
 
+    # A module already imported by the host process would not be executed again,
+    # so the run would record nothing for it and the trace would claim a file was
+    # never watched when it was simply never re-run. Set the project's modules
+    # aside for the duration, then put the host's back and drop ours.
+    def _under_project(module: Any) -> bool:
+        source = getattr(module, "__file__", None)
+        if not source:
+            return False
+        try:
+            Path(source).resolve().relative_to(root)
+            return True
+        except (ValueError, OSError):
+            return False
+
+    saved = {
+        name: module
+        for name, module in list(sys.modules.items())
+        if _under_project(module)
+    }
+    for name in saved:
+        sys.modules.pop(name, None)
+
     previous_argv = sys.argv
     previous_path = list(sys.path)
     sys.argv = [str(target), *[str(item) for item in argv]]
@@ -118,6 +140,10 @@ def record(
         threading.settrace(None)
         sys.argv = previous_argv
         sys.path = previous_path
+        for name, module in list(sys.modules.items()):
+            if _under_project(module):
+                sys.modules.pop(name, None)
+        sys.modules.update(saved)
 
     limits = (
         "Python line events inside the project only. C extensions, child "
