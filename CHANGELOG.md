@@ -20,6 +20,7 @@ and `tests/test_v110_changelog.py` fails if one is missing.
 
 ## 0.8.7 — in progress, not yet tagged
 
+- `blackbox compare <before.json> <after.json>` reports every movement in probability, claim, reachability, confidence and impact level, each with whether the evidence behind it moved, and exits non-zero on a movement with no evidence change. `docs/DECISIONS.md` records fifteen decisions with the test and commit that prove each one and a status of accepted, open or recorded; `docs/OWNER_FACTS.md` records the store's missing write lock as a known limitation. Tests: `tests/test_v128_compare.py` (9). `d5db007`
 - The recorder now sets the project's own modules aside for the duration of the run and restores the host's afterwards. A module the host process had already imported would not be executed again, so the run would record nothing for it and the trace would report a watched file as unwatched; the gate caught that as a flaky state, which is the reason the states are tested in practice rather than documented. `0f6aeee`
 - The Runtime Observability Proof Gate is held as one test file, `tests/test_v127_observability_gate.py` (9): a real recorded event with its mechanism and source named, the tree it was recorded against, coverage limits proven by the run itself, and all four states exercised in practice, with a guard that VB6 is not claimed. Python passes; no other language is claimed. `eb18288`
 ### A real Python run can be recorded, and silence is never a negative observation (engine, approved change)
