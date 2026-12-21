@@ -4,6 +4,7 @@ import re
 from typing import Any
 
 from blackbox.families import (
+    environment_reads,
     rounding_before_calculation,
     sql_construction,
     unguarded_division,
@@ -62,6 +63,7 @@ def analyse_quality(
     """Security and data-integrity findings for the report's risk register."""
 
     findings = sql_construction(relative_path, language, text)
+    findings.extend(environment_reads(relative_path, language, text))
     findings.extend(unguarded_division(relative_path, language, text))
     findings.extend(rounding_before_calculation(relative_path, language, text))
 

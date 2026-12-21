@@ -3148,6 +3148,115 @@
     ]
   },
   "unreadable_files": [],
+  "references_not_checked": [],
+  "responsibility_map": [
+    {
+      "file": "Customer.pas",
+      "language": "Delphi / Object Pascal",
+      "primary": "business_rule",
+      "roles": [
+        {
+          "role": "business_rule",
+          "line": 18,
+          "signal": "a decision the code makes",
+          "basis": "text"
+        },
+        {
+          "role": "business_rule",
+          "line": 19,
+          "signal": "a calculation the code performs",
+          "basis": "text"
+        }
+      ]
+    },
+    {
+      "file": "Main.frm",
+      "language": "Visual Basic 6 Form",
+      "primary": "data_access",
+      "roles": [
+        {
+          "role": "business_rule",
+          "line": 9,
+          "signal": "a decision the code makes",
+          "basis": "text"
+        },
+        {
+          "role": "business_rule",
+          "line": 10,
+          "signal": "a calculation the code performs",
+          "basis": "text"
+        },
+        {
+          "role": "data_access",
+          "line": 13,
+          "signal": "a database object",
+          "basis": "text"
+        }
+      ]
+    },
+    {
+      "file": "customer.asp",
+      "language": "Classic ASP",
+      "primary": "data_access",
+      "roles": [
+        {
+          "role": "data_access",
+          "line": 3,
+          "signal": "a database object",
+          "basis": "text"
+        },
+        {
+          "role": "business_rule",
+          "line": 5,
+          "signal": "a decision the code makes",
+          "basis": "text"
+        },
+        {
+          "role": "data_access",
+          "line": 6,
+          "signal": "a SQL statement",
+          "basis": "text"
+        }
+      ]
+    },
+    {
+      "file": "legacy.vbp",
+      "language": "Visual Basic 6 Project",
+      "primary": "unknown",
+      "roles": []
+    },
+    {
+      "file": "package_body.pkb",
+      "language": "Oracle PL/SQL Package Body",
+      "primary": "data_access",
+      "roles": [
+        {
+          "role": "data_access",
+          "line": 9,
+          "signal": "a SQL statement",
+          "basis": "text"
+        },
+        {
+          "role": "business_rule",
+          "line": 14,
+          "signal": "a decision the code makes",
+          "basis": "text"
+        }
+      ]
+    },
+    {
+      "file": "payroll.cbl",
+      "language": "COBOL",
+      "primary": "unknown",
+      "roles": []
+    },
+    {
+      "file": "settings.ini",
+      "language": "INI Configuration",
+      "primary": "unknown",
+      "roles": []
+    }
+  ],
   "truncated_files": [],
   "analysis_errors": [],
   "coverage": {

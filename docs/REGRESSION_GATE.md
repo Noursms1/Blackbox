@@ -81,7 +81,9 @@ what moved rather than what the test wanted.
 
 | Date | Golden | What moved, and why |
 | --- | --- | --- |
-| 2026-12-21 | `tests/golden/report_oldsupply.json`, `tests/golden/report_legacy_sample.json` | `call_graph` gained a `reachability` section: entry points, reachable and unreachable definitions, the frontier by reason, and the split by directory. Both fixtures hold Python only and no `main`, so no node, edge or finding changed. |
+| 2026-12-21 | `tests/golden/report_oldsupply.json`, `tests/golden/report_legacy_sample.json` | The report gained `responsibility_map`: one entry per analysed file with the roles its text shows, each with line, signal and basis, and a primary role or `unknown`. No finding, risk or counter changed. |
+| 2026-12-21 | same two | The report gained `references_not_checked`: a connection string that names a configuration file the tree does not contain is recorded there with its reason instead of becoming a finding. Both fixtures reference no such file, so the list is empty and nothing else moved. |
+| 2026-12-21 | same two | `call_graph` gained a `reachability` section: entry points, reachable and unreachable definitions, the frontier by reason, and the split by directory. Both fixtures hold Python only and no `main`, so no node, edge or finding changed. |
 | 2026-12-21 | same two | `call_graph.stats` gained `definitions_redefined`: a qualified name defined more than once (a Go build-tag variant, a reopened Ruby class) is one node, and this counts the definitions that left out. Both fixtures have none, so the value is 0 and nothing else moved. |
 | 2026-12-21 | same two | The call layer gained Go, so `call_graph.method` states the Go rule beside the Python and Ruby ones. No node, edge, count or finding changed: neither fixture holds a `.go` file. |
 | 2026-12-21 | same two | The call layer gained Ruby, so `call_graph.method` now states both parsers, and `call_graph.stats` gained `files_by_language` and `definitions_by_language`. Both fixtures hold no Ruby file, so their counts are Python only and no node, edge or finding changed. |

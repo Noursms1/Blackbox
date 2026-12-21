@@ -54,6 +54,34 @@ for its store and refuses a file over the budget instead, because it records no
 finding that could carry the flag, and a partial dependency list stored without
 a mark would under-report silently.
 
+## Values that come from outside the program
+
+A program that reads its configuration from the environment, from the registry
+through `GetSetting`, or from an ini, udl or dsn file, carries part of its
+behaviour outside its source. The report says so, with the line, and it says
+which name it asked for. When the name is computed rather than written, the
+finding says that instead of naming a variable it does not know.
+
+The reference half follows the rule this repository keeps relearning: a
+connection string that names a configuration file is a finding only when that
+file is in the tree, because the file is the evidence. A reference to a file the
+tree does not contain is recorded in `references_not_checked` with the reason it
+was not read, and it is not reported as though it had been. A VB6 `Environ` read
+stays with the compatibility rule that already reports it, so one line never
+becomes two findings.
+
+## What each file is doing
+
+`responsibility_map` carries one entry per analysed file: the roles its own text
+shows, each with the line, the signal and the basis, and a `primary` role, or
+`unknown` when nothing matched. The roles are `entry_point`, `data_access`,
+`business_rule`, `configuration`, `ui` and `unknown`.
+
+This is a reading of the code's shape and the first step toward business-rule
+extraction. It is not ownership: a file that runs a query is doing data access,
+and the map says nothing about who is responsible for it. A file with no signal
+is `unknown`, which is a result rather than a gap.
+
 ## When a table is shorter than its count
 
 Three tables can be truncated for size: dependencies, compatibility findings and

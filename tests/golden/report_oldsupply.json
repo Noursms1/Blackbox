@@ -3585,6 +3585,179 @@
     ]
   },
   "unreadable_files": [],
+  "references_not_checked": [],
+  "responsibility_map": [
+    {
+      "file": "README.md",
+      "language": "Markdown",
+      "primary": "business_rule",
+      "roles": [
+        {
+          "role": "business_rule",
+          "line": 9,
+          "signal": "a calculation the code performs",
+          "basis": "text"
+        },
+        {
+          "role": "business_rule",
+          "line": 13,
+          "signal": "a calculation the code performs",
+          "basis": "text"
+        }
+      ]
+    },
+    {
+      "file": "asp_classic/db_config.inc",
+      "language": "Classic ASP",
+      "primary": "unknown",
+      "roles": []
+    },
+    {
+      "file": "asp_classic/sales_report.asp",
+      "language": "Classic ASP",
+      "primary": "data_access",
+      "roles": [
+        {
+          "role": "data_access",
+          "line": 8,
+          "signal": "a SQL statement",
+          "basis": "text"
+        },
+        {
+          "role": "business_rule",
+          "line": 15,
+          "signal": "a calculation the code performs",
+          "basis": "text"
+        }
+      ]
+    },
+    {
+      "file": "cobol/INVOICE.CBL",
+      "language": "COBOL",
+      "primary": "business_rule",
+      "roles": [
+        {
+          "role": "business_rule",
+          "line": 19,
+          "signal": "a calculation the code performs",
+          "basis": "text"
+        }
+      ]
+    },
+    {
+      "file": "delphi/InvoiceCalc.dpr",
+      "language": "Delphi Project",
+      "primary": "unknown",
+      "roles": []
+    },
+    {
+      "file": "delphi/InvoiceUnit.pas",
+      "language": "Delphi / Object Pascal",
+      "primary": "unknown",
+      "roles": []
+    },
+    {
+      "file": "docs/blackbox-test-plan.md",
+      "language": "Markdown",
+      "primary": "business_rule",
+      "roles": [
+        {
+          "role": "business_rule",
+          "line": 19,
+          "signal": "a calculation the code performs",
+          "basis": "text"
+        }
+      ]
+    },
+    {
+      "file": "docs/business-rules.md",
+      "language": "Markdown",
+      "primary": "business_rule",
+      "roles": [
+        {
+          "role": "business_rule",
+          "line": 30,
+          "signal": "a calculation the code performs",
+          "basis": "text"
+        },
+        {
+          "role": "business_rule",
+          "line": 31,
+          "signal": "a calculation the code performs",
+          "basis": "text"
+        }
+      ]
+    },
+    {
+      "file": "fortran/INVOICE.f90",
+      "language": "Fortran",
+      "primary": "business_rule",
+      "roles": [
+        {
+          "role": "business_rule",
+          "line": 7,
+          "signal": "a calculation the code performs",
+          "basis": "text"
+        },
+        {
+          "role": "business_rule",
+          "line": 10,
+          "signal": "a calculation the code performs",
+          "basis": "text"
+        }
+      ]
+    },
+    {
+      "file": "foxpro/INVOICE.PRG",
+      "language": "Visual FoxPro",
+      "primary": "business_rule",
+      "roles": [
+        {
+          "role": "business_rule",
+          "line": 6,
+          "signal": "a calculation the code performs",
+          "basis": "text"
+        },
+        {
+          "role": "business_rule",
+          "line": 10,
+          "signal": "a calculation the code performs",
+          "basis": "text"
+        },
+        {
+          "role": "ui",
+          "line": 19,
+          "signal": "a screen or a prompt",
+          "basis": "text"
+        }
+      ]
+    },
+    {
+      "file": "tests/expected-results.json",
+      "language": "JSON",
+      "primary": "unknown",
+      "roles": []
+    },
+    {
+      "file": "vb6/InvoiceEngine.bas",
+      "language": "Visual Basic 6 Module",
+      "primary": "business_rule",
+      "roles": [
+        {
+          "role": "business_rule",
+          "line": 11,
+          "signal": "a calculation the code performs",
+          "basis": "text"
+        }
+      ]
+    },
+    {
+      "file": "vb6/InvoiceForm.frm",
+      "language": "Visual Basic 6 Form",
+      "primary": "unknown",
+      "roles": []
+    }
+  ],
   "truncated_files": [],
   "analysis_errors": [],
   "coverage": {

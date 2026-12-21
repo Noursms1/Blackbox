@@ -159,6 +159,7 @@ def analyse_project(
     # a statement that spans lines is joined in the language it was written in
     # rather than in VB6 only. Released below: it is the whole source tree.
     analysed_texts: dict[str, str] = {}
+    text_languages: dict[str, str] = {}
     unanalysed_languages: Counter[str] = Counter()
 
     # A trace is evidence about one tree. If it names the tree it was recorded
@@ -357,6 +358,7 @@ def analyse_project(
             elif record.language == "Go":
                 go_texts[relative] = text
             analysed_texts[relative] = text
+            text_languages[relative] = record.language
 
         except OSError as exc:
             unreadable.append({"path": relative, "error": redact_text(str(exc))})
@@ -390,6 +392,28 @@ def analyse_project(
             )
         )
         dependencies.extend(vb6_edges)
+
+    # A connection string that names a configuration file is evidence only when
+    # the file is in the tree. The reference that is not in the tree is recorded
+    # as not checked, with its reason, instead of being reported as if read.
+    from blackbox.families import connection_string_references
+
+    project_paths = {item.path for item in files}
+    references_not_checked: list[dict[str, object]] = []
+    for path in sorted(analysed_texts):
+        found, missed = connection_string_references(
+            path, text_languages.get(path, ""), analysed_texts[path], project_paths
+        )
+        quality.extend(found)
+        references_not_checked.extend(missed)
+
+    # What each file is doing, from its own text, with the line behind each
+    # reading. A signal map, not ownership: the report says so where it prints it.
+    from blackbox.responsibility import map_project
+
+    responsibility_map = map_project(
+        [(path, text_languages.get(path, ""), text) for path, text in analysed_texts.items()]
+    )
 
     risks = assess_risks(
         files=files,
@@ -541,6 +565,11 @@ def analyse_project(
         "evidence_index": evidence_index,
         "modernization": create_plan(files),
         "unreadable_files": unreadable,
+        # References to configuration files this tree does not contain: named,
+        # with the reason they were not read.
+        "references_not_checked": references_not_checked,
+        # Roles each file shows, with the line and signal for each. Not ownership.
+        "responsibility_map": responsibility_map,
         # Files read only in part, with how much of each was read. A finding
         # from one of these carries `input_truncated`.
         "truncated_files": truncated,

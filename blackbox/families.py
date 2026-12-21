@@ -547,3 +547,245 @@ def rounding_before_calculation(
         )
 
     return findings
+
+
+# --- environment variables and settings ---------------------------------------
+#
+# A program that reads its configuration from the environment, from the registry
+# through GetSetting, or from an ini or udl file, carries part of its behaviour
+# outside its source. That is a fact about the code, not a defect, and it is
+# reported as such: the claim is that the value comes from outside the program at
+# this line, never that the value is wrong or that a secret is exposed.
+#
+# The reference half is checked against the sample. A connection string that
+# points at an ini or udl file is reported only when that file is present in the
+# tree, because the file is the evidence; when it is not present the reference is
+# counted as not checked rather than reported as if the file had been read.
+
+ENV_LANGUAGES = SQL_LANGUAGES | {"Python", "C#", "Delphi / Object Pascal"}
+
+# The VB6 module, form, class and control languages, whose `Environ` read the
+# compatibility layer already reports.
+VB6_LANGUAGES = frozenset(
+    {
+        "Visual Basic 6 Module",
+        "Visual Basic Class",
+        "Visual Basic 6 Form",
+        "Visual Basic 6 Control",
+    }
+)
+
+ENVIRON_CALL = re.compile(r"(?i)\bEnviron\$?\s*\(\s*(?P<arg>[^)]*)\)")
+GET_SETTING = re.compile(
+    r"(?i)\bGet(?:All)?Setting\s*\(\s*(?P<app>[^,)]*)\s*,\s*(?P<section>[^,)]*)\s*,\s*(?P<key>[^,)]*)\)"
+)
+DOTNET_ENV = re.compile(
+    r"(?i)\bEnvironment\s*\.\s*GetEnvironmentVariable\s*\(\s*(?P<arg>[^)]*)\)"
+)
+PYTHON_ENV = re.compile(
+    r"(?i)\bos\s*\.\s*(?:environ\s*(?:\.get\s*\(|\[)|getenv\s*\()\s*(?P<arg>[^)\]]*)"
+)
+CONNECTION_REFERENCE = re.compile(
+    r"(?i)(?:file\s*name\s*=|data\s+source\s*=|connectionstring\s*=)[^\"'\n]*?"
+    r"(?P<file>[A-Za-z0-9_.\\/-]+\.(?:udl|ini|dsn))"
+)
+_LITERAL = re.compile(r"^\s*[\"'](?P<value>[^\"']*)[\"']\s*$")
+
+
+def _literal(argument: str) -> str | None:
+    """The name inside a quoted literal, or None when the argument is computed."""
+
+    match = _LITERAL.match(argument.strip())
+    return match.group("value") if match else None
+
+
+def environment_reads(
+    relative_path: str, language: str, text: str
+) -> list[dict[str, Any]]:
+    """A value the program takes from outside itself, with the name it asks for."""
+
+    if language not in ENV_LANGUAGES:
+        return []
+
+    findings: list[dict[str, Any]] = []
+    lines = _lines(text)
+
+    for index, line in enumerate(lines):
+        if _is_comment(line):
+            continue
+
+        patterns = [
+            (DOTNET_ENV, "the process environment", "Environment variable read"),
+            (PYTHON_ENV, "the process environment", "Environment variable read"),
+        ]
+        # `Environ` in a VB6 module is already reported by the compatibility
+        # layer as "Environment variable read (Environ$)", and one line must not
+        # become two findings. The other languages that call Environ have no
+        # compatibility rule, so here they are reported.
+        if language not in VB6_LANGUAGES:
+            patterns.insert(0, (ENVIRON_CALL, "the process environment", "Environment variable read"))
+
+        for pattern, source, title in patterns:
+            for match in pattern.finditer(line):
+                name = _literal(match.group("arg"))
+                findings.append(
+                    {
+                        "category": "configuration",
+                        "title": title,
+                        "severity": "low",
+                        "impact": "low",
+                        "likelihood": "possible",
+                        "confidence": 1.0,
+                        "consequence": (
+                            "The value this line uses is supplied by the environment "
+                            "at run time, so the same source behaves differently on "
+                            "another host."
+                        ),
+                        "recommendation": (
+                            "Record the variable this program expects, and set it "
+                            "deliberately wherever the program runs."
+                        ),
+                        "file": relative_path,
+                        "line": index + 1,
+                        "excerpt": _excerpt(line),
+                        "claim": (
+                            f"the program reads {source} at this line"
+                            + (f" and asks for {name}" if name else ", under a name it computes")
+                        ),
+                        "trace": [
+                            {
+                                "file": relative_path,
+                                "line": index + 1,
+                                "role": "read",
+                                "detail": _excerpt(line),
+                            }
+                        ],
+                        "variable": name,
+                    }
+                )
+
+        for match in GET_SETTING.finditer(line):
+            app = _literal(match.group("app"))
+            section = _literal(match.group("section"))
+            key = _literal(match.group("key"))
+            findings.append(
+                {
+                    "category": "configuration",
+                    "title": "Setting read from the registry",
+                    "severity": "low",
+                    "impact": "low",
+                    "likelihood": "possible",
+                    "confidence": 1.0,
+                    "consequence": (
+                        "The value this line uses is read from the machine's registry "
+                        "at run time, so the program depends on state outside its own "
+                        "files."
+                    ),
+                    "recommendation": (
+                        "Record the setting the program expects, and create it where "
+                        "the program is installed."
+                    ),
+                    "file": relative_path,
+                    "line": index + 1,
+                    "excerpt": _excerpt(line),
+                    "claim": (
+                        "the program reads a registry setting at this line"
+                        + (
+                            f": {app}\\{section}\\{key}"
+                            if app and section and key
+                            else ", under a location it computes"
+                        )
+                    ),
+                    "trace": [
+                        {
+                            "file": relative_path,
+                            "line": index + 1,
+                            "role": "read",
+                            "detail": _excerpt(line),
+                        }
+                    ],
+                    "variable": key,
+                }
+            )
+
+    return findings
+
+
+def connection_string_references(
+    relative_path: str,
+    language: str,
+    text: str,
+    project_files: set[str] | None = None,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Connection strings that point at a file in the tree, and the ones that do not.
+
+    The second list is what was not checked: a reference to a file the tree does
+    not contain is evidence of a dependency, not evidence of a connection string.
+    """
+
+    present = project_files or set()
+    by_name = {path.rsplit("/", 1)[-1].lower(): path for path in present}
+
+    findings: list[dict[str, Any]] = []
+    unchecked: list[dict[str, Any]] = []
+
+    for index, line in enumerate(_lines(text)):
+        if _is_comment(line):
+            continue
+        for match in CONNECTION_REFERENCE.finditer(line):
+            reference = match.group("file").replace("\\", "/")
+            name = reference.rsplit("/", 1)[-1].lower()
+            target = by_name.get(name)
+            if target is None:
+                unchecked.append(
+                    {
+                        "file": relative_path,
+                        "line": index + 1,
+                        "reference": reference,
+                        "reason": "the referenced file is not in the tree, so its contents were not read",
+                    }
+                )
+                continue
+            findings.append(
+                {
+                    "category": "configuration",
+                    "title": "Connection configured from a file",
+                    "severity": "low",
+                    "impact": "low",
+                    "likelihood": "likely",
+                    "confidence": 1.0,
+                    "consequence": (
+                        "Where this program connects is decided by a file beside it, "
+                        "so the deployed configuration, not the source, decides the "
+                        "target."
+                    ),
+                    "recommendation": (
+                        "Keep the configuration file under the same review as the "
+                        "source, and record which environment it belongs to."
+                    ),
+                    "file": relative_path,
+                    "line": index + 1,
+                    "excerpt": _excerpt(line),
+                    "claim": (
+                        f"the connection is configured from {reference}, which is in "
+                        "the tree at the path named in the trace"
+                    ),
+                    "trace": [
+                        {
+                            "file": relative_path,
+                            "line": index + 1,
+                            "role": "reference",
+                            "detail": _excerpt(line),
+                        },
+                        {
+                            "file": target,
+                            "line": 0,
+                            "role": "sample",
+                            "detail": "the referenced configuration file",
+                        },
+                    ],
+                    "variable": reference,
+                }
+            )
+
+    return findings, unchecked
