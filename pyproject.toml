@@ -24,12 +24,19 @@ dependencies = [
 [project.optional-dependencies]
 dev = [
     "pytest>=8.0",
+    # The SBOM tests check a document against the published CycloneDX schema,
+    # so the suite needs the validator and the JSON Schema library it validates
+    # with. The `sbom` extra names the same packages for anyone who only wants
+    # the export path.
+    "cyclonedx-python-lib>=11",
+    "jsonschema>=4",
 ]
 # The demo service has its own web dependencies; its tests skip without them.
 # Phase 0: the CycloneDX validator, so an SBOM is checked against the
 # published schema offline rather than by inspection.
 sbom = [
     "cyclonedx-python-lib>=11",
+    "jsonschema>=4",
 ]
 # The official MCP client, used to test the server the way a real client sees it.
 mcp = [
