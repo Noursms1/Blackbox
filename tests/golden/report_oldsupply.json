@@ -356,6 +356,9 @@
       "severity": "high",
       "category": "security",
       "source": "risk evidence",
+      "fingerprint": "0b280222d2672941",
+      "stable_id": "0b280222d2672941",
+      "identity_collision": false,
       "risk_ids": [
         "R-001"
       ]
@@ -368,6 +371,9 @@
       "severity": "high",
       "category": "security",
       "source": "risk evidence",
+      "fingerprint": "b952fb8c1d609eb2",
+      "stable_id": "b952fb8c1d609eb2",
+      "identity_collision": false,
       "risk_ids": [
         "R-001"
       ]
@@ -380,6 +386,9 @@
       "severity": "high",
       "category": "security",
       "source": "risk evidence",
+      "fingerprint": "adaa1adf20e7c767",
+      "stable_id": "adaa1adf20e7c767",
+      "identity_collision": false,
       "risk_ids": [
         "R-001"
       ]
@@ -392,6 +401,9 @@
       "severity": "medium",
       "category": "integrity",
       "source": "risk evidence",
+      "fingerprint": "b6e188ba80a27bfa",
+      "stable_id": "b6e188ba80a27bfa",
+      "identity_collision": false,
       "risk_ids": [
         "R-002"
       ]
@@ -404,6 +416,9 @@
       "severity": "medium",
       "category": "integrity",
       "source": "risk evidence",
+      "fingerprint": "c633eb5fe89c941c",
+      "stable_id": "c633eb5fe89c941c",
+      "identity_collision": false,
       "risk_ids": [
         "R-002"
       ]
@@ -416,6 +431,9 @@
       "severity": "medium",
       "category": "integrity",
       "source": "risk evidence",
+      "fingerprint": "575b74f00c83f389",
+      "stable_id": "575b74f00c83f389",
+      "identity_collision": false,
       "risk_ids": [
         "R-002"
       ]
@@ -428,6 +446,9 @@
       "severity": "medium",
       "category": "integrity",
       "source": "risk evidence",
+      "fingerprint": "4f8f5a894a66b8d2",
+      "stable_id": "4f8f5a894a66b8d2",
+      "identity_collision": false,
       "risk_ids": [
         "R-003"
       ]
@@ -440,6 +461,9 @@
       "severity": "low",
       "category": "secret-sample",
       "source": "risk evidence",
+      "fingerprint": "d86360c871fa003c",
+      "stable_id": "d86360c871fa003c",
+      "identity_collision": false,
       "risk_ids": [
         "R-004"
       ]
@@ -475,7 +499,10 @@
               "excerpt": "sqlText = \"SELECT SUM(LineTotal) AS Revenue FROM SalesLines WHERE CustomerCode = '\" & customerCode & \"'\""
             }
           ],
-          "claim": "a value from outside the program is placed into a statement; no query call in this file was found for it"
+          "claim": "a value from outside the program is placed into a statement; no query call in this file was found for it",
+          "fingerprint": "b952fb8c1d609eb2",
+          "stable_id": "b952fb8c1d609eb2",
+          "identity_collision": false
         },
         {
           "file": "foxpro/INVOICE.PRG",
@@ -493,7 +520,10 @@
               "excerpt": "lcFilter = \"CustomerCode = '\" + lcCustomer + \"'\""
             }
           ],
-          "claim": "a value from outside the program is placed into a statement; no query call in this file was found for it"
+          "claim": "a value from outside the program is placed into a statement; no query call in this file was found for it",
+          "fingerprint": "adaa1adf20e7c767",
+          "stable_id": "adaa1adf20e7c767",
+          "identity_collision": false
         },
         {
           "file": "vb6/InvoiceEngine.bas",
@@ -516,7 +546,10 @@
               "excerpt": "BuildCustomerFilter = \"CustomerCode = '\" & CustomerCode & \"'\""
             }
           ],
-          "claim": "a statement built from a parameter is returned to the caller; the query that consumes it is outside this file"
+          "claim": "a statement built from a parameter is returned to the caller; the query that consumes it is outside this file",
+          "fingerprint": "0b280222d2672941",
+          "stable_id": "0b280222d2672941",
+          "identity_collision": false
         }
       ],
       "impact": "high",
@@ -651,6 +684,9 @@
       "priority": "high",
       "justification": "High: severity high, likelihood likely, business impact high, category security, 3 findings - not critical because likelihood is likely, not confirmed.",
       "id": "R-001",
+      "fingerprint": "b952fb8c1d609eb2",
+      "stable_id": "b952fb8c1d609eb2",
+      "identity_collision": false,
       "presence_likelihood": "likely",
       "likelihood_basis": "stated as likely by the rule, which the evidence allows: a screen can call this code, but nothing observed it running, and the screen has to be opened"
     },
@@ -678,7 +714,10 @@
               "excerpt": "margin = (profit / revenue) * 100"
             }
           ],
-          "claim": "`revenue` divides the expression at line 15 and no test of `revenue` against zero appears between line 1 and line 15"
+          "claim": "`revenue` divides the expression at line 15 and no test of `revenue` against zero appears between line 1 and line 15",
+          "fingerprint": "c633eb5fe89c941c",
+          "stable_id": "c633eb5fe89c941c",
+          "identity_collision": false
         },
         {
           "file": "delphi/InvoiceUnit.pas",
@@ -691,7 +730,10 @@
               "excerpt": "Result := ((Revenue - COGS) / Revenue) * 100;"
             }
           ],
-          "claim": "`Revenue` divides the expression at line 14 and no test of `Revenue` against zero appears between line 11 and line 14"
+          "claim": "`Revenue` divides the expression at line 14 and no test of `Revenue` against zero appears between line 11 and line 14",
+          "fingerprint": "575b74f00c83f389",
+          "stable_id": "575b74f00c83f389",
+          "identity_collision": false
         },
         {
           "file": "vb6/InvoiceEngine.bas",
@@ -704,7 +746,10 @@
               "excerpt": "GrossMargin = ((Revenue - COGS) / Revenue) * 100"
             }
           ],
-          "claim": "`Revenue` divides the expression at line 11 and no test of `Revenue` against zero appears between line 9 and line 11"
+          "claim": "`Revenue` divides the expression at line 11 and no test of `Revenue` against zero appears between line 9 and line 11",
+          "fingerprint": "b6e188ba80a27bfa",
+          "stable_id": "b6e188ba80a27bfa",
+          "identity_collision": false
         }
       ],
       "impact": "high",
@@ -839,6 +884,9 @@
       "priority": "medium",
       "justification": "Medium: severity medium, likelihood likely, business impact high, category integrity, 3 findings - not critical because severity is medium, not high; likelihood is likely, not confirmed.",
       "id": "R-002",
+      "fingerprint": "c633eb5fe89c941c",
+      "stable_id": "c633eb5fe89c941c",
+      "identity_collision": false,
       "presence_likelihood": "likely",
       "likelihood_basis": "stated as likely by the rule, which the evidence allows: a screen can call this code, but nothing observed it running, and the screen has to be opened"
     },
@@ -869,7 +917,10 @@
               "excerpt": "lnProfit = lnRevenue - lnCOGS"
             }
           ],
-          "claim": "`lnRevenue` is rounded at line 6 and consumed by the arithmetic at line 8, in that order"
+          "claim": "`lnRevenue` is rounded at line 6 and consumed by the arithmetic at line 8, in that order",
+          "fingerprint": "4f8f5a894a66b8d2",
+          "stable_id": "4f8f5a894a66b8d2",
+          "identity_collision": false
         }
       ],
       "impact": "low",
@@ -967,6 +1018,9 @@
       "priority": "medium",
       "justification": "Medium: severity medium, likelihood possible, business impact low, category integrity, 1 finding - not critical because severity is medium, not high; likelihood is possible, not confirmed; business impact is low, not high.",
       "id": "R-003",
+      "fingerprint": "4f8f5a894a66b8d2",
+      "stable_id": "4f8f5a894a66b8d2",
+      "identity_collision": false,
       "presence_likelihood": "likely",
       "likelihood_basis": "no execution evidence: the code is linked at most, and no path from an entry point was shown"
     },
@@ -987,7 +1041,10 @@
           "excerpt": "Const DEMO_DB_PASSWORD = \"[REDACTED]\"",
           "match": "[REDACTED]",
           "uses": [],
-          "sample_configuration": true
+          "sample_configuration": true,
+          "fingerprint": "d86360c871fa003c",
+          "stable_id": "d86360c871fa003c",
+          "identity_collision": false
         }
       ],
       "impact": "low",
@@ -1085,6 +1142,9 @@
       "priority": "low",
       "justification": "Low: severity low, likelihood unlikely, business impact low, category secret-sample, 1 finding - not critical because severity is low, not high; likelihood is unlikely, not confirmed; business impact is low, not high; category secret-sample is not one of secret, integrity, security.",
       "id": "R-004",
+      "fingerprint": "d86360c871fa003c",
+      "stable_id": "d86360c871fa003c",
+      "identity_collision": false,
       "presence_likelihood": "unlikely",
       "likelihood_basis": "stated as unlikely by the rule; the evidence allows up to possible, so nothing was reduced: no execution evidence: the code is linked at most, and no path from an entry point was shown"
     }
@@ -3210,6 +3270,9 @@
         "severity": "high",
         "category": "security",
         "source": "risk evidence",
+        "fingerprint": "b952fb8c1d609eb2",
+        "stable_id": "b952fb8c1d609eb2",
+        "identity_collision": false,
         "risk_ids": [
           "R-001"
         ]
@@ -3222,6 +3285,9 @@
         "severity": "high",
         "category": "security",
         "source": "risk evidence",
+        "fingerprint": "adaa1adf20e7c767",
+        "stable_id": "adaa1adf20e7c767",
+        "identity_collision": false,
         "risk_ids": [
           "R-001"
         ]
@@ -3234,6 +3300,9 @@
         "severity": "high",
         "category": "security",
         "source": "risk evidence",
+        "fingerprint": "0b280222d2672941",
+        "stable_id": "0b280222d2672941",
+        "identity_collision": false,
         "risk_ids": [
           "R-001"
         ]
@@ -3246,6 +3315,9 @@
         "severity": "medium",
         "category": "integrity",
         "source": "risk evidence",
+        "fingerprint": "c633eb5fe89c941c",
+        "stable_id": "c633eb5fe89c941c",
+        "identity_collision": false,
         "risk_ids": [
           "R-002"
         ]
@@ -3258,6 +3330,9 @@
         "severity": "medium",
         "category": "integrity",
         "source": "risk evidence",
+        "fingerprint": "575b74f00c83f389",
+        "stable_id": "575b74f00c83f389",
+        "identity_collision": false,
         "risk_ids": [
           "R-002"
         ]
@@ -3270,6 +3345,9 @@
         "severity": "medium",
         "category": "integrity",
         "source": "risk evidence",
+        "fingerprint": "b6e188ba80a27bfa",
+        "stable_id": "b6e188ba80a27bfa",
+        "identity_collision": false,
         "risk_ids": [
           "R-002"
         ]
@@ -3282,6 +3360,9 @@
         "severity": "medium",
         "category": "integrity",
         "source": "risk evidence",
+        "fingerprint": "4f8f5a894a66b8d2",
+        "stable_id": "4f8f5a894a66b8d2",
+        "identity_collision": false,
         "risk_ids": [
           "R-003"
         ]
@@ -3294,6 +3375,9 @@
         "severity": "low",
         "category": "secret-sample",
         "source": "risk evidence",
+        "fingerprint": "d86360c871fa003c",
+        "stable_id": "d86360c871fa003c",
+        "identity_collision": false,
         "risk_ids": [
           "R-004"
         ]

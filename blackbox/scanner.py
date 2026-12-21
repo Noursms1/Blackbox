@@ -436,6 +436,77 @@ def analyse_project(
         facts=facts,
         project=project_path,
     )
+    # Identity before ranking: a finding's identity is the shape that produced
+    # it, not its line, so it survives the source moving under it. It is put on
+    # the register's findings and on every risk row, because both are reported
+    # items a reader will look for again.
+    from blackbox.identity import assign as assign_identities
+
+    symbol_rows = [
+        {"file": symbol.file, "name": symbol.name, "line": symbol.line} for symbol in symbols
+    ]
+
+    def identity_rows(items: list[dict[str, Any]], evidence_of) -> list[dict[str, Any]]:
+        return [
+            {
+                "title": item.get("title"),
+                "file": evidence_of(item).get("file"),
+                "line": evidence_of(item).get("line"),
+                "excerpt": evidence_of(item).get("excerpt"),
+            }
+            for item in items
+        ]
+
+    def apply(items: list[dict[str, Any]], rows: list[dict[str, Any]]) -> None:
+        for item, row in zip(items, rows):
+            item["fingerprint"] = row["fingerprint"]
+            item["stable_id"] = row["stable_id"]
+            item["identity_collision"] = row["identity_collision"]
+
+    finding_rows = identity_rows(findings, lambda item: item.get("evidence") or {})
+    assign_identities(finding_rows, symbol_rows)
+    apply(findings, finding_rows)
+
+    def first_evidence(item: dict[str, Any]) -> dict[str, Any]:
+        evidence = item.get("evidence") or []
+        return evidence[0] if evidence else {}
+
+    risk_identity_rows = identity_rows(risk_rows, first_evidence)
+    assign_identities(risk_identity_rows, symbol_rows)
+    apply(risk_rows, risk_identity_rows)
+
+    # Every evidence item inside a risk row is a reported item too, and the
+    # register's finding rows are built from them: each gets its own identity.
+    evidence_items: list[dict[str, Any]] = []
+    evidence_rows: list[dict[str, Any]] = []
+    for risk in risk_rows:
+        for item in risk.get("evidence") or []:
+            evidence_items.append(item)
+            evidence_rows.append(
+                {
+                    "title": item.get("title") or risk.get("title"),
+                    "file": item.get("file"),
+                    "line": item.get("line"),
+                    "excerpt": item.get("excerpt"),
+                }
+            )
+    assign_identities(evidence_rows, symbol_rows)
+    apply(evidence_items, evidence_rows)
+
+    identity_by_evidence: dict[tuple[Any, ...], dict[str, Any]] = {}
+    for row, item in zip(evidence_rows, evidence_items):
+        identity_by_evidence[(row["file"], row["line"], row["title"])] = item
+        identity_by_evidence.setdefault((row["file"], row["line"]), item)
+    for row in finding_index:
+        source = identity_by_evidence.get(
+            (row.get("file"), row.get("line"), row.get("title"))
+        ) or identity_by_evidence.get((row.get("file"), row.get("line")))
+        if source is None:
+            continue
+        row["fingerprint"] = source.get("fingerprint")
+        row["stable_id"] = source.get("stable_id")
+        row["identity_collision"] = source.get("identity_collision")
+
     priorities = rank_compatibility_findings(compatibility, files, dependencies)
     excerpts: dict[tuple[str, object], str] = {}
     for risk in risk_rows:

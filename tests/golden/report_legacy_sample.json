@@ -348,7 +348,10 @@
         "method": "compatibility signature"
       },
       "occurrences": 1,
-      "id": "F-0001"
+      "id": "F-0001",
+      "fingerprint": "df56c5c265ce498f",
+      "stable_id": "df56c5c265ce498f",
+      "identity_collision": false
     },
     {
       "title": "COM or ActiveX dependency",
@@ -364,7 +367,10 @@
         "method": "compatibility signature"
       },
       "occurrences": 1,
-      "id": "F-0002"
+      "id": "F-0002",
+      "fingerprint": "bbe4291c960dfa25",
+      "stable_id": "bbe4291c960dfa25",
+      "identity_collision": false
     },
     {
       "title": "Classic ADO database access",
@@ -380,7 +386,10 @@
         "method": "compatibility signature"
       },
       "occurrences": 1,
-      "id": "F-0003"
+      "id": "F-0003",
+      "fingerprint": "4239c7873535e08c",
+      "stable_id": "4239c7873535e08c",
+      "identity_collision": false
     },
     {
       "title": "COM or ActiveX dependency",
@@ -396,7 +405,10 @@
         "method": "compatibility signature"
       },
       "occurrences": 1,
-      "id": "F-0004"
+      "id": "F-0004",
+      "fingerprint": "2eb9299ffecf03f3",
+      "stable_id": "2eb9299ffecf03f3",
+      "identity_collision": false
     },
     {
       "title": "Explicit 32-bit assumption",
@@ -412,7 +424,10 @@
         "method": "compatibility signature"
       },
       "occurrences": 1,
-      "id": "F-0005"
+      "id": "F-0005",
+      "fingerprint": "0b353018c0f4f8a3",
+      "stable_id": "0b353018c0f4f8a3",
+      "identity_collision": false
     },
     {
       "title": "Legacy character encoding",
@@ -428,7 +443,10 @@
         "method": "compatibility signature"
       },
       "occurrences": 1,
-      "id": "F-0006"
+      "id": "F-0006",
+      "fingerprint": "3dafa0955a1c9165",
+      "stable_id": "3dafa0955a1c9165",
+      "identity_collision": false
     }
   ],
   "findings": [
@@ -440,6 +458,9 @@
       "severity": "high",
       "category": "compatibility",
       "source": "compatibility finding",
+      "fingerprint": "4239c7873535e08c",
+      "stable_id": "4239c7873535e08c",
+      "identity_collision": false,
       "risk_ids": [
         "R-001"
       ]
@@ -452,6 +473,9 @@
       "severity": "high",
       "category": "compatibility",
       "source": "compatibility finding",
+      "fingerprint": "2eb9299ffecf03f3",
+      "stable_id": "2eb9299ffecf03f3",
+      "identity_collision": false,
       "risk_ids": [
         "R-001"
       ]
@@ -464,6 +488,9 @@
       "severity": "high",
       "category": "security",
       "source": "risk evidence",
+      "fingerprint": "9411e7d789bb8275",
+      "stable_id": "9411e7d789bb8275",
+      "identity_collision": false,
       "risk_ids": [
         "R-002"
       ]
@@ -476,6 +503,9 @@
       "severity": "high",
       "category": "compatibility",
       "source": "compatibility finding",
+      "fingerprint": "df56c5c265ce498f",
+      "stable_id": "df56c5c265ce498f",
+      "identity_collision": false,
       "risk_ids": [
         "R-001"
       ]
@@ -488,6 +518,9 @@
       "severity": "high",
       "category": "compatibility",
       "source": "compatibility finding",
+      "fingerprint": "bbe4291c960dfa25",
+      "stable_id": "bbe4291c960dfa25",
+      "identity_collision": false,
       "risk_ids": [
         "R-001"
       ]
@@ -532,25 +565,37 @@
           "title": "Classic ADO database access",
           "file": "customer.asp",
           "line": 3,
-          "excerpt": "Set Connection = Server.CreateObject(\"ADODB.Connection\")"
+          "excerpt": "Set Connection = Server.CreateObject(\"ADODB.Connection\")",
+          "fingerprint": "df56c5c265ce498f",
+          "stable_id": "df56c5c265ce498f",
+          "identity_collision": false
         },
         {
           "title": "COM or ActiveX dependency",
           "file": "customer.asp",
           "line": 3,
-          "excerpt": "Set Connection = Server.CreateObject(\"ADODB.Connection\")"
+          "excerpt": "Set Connection = Server.CreateObject(\"ADODB.Connection\")",
+          "fingerprint": "bbe4291c960dfa25",
+          "stable_id": "bbe4291c960dfa25",
+          "identity_collision": false
         },
         {
           "title": "Classic ADO database access",
           "file": "Main.frm",
           "line": 13,
-          "excerpt": "Set Connection = CreateObject(\"ADODB.Connection\")"
+          "excerpt": "Set Connection = CreateObject(\"ADODB.Connection\")",
+          "fingerprint": "4239c7873535e08c",
+          "stable_id": "4239c7873535e08c",
+          "identity_collision": false
         },
         {
           "title": "COM or ActiveX dependency",
           "file": "Main.frm",
           "line": 13,
-          "excerpt": "Set Connection = CreateObject(\"ADODB.Connection\")"
+          "excerpt": "Set Connection = CreateObject(\"ADODB.Connection\")",
+          "fingerprint": "2eb9299ffecf03f3",
+          "stable_id": "2eb9299ffecf03f3",
+          "identity_collision": false
         }
       ],
       "impact": "high",
@@ -663,6 +708,9 @@
       "priority": "high",
       "justification": "High: severity high, likelihood likely, business impact high, category compatibility, 4 findings - not critical because likelihood is likely, not confirmed; category compatibility is not one of secret, integrity, security.",
       "id": "R-001",
+      "fingerprint": "c653301d6e752f8e",
+      "stable_id": "c653301d6e752f8e",
+      "identity_collision": false,
       "presence_likelihood": "likely",
       "likelihood_basis": "stated as likely by the rule; the evidence allows up to confirmed, so nothing was reduced: the code is on the startup path, so it runs when the system starts; no trace was needed to establish that, and none was supplied"
     },
@@ -693,7 +741,10 @@
               "excerpt": "Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")"
             }
           ],
-          "claim": "a value read from outside the program reaches a query call in the statement on this line"
+          "claim": "a value read from outside the program reaches a query call in the statement on this line",
+          "fingerprint": "9411e7d789bb8275",
+          "stable_id": "9411e7d789bb8275",
+          "identity_collision": false
         }
       ],
       "impact": "low",
@@ -796,6 +847,9 @@
       "priority": "high",
       "justification": "High: severity high, likelihood possible, business impact low, category security, 1 finding - not critical because likelihood is possible, not confirmed; business impact is low, not high.",
       "id": "R-002",
+      "fingerprint": "9411e7d789bb8275",
+      "stable_id": "9411e7d789bb8275",
+      "identity_collision": false,
       "presence_likelihood": "likely",
       "likelihood_basis": "no execution evidence: the code is linked at most, and no path from an entry point was shown"
     }
@@ -2897,6 +2951,9 @@
         "severity": "high",
         "category": "compatibility",
         "source": "compatibility finding",
+        "fingerprint": "df56c5c265ce498f",
+        "stable_id": "df56c5c265ce498f",
+        "identity_collision": false,
         "risk_ids": [
           "R-001"
         ]
@@ -2909,6 +2966,9 @@
         "severity": "high",
         "category": "compatibility",
         "source": "compatibility finding",
+        "fingerprint": "bbe4291c960dfa25",
+        "stable_id": "bbe4291c960dfa25",
+        "identity_collision": false,
         "risk_ids": [
           "R-001"
         ]
@@ -2921,6 +2981,9 @@
         "severity": "high",
         "category": "compatibility",
         "source": "compatibility finding",
+        "fingerprint": "4239c7873535e08c",
+        "stable_id": "4239c7873535e08c",
+        "identity_collision": false,
         "risk_ids": [
           "R-001"
         ]
@@ -2933,6 +2996,9 @@
         "severity": "high",
         "category": "compatibility",
         "source": "compatibility finding",
+        "fingerprint": "2eb9299ffecf03f3",
+        "stable_id": "2eb9299ffecf03f3",
+        "identity_collision": false,
         "risk_ids": [
           "R-001"
         ]
@@ -2967,6 +3033,9 @@
         "severity": "high",
         "category": "security",
         "source": "risk evidence",
+        "fingerprint": "9411e7d789bb8275",
+        "stable_id": "9411e7d789bb8275",
+        "identity_collision": false,
         "risk_ids": [
           "R-002"
         ]

@@ -82,6 +82,19 @@ extraction. It is not ownership: a file that runs a query is doing data access,
 and the map says nothing about who is responsible for it. A file with no signal
 is `unknown`, which is a result rather than a gap.
 
+## A finding's identity does not move with its line
+
+Every finding and every risk row carries `fingerprint`, `stable_id` and
+`identity_collision`. The identity is the shape that produced the item: the rule's
+title, the nearest definition at or above the line, and the excerpt with comments
+removed, whitespace collapsed and every literal value replaced by a placeholder.
+
+The file path and the line number are not in it, so an inserted line, a renamed
+file or a rotated secret does not create a new finding. Two copies of one shape in
+two files are still two findings: each carries `identity_collision: true` and a
+suffix derived from its own path, which is the one case where the engine cannot
+tell a move from a copy, and the report says so rather than merging them.
+
 ## When a table is shorter than its count
 
 Three tables can be truncated for size: dependencies, compatibility findings and
