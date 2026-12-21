@@ -1,0 +1,26 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  suite:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # The project declares requires-python >= 3.11. These are the supported
+        # interpreters with wheels for every tree-sitter grammar it pins.
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install the project and what the suite needs
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev,demo]"
+      - name: Run the suite
+        run: python -m pytest
