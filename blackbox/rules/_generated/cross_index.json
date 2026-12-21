@@ -1,0 +1,5913 @@
+{
+  "generated_at": "2026-12-21T18:09:11.916769+00:00",
+  "languages_count": 5,
+  "rules_total": 142,
+  "by_cwe": [
+    {
+      "cwe": "CWE-79",
+      "name": "XSS",
+      "rank_top25": 1,
+      "rule_count": 8,
+      "language_count": 3,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-TMPL-01",
+          "name": "text/template",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-01",
+          "name": "innerHTML assignment",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-02",
+          "name": "document.write",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-03",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-04",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-REACT-01",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-VUE-01",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-XSS-01",
+          "name": "Unescaped echo",
+          "severity": "high",
+          "cwe": "CWE-79"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-89",
+      "name": "SQL Injection",
+      "rank_top25": 2,
+      "rule_count": 9,
+      "language_count": 5,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SQLI-01",
+          "name": "SQL via Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-01",
+          "name": "Statement concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-02",
+          "name": "JPA query concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-HIB-01",
+          "name": "HQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-01",
+          "name": "SQL concatenation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-02",
+          "name": "SQL template interpolation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SQLI-01",
+          "name": "SQL variable",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-LARAVEL-01",
+          "name": "Raw DB query",
+          "severity": "high",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SQLI-01",
+          "name": "SQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-22",
+      "name": "Path Traversal",
+      "rank_top25": 3,
+      "rule_count": 5,
+      "language_count": 5,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-PATH-01",
+          "name": "Path concat",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-PATH-01",
+          "name": "File concat",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-PATH-01",
+          "name": "Tainted fs path",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-PATH-01",
+          "name": "File input path",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-PATH-01",
+          "name": "Traversal",
+          "severity": "high",
+          "cwe": "CWE-22"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-78",
+      "name": "OS Command Injection",
+      "rank_top25": 4,
+      "rule_count": 9,
+      "language_count": 5,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-02",
+          "name": "Command Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-01",
+          "name": "Runtime.exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-02",
+          "name": "ProcessBuilder concat",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-PROCESS-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-01",
+          "name": "child_process exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-02",
+          "name": "spawn shell true",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-CMDI-01",
+          "name": "Shell execution",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-CMDI-01",
+          "name": "os.system",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-502",
+      "name": "Deserialization",
+      "rank_top25": 5,
+      "rule_count": 6,
+      "language_count": 4,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-GOB-01",
+          "name": "gob decoder",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-YAML-01",
+          "name": "YAML unmarshal",
+          "severity": "high",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-DESER-01",
+          "name": "ObjectInputStream",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-DESER-02",
+          "name": "XMLDecoder",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-DESER-01",
+          "name": "unserialize",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-DESER-01",
+          "name": "pickle",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-918",
+      "name": "SSRF",
+      "rank_top25": 6,
+      "rule_count": 4,
+      "language_count": 3,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SSRF-01",
+          "name": "HTTP user URL",
+          "severity": "critical",
+          "cwe": "CWE-918"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SSRF-01",
+          "name": "Dynamic URL",
+          "severity": "critical",
+          "cwe": "CWE-918"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SSRF-01",
+          "name": "fetch tainted URL",
+          "severity": "critical",
+          "cwe": "CWE-918"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SSRF-02",
+          "name": "axios tainted URL",
+          "severity": "critical",
+          "cwe": "CWE-918"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-798",
+      "name": "Hardcoded Credentials",
+      "rank_top25": 7,
+      "rule_count": 8,
+      "language_count": 5,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-JWT-02",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-03",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-02",
+          "name": "AWS key pattern",
+          "severity": "critical",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SECRET-01",
+          "name": "Secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-327",
+      "name": "Weak Cryptography",
+      "rank_top25": 8,
+      "rule_count": 5,
+      "language_count": 3,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CRYPTO-01",
+          "name": "Weak hash",
+          "severity": "medium",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CRYPTO-02",
+          "name": "DES cipher",
+          "severity": "high",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CRYPTO-01",
+          "name": "MD5/SHA1",
+          "severity": "medium",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CRYPTO-02",
+          "name": "DES cipher",
+          "severity": "high",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CRYPTO-01",
+          "name": "Weak hash",
+          "severity": "medium",
+          "cwe": "CWE-327"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-295",
+      "name": "TLS Bypass",
+      "rank_top25": 9,
+      "rule_count": 5,
+      "language_count": 4,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-TLS-01",
+          "name": "TLS verification disabled",
+          "severity": "high",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-TLS-01",
+          "name": "TrustAllCerts",
+          "severity": "critical",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-TLS-02",
+          "name": "Hostname verifier bypass",
+          "severity": "critical",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-TLS-01",
+          "name": "TLS verification disabled",
+          "severity": "high",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-TLS-01",
+          "name": "TLS verify",
+          "severity": "medium",
+          "cwe": "CWE-295"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-338",
+      "name": "Weak Randomness",
+      "rank_top25": 10,
+      "rule_count": 3,
+      "language_count": 3,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-RAND-01",
+          "name": "math/rand",
+          "severity": "medium",
+          "cwe": "CWE-338"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-RAND-01",
+          "name": "java.util.Random",
+          "severity": "medium",
+          "cwe": "CWE-338"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-RAND-01",
+          "name": "Math.random",
+          "severity": "medium",
+          "cwe": "CWE-338"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-352",
+      "name": "CSRF",
+      "rank_top25": 11,
+      "rule_count": 2,
+      "language_count": 1,
+      "rules": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CSRF-01",
+          "name": "CSRF disabled",
+          "severity": "high",
+          "cwe": "CWE-352"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SS-01",
+          "name": "CSRF disabled",
+          "severity": "high",
+          "cwe": "CWE-352"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-200",
+      "name": "Information Exposure",
+      "rank_top25": 12,
+      "rule_count": 3,
+      "language_count": 2,
+      "rules": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-ACTUATOR-01",
+          "name": "Actuator wildcard",
+          "severity": "critical",
+          "cwe": "CWE-200"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SB-01",
+          "name": "Actuator exposure",
+          "severity": "critical",
+          "cwe": "CWE-200"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-NEXT-01",
+          "name": "Env leak",
+          "severity": "high",
+          "cwe": "CWE-200"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-306",
+      "name": "Missing Authentication",
+      "rank_top25": 13,
+      "rule_count": 1,
+      "language_count": 1,
+      "rules": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SS-02",
+          "name": "permitAll",
+          "severity": "high",
+          "cwe": "CWE-306"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-862",
+      "name": "Missing Authorization",
+      "rank_top25": 14,
+      "rule_count": 0,
+      "language_count": 0,
+      "rules": []
+    },
+    {
+      "cwe": "CWE-611",
+      "name": "XXE",
+      "rank_top25": 15,
+      "rule_count": 3,
+      "language_count": 2,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-XML-01",
+          "name": "XML parser",
+          "severity": "medium",
+          "cwe": "CWE-611"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-XXE-01",
+          "name": "DocumentBuilderFactory",
+          "severity": "high",
+          "cwe": "CWE-611"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-XML-01",
+          "name": "SAX parser",
+          "severity": "high",
+          "cwe": "CWE-611"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-95",
+      "name": "Code Injection",
+      "rank_top25": 16,
+      "rule_count": 5,
+      "language_count": 3,
+      "rules": [
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-DOMXSS-01",
+          "name": "eval(location)",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-EVAL-02",
+          "name": "new Function",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-400",
+      "name": "Resource Exhaustion",
+      "rank_top25": 17,
+      "rule_count": 2,
+      "language_count": 1,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CTX-01",
+          "name": "HTTP without context",
+          "severity": "medium",
+          "cwe": "CWE-400"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-NET-01",
+          "name": "Server timeout",
+          "severity": "medium",
+          "cwe": "CWE-400"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-117",
+      "name": "Log Injection",
+      "rank_top25": 18,
+      "rule_count": 1,
+      "language_count": 1,
+      "rules": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-LOG-01",
+          "name": "Log injection",
+          "severity": "low",
+          "cwe": "CWE-117"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-347",
+      "name": "JWT Failure",
+      "rank_top25": 19,
+      "rule_count": 5,
+      "language_count": 3,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-JWT-01",
+          "name": "JWT none",
+          "severity": "critical",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-JWT-02",
+          "name": "JWT unverified",
+          "severity": "high",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-JWT-01",
+          "name": "JWT none",
+          "severity": "critical",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-01",
+          "name": "JWT none algorithm",
+          "severity": "critical",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-02",
+          "name": "jwt.decode",
+          "severity": "high",
+          "cwe": "CWE-347"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-470",
+      "name": "Unsafe Reflection",
+      "rank_top25": 20,
+      "rule_count": 1,
+      "language_count": 1,
+      "rules": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-REFLECT-01",
+          "name": "Dynamic Class.forName",
+          "severity": "high",
+          "cwe": "CWE-470"
+        }
+      ]
+    },
+    {
+      "cwe": "CWE-434",
+      "name": "Unrestricted Upload",
+      "rank_top25": 21,
+      "rule_count": 0,
+      "language_count": 0,
+      "rules": []
+    },
+    {
+      "cwe": "CWE-20",
+      "name": "Input Validation",
+      "rank_top25": 22,
+      "rule_count": 0,
+      "language_count": 0,
+      "rules": []
+    },
+    {
+      "cwe": "CWE-190",
+      "name": "Integer Overflow",
+      "rank_top25": 23,
+      "rule_count": 0,
+      "language_count": 0,
+      "rules": []
+    },
+    {
+      "cwe": "CWE-416",
+      "name": "Use After Free",
+      "rank_top25": 24,
+      "rule_count": 0,
+      "language_count": 0,
+      "rules": []
+    },
+    {
+      "cwe": "CWE-787",
+      "name": "Out of Bounds Write",
+      "rank_top25": 25,
+      "rule_count": 1,
+      "language_count": 1,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-UNSAFE-01",
+          "name": "unsafe.Pointer",
+          "severity": "high",
+          "cwe": "CWE-787"
+        }
+      ]
+    }
+  ],
+  "by_owasp": [
+    {
+      "id": "A01:2021",
+      "name": "Broken Access Control",
+      "rule_count": 7,
+      "direct_count": 0,
+      "derived_count": 7,
+      "language_count": 5,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-PATH-01",
+          "name": "Path concat",
+          "severity": "high",
+          "cwe": "CWE-22",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-PATH-01",
+          "name": "File concat",
+          "severity": "high",
+          "cwe": "CWE-22",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CSRF-01",
+          "name": "CSRF disabled",
+          "severity": "high",
+          "cwe": "CWE-352",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SS-01",
+          "name": "CSRF disabled",
+          "severity": "high",
+          "cwe": "CWE-352",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-PATH-01",
+          "name": "Tainted fs path",
+          "severity": "high",
+          "cwe": "CWE-22",
+          "source": "derived"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-PATH-01",
+          "name": "File input path",
+          "severity": "high",
+          "cwe": "CWE-22",
+          "source": "derived"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-PATH-01",
+          "name": "Traversal",
+          "severity": "high",
+          "cwe": "CWE-22",
+          "source": "derived"
+        }
+      ]
+    },
+    {
+      "id": "A02:2021",
+      "name": "Cryptographic Failures",
+      "rule_count": 26,
+      "direct_count": 0,
+      "derived_count": 26,
+      "language_count": 5,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CRYPTO-01",
+          "name": "Weak hash",
+          "severity": "medium",
+          "cwe": "CWE-327",
+          "source": "derived"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-RAND-01",
+          "name": "math/rand",
+          "severity": "medium",
+          "cwe": "CWE-338",
+          "source": "derived"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-TLS-01",
+          "name": "TLS verification disabled",
+          "severity": "high",
+          "cwe": "CWE-295",
+          "source": "derived"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798",
+          "source": "derived"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-JWT-01",
+          "name": "JWT none",
+          "severity": "critical",
+          "cwe": "CWE-347",
+          "source": "derived"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-JWT-02",
+          "name": "JWT unverified",
+          "severity": "high",
+          "cwe": "CWE-347",
+          "source": "derived"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CRYPTO-02",
+          "name": "DES cipher",
+          "severity": "high",
+          "cwe": "CWE-327",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CRYPTO-01",
+          "name": "MD5/SHA1",
+          "severity": "medium",
+          "cwe": "CWE-327",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CRYPTO-02",
+          "name": "DES cipher",
+          "severity": "high",
+          "cwe": "CWE-327",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-RAND-01",
+          "name": "java.util.Random",
+          "severity": "medium",
+          "cwe": "CWE-338",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-TLS-01",
+          "name": "TrustAllCerts",
+          "severity": "critical",
+          "cwe": "CWE-295",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-TLS-02",
+          "name": "Hostname verifier bypass",
+          "severity": "critical",
+          "cwe": "CWE-295",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-JWT-01",
+          "name": "JWT none",
+          "severity": "critical",
+          "cwe": "CWE-347",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-JWT-02",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-01",
+          "name": "JWT none algorithm",
+          "severity": "critical",
+          "cwe": "CWE-347",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-02",
+          "name": "jwt.decode",
+          "severity": "high",
+          "cwe": "CWE-347",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-03",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-02",
+          "name": "AWS key pattern",
+          "severity": "critical",
+          "cwe": "CWE-798",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CRYPTO-01",
+          "name": "Weak hash",
+          "severity": "medium",
+          "cwe": "CWE-327",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-RAND-01",
+          "name": "Math.random",
+          "severity": "medium",
+          "cwe": "CWE-338",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-TLS-01",
+          "name": "TLS verification disabled",
+          "severity": "high",
+          "cwe": "CWE-295",
+          "source": "derived"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798",
+          "source": "derived"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SECRET-01",
+          "name": "Secret",
+          "severity": "high",
+          "cwe": "CWE-798",
+          "source": "derived"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-TLS-01",
+          "name": "TLS verify",
+          "severity": "medium",
+          "cwe": "CWE-295",
+          "source": "derived"
+        }
+      ]
+    },
+    {
+      "id": "A03:2021",
+      "name": "Injection",
+      "rule_count": 36,
+      "direct_count": 0,
+      "derived_count": 36,
+      "language_count": 5,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SQLI-01",
+          "name": "SQL via Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-89",
+          "source": "derived"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78",
+          "source": "derived"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-02",
+          "name": "Command Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-78",
+          "source": "derived"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SSRF-01",
+          "name": "HTTP user URL",
+          "severity": "critical",
+          "cwe": "CWE-918",
+          "source": "derived"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-TMPL-01",
+          "name": "text/template",
+          "severity": "high",
+          "cwe": "CWE-79",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-01",
+          "name": "Statement concat",
+          "severity": "critical",
+          "cwe": "CWE-89",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-02",
+          "name": "JPA query concat",
+          "severity": "critical",
+          "cwe": "CWE-89",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-01",
+          "name": "Runtime.exec",
+          "severity": "critical",
+          "cwe": "CWE-78",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-02",
+          "name": "ProcessBuilder concat",
+          "severity": "critical",
+          "cwe": "CWE-78",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SSRF-01",
+          "name": "Dynamic URL",
+          "severity": "critical",
+          "cwe": "CWE-918",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-LDAP-01",
+          "name": "LDAP concat",
+          "severity": "high",
+          "cwe": "CWE-90",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-PROCESS-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-HIB-01",
+          "name": "HQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-01",
+          "name": "innerHTML assignment",
+          "severity": "high",
+          "cwe": "CWE-79",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-02",
+          "name": "document.write",
+          "severity": "high",
+          "cwe": "CWE-79",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-03",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-04",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-DOMXSS-01",
+          "name": "eval(location)",
+          "severity": "critical",
+          "cwe": "CWE-95",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-EVAL-02",
+          "name": "new Function",
+          "severity": "critical",
+          "cwe": "CWE-95",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-01",
+          "name": "child_process exec",
+          "severity": "critical",
+          "cwe": "CWE-78",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-02",
+          "name": "spawn shell true",
+          "severity": "critical",
+          "cwe": "CWE-78",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-01",
+          "name": "SQL concatenation",
+          "severity": "critical",
+          "cwe": "CWE-89",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-02",
+          "name": "SQL template interpolation",
+          "severity": "critical",
+          "cwe": "CWE-89",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SSRF-01",
+          "name": "fetch tainted URL",
+          "severity": "critical",
+          "cwe": "CWE-918",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SSRF-02",
+          "name": "axios tainted URL",
+          "severity": "critical",
+          "cwe": "CWE-918",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-REACT-01",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-VUE-01",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79",
+          "source": "derived"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SQLI-01",
+          "name": "SQL variable",
+          "severity": "critical",
+          "cwe": "CWE-89",
+          "source": "derived"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-CMDI-01",
+          "name": "Shell execution",
+          "severity": "critical",
+          "cwe": "CWE-78",
+          "source": "derived"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95",
+          "source": "derived"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-XSS-01",
+          "name": "Unescaped echo",
+          "severity": "high",
+          "cwe": "CWE-79",
+          "source": "derived"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-LARAVEL-01",
+          "name": "Raw DB query",
+          "severity": "high",
+          "cwe": "CWE-89",
+          "source": "derived"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SQLI-01",
+          "name": "SQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89",
+          "source": "derived"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-CMDI-01",
+          "name": "os.system",
+          "severity": "critical",
+          "cwe": "CWE-78",
+          "source": "derived"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95",
+          "source": "derived"
+        }
+      ]
+    },
+    {
+      "id": "A04:2021",
+      "name": "Insecure Design",
+      "rule_count": 3,
+      "direct_count": 0,
+      "derived_count": 3,
+      "language_count": 2,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CTX-01",
+          "name": "HTTP without context",
+          "severity": "medium",
+          "cwe": "CWE-400",
+          "source": "derived"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-NET-01",
+          "name": "Server timeout",
+          "severity": "medium",
+          "cwe": "CWE-400",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SS-02",
+          "name": "permitAll",
+          "severity": "high",
+          "cwe": "CWE-306",
+          "source": "derived"
+        }
+      ]
+    },
+    {
+      "id": "A05:2021",
+      "name": "Security Misconfiguration",
+      "rule_count": 9,
+      "direct_count": 0,
+      "derived_count": 9,
+      "language_count": 3,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-XML-01",
+          "name": "XML parser",
+          "severity": "medium",
+          "cwe": "CWE-611",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-XXE-01",
+          "name": "DocumentBuilderFactory",
+          "severity": "high",
+          "cwe": "CWE-611",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-ACTUATOR-01",
+          "name": "Actuator wildcard",
+          "severity": "critical",
+          "cwe": "CWE-200",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-XML-01",
+          "name": "SAX parser",
+          "severity": "high",
+          "cwe": "CWE-611",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CORS-01",
+          "name": "CORS wildcard",
+          "severity": "critical",
+          "cwe": "CWE-942",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-H2-01",
+          "name": "H2 console enabled",
+          "severity": "high",
+          "cwe": "CWE-489",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SB-01",
+          "name": "Actuator exposure",
+          "severity": "critical",
+          "cwe": "CWE-200",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SB-02",
+          "name": "H2 console",
+          "severity": "high",
+          "cwe": "CWE-489",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-NEXT-01",
+          "name": "Env leak",
+          "severity": "high",
+          "cwe": "CWE-200",
+          "source": "derived"
+        }
+      ]
+    },
+    {
+      "id": "A06:2021",
+      "name": "Vulnerable Components",
+      "rule_count": 0,
+      "direct_count": 0,
+      "derived_count": 0,
+      "language_count": 0,
+      "rules": []
+    },
+    {
+      "id": "A07:2021",
+      "name": "Authentication Failures",
+      "rule_count": 16,
+      "direct_count": 0,
+      "derived_count": 16,
+      "language_count": 5,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-TLS-01",
+          "name": "TLS verification disabled",
+          "severity": "high",
+          "cwe": "CWE-295",
+          "source": "derived"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798",
+          "source": "derived"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-GIN-01",
+          "name": "Trusted proxies",
+          "severity": "medium",
+          "cwe": "CWE-346",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-TLS-01",
+          "name": "TrustAllCerts",
+          "severity": "critical",
+          "cwe": "CWE-295",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-TLS-02",
+          "name": "Hostname verifier bypass",
+          "severity": "critical",
+          "cwe": "CWE-295",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-JWT-02",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SS-02",
+          "name": "permitAll",
+          "severity": "high",
+          "cwe": "CWE-306",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-03",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-02",
+          "name": "AWS key pattern",
+          "severity": "critical",
+          "cwe": "CWE-798",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-TLS-01",
+          "name": "TLS verification disabled",
+          "severity": "high",
+          "cwe": "CWE-295",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-FW-AUTH-01",
+          "name": "Auth route needs rate limit",
+          "severity": "high",
+          "cwe": "CWE-307",
+          "source": "derived"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798",
+          "source": "derived"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SECRET-01",
+          "name": "Secret",
+          "severity": "high",
+          "cwe": "CWE-798",
+          "source": "derived"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-TLS-01",
+          "name": "TLS verify",
+          "severity": "medium",
+          "cwe": "CWE-295",
+          "source": "derived"
+        }
+      ]
+    },
+    {
+      "id": "A08:2021",
+      "name": "Integrity Failures",
+      "rule_count": 7,
+      "direct_count": 0,
+      "derived_count": 7,
+      "language_count": 5,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-GOB-01",
+          "name": "gob decoder",
+          "severity": "critical",
+          "cwe": "CWE-502",
+          "source": "derived"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-YAML-01",
+          "name": "YAML unmarshal",
+          "severity": "high",
+          "cwe": "CWE-502",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-DESER-01",
+          "name": "ObjectInputStream",
+          "severity": "critical",
+          "cwe": "CWE-502",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-DESER-02",
+          "name": "XMLDecoder",
+          "severity": "critical",
+          "cwe": "CWE-502",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-NODE-01",
+          "name": "Dynamic require",
+          "severity": "critical",
+          "cwe": "CWE-829",
+          "source": "derived"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-DESER-01",
+          "name": "unserialize",
+          "severity": "critical",
+          "cwe": "CWE-502",
+          "source": "derived"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-DESER-01",
+          "name": "pickle",
+          "severity": "critical",
+          "cwe": "CWE-502",
+          "source": "derived"
+        }
+      ]
+    },
+    {
+      "id": "A09:2021",
+      "name": "Logging Failures",
+      "rule_count": 4,
+      "direct_count": 0,
+      "derived_count": 4,
+      "language_count": 2,
+      "rules": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-LOG-01",
+          "name": "Log injection",
+          "severity": "low",
+          "cwe": "CWE-117",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-ACTUATOR-01",
+          "name": "Actuator wildcard",
+          "severity": "critical",
+          "cwe": "CWE-200",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SB-01",
+          "name": "Actuator exposure",
+          "severity": "critical",
+          "cwe": "CWE-200",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-NEXT-01",
+          "name": "Env leak",
+          "severity": "high",
+          "cwe": "CWE-200",
+          "source": "derived"
+        }
+      ]
+    },
+    {
+      "id": "A10:2021",
+      "name": "SSRF",
+      "rule_count": 4,
+      "direct_count": 0,
+      "derived_count": 4,
+      "language_count": 3,
+      "rules": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SSRF-01",
+          "name": "HTTP user URL",
+          "severity": "critical",
+          "cwe": "CWE-918",
+          "source": "derived"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SSRF-01",
+          "name": "Dynamic URL",
+          "severity": "critical",
+          "cwe": "CWE-918",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SSRF-01",
+          "name": "fetch tainted URL",
+          "severity": "critical",
+          "cwe": "CWE-918",
+          "source": "derived"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SSRF-02",
+          "name": "axios tainted URL",
+          "severity": "critical",
+          "cwe": "CWE-918",
+          "source": "derived"
+        }
+      ]
+    }
+  ],
+  "by_category": {
+    "security": [
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-SQLI-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-CMDI-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-CMDI-02"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-PATH-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-SSRF-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-CRYPTO-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-RAND-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-TLS-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-SECRET-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-TMPL-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-DOS-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-UNSAFE-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-REDIR-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-GOB-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-XML-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-JWT-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-JWT-02"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-CTX-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-YAML-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-SEC-CRYPTO-02"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-GIN-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-ECHO-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-FIBER-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-NET-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-SQLI-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-SQLI-02"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-CMDI-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-CMDI-02"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-DESER-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-XXE-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-PATH-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-SSRF-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-SPEL-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-CRYPTO-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-CRYPTO-02"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-RAND-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-TLS-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-TLS-02"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-JWT-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-JWT-02"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-SECRET-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-LOG-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-LDAP-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-CSRF-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-ACTUATOR-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-XML-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-REFLECT-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-CORS-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-XPATH-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-DESER-02"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-STRUTS-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-PASSWORD-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-H2-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SEC-PROCESS-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SB-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SB-02"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SS-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-SS-02"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-HIB-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-STR-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-XSS-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-XSS-02"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-XSS-03"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-XSS-04"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-DOMXSS-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-EVAL-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-EVAL-02"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-PROTO-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-CMDI-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-CMDI-02"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-SQLI-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-SQLI-02"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-SSRF-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-SSRF-02"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-JWT-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-JWT-02"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-JWT-03"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-SECRET-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-SECRET-02"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-CRYPTO-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-RAND-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-TLS-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-PATH-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-SEC-REDIR-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-FW-AUTH-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-REACT-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-VUE-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-NEXT-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-NODE-01"
+      },
+      {
+        "language": "php",
+        "rule_id": "PHP-SEC-SQLI-01"
+      },
+      {
+        "language": "php",
+        "rule_id": "PHP-SEC-CMDI-01"
+      },
+      {
+        "language": "php",
+        "rule_id": "PHP-SEC-EVAL-01"
+      },
+      {
+        "language": "php",
+        "rule_id": "PHP-SEC-DESER-01"
+      },
+      {
+        "language": "php",
+        "rule_id": "PHP-SEC-XSS-01"
+      },
+      {
+        "language": "php",
+        "rule_id": "PHP-SEC-SECRET-01"
+      },
+      {
+        "language": "php",
+        "rule_id": "PHP-SEC-PATH-01"
+      },
+      {
+        "language": "php",
+        "rule_id": "PHP-LARAVEL-01"
+      },
+      {
+        "language": "python",
+        "rule_id": "PY-SEC-SQLI-01"
+      },
+      {
+        "language": "python",
+        "rule_id": "PY-SEC-CMDI-01"
+      },
+      {
+        "language": "python",
+        "rule_id": "PY-SEC-EVAL-01"
+      },
+      {
+        "language": "python",
+        "rule_id": "PY-SEC-DESER-01"
+      },
+      {
+        "language": "python",
+        "rule_id": "PY-SEC-SECRET-01"
+      },
+      {
+        "language": "python",
+        "rule_id": "PY-SEC-PATH-01"
+      },
+      {
+        "language": "python",
+        "rule_id": "PY-SEC-TLS-01"
+      }
+    ],
+    "engineering": [
+      {
+        "language": "go",
+        "rule_id": "GO-ENG-01"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-ENG-02"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-ENG-03"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-ENG-04"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-ENG-05"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-ENG-06"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-ENG-07"
+      },
+      {
+        "language": "go",
+        "rule_id": "GO-ENG-08"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-ENG-STRING-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-ENG-CATCH-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-ENG-CATCH-02"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-ENG-RESOURCE-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-ENG-SYSTEM-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-ENG-RANDOM-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-ENG-TODO-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-ENG-WILD-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-ENG-SLEEP-01"
+      },
+      {
+        "language": "java",
+        "rule_id": "JAVA-ENG-GENERIC-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-ENG-EQ-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-ENG-VAR-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-ENG-LOG-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-ENG-JSON-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-ENG-ANY-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-ENG-INDEX-KEY-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-ENG-TODO-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-ENG-PROMISE-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-ENG-RANDOM-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-ENG-LOOP-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-ENG-ASYNC-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-ENG-HTTP-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-ENG-MUTATE-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-ENG-OPTIONAL-01"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-ENG-TODO-02"
+      },
+      {
+        "language": "javascript",
+        "rule_id": "JS-REACT-02"
+      },
+      {
+        "language": "php",
+        "rule_id": "PHP-ENG-TODO"
+      },
+      {
+        "language": "php",
+        "rule_id": "PHP-ENG-DIE"
+      },
+      {
+        "language": "python",
+        "rule_id": "PY-ENG-EXCEPT"
+      },
+      {
+        "language": "python",
+        "rule_id": "PY-ENG-TODO"
+      }
+    ]
+  },
+  "cross_links": {
+    "GO-SEC-SQLI-01": {
+      "cwe": "CWE-89",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-01",
+          "name": "Statement concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-02",
+          "name": "JPA query concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-HIB-01",
+          "name": "HQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-01",
+          "name": "SQL concatenation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-02",
+          "name": "SQL template interpolation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SQLI-01",
+          "name": "SQL variable",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-LARAVEL-01",
+          "name": "Raw DB query",
+          "severity": "high",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SQLI-01",
+          "name": "SQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        }
+      ]
+    },
+    "JAVA-SEC-SQLI-01": {
+      "cwe": "CWE-89",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SQLI-01",
+          "name": "SQL via Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-02",
+          "name": "JPA query concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-HIB-01",
+          "name": "HQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-01",
+          "name": "SQL concatenation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-02",
+          "name": "SQL template interpolation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SQLI-01",
+          "name": "SQL variable",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-LARAVEL-01",
+          "name": "Raw DB query",
+          "severity": "high",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SQLI-01",
+          "name": "SQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        }
+      ]
+    },
+    "JAVA-SEC-SQLI-02": {
+      "cwe": "CWE-89",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SQLI-01",
+          "name": "SQL via Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-01",
+          "name": "Statement concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-HIB-01",
+          "name": "HQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-01",
+          "name": "SQL concatenation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-02",
+          "name": "SQL template interpolation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SQLI-01",
+          "name": "SQL variable",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-LARAVEL-01",
+          "name": "Raw DB query",
+          "severity": "high",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SQLI-01",
+          "name": "SQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        }
+      ]
+    },
+    "JAVA-HIB-01": {
+      "cwe": "CWE-89",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SQLI-01",
+          "name": "SQL via Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-01",
+          "name": "Statement concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-02",
+          "name": "JPA query concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-01",
+          "name": "SQL concatenation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-02",
+          "name": "SQL template interpolation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SQLI-01",
+          "name": "SQL variable",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-LARAVEL-01",
+          "name": "Raw DB query",
+          "severity": "high",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SQLI-01",
+          "name": "SQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        }
+      ]
+    },
+    "JS-SEC-SQLI-01": {
+      "cwe": "CWE-89",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SQLI-01",
+          "name": "SQL via Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-01",
+          "name": "Statement concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-02",
+          "name": "JPA query concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-HIB-01",
+          "name": "HQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-02",
+          "name": "SQL template interpolation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SQLI-01",
+          "name": "SQL variable",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-LARAVEL-01",
+          "name": "Raw DB query",
+          "severity": "high",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SQLI-01",
+          "name": "SQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        }
+      ]
+    },
+    "JS-SEC-SQLI-02": {
+      "cwe": "CWE-89",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SQLI-01",
+          "name": "SQL via Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-01",
+          "name": "Statement concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-02",
+          "name": "JPA query concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-HIB-01",
+          "name": "HQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-01",
+          "name": "SQL concatenation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SQLI-01",
+          "name": "SQL variable",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-LARAVEL-01",
+          "name": "Raw DB query",
+          "severity": "high",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SQLI-01",
+          "name": "SQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        }
+      ]
+    },
+    "PHP-SEC-SQLI-01": {
+      "cwe": "CWE-89",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SQLI-01",
+          "name": "SQL via Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-01",
+          "name": "Statement concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-02",
+          "name": "JPA query concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-HIB-01",
+          "name": "HQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-01",
+          "name": "SQL concatenation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-02",
+          "name": "SQL template interpolation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-LARAVEL-01",
+          "name": "Raw DB query",
+          "severity": "high",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SQLI-01",
+          "name": "SQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        }
+      ]
+    },
+    "PHP-LARAVEL-01": {
+      "cwe": "CWE-89",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SQLI-01",
+          "name": "SQL via Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-01",
+          "name": "Statement concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-02",
+          "name": "JPA query concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-HIB-01",
+          "name": "HQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-01",
+          "name": "SQL concatenation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-02",
+          "name": "SQL template interpolation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SQLI-01",
+          "name": "SQL variable",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SQLI-01",
+          "name": "SQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        }
+      ]
+    },
+    "PY-SEC-SQLI-01": {
+      "cwe": "CWE-89",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SQLI-01",
+          "name": "SQL via Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-01",
+          "name": "Statement concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SQLI-02",
+          "name": "JPA query concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-HIB-01",
+          "name": "HQL concat",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-01",
+          "name": "SQL concatenation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SQLI-02",
+          "name": "SQL template interpolation",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SQLI-01",
+          "name": "SQL variable",
+          "severity": "critical",
+          "cwe": "CWE-89"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-LARAVEL-01",
+          "name": "Raw DB query",
+          "severity": "high",
+          "cwe": "CWE-89"
+        }
+      ]
+    },
+    "GO-SEC-CMDI-01": {
+      "cwe": "CWE-78",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-02",
+          "name": "Command Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-01",
+          "name": "Runtime.exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-02",
+          "name": "ProcessBuilder concat",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-PROCESS-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-01",
+          "name": "child_process exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-02",
+          "name": "spawn shell true",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-CMDI-01",
+          "name": "Shell execution",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-CMDI-01",
+          "name": "os.system",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        }
+      ]
+    },
+    "GO-SEC-CMDI-02": {
+      "cwe": "CWE-78",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-01",
+          "name": "Runtime.exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-02",
+          "name": "ProcessBuilder concat",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-PROCESS-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-01",
+          "name": "child_process exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-02",
+          "name": "spawn shell true",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-CMDI-01",
+          "name": "Shell execution",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-CMDI-01",
+          "name": "os.system",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        }
+      ]
+    },
+    "JAVA-SEC-CMDI-01": {
+      "cwe": "CWE-78",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-02",
+          "name": "Command Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-02",
+          "name": "ProcessBuilder concat",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-PROCESS-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-01",
+          "name": "child_process exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-02",
+          "name": "spawn shell true",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-CMDI-01",
+          "name": "Shell execution",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-CMDI-01",
+          "name": "os.system",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        }
+      ]
+    },
+    "JAVA-SEC-CMDI-02": {
+      "cwe": "CWE-78",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-02",
+          "name": "Command Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-01",
+          "name": "Runtime.exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-PROCESS-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-01",
+          "name": "child_process exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-02",
+          "name": "spawn shell true",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-CMDI-01",
+          "name": "Shell execution",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-CMDI-01",
+          "name": "os.system",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        }
+      ]
+    },
+    "JAVA-SEC-PROCESS-01": {
+      "cwe": "CWE-78",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-02",
+          "name": "Command Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-01",
+          "name": "Runtime.exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-02",
+          "name": "ProcessBuilder concat",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-01",
+          "name": "child_process exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-02",
+          "name": "spawn shell true",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-CMDI-01",
+          "name": "Shell execution",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-CMDI-01",
+          "name": "os.system",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        }
+      ]
+    },
+    "JS-SEC-CMDI-01": {
+      "cwe": "CWE-78",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-02",
+          "name": "Command Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-01",
+          "name": "Runtime.exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-02",
+          "name": "ProcessBuilder concat",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-PROCESS-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-02",
+          "name": "spawn shell true",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-CMDI-01",
+          "name": "Shell execution",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-CMDI-01",
+          "name": "os.system",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        }
+      ]
+    },
+    "JS-SEC-CMDI-02": {
+      "cwe": "CWE-78",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-02",
+          "name": "Command Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-01",
+          "name": "Runtime.exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-02",
+          "name": "ProcessBuilder concat",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-PROCESS-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-01",
+          "name": "child_process exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-CMDI-01",
+          "name": "Shell execution",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-CMDI-01",
+          "name": "os.system",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        }
+      ]
+    },
+    "PHP-SEC-CMDI-01": {
+      "cwe": "CWE-78",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-02",
+          "name": "Command Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-01",
+          "name": "Runtime.exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-02",
+          "name": "ProcessBuilder concat",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-PROCESS-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-01",
+          "name": "child_process exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-02",
+          "name": "spawn shell true",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-CMDI-01",
+          "name": "os.system",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        }
+      ]
+    },
+    "PY-SEC-CMDI-01": {
+      "cwe": "CWE-78",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CMDI-02",
+          "name": "Command Sprintf",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-01",
+          "name": "Runtime.exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CMDI-02",
+          "name": "ProcessBuilder concat",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-PROCESS-01",
+          "name": "Shell command",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-01",
+          "name": "child_process exec",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CMDI-02",
+          "name": "spawn shell true",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-CMDI-01",
+          "name": "Shell execution",
+          "severity": "critical",
+          "cwe": "CWE-78"
+        }
+      ]
+    },
+    "GO-SEC-PATH-01": {
+      "cwe": "CWE-22",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-PATH-01",
+          "name": "File concat",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-PATH-01",
+          "name": "Tainted fs path",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-PATH-01",
+          "name": "File input path",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-PATH-01",
+          "name": "Traversal",
+          "severity": "high",
+          "cwe": "CWE-22"
+        }
+      ]
+    },
+    "JAVA-SEC-PATH-01": {
+      "cwe": "CWE-22",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-PATH-01",
+          "name": "Path concat",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-PATH-01",
+          "name": "Tainted fs path",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-PATH-01",
+          "name": "File input path",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-PATH-01",
+          "name": "Traversal",
+          "severity": "high",
+          "cwe": "CWE-22"
+        }
+      ]
+    },
+    "JS-SEC-PATH-01": {
+      "cwe": "CWE-22",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-PATH-01",
+          "name": "Path concat",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-PATH-01",
+          "name": "File concat",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-PATH-01",
+          "name": "File input path",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-PATH-01",
+          "name": "Traversal",
+          "severity": "high",
+          "cwe": "CWE-22"
+        }
+      ]
+    },
+    "PHP-SEC-PATH-01": {
+      "cwe": "CWE-22",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-PATH-01",
+          "name": "Path concat",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-PATH-01",
+          "name": "File concat",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-PATH-01",
+          "name": "Tainted fs path",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-PATH-01",
+          "name": "Traversal",
+          "severity": "high",
+          "cwe": "CWE-22"
+        }
+      ]
+    },
+    "PY-SEC-PATH-01": {
+      "cwe": "CWE-22",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-PATH-01",
+          "name": "Path concat",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-PATH-01",
+          "name": "File concat",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-PATH-01",
+          "name": "Tainted fs path",
+          "severity": "high",
+          "cwe": "CWE-22"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-PATH-01",
+          "name": "File input path",
+          "severity": "high",
+          "cwe": "CWE-22"
+        }
+      ]
+    },
+    "GO-SEC-SSRF-01": {
+      "cwe": "CWE-918",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SSRF-01",
+          "name": "Dynamic URL",
+          "severity": "critical",
+          "cwe": "CWE-918"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SSRF-01",
+          "name": "fetch tainted URL",
+          "severity": "critical",
+          "cwe": "CWE-918"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SSRF-02",
+          "name": "axios tainted URL",
+          "severity": "critical",
+          "cwe": "CWE-918"
+        }
+      ]
+    },
+    "JAVA-SEC-SSRF-01": {
+      "cwe": "CWE-918",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SSRF-01",
+          "name": "HTTP user URL",
+          "severity": "critical",
+          "cwe": "CWE-918"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SSRF-01",
+          "name": "fetch tainted URL",
+          "severity": "critical",
+          "cwe": "CWE-918"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SSRF-02",
+          "name": "axios tainted URL",
+          "severity": "critical",
+          "cwe": "CWE-918"
+        }
+      ]
+    },
+    "JS-SEC-SSRF-01": {
+      "cwe": "CWE-918",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SSRF-01",
+          "name": "HTTP user URL",
+          "severity": "critical",
+          "cwe": "CWE-918"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SSRF-01",
+          "name": "Dynamic URL",
+          "severity": "critical",
+          "cwe": "CWE-918"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SSRF-02",
+          "name": "axios tainted URL",
+          "severity": "critical",
+          "cwe": "CWE-918"
+        }
+      ]
+    },
+    "JS-SEC-SSRF-02": {
+      "cwe": "CWE-918",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SSRF-01",
+          "name": "HTTP user URL",
+          "severity": "critical",
+          "cwe": "CWE-918"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SSRF-01",
+          "name": "Dynamic URL",
+          "severity": "critical",
+          "cwe": "CWE-918"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SSRF-01",
+          "name": "fetch tainted URL",
+          "severity": "critical",
+          "cwe": "CWE-918"
+        }
+      ]
+    },
+    "GO-SEC-CRYPTO-01": {
+      "cwe": "CWE-327",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CRYPTO-02",
+          "name": "DES cipher",
+          "severity": "high",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CRYPTO-01",
+          "name": "MD5/SHA1",
+          "severity": "medium",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CRYPTO-02",
+          "name": "DES cipher",
+          "severity": "high",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CRYPTO-01",
+          "name": "Weak hash",
+          "severity": "medium",
+          "cwe": "CWE-327"
+        }
+      ]
+    },
+    "GO-SEC-CRYPTO-02": {
+      "cwe": "CWE-327",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CRYPTO-01",
+          "name": "Weak hash",
+          "severity": "medium",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CRYPTO-01",
+          "name": "MD5/SHA1",
+          "severity": "medium",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CRYPTO-02",
+          "name": "DES cipher",
+          "severity": "high",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CRYPTO-01",
+          "name": "Weak hash",
+          "severity": "medium",
+          "cwe": "CWE-327"
+        }
+      ]
+    },
+    "JAVA-SEC-CRYPTO-01": {
+      "cwe": "CWE-327",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CRYPTO-01",
+          "name": "Weak hash",
+          "severity": "medium",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CRYPTO-02",
+          "name": "DES cipher",
+          "severity": "high",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CRYPTO-02",
+          "name": "DES cipher",
+          "severity": "high",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CRYPTO-01",
+          "name": "Weak hash",
+          "severity": "medium",
+          "cwe": "CWE-327"
+        }
+      ]
+    },
+    "JAVA-SEC-CRYPTO-02": {
+      "cwe": "CWE-327",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CRYPTO-01",
+          "name": "Weak hash",
+          "severity": "medium",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CRYPTO-02",
+          "name": "DES cipher",
+          "severity": "high",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CRYPTO-01",
+          "name": "MD5/SHA1",
+          "severity": "medium",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-CRYPTO-01",
+          "name": "Weak hash",
+          "severity": "medium",
+          "cwe": "CWE-327"
+        }
+      ]
+    },
+    "JS-SEC-CRYPTO-01": {
+      "cwe": "CWE-327",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CRYPTO-01",
+          "name": "Weak hash",
+          "severity": "medium",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CRYPTO-02",
+          "name": "DES cipher",
+          "severity": "high",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CRYPTO-01",
+          "name": "MD5/SHA1",
+          "severity": "medium",
+          "cwe": "CWE-327"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CRYPTO-02",
+          "name": "DES cipher",
+          "severity": "high",
+          "cwe": "CWE-327"
+        }
+      ]
+    },
+    "GO-SEC-RAND-01": {
+      "cwe": "CWE-338",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-RAND-01",
+          "name": "java.util.Random",
+          "severity": "medium",
+          "cwe": "CWE-338"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-RAND-01",
+          "name": "Math.random",
+          "severity": "medium",
+          "cwe": "CWE-338"
+        }
+      ]
+    },
+    "JAVA-SEC-RAND-01": {
+      "cwe": "CWE-338",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-RAND-01",
+          "name": "math/rand",
+          "severity": "medium",
+          "cwe": "CWE-338"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-RAND-01",
+          "name": "Math.random",
+          "severity": "medium",
+          "cwe": "CWE-338"
+        }
+      ]
+    },
+    "JS-SEC-RAND-01": {
+      "cwe": "CWE-338",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-RAND-01",
+          "name": "math/rand",
+          "severity": "medium",
+          "cwe": "CWE-338"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-RAND-01",
+          "name": "java.util.Random",
+          "severity": "medium",
+          "cwe": "CWE-338"
+        }
+      ]
+    },
+    "GO-SEC-TLS-01": {
+      "cwe": "CWE-295",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-TLS-01",
+          "name": "TrustAllCerts",
+          "severity": "critical",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-TLS-02",
+          "name": "Hostname verifier bypass",
+          "severity": "critical",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-TLS-01",
+          "name": "TLS verification disabled",
+          "severity": "high",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-TLS-01",
+          "name": "TLS verify",
+          "severity": "medium",
+          "cwe": "CWE-295"
+        }
+      ]
+    },
+    "JAVA-SEC-TLS-01": {
+      "cwe": "CWE-295",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-TLS-01",
+          "name": "TLS verification disabled",
+          "severity": "high",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-TLS-02",
+          "name": "Hostname verifier bypass",
+          "severity": "critical",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-TLS-01",
+          "name": "TLS verification disabled",
+          "severity": "high",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-TLS-01",
+          "name": "TLS verify",
+          "severity": "medium",
+          "cwe": "CWE-295"
+        }
+      ]
+    },
+    "JAVA-SEC-TLS-02": {
+      "cwe": "CWE-295",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-TLS-01",
+          "name": "TLS verification disabled",
+          "severity": "high",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-TLS-01",
+          "name": "TrustAllCerts",
+          "severity": "critical",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-TLS-01",
+          "name": "TLS verification disabled",
+          "severity": "high",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-TLS-01",
+          "name": "TLS verify",
+          "severity": "medium",
+          "cwe": "CWE-295"
+        }
+      ]
+    },
+    "JS-SEC-TLS-01": {
+      "cwe": "CWE-295",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-TLS-01",
+          "name": "TLS verification disabled",
+          "severity": "high",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-TLS-01",
+          "name": "TrustAllCerts",
+          "severity": "critical",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-TLS-02",
+          "name": "Hostname verifier bypass",
+          "severity": "critical",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-TLS-01",
+          "name": "TLS verify",
+          "severity": "medium",
+          "cwe": "CWE-295"
+        }
+      ]
+    },
+    "PY-SEC-TLS-01": {
+      "cwe": "CWE-295",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-TLS-01",
+          "name": "TLS verification disabled",
+          "severity": "high",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-TLS-01",
+          "name": "TrustAllCerts",
+          "severity": "critical",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-TLS-02",
+          "name": "Hostname verifier bypass",
+          "severity": "critical",
+          "cwe": "CWE-295"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-TLS-01",
+          "name": "TLS verification disabled",
+          "severity": "high",
+          "cwe": "CWE-295"
+        }
+      ]
+    },
+    "GO-SEC-SECRET-01": {
+      "cwe": "CWE-798",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-JWT-02",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-03",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-02",
+          "name": "AWS key pattern",
+          "severity": "critical",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SECRET-01",
+          "name": "Secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        }
+      ]
+    },
+    "JAVA-SEC-JWT-02": {
+      "cwe": "CWE-798",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-03",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-02",
+          "name": "AWS key pattern",
+          "severity": "critical",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SECRET-01",
+          "name": "Secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        }
+      ]
+    },
+    "JAVA-SEC-SECRET-01": {
+      "cwe": "CWE-798",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-JWT-02",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-03",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-02",
+          "name": "AWS key pattern",
+          "severity": "critical",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SECRET-01",
+          "name": "Secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        }
+      ]
+    },
+    "JS-SEC-JWT-03": {
+      "cwe": "CWE-798",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-JWT-02",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-02",
+          "name": "AWS key pattern",
+          "severity": "critical",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SECRET-01",
+          "name": "Secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        }
+      ]
+    },
+    "JS-SEC-SECRET-01": {
+      "cwe": "CWE-798",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-JWT-02",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-03",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-02",
+          "name": "AWS key pattern",
+          "severity": "critical",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SECRET-01",
+          "name": "Secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        }
+      ]
+    },
+    "JS-SEC-SECRET-02": {
+      "cwe": "CWE-798",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-JWT-02",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-03",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SECRET-01",
+          "name": "Secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        }
+      ]
+    },
+    "PHP-SEC-SECRET-01": {
+      "cwe": "CWE-798",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-JWT-02",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-03",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-02",
+          "name": "AWS key pattern",
+          "severity": "critical",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-SECRET-01",
+          "name": "Secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        }
+      ]
+    },
+    "PY-SEC-SECRET-01": {
+      "cwe": "CWE-798",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-JWT-02",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-03",
+          "name": "JWT hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-SECRET-02",
+          "name": "AWS key pattern",
+          "severity": "critical",
+          "cwe": "CWE-798"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-SECRET-01",
+          "name": "Hardcoded secret",
+          "severity": "high",
+          "cwe": "CWE-798"
+        }
+      ]
+    },
+    "GO-SEC-TMPL-01": {
+      "cwe": "CWE-79",
+      "similar": [
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-01",
+          "name": "innerHTML assignment",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-02",
+          "name": "document.write",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-03",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-04",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-REACT-01",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-VUE-01",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-XSS-01",
+          "name": "Unescaped echo",
+          "severity": "high",
+          "cwe": "CWE-79"
+        }
+      ]
+    },
+    "JS-SEC-XSS-01": {
+      "cwe": "CWE-79",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-TMPL-01",
+          "name": "text/template",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-02",
+          "name": "document.write",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-03",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-04",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-REACT-01",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-VUE-01",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-XSS-01",
+          "name": "Unescaped echo",
+          "severity": "high",
+          "cwe": "CWE-79"
+        }
+      ]
+    },
+    "JS-SEC-XSS-02": {
+      "cwe": "CWE-79",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-TMPL-01",
+          "name": "text/template",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-01",
+          "name": "innerHTML assignment",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-03",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-04",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-REACT-01",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-VUE-01",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-XSS-01",
+          "name": "Unescaped echo",
+          "severity": "high",
+          "cwe": "CWE-79"
+        }
+      ]
+    },
+    "JS-SEC-XSS-03": {
+      "cwe": "CWE-79",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-TMPL-01",
+          "name": "text/template",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-01",
+          "name": "innerHTML assignment",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-02",
+          "name": "document.write",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-04",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-REACT-01",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-VUE-01",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-XSS-01",
+          "name": "Unescaped echo",
+          "severity": "high",
+          "cwe": "CWE-79"
+        }
+      ]
+    },
+    "JS-SEC-XSS-04": {
+      "cwe": "CWE-79",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-TMPL-01",
+          "name": "text/template",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-01",
+          "name": "innerHTML assignment",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-02",
+          "name": "document.write",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-03",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-REACT-01",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-VUE-01",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-XSS-01",
+          "name": "Unescaped echo",
+          "severity": "high",
+          "cwe": "CWE-79"
+        }
+      ]
+    },
+    "JS-REACT-01": {
+      "cwe": "CWE-79",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-TMPL-01",
+          "name": "text/template",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-01",
+          "name": "innerHTML assignment",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-02",
+          "name": "document.write",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-03",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-04",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-VUE-01",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-XSS-01",
+          "name": "Unescaped echo",
+          "severity": "high",
+          "cwe": "CWE-79"
+        }
+      ]
+    },
+    "JS-VUE-01": {
+      "cwe": "CWE-79",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-TMPL-01",
+          "name": "text/template",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-01",
+          "name": "innerHTML assignment",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-02",
+          "name": "document.write",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-03",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-04",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-REACT-01",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-XSS-01",
+          "name": "Unescaped echo",
+          "severity": "high",
+          "cwe": "CWE-79"
+        }
+      ]
+    },
+    "PHP-SEC-XSS-01": {
+      "cwe": "CWE-79",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-TMPL-01",
+          "name": "text/template",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-01",
+          "name": "innerHTML assignment",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-02",
+          "name": "document.write",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-03",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-XSS-04",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-REACT-01",
+          "name": "dangerouslySetInnerHTML",
+          "severity": "high",
+          "cwe": "CWE-79"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-VUE-01",
+          "name": "v-html",
+          "severity": "high",
+          "cwe": "CWE-79"
+        }
+      ]
+    },
+    "GO-SEC-DOS-01": {
+      "cwe": "CWE-770",
+      "similar": []
+    },
+    "GO-SEC-UNSAFE-01": {
+      "cwe": "CWE-787",
+      "similar": []
+    },
+    "GO-SEC-REDIR-01": {
+      "cwe": "CWE-601",
+      "similar": [
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-REDIR-01",
+          "name": "Open redirect",
+          "severity": "medium",
+          "cwe": "CWE-601"
+        }
+      ]
+    },
+    "JS-SEC-REDIR-01": {
+      "cwe": "CWE-601",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-REDIR-01",
+          "name": "Open redirect",
+          "severity": "medium",
+          "cwe": "CWE-601"
+        }
+      ]
+    },
+    "GO-SEC-GOB-01": {
+      "cwe": "CWE-502",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-YAML-01",
+          "name": "YAML unmarshal",
+          "severity": "high",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-DESER-01",
+          "name": "ObjectInputStream",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-DESER-02",
+          "name": "XMLDecoder",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-DESER-01",
+          "name": "unserialize",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-DESER-01",
+          "name": "pickle",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        }
+      ]
+    },
+    "GO-SEC-YAML-01": {
+      "cwe": "CWE-502",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-GOB-01",
+          "name": "gob decoder",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-DESER-01",
+          "name": "ObjectInputStream",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-DESER-02",
+          "name": "XMLDecoder",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-DESER-01",
+          "name": "unserialize",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-DESER-01",
+          "name": "pickle",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        }
+      ]
+    },
+    "JAVA-SEC-DESER-01": {
+      "cwe": "CWE-502",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-GOB-01",
+          "name": "gob decoder",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-YAML-01",
+          "name": "YAML unmarshal",
+          "severity": "high",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-DESER-02",
+          "name": "XMLDecoder",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-DESER-01",
+          "name": "unserialize",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-DESER-01",
+          "name": "pickle",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        }
+      ]
+    },
+    "JAVA-SEC-DESER-02": {
+      "cwe": "CWE-502",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-GOB-01",
+          "name": "gob decoder",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-YAML-01",
+          "name": "YAML unmarshal",
+          "severity": "high",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-DESER-01",
+          "name": "ObjectInputStream",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-DESER-01",
+          "name": "unserialize",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-DESER-01",
+          "name": "pickle",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        }
+      ]
+    },
+    "PHP-SEC-DESER-01": {
+      "cwe": "CWE-502",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-GOB-01",
+          "name": "gob decoder",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-YAML-01",
+          "name": "YAML unmarshal",
+          "severity": "high",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-DESER-01",
+          "name": "ObjectInputStream",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-DESER-02",
+          "name": "XMLDecoder",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-DESER-01",
+          "name": "pickle",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        }
+      ]
+    },
+    "PY-SEC-DESER-01": {
+      "cwe": "CWE-502",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-GOB-01",
+          "name": "gob decoder",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-YAML-01",
+          "name": "YAML unmarshal",
+          "severity": "high",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-DESER-01",
+          "name": "ObjectInputStream",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-DESER-02",
+          "name": "XMLDecoder",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-DESER-01",
+          "name": "unserialize",
+          "severity": "critical",
+          "cwe": "CWE-502"
+        }
+      ]
+    },
+    "GO-SEC-XML-01": {
+      "cwe": "CWE-611",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-XXE-01",
+          "name": "DocumentBuilderFactory",
+          "severity": "high",
+          "cwe": "CWE-611"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-XML-01",
+          "name": "SAX parser",
+          "severity": "high",
+          "cwe": "CWE-611"
+        }
+      ]
+    },
+    "JAVA-SEC-XXE-01": {
+      "cwe": "CWE-611",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-XML-01",
+          "name": "XML parser",
+          "severity": "medium",
+          "cwe": "CWE-611"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-XML-01",
+          "name": "SAX parser",
+          "severity": "high",
+          "cwe": "CWE-611"
+        }
+      ]
+    },
+    "JAVA-SEC-XML-01": {
+      "cwe": "CWE-611",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-XML-01",
+          "name": "XML parser",
+          "severity": "medium",
+          "cwe": "CWE-611"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-XXE-01",
+          "name": "DocumentBuilderFactory",
+          "severity": "high",
+          "cwe": "CWE-611"
+        }
+      ]
+    },
+    "GO-SEC-JWT-01": {
+      "cwe": "CWE-347",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-JWT-02",
+          "name": "JWT unverified",
+          "severity": "high",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-JWT-01",
+          "name": "JWT none",
+          "severity": "critical",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-01",
+          "name": "JWT none algorithm",
+          "severity": "critical",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-02",
+          "name": "jwt.decode",
+          "severity": "high",
+          "cwe": "CWE-347"
+        }
+      ]
+    },
+    "GO-SEC-JWT-02": {
+      "cwe": "CWE-347",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-JWT-01",
+          "name": "JWT none",
+          "severity": "critical",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-JWT-01",
+          "name": "JWT none",
+          "severity": "critical",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-01",
+          "name": "JWT none algorithm",
+          "severity": "critical",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-02",
+          "name": "jwt.decode",
+          "severity": "high",
+          "cwe": "CWE-347"
+        }
+      ]
+    },
+    "JAVA-SEC-JWT-01": {
+      "cwe": "CWE-347",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-JWT-01",
+          "name": "JWT none",
+          "severity": "critical",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-JWT-02",
+          "name": "JWT unverified",
+          "severity": "high",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-01",
+          "name": "JWT none algorithm",
+          "severity": "critical",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-02",
+          "name": "jwt.decode",
+          "severity": "high",
+          "cwe": "CWE-347"
+        }
+      ]
+    },
+    "JS-SEC-JWT-01": {
+      "cwe": "CWE-347",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-JWT-01",
+          "name": "JWT none",
+          "severity": "critical",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-JWT-02",
+          "name": "JWT unverified",
+          "severity": "high",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-JWT-01",
+          "name": "JWT none",
+          "severity": "critical",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-02",
+          "name": "jwt.decode",
+          "severity": "high",
+          "cwe": "CWE-347"
+        }
+      ]
+    },
+    "JS-SEC-JWT-02": {
+      "cwe": "CWE-347",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-JWT-01",
+          "name": "JWT none",
+          "severity": "critical",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-JWT-02",
+          "name": "JWT unverified",
+          "severity": "high",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-JWT-01",
+          "name": "JWT none",
+          "severity": "critical",
+          "cwe": "CWE-347"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-JWT-01",
+          "name": "JWT none algorithm",
+          "severity": "critical",
+          "cwe": "CWE-347"
+        }
+      ]
+    },
+    "GO-SEC-CTX-01": {
+      "cwe": "CWE-400",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-NET-01",
+          "name": "Server timeout",
+          "severity": "medium",
+          "cwe": "CWE-400"
+        }
+      ]
+    },
+    "GO-NET-01": {
+      "cwe": "CWE-400",
+      "similar": [
+        {
+          "language": "go",
+          "rule_id": "GO-SEC-CTX-01",
+          "name": "HTTP without context",
+          "severity": "medium",
+          "cwe": "CWE-400"
+        }
+      ]
+    },
+    "GO-GIN-01": {
+      "cwe": "CWE-346",
+      "similar": []
+    },
+    "JAVA-SEC-SPEL-01": {
+      "cwe": "CWE-917",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-STRUTS-01",
+          "name": "OGNL",
+          "severity": "critical",
+          "cwe": "CWE-917"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-STR-01",
+          "name": "OGNL",
+          "severity": "critical",
+          "cwe": "CWE-917"
+        }
+      ]
+    },
+    "JAVA-SEC-STRUTS-01": {
+      "cwe": "CWE-917",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SPEL-01",
+          "name": "SpEL parser",
+          "severity": "critical",
+          "cwe": "CWE-917"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-STR-01",
+          "name": "OGNL",
+          "severity": "critical",
+          "cwe": "CWE-917"
+        }
+      ]
+    },
+    "JAVA-STR-01": {
+      "cwe": "CWE-917",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-SPEL-01",
+          "name": "SpEL parser",
+          "severity": "critical",
+          "cwe": "CWE-917"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-STRUTS-01",
+          "name": "OGNL",
+          "severity": "critical",
+          "cwe": "CWE-917"
+        }
+      ]
+    },
+    "JAVA-SEC-LOG-01": {
+      "cwe": "CWE-117",
+      "similar": []
+    },
+    "JAVA-SEC-LDAP-01": {
+      "cwe": "CWE-90",
+      "similar": []
+    },
+    "JAVA-SEC-CSRF-01": {
+      "cwe": "CWE-352",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SS-01",
+          "name": "CSRF disabled",
+          "severity": "high",
+          "cwe": "CWE-352"
+        }
+      ]
+    },
+    "JAVA-SS-01": {
+      "cwe": "CWE-352",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-CSRF-01",
+          "name": "CSRF disabled",
+          "severity": "high",
+          "cwe": "CWE-352"
+        }
+      ]
+    },
+    "JAVA-SEC-ACTUATOR-01": {
+      "cwe": "CWE-200",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SB-01",
+          "name": "Actuator exposure",
+          "severity": "critical",
+          "cwe": "CWE-200"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-NEXT-01",
+          "name": "Env leak",
+          "severity": "high",
+          "cwe": "CWE-200"
+        }
+      ]
+    },
+    "JAVA-SB-01": {
+      "cwe": "CWE-200",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-ACTUATOR-01",
+          "name": "Actuator wildcard",
+          "severity": "critical",
+          "cwe": "CWE-200"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-NEXT-01",
+          "name": "Env leak",
+          "severity": "high",
+          "cwe": "CWE-200"
+        }
+      ]
+    },
+    "JS-NEXT-01": {
+      "cwe": "CWE-200",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-ACTUATOR-01",
+          "name": "Actuator wildcard",
+          "severity": "critical",
+          "cwe": "CWE-200"
+        },
+        {
+          "language": "java",
+          "rule_id": "JAVA-SB-01",
+          "name": "Actuator exposure",
+          "severity": "critical",
+          "cwe": "CWE-200"
+        }
+      ]
+    },
+    "JAVA-SEC-REFLECT-01": {
+      "cwe": "CWE-470",
+      "similar": []
+    },
+    "JAVA-SEC-CORS-01": {
+      "cwe": "CWE-942",
+      "similar": []
+    },
+    "JAVA-SEC-XPATH-01": {
+      "cwe": "CWE-643",
+      "similar": []
+    },
+    "JAVA-SEC-PASSWORD-01": {
+      "cwe": "CWE-256",
+      "similar": []
+    },
+    "JAVA-SEC-H2-01": {
+      "cwe": "CWE-489",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SB-02",
+          "name": "H2 console",
+          "severity": "high",
+          "cwe": "CWE-489"
+        }
+      ]
+    },
+    "JAVA-SB-02": {
+      "cwe": "CWE-489",
+      "similar": [
+        {
+          "language": "java",
+          "rule_id": "JAVA-SEC-H2-01",
+          "name": "H2 console enabled",
+          "severity": "high",
+          "cwe": "CWE-489"
+        }
+      ]
+    },
+    "JAVA-SS-02": {
+      "cwe": "CWE-306",
+      "similar": []
+    },
+    "JS-SEC-DOMXSS-01": {
+      "cwe": "CWE-95",
+      "similar": [
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-EVAL-02",
+          "name": "new Function",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        }
+      ]
+    },
+    "JS-SEC-EVAL-01": {
+      "cwe": "CWE-95",
+      "similar": [
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-DOMXSS-01",
+          "name": "eval(location)",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-EVAL-02",
+          "name": "new Function",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        }
+      ]
+    },
+    "JS-SEC-EVAL-02": {
+      "cwe": "CWE-95",
+      "similar": [
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-DOMXSS-01",
+          "name": "eval(location)",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        }
+      ]
+    },
+    "PHP-SEC-EVAL-01": {
+      "cwe": "CWE-95",
+      "similar": [
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-DOMXSS-01",
+          "name": "eval(location)",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-EVAL-02",
+          "name": "new Function",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "python",
+          "rule_id": "PY-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        }
+      ]
+    },
+    "PY-SEC-EVAL-01": {
+      "cwe": "CWE-95",
+      "similar": [
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-DOMXSS-01",
+          "name": "eval(location)",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "javascript",
+          "rule_id": "JS-SEC-EVAL-02",
+          "name": "new Function",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        },
+        {
+          "language": "php",
+          "rule_id": "PHP-SEC-EVAL-01",
+          "name": "eval",
+          "severity": "critical",
+          "cwe": "CWE-95"
+        }
+      ]
+    },
+    "JS-SEC-PROTO-01": {
+      "cwe": "CWE-1321",
+      "similar": []
+    },
+    "JS-FW-AUTH-01": {
+      "cwe": "CWE-307",
+      "similar": []
+    },
+    "JS-NODE-01": {
+      "cwe": "CWE-829",
+      "similar": []
+    }
+  },
+  "online": {
+    "enabled": false,
+    "errors": []
+  }
+}

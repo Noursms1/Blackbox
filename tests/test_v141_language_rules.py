@@ -196,16 +196,20 @@ SAMPLE = {
 
 
 @pytest.fixture()
-def index_file():
-    path = cross_index._INDEX_FILE
-    path.parent.mkdir(parents=True, exist_ok=True)
+def index_file(tmp_path, monkeypatch):
+    """A throwaway index, never the one the package ships.
+
+    The first port of this fixture pointed `cross_index._INDEX_FILE` at the
+    packaged file and deleted it, so running the suite deleted a committed
+    artefact. It now redirects the module at a temporary path and leaves the
+    repository alone.
+    """
+
+    path = tmp_path / "cross_index.json"
+    monkeypatch.setattr(cross_index, "_INDEX_FILE", path)
     path.write_text(json.dumps(SAMPLE), encoding="utf-8")
     cross_index._CACHE.update(data=None, mtime=0)
     yield path
-    try:
-        path.unlink()
-    except OSError:
-        pass
     cross_index._CACHE.update(data=None, mtime=0)
 
 
@@ -303,3 +307,25 @@ def test_a_pack_finding_survives_where_no_flow_reaches_the_same_line():
 
     rows = [{"line": 9, "cwe": "CWE-502", "analysis": "rule_pack", "rule_id": "PY-SEC-DESER-01"}]
     assert _drop_superseded(rows) == rows
+
+
+def test_the_packaged_cross_index_is_in_the_repository_and_matches_the_packs():
+    """The index is generated, and a generated file that is not committed is a
+    feature that only exists on the machine that generated it.
+
+    This test reads the file the package ships, not a fixture, and compares its
+    counts to the registry, so an index that goes missing or stale fails here
+    rather than in a user's checkout.
+    """
+
+    index = Path(__file__).resolve().parent.parent / "blackbox" / "rules" / "_generated" / "cross_index.json"
+    assert index.exists(), "the packaged cross index is missing"
+    data = json.loads(index.read_text(encoding="utf-8"))
+    assert data["languages_count"] == len(registry.list_names())
+    assert data["rules_total"] == sum(len(_module(n).all_rules()) for n in registry.list_names())
+    assert len(data["by_cwe"]) == 25
+    assert len(data["by_owasp"]) == 10
+    # And the lookups work on the shipped file, not only on a fixture.
+    cross_index._CACHE.update(data=None, mtime=0)
+    assert cross_index.available()
+    assert cross_index.lookup_cwe("CWE-89")
