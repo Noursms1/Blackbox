@@ -70,6 +70,23 @@ rules.
 - **The success of an analysis tool is not the success of finding a
   vulnerability.** A positive finding is a reason to look, not a result.
 
+### Whose result it is
+
+The hunting methodology decides what is worth analysing. The control gate
+enforces whether a comparison is valid enough to move to the next stage.
+BLACKBOX analyses the impact of what reached it, and it does not grant
+legitimacy to a result that preceded its analysis.
+
+The sentence that binds the product description, in English, is this one:
+
+> The hunting methodology and control gates prevented invalid comparisons and
+> preserved UNDETERMINED as a distinct state. BLACKBOX was not invoked because no
+> valid divergence survived interpretation and reached impact analysis.
+
+We do not say that BLACKBOX prevented a 429 from becoming a finding. The gate did
+that, and a result that arrived before BLACKBOX was invoked is not BLACKBOX's
+result to claim.
+
 ## How a future addition is added
 
 A new capability enters as a row in the matrix, with all six columns filled and a

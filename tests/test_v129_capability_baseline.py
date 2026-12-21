@@ -46,6 +46,12 @@ STATES_IN_DOC = {"available", "python only", "re-scan only", "blocked"}
 
 # A claim is allowed only inside a sentence that negates it. Anything else is the
 # product saying more than it has proven.
+BINDING_SENTENCE = (
+    "The hunting methodology and control gates prevented invalid comparisons and preserved "
+    "UNDETERMINED as a distinct state. BLACKBOX was not invoked because no valid divergence "
+    "survived interpretation and reached impact analysis."
+)
+
 BANNED = [
     "hunts bounty vulnerabilities",
     "finds vulnerabilities",
@@ -58,6 +64,9 @@ BANNED = [
     "production-ready",
     "guaranteed",
     "complete coverage",
+    # The 429 case: the gate stopped it, not BLACKBOX.
+    "blackbox prevented",
+    "blackbox stopped",
 ]
 BANNED_WORD = re.compile(r"\bsecure\b")
 NEGATIONS = ["not", "never", "no ", "cannot", "can not", "without", "n't", "nor", "nothing"]
@@ -84,7 +93,10 @@ def _matrix() -> list[list[str]]:
 def _flat() -> str:
     """The document with its line wrapping removed, so a pinned sentence is
     checked as a sentence rather than as a line break."""
-    return re.sub(r"\s+", " ", _text())
+    # A quoted sentence is one sentence: the blockquote markers go before the
+    # line wrapping is collapsed, so a pinned sentence is checked as written.
+    text = re.sub(r"(?m)^>\s?", "", _text())
+    return re.sub(r"\s+", " ", text)
 
 
 def _sentences() -> list[str]:
@@ -193,6 +205,29 @@ def test_the_conclusion_and_the_engineering_decision_are_his_words():
     assert "Calibration stays closed until enough real runtime data exists." in flat
     assert "The success of an analysis tool is not the success of finding a vulnerability." in flat
     assert "A row without evidence is not proven" in flat
+
+
+def test_the_responsibility_split_is_his_and_the_binding_sentence_is_verbatim():
+    flat = _flat()
+
+    # The split, in his words.
+    assert "The hunting methodology decides what is worth analysing." in flat
+    assert (
+        "The control gate enforces whether a comparison is valid enough to move to the next stage."
+    ) in flat
+    assert (
+        "BLACKBOX analyses the impact of what reached it, and it does not grant legitimacy "
+        "to a result that preceded its analysis."
+    ) in flat
+
+    # The binding sentence, verbatim, once.
+    assert flat.count(BINDING_SENTENCE) == 1, "the binding sentence is missing or altered"
+
+    # English only: no translation of it anywhere in this file.
+    assert not any("\u0600" <= character <= "\u06ff" for character in _text())
+
+    # The prohibition it carries.
+    assert "We do not say that BLACKBOX prevented a 429 from becoming a finding." in flat
 
 
 def test_no_sentence_states_a_banned_claim_without_negating_it():
