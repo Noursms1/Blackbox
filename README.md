@@ -39,6 +39,13 @@ trace`; everything the trace does not mention keeps the claim its static evidenc
 supports. Without a trace nothing changes. The format and the refusal rules are
 in `docs/PROBABILITY_MODEL.md`.
 
+## What is proven, and what is not
+
+`docs/CAPABILITY-BASELINE.md` records what BLACKBOX proves today, capability by
+capability, with the limit of each one beside it. It is the baseline any later
+claim is measured against, and `tests/test_v129_capability_baseline.py` fails
+when a claim in it drifts beyond what is proven.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.

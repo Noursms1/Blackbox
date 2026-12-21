@@ -1,0 +1,93 @@
+# BLACKBOX capability baseline
+
+This file is the baseline every future addition is measured against. It records
+what the product proves today, in the words the owner used, and it holds the
+limits of each capability beside the capability itself.
+
+It is not a description of what BLACKBOX might do, and nothing in it may be
+quoted without its row.
+
+## Where the evidence lives
+
+Two repositories carry the evidence this matrix rests on.
+
+- **This repository, `Noursms1/Blackbox`**: the call graph, the recorder, the
+  comparison and the calibration harness. Every test named in a row below is in
+  `tests/` here.
+- **`Noursms1/curated-arsenal`, commit `51deeeb`**: the SEC-SECRET detector's
+  precision baseline, `docs/SECRET-PRECISION-BASELINE.md`. This repository
+  contains neither that detector nor its corpus, so the Secret Detection row
+  cites that baseline and does not re-verify it.
+
+## The matrix
+
+State words: **available** (usable today inside the scope named), **python only**
+(the mechanism exists for Python and no other language), **re-scan only** (it
+compares runs and says nothing about a first one), **blocked** (not usable).
+
+<!-- capability-matrix:start -->
+| Capability | State | What is proven | What it does not prove | Evidence | Next step |
+| --- | --- | --- | --- | --- | --- |
+| Secret Detection | available | Available in the four programs that have repositories in scope. Zero false positives on the 7,034-line test, with positive controls, so a positive result deserves human review. | Does not establish recall, and does not establish general accuracy for all secret types. Success on these samples is not a measurement on another repository. | external:Noursms1/curated-arsenal@51deeeb:docs/SECRET-PRECISION-BASELINE.md (not verified from this repository) | Measure recall against a corpus with known secrets before any claim beyond precision on these samples. |
+| Ownership / Call Graph | python only | The call relations the engine can analyse in Python: the caller's qualified name, the callee, the file and the line, read from `ast`, with every unresolved call counted by its reason. | Does not prove ownership or organisational responsibility. Covers no language other than Python, and a call it cannot resolve is not evidence that no call exists. | `tests/test_v118_call_graph.py`, `docs/DECISIONS.md` decisions 3 and 4 | Widen language coverage; each language added needs its own extractor and its own test, and the row changes with it. |
+| Runtime Evidence / Recorder | python only | Real execution evidence from a Python run: the events, the digest of the tree it was recorded against, what the run watched, and the four states. | Does not prove non-execution when no event is present: a line outside the watched set is INSUFFICIENT_COVERAGE, never observed-not-executed. Sees nothing outside the interpreter, including a C extension, a child process or another language. | `tests/test_v126_runtime_recording.py`, `tests/test_v127_observability_gate.py`, `docs/INSTRUMENTATION.md` | A recorder for another language needs a mechanism that produces a real event first; none is claimed until one is recorded. |
+| Compare | re-scan only | Explains a change between two runs of the same target, movement by movement, and marks whether the evidence behind each movement moved. | Adds no comparable value on a first scan. A movement is only meaningful once target drift is separated from tool-and-rules drift, and the tool cannot separate them for the reader. | `tests/test_v128_compare.py`, `docs/DECISIONS.md` decision 12 | Keep the drift separation explicit in every comparison a customer reads. |
+| Calibration | blocked | Nothing about the product's probability. The harness exists and runs, and the probability is not calibrated. | Probability is not usable as the basis for a decision. The only corpus in this repository is synthetic, so no figure here rests on real runtime data. | `tests/test_v125_calibration.py`, `tests/fixtures/calibration/manifest.json` (kind: synthetic) | Stays closed until enough real runtime data exists. |
+<!-- capability-matrix:end -->
+
+## The rule on the four states
+
+The four states are not synonyms, and absence of evidence is not evidence of
+absence.
+
+| State | What it says |
+| --- | --- |
+| `OBSERVED_EXECUTION` | an event was recorded at this line |
+| `OBSERVED_NOT_EXECUTED` | the line was watched, and the run did not reach it |
+| `NOT_OBSERVED` | no event was recorded, and nothing here says whether it could have been |
+| `INSUFFICIENT_COVERAGE` | the run never watched it, so it says nothing either way |
+
+A trace says what ran. It never says what could not have run. `NOT_OBSERVED` may
+never be read, written or reported as `OBSERVED_NOT_EXECUTED`, and a file the run
+never imported is `INSUFFICIENT_COVERAGE` whatever a reader wants it to mean.
+
+## What BLACKBOX is today
+
+BLACKBOX today is not an engine that hunts bounty vulnerabilities independently.
+It is an assistant in specific parts of the research cycle: analysing available
+repositories, reducing secret-detection noise, tracing calls and execution in
+Python, and comparing re-scan results. Programs that provide no repository in
+scope still need behavioural testing and manual review within the program's
+rules.
+
+## What that rules out
+
+- **No claim goes wider than its row.** A capability is described only as its row
+  allows, and no sentence outside this matrix may state a capability more broadly
+  than the row it belongs to.
+- **The next priority is wider language coverage in the call graph and the
+  recorder.** Calibration stays closed until enough real runtime data exists.
+- **The success of an analysis tool is not the success of finding a
+  vulnerability.** A positive finding is a reason to look, not a result.
+
+## How a future addition is added
+
+A new capability enters as a row in the matrix, with all six columns filled and a
+state from the four state words above. A row without evidence is not proven and
+says so in its own row.
+
+The row's limits bind the prose: adding a row is not a claim, and a capability
+that has no row has no claim at all. `tests/test_v129_capability_baseline.py`
+fails when a row is incomplete, when a state word drifts, when evidence names a
+test that does not exist, when an external citation loses its commit or its
+"not verified from this repository" marker, when the recorder row disagrees with
+`docs/INSTRUMENTATION.md`, when the calibration row disagrees with the corpus in
+`tests/fixtures/calibration/manifest.json`, when the four states drift from
+`blackbox/trace.py`, and when a sentence anywhere in this file states a banned
+claim without negating it.
+
+## What this baseline is not
+
+It is not a measure of commercial value, and it is not a promise of recall. It is
+not a statement about programs that provide no repository in scope, and it is not
+a substitute for the human review a positive result still needs.
