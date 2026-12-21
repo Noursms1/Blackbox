@@ -1,8 +1,13 @@
 """The occurrence table changes where the data sits, never what it says.
 
 The golden file in `tests/golden/probability_before_normalisation.json` is the
-probability view of `tests/fixtures/legacy_sample` as the build before the
-normalisation wrote it: every finding carried its own copy of its contexts.
+probability view of `tests/fixtures/legacy_sample`. It was recorded as the build
+before the normalisation wrote it, and re-measured at `HEAD` when the statement
+joiner started reading every language instead of VB6 only: a Classic ASP
+occurrence now carries the shape it always had in its text, which is a change in
+meaning the model was missing, not a change in storage. Every re-measurement
+states its reason here.
+
 These tests resolve the references in today's view and compare the result with
 that file, field by field, so a change in storage cannot pass as a change in
 meaning.

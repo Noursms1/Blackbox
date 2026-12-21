@@ -564,7 +564,7 @@
       "business_impact": {
         "level": "high",
         "level_class": "inferred",
-        "level_basis": "high: the affected files are on the startup path, so the system depends on them from the moment it opens",
+        "level_basis": "high: the risk sits in the startup screen itself, so it is met the moment the system opens",
         "inferred": true,
         "proven": [
           {
@@ -572,30 +572,25 @@
             "evidence": "the files the findings for this risk cite"
           },
           {
-            "statement": "1 of 1 screen reach these files: Main.frm (calls one of these files directly)",
-            "evidence": "the dependency graph built from the project file and the code"
+            "statement": "screens that reach a file other than themselves: 0 of 1. A screen that is itself one of these files is not counted as reaching them: Main.frm",
+            "evidence": "one path per screen in the dependency graph, with the screen itself excluded as a destination"
           },
           {
-            "statement": "the files are on the startup path from Main.frm",
-            "evidence": "the startup screen named in the project file"
+            "statement": "the affected files include the startup screen Main.frm itself, so the code runs when the system starts; this is the file being the entry point, not a path reaching it",
+            "evidence": "the startup screen named in the project file, and the graph path from it, with the startup screen excluded as a destination"
           }
         ],
         "inferred_from": [
           {
             "statement": "business impact is rated high",
-            "basis": "high: the affected files are on the startup path, so the system depends on them from the moment it opens"
+            "basis": "high: the risk sits in the startup screen itself, so it is met the moment the system opens"
           },
           {
-            "statement": "a failure here would be met when the system starts, not only in a secondary screen",
-            "basis": "the startup screen Main.frm reaches the affected files, and the project starts there; the graph shows a path, not that the path is always taken"
+            "statement": "a failure here would be met when the system starts, because the affected file is the startup screen",
+            "basis": "the project file names Main.frm as the startup screen and it is one of the affected files"
           }
         ],
         "owner": [
-          {
-            "field": "usage of Legacy ERP",
-            "value": null,
-            "question": "How many people use Legacy ERP each day, and what happens to their work when it is unavailable?"
-          },
           {
             "field": "cost of unavailability",
             "value": null,
@@ -607,30 +602,30 @@
             "question": "How long may this system be unavailable before the business is affected?"
           }
         ],
-        "operation": "On the startup path of Main.frm: 1 of 1 screen and 0 of 0 tables reach these files.",
-        "continuity": "Inferred, not proven: a failure here would be met when the system starts, because the startup screen Main.frm reaches these files. A path in the graph is not proof that the code runs: it could sit behind a condition the analysis did not read.",
+        "operation": "In the startup screen Main.frm itself, which is one of the affected files: screens reaching a file other than themselves: 0 of 1; tables reached: 0 of 0.",
+        "continuity": "Proven for the startup path: the affected files include the startup screen Main.frm itself, so a failure here is met when the system starts. That is the file being the entry point, not a path reaching it, and no other screen or table reaches these files.",
         "cost": "Not derivable from the code. Needs the owner's answer.",
         "time": "Not derivable from the code. Needs the owner's answer.",
         "basis": [
           "the risk sits in 2 files: Main.frm, customer.asp",
-          "1 of 1 screen reach these files: Main.frm (calls one of these files directly)",
-          "the files are on the startup path from Main.frm",
-          "high: the affected files are on the startup path, so the system depends on them from the moment it opens",
-          "the startup screen Main.frm reaches the affected files, and the project starts there; the graph shows a path, not that the path is always taken"
+          "screens that reach a file other than themselves: 0 of 1. A screen that is itself one of these files is not counted as reaching them: Main.frm",
+          "the affected files include the startup screen Main.frm itself, so the code runs when the system starts; this is the file being the entry point, not a path reaching it",
+          "high: the risk sits in the startup screen itself, so it is met the moment the system opens",
+          "the project file names Main.frm as the startup screen and it is one of the affected files"
         ],
-        "screens": [
+        "screens": [],
+        "screens_that_are_affected": [
           "Main.frm"
         ],
         "tables": [],
-        "startup_path": true,
+        "startup_path": false,
+        "startup_is_affected": true,
         "needs": [
-          "How many people use Legacy ERP each day, and what happens to their work when it is unavailable?",
           "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
           "How long may this system be unavailable before the business is affected?"
         ]
       },
       "needs": [
-        "How many people use Legacy ERP each day, and what happens to their work when it is unavailable?",
         "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
         "How long may this system be unavailable before the business is affected?"
       ],
@@ -687,12 +682,12 @@
             "evidence": "the files the findings for this risk cite"
           },
           {
-            "statement": "0 of 1 screen reach these files",
-            "evidence": "the dependency graph built from the project file and the code"
+            "statement": "screens that reach a file other than themselves: 0 of 1",
+            "evidence": "one path per screen in the dependency graph, with the screen itself excluded as a destination"
           },
           {
             "statement": "the files are not on the startup path from Main.frm",
-            "evidence": "the startup screen named in the project file"
+            "evidence": "the startup screen named in the project file, and the graph path from it, with the startup screen excluded as a destination"
           }
         ],
         "inferred_from": [
@@ -713,19 +708,21 @@
             "question": "How long may this system be unavailable before the business is affected?"
           }
         ],
-        "operation": "0 of 1 screen and 0 of 0 tables reach these files.",
+        "operation": "screens reaching a file other than themselves: 0 of 1; tables reached: 0 of 0.",
         "continuity": "No screen or table reaches these files, so continuity impact cannot be established from the code.",
         "cost": "Not derivable from the code. Needs the owner's answer.",
         "time": "Not derivable from the code. Needs the owner's answer.",
         "basis": [
           "the risk sits in 1 file: customer.asp",
-          "0 of 1 screen reach these files",
+          "screens that reach a file other than themselves: 0 of 1",
           "the files are not on the startup path from Main.frm",
           "low: no screen and no table in the project reaches the affected files"
         ],
         "screens": [],
+        "screens_that_are_affected": [],
         "tables": [],
         "startup_path": false,
+        "startup_is_affected": false,
         "needs": [
           "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
           "How long may this system be unavailable before the business is affected?"
@@ -743,7 +740,6 @@
     }
   ],
   "owner_facts_needed": [
-    "How many people use Legacy ERP each day, and what happens to their work when it is unavailable?",
     "What does one hour of this system being unavailable cost, and is there a deadline it must not miss?",
     "How long may this system be unavailable before the business is affected?"
   ],
@@ -1056,7 +1052,7 @@
         "change": "fell",
         "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved, so the detector's confidence (0.82) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
         "contexts": [],
-        "contexts_ref": "O-c60de0a6d5e4d411",
+        "contexts_ref": "O-c94577a70b8979b5",
         "context_count": 2,
         "further_contexts": 1,
         "context_partition": [
@@ -1136,7 +1132,7 @@
         "change": "fell",
         "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved, so the detector's confidence (0.82) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
         "contexts": [],
-        "contexts_ref": "O-c60de0a6d5e4d411",
+        "contexts_ref": "O-c94577a70b8979b5",
         "context_count": 2,
         "further_contexts": 1,
         "context_partition": [
@@ -1222,7 +1218,7 @@
         "change": "rose",
         "change_reason": "The score rose because the cited line shows the problem itself; the execution path starts at the startup screen (Main.frm), which is evidence the path is taken; the same construction appears in 1 independent context(s), which the detector's flat confidence (0.82) did not account for. It would rise further with a runtime trace or a log showing the call actually happening, and fall with a guard, a flag or a validation step between the entry point and this line that the analysis did not read.",
         "contexts": [],
-        "contexts_ref": "O-c60de0a6d5e4d411",
+        "contexts_ref": "O-c94577a70b8979b5",
         "context_count": 2,
         "further_contexts": 1,
         "context_partition": [
@@ -1310,7 +1306,7 @@
         "change": "rose",
         "change_reason": "The score rose because the cited line shows the problem itself; the execution path starts at the startup screen (Main.frm), which is evidence the path is taken; the same construction appears in 1 independent context(s), which the detector's flat confidence (0.82) did not account for. It would rise further with a runtime trace or a log showing the call actually happening, and fall with a guard, a flag or a validation step between the entry point and this line that the analysis did not read.",
         "contexts": [],
-        "contexts_ref": "O-c60de0a6d5e4d411",
+        "contexts_ref": "O-c94577a70b8979b5",
         "context_count": 2,
         "further_contexts": 1,
         "context_partition": [
@@ -1391,7 +1387,7 @@
         "change": "fell",
         "change_reason": "The score fell because the cited line does not show the problem itself; no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (0.82) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
         "contexts": [],
-        "contexts_ref": "O-71ce2315cfcb2368",
+        "contexts_ref": "O-0686f145629123e8",
         "context_count": 1,
         "further_contexts": 0,
         "context_partition": [
@@ -1406,6 +1402,7 @@
           "prior floor 0.45 (no evidence either way)",
           "cited line settings.ini:3: 'Platform=Win32'",
           "statement at settings.ini line 3: 'Platform=Win32' - the cited line is visible but shows no construct by itself; the statement shows no construct that proves the problem +0.00",
+          "joining: INI Configuration has no continuation rule in the extractor, so the statement is the cited line and is not claimed to be more",
           "structure: no path to the file was found in the analysed graph",
           "reachability: not established: nothing from a screen or the startup screen reaches the file",
           "execution evidence (+0.00): unproven: no path to settings.ini was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
@@ -1467,7 +1464,7 @@
         "change": "fell",
         "change_reason": "The score fell because the cited line does not show the problem itself; no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (0.82) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
         "contexts": [],
-        "contexts_ref": "O-5833f3cf20fd9530",
+        "contexts_ref": "O-f32a9b50747d8f92",
         "context_count": 1,
         "further_contexts": 0,
         "context_partition": [
@@ -1482,6 +1479,7 @@
           "prior floor 0.45 (no evidence either way)",
           "cited line settings.ini:4: 'Encoding=CP1256'",
           "statement at settings.ini line 4: 'Encoding=CP1256' - the cited line is visible but shows no construct by itself; the statement shows no construct that proves the problem +0.00",
+          "joining: INI Configuration has no continuation rule in the extractor, so the statement is the cited line and is not claimed to be more",
           "structure: no path to the file was found in the analysed graph",
           "reachability: not established: nothing from a screen or the startup screen reaches the file",
           "execution evidence (+0.00): unproven: no path to settings.ini was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
@@ -1543,7 +1541,7 @@
         "change": "fell",
         "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (0.85) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
         "contexts": [],
-        "contexts_ref": "O-a360edad7cac0c58",
+        "contexts_ref": "O-9b03de2b816af9f7",
         "context_count": 1,
         "further_contexts": 0,
         "context_partition": [
@@ -1578,14 +1576,14 @@
     ],
     "occurrence_table": [
       {
-        "id": "O-c60de0a6d5e4d411",
+        "id": "O-c94577a70b8979b5",
         "count": 2,
         "occurrences": 2,
         "items": [
           {
             "screen": "",
             "procedure": "",
-            "shape": "",
+            "shape": "Set Connection = Server.CreateObject(\"<str>\")",
             "occurrences": [
               "customer.asp:3"
             ]
@@ -1601,14 +1599,14 @@
         ]
       },
       {
-        "id": "O-71ce2315cfcb2368",
+        "id": "O-0686f145629123e8",
         "count": 1,
         "occurrences": 1,
         "items": [
           {
             "screen": "",
             "procedure": "",
-            "shape": "",
+            "shape": "Platform=Win32",
             "occurrences": [
               "settings.ini:3"
             ]
@@ -1616,14 +1614,14 @@
         ]
       },
       {
-        "id": "O-5833f3cf20fd9530",
+        "id": "O-f32a9b50747d8f92",
         "count": 1,
         "occurrences": 1,
         "items": [
           {
             "screen": "",
             "procedure": "",
-            "shape": "",
+            "shape": "Encoding=CP1256",
             "occurrences": [
               "settings.ini:4"
             ]
@@ -1631,14 +1629,14 @@
         ]
       },
       {
-        "id": "O-a360edad7cac0c58",
+        "id": "O-9b03de2b816af9f7",
         "count": 1,
         "occurrences": 1,
         "items": [
           {
             "screen": "",
             "procedure": "",
-            "shape": "",
+            "shape": "Sql = \"<str>\" & Request.QueryString(\"<str>\")",
             "occurrences": [
               "customer.asp:6"
             ]
@@ -1651,7 +1649,7 @@
         "evidence_id": "E-0001",
         "file": "customer.asp",
         "line": 3,
-        "statement": "",
+        "statement": "line 3",
         "probability": 0.8,
         "claim": "none",
         "execution_kind": "",
@@ -1695,7 +1693,7 @@
         "evidence_id": "E-0003",
         "file": "settings.ini",
         "line": 3,
-        "statement": "",
+        "statement": "line 3",
         "probability": 0.45,
         "claim": "none",
         "execution_kind": "",
@@ -1715,7 +1713,7 @@
         "evidence_id": "E-0004",
         "file": "settings.ini",
         "line": 4,
-        "statement": "",
+        "statement": "line 4",
         "probability": 0.45,
         "claim": "none",
         "execution_kind": "",
@@ -1735,7 +1733,7 @@
         "evidence_id": "E-0005",
         "file": "customer.asp",
         "line": 6,
-        "statement": "",
+        "statement": "line 6",
         "probability": 0.75,
         "claim": "none",
         "execution_kind": "",
@@ -1804,7 +1802,7 @@
         "change": "rose",
         "change_reason": "The score rose because the cited line shows the problem itself; the execution path starts at the startup screen (Main.frm), which is evidence the path is taken; the same construction appears in 1 independent context(s), which the detector's flat confidence (0.82) did not account for. It would rise further with a runtime trace or a log showing the call actually happening, and fall with a guard, a flag or a validation step between the entry point and this line that the analysis did not read.",
         "contexts": [],
-        "contexts_ref": "O-c60de0a6d5e4d411",
+        "contexts_ref": "O-c94577a70b8979b5",
         "context_count": 2,
         "further_contexts": 1,
         "context_partition": [
@@ -1885,7 +1883,7 @@
         "change": "fell",
         "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (0.85) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
         "contexts": [],
-        "contexts_ref": "O-a360edad7cac0c58",
+        "contexts_ref": "O-9b03de2b816af9f7",
         "context_count": 1,
         "further_contexts": 0,
         "context_partition": [
@@ -3288,18 +3286,17 @@
       "impact": {
         "state": "known",
         "level": "high",
-        "level_basis": "high: the affected files are on the startup path, so the system depends on them from the moment it opens",
+        "level_basis": "high: the risk sits in the startup screen itself, so it is met the moment the system opens",
         "proven": [
           "the risk sits in 2 files: Main.frm, customer.asp",
-          "1 of 1 screen reach these files: Main.frm (calls one of these files directly)",
-          "the files are on the startup path from Main.frm"
+          "screens that reach a file other than themselves: 0 of 1. A screen that is itself one of these files is not counted as reaching them: Main.frm",
+          "the affected files include the startup screen Main.frm itself, so the code runs when the system starts; this is the file being the entry point, not a path reaching it"
         ],
         "inferred": [
           "business impact is rated high",
-          "a failure here would be met when the system starts, not only in a secondary screen"
+          "a failure here would be met when the system starts, because the affected file is the startup screen"
         ],
         "unknown": [
-          "usage of Legacy ERP",
           "cost of unavailability",
           "tolerable downtime"
         ],
@@ -3345,18 +3342,17 @@
       "impact": {
         "state": "known",
         "level": "high",
-        "level_basis": "high: the affected files are on the startup path, so the system depends on them from the moment it opens",
+        "level_basis": "high: the risk sits in the startup screen itself, so it is met the moment the system opens",
         "proven": [
           "the risk sits in 2 files: Main.frm, customer.asp",
-          "1 of 1 screen reach these files: Main.frm (calls one of these files directly)",
-          "the files are on the startup path from Main.frm"
+          "screens that reach a file other than themselves: 0 of 1. A screen that is itself one of these files is not counted as reaching them: Main.frm",
+          "the affected files include the startup screen Main.frm itself, so the code runs when the system starts; this is the file being the entry point, not a path reaching it"
         ],
         "inferred": [
           "business impact is rated high",
-          "a failure here would be met when the system starts, not only in a secondary screen"
+          "a failure here would be met when the system starts, because the affected file is the startup screen"
         ],
         "unknown": [
-          "usage of Legacy ERP",
           "cost of unavailability",
           "tolerable downtime"
         ],
@@ -3405,7 +3401,7 @@
         "level_basis": "low: no screen and no table in the project reaches the affected files",
         "proven": [
           "the risk sits in 1 file: customer.asp",
-          "0 of 1 screen reach these files",
+          "screens that reach a file other than themselves: 0 of 1",
           "the files are not on the startup path from Main.frm"
         ],
         "inferred": [
@@ -3457,18 +3453,17 @@
       "impact": {
         "state": "known",
         "level": "high",
-        "level_basis": "high: the affected files are on the startup path, so the system depends on them from the moment it opens",
+        "level_basis": "high: the risk sits in the startup screen itself, so it is met the moment the system opens",
         "proven": [
           "the risk sits in 2 files: Main.frm, customer.asp",
-          "1 of 1 screen reach these files: Main.frm (calls one of these files directly)",
-          "the files are on the startup path from Main.frm"
+          "screens that reach a file other than themselves: 0 of 1. A screen that is itself one of these files is not counted as reaching them: Main.frm",
+          "the affected files include the startup screen Main.frm itself, so the code runs when the system starts; this is the file being the entry point, not a path reaching it"
         ],
         "inferred": [
           "business impact is rated high",
-          "a failure here would be met when the system starts, not only in a secondary screen"
+          "a failure here would be met when the system starts, because the affected file is the startup screen"
         ],
         "unknown": [
-          "usage of Legacy ERP",
           "cost of unavailability",
           "tolerable downtime"
         ],
@@ -3514,18 +3509,17 @@
       "impact": {
         "state": "known",
         "level": "high",
-        "level_basis": "high: the affected files are on the startup path, so the system depends on them from the moment it opens",
+        "level_basis": "high: the risk sits in the startup screen itself, so it is met the moment the system opens",
         "proven": [
           "the risk sits in 2 files: Main.frm, customer.asp",
-          "1 of 1 screen reach these files: Main.frm (calls one of these files directly)",
-          "the files are on the startup path from Main.frm"
+          "screens that reach a file other than themselves: 0 of 1. A screen that is itself one of these files is not counted as reaching them: Main.frm",
+          "the affected files include the startup screen Main.frm itself, so the code runs when the system starts; this is the file being the entry point, not a path reaching it"
         ],
         "inferred": [
           "business impact is rated high",
-          "a failure here would be met when the system starts, not only in a secondary screen"
+          "a failure here would be met when the system starts, because the affected file is the startup screen"
         ],
         "unknown": [
-          "usage of Legacy ERP",
           "cost of unavailability",
           "tolerable downtime"
         ],

@@ -21,7 +21,12 @@ from typing import Any, Iterable, Mapping
 
 from blackbox.scoring import centrality_for, exposure_for, priority_score
 from blackbox.occurrences import OccurrenceTable
-from blackbox.statements import Statement, enclosing_procedure, logical_statement
+from blackbox.statements import (
+    Statement,
+    enclosing_procedure,
+    joins_lines,
+    logical_statement,
+)
 
 METHOD = (
     "Each finding keeps the score it has today (severity x exposure x centrality "
@@ -264,6 +269,7 @@ def estimate(
     file: str,
     line: Any,
     statement: Statement | None,
+    language: str | None = None,
     path: list[str] | None,
     path_kind: str = "",
     structural_sources: list[str] | None = None,
@@ -330,11 +336,30 @@ def estimate(
     basis.append(
         f"cited line {location}: {excerpt.strip()[:160]!r}"
     )
-    basis.append(
-        f"statement at {file} {span}: {statement_text.strip()[:220]!r} - "
-        + "; ".join(signals["notes"])
-        + f"; {construct_note}"
-    )
+    if statement is None:
+        # No text for this file reached the model, or the line is a comment or
+        # out of range. The reading above is the cited line and nothing more, and
+        # it is named as a line so the report never implies a statement it did
+        # not read.
+        basis.append(
+            f"statement: not read at {location}. No joined text was available for "
+            "this file, so the reading is the cited line alone, reported as a "
+            f"line rather than as a statement - "
+            + "; ".join(signals["notes"])
+            + f"; {construct_note}"
+        )
+    else:
+        basis.append(
+            f"statement at {file} {span}: {statement_text.strip()[:220]!r} - "
+            + "; ".join(signals["notes"])
+            + f"; {construct_note}"
+        )
+        if statement.start == statement.end and not joins_lines(language):
+            basis.append(
+                f"joining: {language or 'this language'} has no continuation rule "
+                "in the extractor, so the statement is the cited line and is not "
+                "claimed to be more"
+            )
     if statement and statement.start != statement.end:
         basis.append(
             f"statement boundaries: starts at line {statement.start}, ends at line "
@@ -855,8 +880,13 @@ def build_probability_view(
         occurrence_line = finding.get("line")
         screen_path = reach_paths.get(occurrence_file)
         occurrence_body = texts.get(occurrence_file, "")
+        occurrence_record = by_path.get(occurrence_file)
         occurrence_statement = (
-            logical_statement(occurrence_body, int(occurrence_line))
+            logical_statement(
+                occurrence_body,
+                int(occurrence_line),
+                occurrence_record.language if occurrence_record else None,
+            )
             if occurrence_body and occurrence_line
             else None
         )
@@ -915,7 +945,7 @@ def build_probability_view(
 
         excerpt = str(finding.get("excerpt") or "") or excerpts.get((path, line), "")
         statement = (
-            logical_statement(texts.get(path, ""), int(line))
+            logical_statement(texts.get(path, ""), int(line), language)
             if texts.get(path) and line
             else None
         )
@@ -965,6 +995,11 @@ def build_probability_view(
             file=primary["path"],
             line=primary["line"],
             statement=primary["statement"],
+            language=(
+                by_path[primary["path"]].language
+                if primary["path"] in by_path
+                else None
+            ),
             path=reach_paths.get(primary["path"]),
             observed=bool(
                 trace

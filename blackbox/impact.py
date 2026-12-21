@@ -12,20 +12,31 @@ def _plural(count: int, word: str) -> str:
     return f"{count} {word}" + ("" if count == 1 else "s")
 
 
-def _reachable(start: str, edges: Iterable[tuple[str, str]]) -> set[str]:
+def _paths_from(start: str, edges: Iterable[tuple[str, str]]) -> dict[str, list[str]]:
+    """Every node reachable from ``start``, with one path to each.
+
+    ``start`` is where the walk begins, not a destination, so it is never in the
+    result. A screen that is itself one of the affected files has not been
+    reached by anything: counting it would turn "this file is a screen" into "a
+    screen reaches this file", which is the claim, not the evidence for it.
+    """
+
     forward: dict[str, set[str]] = {}
     for source, target in edges:
         forward.setdefault(source, set()).add(target)
 
+    paths: dict[str, list[str]] = {}
+    stack: list[tuple[str, list[str]]] = [(start, [start])]
     seen = {start}
-    stack = [start]
     while stack:
-        node = stack.pop()
-        for neighbour in forward.get(node, set()):
-            if neighbour not in seen:
-                seen.add(neighbour)
-                stack.append(neighbour)
-    return seen
+        node, path = stack.pop()
+        for neighbour in sorted(forward.get(node, set())):
+            if neighbour in seen:
+                continue
+            seen.add(neighbour)
+            paths[neighbour] = path + [neighbour]
+            stack.append((neighbour, paths[neighbour]))
+    return paths
 
 
 def analyse_impact(
@@ -48,13 +59,26 @@ def analyse_impact(
     affected = [path for path in affected_files if path]
     affected_set = set(affected)
 
-    screen_route: dict[str, str] = {}
-    for screen in screens:
-        if screen["file"] in affected_set:
-            screen_route[screen["file"]] = "calls one of these files directly"
-        elif _reachable(screen["file"], edges) & affected_set:
-            screen_route[screen["file"]] = "reaches them through the dependency graph"
-    touched_screens = sorted(screen_route)
+    screen_files = [str(screen.get("file") or "") for screen in screens]
+    screen_files = [path for path in screen_files if path]
+
+    # A screen counts as reaching an affected file only when a path leads from
+    # the screen to a different file that carries a finding. The path is kept so
+    # the claim can be checked instead of taken on trust.
+    screen_hits: dict[str, list[str]] = {}
+    screen_paths: dict[str, list[str]] = {}
+    for screen_file in screen_files:
+        reached = _paths_from(screen_file, edges)
+        hits = sorted(set(reached) & affected_set)
+        if hits:
+            screen_hits[screen_file] = hits
+            screen_paths[screen_file] = reached[hits[0]]
+    touched_screens = sorted(screen_hits)
+    # A screen that is one of the affected files is not reach evidence, and the
+    # report says so rather than leaving the reader to notice it is missing.
+    screens_that_are_affected = sorted(
+        path for path in screen_files if path in affected_set
+    )
 
     tables_by_edge = {
         dep.target
@@ -72,19 +96,26 @@ def analyse_impact(
 
     startup_screen = ""
     startup_reached = False
+    startup_is_affected = False
     if entry_point:
         startup = str(entry_point.get("startup") or "")
         for screen in screens:
             if screen.get("name") == startup:
-                startup_screen = screen["file"]
+                startup_screen = str(screen.get("file") or "")
         if startup_screen:
-            startup_reached = bool(affected_set & _reachable(startup_screen, edges))
+            # Two different facts, kept apart: a path from the startup screen to
+            # another affected file, and the affected file being the startup
+            # screen itself. The second is not a path and is not reported as one.
+            startup_is_affected = startup_screen in affected_set
+            startup_reached = bool(set(_paths_from(startup_screen, edges)) & affected_set)
 
     no_basis = not screens and not tables
 
     if no_basis:
         level = "unknown"
-    elif startup_reached or (screens and len(touched_screens) == len(screens)):
+    elif startup_is_affected or startup_reached:
+        level = "high"
+    elif screen_files and len(touched_screens) == len(screen_files):
         level = "high"
     elif touched_screens or touched_tables:
         level = "medium"
@@ -100,20 +131,32 @@ def analyse_impact(
         }
     ]
     if screens:
+        if touched_screens:
+            reached = "; ".join(
+                f"{screen} reaches {', '.join(screen_hits[screen])} via "
+                + " -> ".join(screen_paths[screen])
+                for screen in touched_screens
+            )
+            screen_statement = (
+                "screens that reach a file other than themselves: "
+                f"{len(touched_screens)} of {len(screen_files)}, {reached}"
+            )
+        else:
+            screen_statement = (
+                "screens that reach a file other than themselves: 0 of "
+                f"{len(screen_files)}"
+            )
+        if screens_that_are_affected:
+            screen_statement += (
+                ". A screen that is itself one of these files is not counted as "
+                "reaching them: "
+                + ", ".join(screens_that_are_affected)
+            )
         proven.append(
             {
-                "statement": f"{len(touched_screens)} of "
-                f"{_plural(len(screens), 'screen')} reach these files"
-                + (
-                    ": "
-                    + "; ".join(
-                        f"{path} ({screen_route[path]})" for path in touched_screens
-                    )
-                    if touched_screens
-                    else ""
-                ),
-                "evidence": "the dependency graph built from the project file and "
-                "the code",
+                "statement": screen_statement,
+                "evidence": "one path per screen in the dependency graph, with the "
+                "screen itself excluded as a destination",
             }
         )
     if tables:
@@ -142,14 +185,26 @@ def analyse_impact(
             }
         )
     if entry_point and startup_screen:
+        if startup_is_affected:
+            startup_statement = (
+                f"the affected files include the startup screen {startup_screen} "
+                "itself, so the code runs when the system starts; this is the "
+                "file being the entry point, not a path reaching it"
+            )
+        elif startup_reached:
+            startup_statement = (
+                f"the files are on the startup path from {startup_screen}"
+            )
+        else:
+            startup_statement = (
+                f"the files are not on the startup path from {startup_screen}"
+            )
         proven.append(
             {
-                "statement": (
-                    f"the files are on the startup path from {startup_screen}"
-                    if startup_reached
-                    else f"the files are not on the startup path from {startup_screen}"
-                ),
-                "evidence": "the startup screen named in the project file",
+                "statement": startup_statement,
+                "evidence": "the startup screen named in the project file, and the "
+                "graph path from it, with the startup screen excluded as a "
+                "destination",
             }
         )
 
@@ -160,6 +215,11 @@ def analyse_impact(
             "unknown: the analysis found no screens and no tables, so there is "
             "nothing to measure reach against"
         )
+    elif level == "high" and startup_is_affected:
+        level_basis = (
+            "high: the risk sits in the startup screen itself, so it is met the "
+            "moment the system opens"
+        )
     elif level == "high" and startup_reached:
         level_basis = (
             "high: the affected files are on the startup path, so the system "
@@ -167,7 +227,8 @@ def analyse_impact(
         )
     elif level == "high":
         level_basis = (
-            f"high: all {len(screens)} screens reach the affected files"
+            f"high: every one of the {len(screen_files)} screens reaches an "
+            "affected file other than itself"
         )
     elif level == "medium":
         level_basis = (
@@ -187,6 +248,21 @@ def analyse_impact(
         continuity = (
             "Business continuity cannot be inferred: the analysis found no screens "
             "or tables to measure reach against."
+        )
+    elif startup_is_affected:
+        continuity = (
+            "Proven for the startup path: the affected files include the startup "
+            f"screen {startup_screen} itself, so a failure here is met when the "
+            "system starts. That is the file being the entry point, not a path "
+            "reaching it, and no other screen or table reaches these files."
+        )
+        inferred.append(
+            {
+                "statement": "a failure here would be met when the system starts, "
+                "because the affected file is the startup screen",
+                "basis": f"the project file names {startup_screen} as the startup "
+                "screen and it is one of the affected files",
+            }
         )
     elif startup_reached:
         continuity = (
@@ -234,11 +310,16 @@ def analyse_impact(
             (
                 f"On the startup path of {startup_screen}: "
                 if startup_reached
-                else ""
+                else (
+                    f"In the startup screen {startup_screen} itself, which is one "
+                    "of the affected files: "
+                    if startup_is_affected
+                    else ""
+                )
             )
-            + f"{len(touched_screens)} of {_plural(len(screens), 'screen')} and "
-            f"{len(touched_tables)} of {_plural(len(tables), 'table')} reach these "
-            "files."
+            + f"screens reaching a file other than themselves: "
+            f"{len(touched_screens)} of {len(screen_files)}; tables reached: "
+            f"{len(touched_tables)} of {len(tables)}."
         )
 
     basis = [item["statement"] for item in proven] + [
@@ -300,7 +381,9 @@ def analyse_impact(
         "time": "Not derivable from the code. Needs the owner's answer.",
         "basis": basis,
         "screens": touched_screens,
+        "screens_that_are_affected": screens_that_are_affected,
         "tables": touched_tables,
         "startup_path": startup_reached,
+        "startup_is_affected": startup_is_affected,
         "needs": needs,
     }

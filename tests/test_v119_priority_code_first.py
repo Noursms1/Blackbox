@@ -150,9 +150,16 @@ def test_the_readme_keeps_its_finding_and_loses_the_top_slot(project):
     assert readme["score"] < files[0]["score"]
 
 
-def test_the_python_file_keeps_the_score_it_had(project):
-    """The code's number did not move; only the document's did."""
+def test_the_python_file_keeps_the_lead_it_had(project):
+    """The code stays above the document, and the ratio is the exposure ratio.
+
+    Both numbers moved together when the statement joiner started reading every
+    language (the risk's confidence is read from the estimate, which now reads
+    the statement); the ordering and the ratio between them did not move, which
+    is the property this test exists for.
+    """
 
     files = {item["file"]: item for item in project["priorities"]["files"]}
-    assert files["app.py"]["score"] == 7.5
-    assert files["README.md"]["score"] == 3.75
+    assert files["app.py"]["score"] == 8.0
+    assert files["README.md"]["score"] == 4.0
+    assert files["app.py"]["score"] == 2 * files["README.md"]["score"]

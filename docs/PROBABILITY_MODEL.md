@@ -93,6 +93,31 @@ same fact arrives twice, the second copy adds nothing, and if it is removed the
 first copy still counts. The suite asserts this by counting one occurrence twice
 and requiring the confidence to be unchanged.
 
+## Statement joining, per language
+
+The construct component reads the statement the finding sits in, not the single
+line it cites. A statement that spans lines is joined by the rule of the language
+it was written in:
+
+| Rule | Languages | How the join is decided |
+| --- | --- | --- |
+| trailing underscore, or an open bracket | Visual Basic 6 module, form, class and control, VB6 project files, Classic ASP, VBScript | the line ends with `_`, or leaves a bracket open |
+| trailing backslash, or an open bracket | Python, Java, JavaScript, TypeScript, PHP, C#, C, C++ | the line ends with `\\`, or leaves `(`, `[` or `{` open, with comments and quoted strings removed first |
+| none | every other language the tool reads | the statement is the cited line |
+
+A language with no rule is not guessed at: the basis says "statement: not read"
+and names the cited line, so the report never implies a join it did not do. A
+comment in Python starts with `#`, in VB6 with an apostrophe, so the comment rule
+is per language too: reading a Python string as a comment would drop the very
+line the finding is on.
+
+Before this was fixed, the joiner ran on VB6 text only while the basis called
+every language's cited line a "statement", and the occurrence shape - one of the
+three dimensions of context identity - was computed for VB6 occurrences alone.
+Reading the statement for every language moves estimates, and that is the point:
+the numbers were built on less evidence than the report claimed. The change and
+its measured effect are recorded in `CHANGELOG.md`.
+
 ## Renaming invariance
 
 File names are metadata for traceability, never evidence. Renaming a project and

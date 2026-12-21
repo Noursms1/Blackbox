@@ -35,6 +35,29 @@ taken, and the inferred consequence says so in its own basis line. This is the
 same limit the probability model states: absence of a path is not evidence that
 code is unreachable, and presence of a path is not evidence that it executes.
 
+## What counts as a screen reaching a file
+
+A screen reaches an affected file when a path in the dependency graph leads from
+the screen to a file that carries the finding. Three rules follow, and the report
+states each of them in its own words:
+
+- the screen itself is never a destination. A screen that is one of the affected
+  files has not been reached by anything, and counting it would turn "this file
+  is a screen" into "a screen reaches this file", which is the claim rather than
+  the evidence for it. Those screens are named in the proven line as excluded,
+  so a reader sees which ones and why they do not count;
+- the path is printed with the claim, so "1 of 4 screens reach a file other than
+  themselves" can be checked edge by edge instead of taken on trust;
+- the startup screen is its own fact. If the affected files include the startup
+  screen, the risk sits in the code that runs when the system starts, and the
+  report says that instead of claiming a path reaches it. `startup_path` stays
+  false in that case, because no path was walked.
+
+Impact keeps its own evidence bar and is not derived from a finding's claim: a
+finding can have reachability and no established business impact, and a risk can
+have business impact that no finding's probability speaks to. The two are
+reported side by side and neither stands in for the other.
+
 ## Why cost and time stay empty
 
 The code cannot know what an hour of downtime costs, how many people use a

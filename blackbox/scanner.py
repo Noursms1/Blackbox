@@ -125,6 +125,10 @@ def analyse_project(
     # The call layer reads the same redacted text every other analyser reads, so
     # a call site can never carry a credential the rest of the report removed.
     python_texts: dict[str, str] = {}
+    # Every analysed text, kept only until the probability view has read it, so
+    # a statement that spans lines is joined in the language it was written in
+    # rather than in VB6 only. Released below: it is the whole source tree.
+    analysed_texts: dict[str, str] = {}
     unanalysed_languages: Counter[str] = Counter()
 
     from blackbox.paths import collect_source_files
@@ -267,6 +271,7 @@ def analyse_project(
 
             if record.language == "Python":
                 python_texts[relative] = text
+            analysed_texts[relative] = text
 
         except OSError as exc:
             unreadable.append({"path": relative, "error": redact_text(str(exc))})
@@ -356,9 +361,13 @@ def analyse_project(
         dependencies=dependencies,
         system=system,
         excerpts=excerpts,
-        texts=vb6_texts,
+        texts=analysed_texts,
         trace=trace,
     )
+    # The source tree is not kept past the estimate: nothing below reads it, and
+    # holding every analysed file alive for the length of the report is how a
+    # large tree turns into a memory problem.
+    analysed_texts = {}
 
     apply_evidence_likelihood(risk_rows, probability_view)
     report_priorities = rank_all_findings(
