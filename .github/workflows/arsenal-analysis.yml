@@ -11,9 +11,9 @@ name: arsenal analysis
 #
 # Triggering: the target is public, so this job reads its head with plain git
 # and skips the run when the commit has not moved. A schedule is the trigger
-# that needs no secret. A push to this repository runs it too, because a change
-# to the engine should re-measure the target with the new engine rather than
-# wait for the target to move. `workflow_dispatch` runs it by hand, and
+# that needs no secret. A push that changes this workflow or its record script
+# runs it too, so the wiring can be tested without the dispatch permission.
+# `workflow_dispatch` runs it by hand, and
 # `repository_dispatch` is declared for a later push-trigger from the target if
 # a credential for that is ever created - nothing sends it today.
 #
@@ -28,8 +28,13 @@ name: arsenal analysis
 on:
   schedule:
     - cron: "17 * * * *"
+  # Narrow on purpose: a push run exists to test this wiring, not to make every
+  # engine commit cost four minutes. When dispatch is available this block goes.
   push:
     branches: [master]
+    paths:
+      - .github/workflows/arsenal-analysis.yml
+      - scripts/arsenal_record.py
   workflow_dispatch:
   repository_dispatch:
     types: [arsenal-push]
