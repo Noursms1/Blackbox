@@ -11,9 +11,11 @@ name: arsenal analysis
 #
 # Triggering: the target is public, so this job reads its head with plain git
 # and skips the run when the commit has not moved. A schedule is the trigger
-# that needs no secret. `workflow_dispatch` runs it by hand, and
-# `repository_dispatch` is wired for a later push-trigger from the target if a
-# credential for that is ever created.
+# that needs no secret. A push to this repository runs it too, because a change
+# to the engine should re-measure the target with the new engine rather than
+# wait for the target to move. `workflow_dispatch` runs it by hand, and
+# `repository_dispatch` is declared for a later push-trigger from the target if
+# a credential for that is ever created - nothing sends it today.
 #
 # Cadence: hourly. This repository is private, so every run spends runner
 # minutes: 24 checks a day is about 730 a month, and a skipped check is billed
@@ -26,6 +28,8 @@ name: arsenal analysis
 on:
   schedule:
     - cron: "17 * * * *"
+  push:
+    branches: [master]
   workflow_dispatch:
   repository_dispatch:
     types: [arsenal-push]
@@ -74,14 +78,20 @@ jobs:
             echo "Target is at ${sha:0:7} (last analysed: ${last:-none})."
           fi
 
-      - name: Check out the target
+      - name: Check out the target, without a credential
         if: steps.target.outputs.run == 'true'
-        uses: actions/checkout@v4
-        with:
-          repository: Noursms1/curated-arsenal
-          ref: ${{ steps.target.outputs.sha }}
-          path: target
-          fetch-depth: 1
+        id: checkout
+        run: |
+          set -eu
+          # A plain clone rather than actions/checkout: the target is public, so
+          # it needs no token, and this job's token belongs to this repository
+          # and to nothing else. The commit that gets analysed is the one the
+          # clone actually landed on, read back here, so a push that lands
+          # between the check and the clone cannot make the record lie.
+          git clone --quiet --depth 1 "https://github.com/${TARGET}.git" target
+          sha=$(git -C target rev-parse HEAD)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "Analysing ${sha:0:7}."
 
       - name: Python
         if: steps.target.outputs.run == 'true'
@@ -115,7 +125,7 @@ jobs:
           tail -n 40 analysis.log
           if [ -f bundle/report.json ]; then
             blackbox export json --report bundle/report.json --out bundle/export.json \
-              --input-label "curated-arsenal@${{ steps.target.outputs.sha }}"
+              --input-label "curated-arsenal@${{ steps.checkout.outputs.sha }}"
           fi
 
       - name: Compare with the previous run
@@ -133,8 +143,9 @@ jobs:
 
       - name: Write the record
         if: steps.target.outputs.run == 'true'
+        id: record
         env:
-          TARGET_SHA: ${{ steps.target.outputs.sha }}
+          TARGET_SHA: ${{ steps.checkout.outputs.sha }}
           ENGINE_SHA: ${{ github.sha }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: python3 scripts/arsenal_record.py
@@ -157,7 +168,7 @@ jobs:
         if: steps.target.outputs.run == 'true'
         uses: actions/upload-artifact@v4
         with:
-          name: arsenal-bundle-${{ steps.target.outputs.sha }}
+          name: arsenal-bundle-${{ steps.checkout.outputs.sha }}
           path: |
             bundle/
             analysis.log
@@ -174,11 +185,33 @@ jobs:
             echo "The record did not change."
             exit 0
           fi
-          git commit -m "analysis(curated-arsenal): ${{ steps.target.outputs.sha }} [skip ci]"
+          git commit -m "analysis(curated-arsenal): ${{ steps.checkout.outputs.sha }} [skip ci]"
           git push
 
       - name: Fail the run when the analysis did not produce a report
         if: steps.target.outputs.run == 'true' && env.analysis_exit != '0'
         run: |
-          echo "::error title=analysis failed::blackbox exited $analysis_exit on ${{ steps.target.outputs.sha }}"
+          echo "::error title=analysis failed::blackbox exited $analysis_exit on ${{ steps.checkout.outputs.sha }}"
           exit 1
+
+      - name: Record a run that failed before it could write a record
+        # A failure before the record step leaves no trace in the repository,
+        # and the run log is not readable without the Actions permission this
+        # token lacks. So the failure itself gets a record.
+        if: failure() && steps.target.outputs.run == 'true' && steps.record.outcome == ''
+        run: |
+          set -u
+          mkdir -p "$RECORD"
+          jq -n \
+            --arg target "$TARGET" \
+            --arg commit "${{ steps.checkout.outputs.sha }}" \
+            --arg trigger "${{ github.event_name }}" \
+            --arg run "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" \
+            '{target: $target, commit: $commit, analysed_at: (now | todate), status: "failed", trigger: $trigger, run: $run, note: "the run failed before a report was written"}' \
+            > "$RECORD/failure.json"
+          git config user.name "blackbox analysis"
+          git config user.email "blackbox@users.noreply.github.com"
+          git add "$RECORD"
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "analysis(curated-arsenal): failed run [skip ci]"
+          git push || true
