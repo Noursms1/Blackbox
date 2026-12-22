@@ -15,11 +15,13 @@ name: arsenal analysis
 # `repository_dispatch` is wired for a later push-trigger from the target if a
 # credential for that is ever created.
 #
-# Cadence: hourly, because a skipped run still costs a runner minute and this
-# repository is private: 24 checks a day is about 1,400 minutes a month against
-# the 2,000 a free plan gives, and each real analysis adds three or four. Going
-# to every 30 minutes would double the first number and leave nothing for the
-# second.
+# Cadence: hourly. This repository is private, so every run spends runner
+# minutes: 24 checks a day is about 730 a month, and a skipped check is billed
+# as one minute because the job is a checkout, a `git ls-remote` and a read of
+# state.json. A real analysis adds roughly four minutes each, so the free
+# plan's 2,000 a month holds about 300 analyses on top of the checks. Every 30
+# minutes would double the 730 and leave little room for the analyses
+# themselves, and it buys nothing: the target is a human-paced repository.
 
 on:
   schedule:
