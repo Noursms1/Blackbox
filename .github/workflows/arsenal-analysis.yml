@@ -1,0 +1,182 @@
+name: arsenal analysis
+
+# Every change to Noursms1/curated-arsenal is analysed by this engine, and the
+# record of the run is committed here under analysis/curated-arsenal/.
+#
+# Why the job lives in this repository and not in the target: this one is
+# private and curated-arsenal is public. A workflow inside the public
+# repository could only reach this one through a stored credential, and its
+# output would then be committed to a public tree. Here the engine reads the
+# public target with no credential at all and the record stays private.
+#
+# Triggering: the target is public, so this job reads its head with plain git
+# and skips the run when the commit has not moved. A schedule is the trigger
+# that needs no secret. `workflow_dispatch` runs it by hand, and
+# `repository_dispatch` is wired for a later push-trigger from the target if a
+# credential for that is ever created.
+#
+# Cadence: hourly, because a skipped run still costs a runner minute and this
+# repository is private: 24 checks a day is about 1,400 minutes a month against
+# the 2,000 a free plan gives, and each real analysis adds three or four. Going
+# to every 30 minutes would double the first number and leave nothing for the
+# second.
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  repository_dispatch:
+    types: [arsenal-push]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: arsenal-analysis
+  cancel-in-progress: false
+
+env:
+  TARGET: Noursms1/curated-arsenal
+  RECORD: analysis/curated-arsenal
+
+jobs:
+  analyse:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the engine
+        uses: actions/checkout@v4
+
+      - name: Which target commit, and is it new
+        id: target
+        run: |
+          set -eu
+          sha=$(git ls-remote "https://github.com/${TARGET}.git" refs/heads/main | cut -f1)
+          if [ -z "$sha" ]; then
+            echo "::error title=target unreadable::git ls-remote returned no head for ${TARGET}"
+            exit 1
+          fi
+          last=$(python3 -c "
+          import json, pathlib
+          p = pathlib.Path('$RECORD/state.json')
+          print(json.loads(p.read_text())['commit'] if p.exists() else '')
+          ")
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "last=$last" >> "$GITHUB_OUTPUT"
+          # A schedule only runs when the target moved. A manual or dispatched
+          # run analyses whatever is there, so a re-run can be asked for.
+          if [ "$sha" = "$last" ] && [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "Target is at ${sha:0:7}, already analysed; nothing to do."
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "Target is at ${sha:0:7} (last analysed: ${last:-none})."
+          fi
+
+      - name: Check out the target
+        if: steps.target.outputs.run == 'true'
+        uses: actions/checkout@v4
+        with:
+          repository: Noursms1/curated-arsenal
+          ref: ${{ steps.target.outputs.sha }}
+          path: target
+          fetch-depth: 1
+
+      - name: Python
+        if: steps.target.outputs.run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install the engine
+        if: steps.target.outputs.run == 'true'
+        run: |
+          set -eu
+          python -m pip install --upgrade pip
+          pip install .
+
+      - name: Restore the previous report as the comparison baseline
+        if: steps.target.outputs.run == 'true'
+        uses: actions/cache/restore@v4
+        with:
+          path: .baseline
+          key: arsenal-baseline-${{ github.run_id }}
+          restore-keys: arsenal-baseline-
+
+      - name: Analyse
+        if: steps.target.outputs.run == 'true'
+        run: |
+          set -u
+          mkdir -p bundle
+          blackbox target --out bundle > analysis.log 2>&1
+          echo "analysis_exit=$?" >> "$GITHUB_ENV"
+          tail -n 40 analysis.log
+          if [ -f bundle/report.json ]; then
+            blackbox export json --report bundle/report.json --out bundle/export.json \
+              --input-label "curated-arsenal@${{ steps.target.outputs.sha }}"
+          fi
+
+      - name: Compare with the previous run
+        if: steps.target.outputs.run == 'true'
+        run: |
+          set -u
+          mkdir -p "$RECORD"
+          if [ -f .baseline/report.json ] && [ -f bundle/report.json ]; then
+            blackbox compare .baseline/report.json bundle/report.json --out "$RECORD/compare.json"
+            echo "compare_exit=$?" >> "$GITHUB_ENV"
+          else
+            echo '{"first_run": true, "note": "no previous report was available, so nothing was compared"}' > "$RECORD/compare.json"
+            echo "compare_exit=skipped" >> "$GITHUB_ENV"
+          fi
+
+      - name: Write the record
+        if: steps.target.outputs.run == 'true'
+        env:
+          TARGET_SHA: ${{ steps.target.outputs.sha }}
+          ENGINE_SHA: ${{ github.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 scripts/arsenal_record.py
+
+      - name: Keep the report as the next baseline
+        if: steps.target.outputs.run == 'true' && hashFiles('bundle/report.json') != ''
+        run: |
+          set -eu
+          mkdir -p .baseline
+          cp bundle/report.json .baseline/report.json
+
+      - name: Save the baseline
+        if: steps.target.outputs.run == 'true' && hashFiles('bundle/report.json') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: .baseline
+          key: arsenal-baseline-${{ github.run_id }}
+
+      - name: Keep the full bundle
+        if: steps.target.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: arsenal-bundle-${{ steps.target.outputs.sha }}
+          path: |
+            bundle/
+            analysis.log
+          retention-days: 90
+
+      - name: Commit the record
+        if: steps.target.outputs.run == 'true'
+        run: |
+          set -eu
+          git config user.name "blackbox analysis"
+          git config user.email "blackbox@users.noreply.github.com"
+          git add "$RECORD"
+          if git diff --cached --quiet; then
+            echo "The record did not change."
+            exit 0
+          fi
+          git commit -m "analysis(curated-arsenal): ${{ steps.target.outputs.sha }} [skip ci]"
+          git push
+
+      - name: Fail the run when the analysis did not produce a report
+        if: steps.target.outputs.run == 'true' && env.analysis_exit != '0'
+        run: |
+          echo "::error title=analysis failed::blackbox exited $analysis_exit on ${{ steps.target.outputs.sha }}"
+          exit 1
