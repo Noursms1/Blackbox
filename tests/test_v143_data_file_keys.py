@@ -121,9 +121,9 @@ def test_a_key_under_a_read_parent_is_not_reported_dead(section):
 def test_yaml_and_toml_keys_are_read_by_name_and_say_which_reader(section):
     yaml_record = next(item for item in section["files"] if item["path"] == "data/notes.yaml")
     toml_record = next(item for item in section["files"] if item["path"] == "data/settings.toml")
-    assert yaml_record["parser"] == "yaml-key-scan"
+    assert yaml_record["parser"].startswith("yaml-parser"), yaml_record["parser"]
     assert {"service.name", "service.limits.rate"} <= {row["key"] for row in yaml_record["keys"]}
-    assert toml_record["parser"] == "toml-key-scan"
+    assert toml_record["parser"].startswith("toml-parser"), toml_record["parser"]
     assert {"engine.workers", "engine.limits.rate"} <= {row["key"] for row in toml_record["keys"]}
 
 
@@ -211,3 +211,47 @@ def test_an_untraced_read_is_counted_by_cause_and_the_causes_add_up(section):
     assert causes, "the fixture must have at least one read whose document is not traced"
     for cause, count in causes.items():
         assert isinstance(count, int) and count > 0, cause
+
+
+def _record(section, path: str) -> dict:
+    return next(item for item in section["files"] if item["path"] == path)
+
+
+def test_a_yaml_anchor_and_merge_key_are_read_by_the_parser_not_by_indentation(section):
+    """A scan cannot see `<<: *defaults`; the parser makes its keys this map's keys."""
+    record = _record(section, "data/anchors.yaml")
+    assert record["parser"].startswith("yaml-parser")
+    keys = {row["key"] for row in record["keys"]}
+    assert {"defaults.retries", "defaults.timeout", "service.name"} <= keys
+    assert {"service.retries", "service.timeout"} <= keys, keys
+    assert not any(row["key"].endswith("<<") for row in record["keys"])
+    for row in record["keys"]:
+        assert row["line"] > 0, row
+
+
+def test_a_second_yaml_document_is_read_and_namespaced_by_its_own_keys(section):
+    record = _record(section, "data/anchors.yaml")
+    keys = {row["key"] for row in record["keys"]}
+    assert "second.name" in keys
+
+
+def test_toml_dotted_keys_inline_tables_and_arrays_of_tables_resolve(section):
+    record = _record(section, "data/dotted.toml")
+    assert record["parser"].startswith("toml-parser")
+    keys = {row["key"] for row in record["keys"]}
+    assert {"title", "engine.workers", "engine.limits.rate", "engine.limits.burst"} <= keys, keys
+    assert {"jobs.name"} <= keys
+    assert "jobs" in keys
+
+
+def test_a_document_a_parser_rejects_is_reported_as_an_error_not_as_keys(section):
+    texts, languages = _texts()
+    texts["data/broken.yaml"] = "a: [1, 2\nb: 3\n"
+    languages["data/broken.yaml"] = "YAML"
+    texts["data/broken.toml"] = "a = = 1\n"
+    languages["data/broken.toml"] = "TOML"
+    again = analyse_data_files(texts, languages, None)
+    for path in ("data/broken.yaml", "data/broken.toml"):
+        record = _record(again, path)
+        assert record["error"], record
+        assert record["keys"] == []

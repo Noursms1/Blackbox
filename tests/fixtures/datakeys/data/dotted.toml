@@ -1,0 +1,11 @@
+title = "settings"
+
+[engine]
+workers = 4
+limits = { rate = 12, burst = 20 }
+
+[[jobs]]
+name = "a"
+
+[[jobs]]
+name = "b"

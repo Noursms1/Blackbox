@@ -442,7 +442,7 @@
     ],
     "limits": [
       "A path built at run time from a variable, an argument or the environment is not matched, and its read site is not reported.",
-      "YAML and TOML keys are read by an indentation and section scan: anchors, merge keys and multi-document streams are not resolved.",
+      "YAML and TOML keys are read by a parser: PyYAML's node tree for YAML (anchors, merge keys and second documents resolve) and tomllib for TOML (dotted keys, inline tables and arrays of tables resolve). Each file's record names the parser it used, and falls back to a name scan only when no parser is installed, saying so. A parser's line numbers come from its own node marks for YAML, and from a name scan beside it for TOML, which keeps no lines.",
       "The document is followed through return values, parameters passed at call sites in this tree, `or` defaults and `.get`/`[]` derivations. A document held in a container, a class attribute or a global that is reassigned is not followed.",
       "A caller the call layer refused is named with its reason; a chain that reaches no entry point is reported as unfinished rather than dropped.",
       "A key read whose document cannot be traced is counted by cause: an attribute or expression, one of several alternatives, a parameter no caller in the tree hands a traced document, a name bound from a call, a name bound from a subscript, or a name bound to none of those. The last is the largest and is reported as what the layer could not establish, not as a finding about the code."

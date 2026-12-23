@@ -101,4 +101,8 @@ what moved rather than what the test wanted.
 
 | 2026-12-23 | `tests/golden/report_oldsupply.json`, `tests/golden/report_legacy_sample.json` | `data_file_keys.stats` gained `key_reads_unattached_by_cause`: a key read whose document cannot be traced is now counted by cause instead of only in total. Neither fixture has a Python read whose document is untraced, so the map is empty in both and every existing count is unchanged; the diff is exactly that key. |
 
+| 2026-12-23 | `tests/golden/report_oldsupply.json`, `tests/golden/report_legacy_sample.json` | YAML and TOML data files are read by a parser (`yaml.compose_all`, `tomllib`) instead of an indentation and section scan, so each record's `parser` field names the parser and its version. Neither fixture holds a YAML or TOML file, so no key, count or section moved and the goldens are unchanged; the row is here because the field's meaning changed for a format neither fixture carries. |
+
+| 2026-12-23 | `tests/golden/report_oldsupply.json`, `tests/golden/report_legacy_sample.json` | `data_file_keys.limits[1]` moved: the section no longer says YAML and TOML are read by an indentation and section scan, because they are read by a parser now. The limits list is part of the report, so the sentence is part of the golden. The diff is exactly that one string in both files; no key, reader, count or finding moved. |
+
 `tests/test_v130_input_budget.py` holds the behaviour the two counters describe.
