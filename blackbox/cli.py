@@ -1050,6 +1050,78 @@ def _run_export(argv: list[str]) -> int:
     return 0
 
 
+def _run_keys(argv: list[str]) -> int:
+    """Which data files a tree holds, which keys they define, and what reads them."""
+
+    import json as _json
+
+    from blackbox.datafiles import analyse_data_files
+    from blackbox.detector import detect_file
+    from blackbox.paths import collect_source_files
+    from blackbox.reader import read_text
+
+    parser = argparse.ArgumentParser(
+        prog="blackbox keys",
+        description="Report the data files of a tree, their keys, and the code that reads them.",
+    )
+    parser.add_argument("path", type=Path, help="Path to the project to read.")
+    parser.add_argument("--file", dest="data_file", help="Only this data file.")
+    parser.add_argument("--json", action="store_true", help="Print the section as JSON.")
+    args = parser.parse_args(argv)
+
+    root = args.path.resolve()
+    if not root.is_dir():
+        print(f"Input error: {root} is not a directory.", file=sys.stderr)
+        return 2
+
+    paths, _skipped = collect_source_files(root)
+    texts: dict[str, str] = {}
+    languages: dict[str, str] = {}
+    for path in paths:
+        detection = detect_file(path)
+        language = str(detection["language"])
+        suffix = path.suffix.lower()
+        if language != "Python" and suffix not in (".json", ".yaml", ".yml", ".toml"):
+            continue
+        relative = path.relative_to(root).as_posix()
+        text, error = read_text(path)
+        if error:
+            continue
+        texts[relative] = text
+        languages[relative] = language
+
+    section = analyse_data_files(texts, languages, None)
+    if args.data_file:
+        wanted = args.data_file
+        section["files"] = [row for row in section["files"] if row["path"] == wanted]
+        section["readers"] = [row for row in section["readers"] if row["data_file"] == wanted]
+        section["unread"] = [row for row in section["unread"] if row["data_file"] == wanted]
+
+    if args.json:
+        print(_json.dumps(section, indent=2, default=str))
+        return 0
+
+    stats = section["stats"]
+    print(f"Data files: {stats['data_files']}")
+    print(f"Keys defined: {stats['keys']}")
+    print(f"Keys read: {stats['keys_read']}")
+    print(f"Reader functions: {stats['reader_functions']}")
+    print(f"Key reads attached to a file: {stats['key_reads']}")
+    print(f"Key reads whose document could not be traced: {stats['key_reads_unattached']}")
+    print("")
+    for row in section["readers"]:
+        entries = ", ".join(item["entry_point"] for item in row["entry_points"]) or "none resolved"
+        opens = ", ".join(f"line {item['line']} ({item['loader']})" for item in row["opens"]) or "keys only"
+        print(row["data_file"])
+        print(f"  read by {row['function']} at {row['file']} [{opens}]")
+        for key in row["keys"]:
+            print(f"    key {key['key']!r} at line {key['line']} (from {key['binding']})")
+        print(f"  entry points: {entries}")
+    if not section["readers"]:
+        print("No code in this tree reads a data file's keys.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
 
@@ -1095,6 +1167,9 @@ def main(argv: list[str] | None = None) -> int:
             print("  blackbox calibrate <path> --trace <file> [--out <file>]")
             print("  blackbox calibrate --manifest <file> [--out <file>]")
             print("")
+            print("Data files and their keys:")
+            print("  blackbox keys <path> [--file <data file>] [--json]")
+            print("")
             print("Owner facts:")
             print("  blackbox facts record --project <path> --fact <name> [--subject <screen|table>] --value <v> --source <where>")
             print("  blackbox facts list --project <path>")
@@ -1111,6 +1186,8 @@ def main(argv: list[str] | None = None) -> int:
             print("  blackbox repo rollback <name> --rollback <id> [--yes] [--db <file>]")
             return 0
 
+        if argv and argv[0] == "keys":
+            return _run_keys(argv[1:])
         if argv and argv[0] == "facts":
             return _run_facts(argv[1:])
         if argv and argv[0] == "calibrate":

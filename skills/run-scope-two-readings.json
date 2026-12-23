@@ -1,0 +1,25 @@
+{
+  "id": "run-scope-two-readings",
+  "question": "In a single-tool run, the target the caller typed is read twice before any connection is made: once by the check that decides whether the program allows the run, and once by the guard that decides whether the connection may go out. Find both readings in the source at current main. For the argument https://api.tumblr.com, state for each reading the file, function and line, the exact value it produces, and whether a run on that argument passes that step. Then say whether the two values are the same string; if they are not, name the step where they stop being the same.",
+  "answer": "Reading one is engine/engagements.py:487, host = extract_host(target), yielding api.tumblr.com; it passes because the program lists that host as a URL asset. Reading two is app.py:2550, scope_hosts=list(targets), fed by _targets_in at app.py:565, which keeps the argument as typed, so the guard's entry is the literal https://api.tumblr.com; engine/net_guard.py _check -> _in_scope compares normalise(host) = api.tumblr.com with split_entry(entry)[0] = the whole URL and refuses. They stop being the same string at the handoff, app.py:2550.",
+  "evidence": [
+    {"file": "engine/engagements.py", "line": 487, "rule": "host = extract_host(target): the program check reads the extracted host"},
+    {"file": "app.py", "line": 565, "rule": "_targets_in keeps the argument as the caller typed it"},
+    {"file": "app.py", "line": 2550, "rule": "scope_hosts=list(targets): the handoff where the two readings diverge"},
+    {"file": "engine/net_guard.py", "rule": "_check -> _in_scope compares normalise(host) with split_entry(entry)[0]"}
+  ],
+  "answered_by": {"source": "hand-read", "version": null, "run": null, "commit": null},
+  "cannot_answer": [
+    "Whether every route that authorises a target installs a guard at all: the question only reaches the routes that do install one, and a route that authorises one target and runs with no guard is the same shape in the other direction.",
+    "Whether any other tool argument is normalised in one reading and not in the other."
+  ],
+  "checked_by": {
+    "kind": "answer-key",
+    "key": [
+      {"step": "reading one", "file": "engine/engagements.py", "line": 487, "value": "api.tumblr.com", "passes": true},
+      {"step": "reading two", "file": "app.py", "line": 2550, "value": "https://api.tumblr.com", "passes": false},
+      {"step": "divergence", "file": "app.py", "line": 2550}
+    ],
+    "falsified_if": "the engine's answer disagrees with any line of the key"
+  }
+}

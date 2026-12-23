@@ -588,6 +588,11 @@ def analyse_project(
     # which file, the call layer says which function calls which. Neither is
     # derived from the other, and neither replaces the other in the report.
     call_graph = build_call_graph(python_texts, ruby_texts, go_texts, go_modules)
+    # The data files of the tree and the keys the code reads from them, built
+    # from the same text every other analyser read, before the tree is released.
+    from blackbox.datafiles import analyse_data_files
+
+    data_file_keys = analyse_data_files(analysed_texts, text_languages, call_graph)
     evidence_index = build_evidence_index(graph)
     evidence_index.update(evidence_ids(finding_index, risk_rows))
 
@@ -688,6 +693,9 @@ def analyse_project(
         "dependency_graph": dependency_graph_json,
         "dependency_graph_mermaid": dependency_graph_mermaid,
         "call_graph": call_graph,
+        # Which data files this tree holds, the keys each defines, the code that
+        # reads each one, and the entry point that reaches that code.
+        "data_file_keys": data_file_keys,
         "evidence_index": evidence_index,
         "modernization": create_plan(files),
         "unreadable_files": unreadable,

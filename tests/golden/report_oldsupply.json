@@ -1,4 +1,182 @@
 {
+  "data_file_keys": {
+    "schema": "blackbox.data_file_keys.v1",
+    "method": "Data files are the JSON, YAML and TOML documents in the tree. Their keys are read from the document itself: JSON is parsed, YAML and TOML by an indentation and section scan that reads key names and not values, and each file says which of the two read it. A read site is a file read whose target is a path expression built from string constants, matched against the data file's own path by its components, never by its basename alone unless nothing else matches. The document the read produces is followed through return values, parameters passed at call sites in this tree, `or` defaults and `.get`/`[]` derivations, and every key read is recorded with the function and line it sits in. A caller is named from the call layer; a call the call layer refused is named with its reason, and a chain that cannot be completed says where it stopped.",
+    "stats": {
+      "data_files": 1,
+      "data_files_unread": 1,
+      "keys": 25,
+      "keys_read": 0,
+      "read_sites": 0,
+      "reader_functions": 0,
+      "key_reads": 0,
+      "key_reads_unattached": 0,
+      "python_files_parsed": 0,
+      "python_files_unparsed": 0,
+      "chains_to_entry_point": 0,
+      "reader_functions_without_a_resolved_caller": 0
+    },
+    "files": [
+      {
+        "path": "tests/expected-results.json",
+        "format": "json",
+        "parser": "json",
+        "keys": [
+          {
+            "key": "assumptions",
+            "kind": "object"
+          },
+          {
+            "key": "assumptions.cost_method",
+            "kind": "scalar"
+          },
+          {
+            "key": "assumptions.item_a_opening_qty",
+            "kind": "scalar"
+          },
+          {
+            "key": "assumptions.item_b_opening_qty",
+            "kind": "scalar"
+          },
+          {
+            "key": "assumptions.tax_discount_freight_excluded",
+            "kind": "scalar"
+          },
+          {
+            "key": "currency",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected",
+            "kind": "object"
+          },
+          {
+            "key": "expected.gross_margin_percent",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_a_cogs",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_a_gross_profit",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_a_purchase_cost",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_a_purchase_qty",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_a_revenue",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_a_sales_qty",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_a_weighted_average_cost",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_b_cogs",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_b_gross_profit",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_b_purchase_cost",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_b_purchase_qty",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_b_revenue",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_b_sales_qty",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_b_weighted_average_cost",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.total_cogs",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.total_gross_profit",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.total_revenue",
+            "kind": "scalar"
+          }
+        ],
+        "key_count": 25,
+        "keys_omitted": 0,
+        "shapes": [],
+        "error": null
+      }
+    ],
+    "readers": [],
+    "unread": [
+      {
+        "data_file": "tests/expected-results.json",
+        "keys_total": 25,
+        "keys_read": 0,
+        "keys_read_through_a_parent": 0,
+        "unread": [
+          "assumptions",
+          "assumptions.cost_method",
+          "assumptions.item_a_opening_qty",
+          "assumptions.item_b_opening_qty",
+          "assumptions.tax_discount_freight_excluded",
+          "currency",
+          "expected",
+          "expected.gross_margin_percent",
+          "expected.item_a_cogs",
+          "expected.item_a_gross_profit",
+          "expected.item_a_purchase_cost",
+          "expected.item_a_purchase_qty",
+          "expected.item_a_revenue",
+          "expected.item_a_sales_qty",
+          "expected.item_a_weighted_average_cost",
+          "expected.item_b_cogs",
+          "expected.item_b_gross_profit",
+          "expected.item_b_purchase_cost",
+          "expected.item_b_purchase_qty",
+          "expected.item_b_revenue",
+          "expected.item_b_sales_qty",
+          "expected.item_b_weighted_average_cost",
+          "expected.total_cogs",
+          "expected.total_gross_profit",
+          "expected.total_revenue"
+        ],
+        "unread_count": 25,
+        "note": "A key counted as read through a parent sits under a key the code reads and is selected at run time (a tool id, a program name). That is not evidence the row is used, and it is not evidence it is dead."
+      }
+    ],
+    "not_readers": [],
+    "unattached_key_reads": {},
+    "unparsed_files": [],
+    "limits": [
+      "A path built at run time from a variable, an argument or the environment is not matched, and its read site is not reported.",
+      "YAML and TOML keys are read by an indentation and section scan: anchors, merge keys and multi-document streams are not resolved.",
+      "The document is followed through return values, parameters passed at call sites in this tree, `or` defaults and `.get`/`[]` derivations. A document held in a container, a class attribute or a global that is reassigned is not followed.",
+      "A caller the call layer refused is named with its reason; a chain that reaches no entry point is reported as unfinished rather than dropped."
+    ]
+  },
   "actions": [
     {
       "action_id": "A-001",
