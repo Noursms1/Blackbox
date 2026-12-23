@@ -257,6 +257,141 @@ def _data_file_record(path: str, text: str) -> dict[str, Any]:
 # --------------------------------------------------------------------------
 
 
+def _line_of(where: str) -> int:
+    digits = "".join(ch for ch in where if ch.isdigit())
+    return int(digits) if digits else 0
+
+
+def _next_consumer(
+    node: ast.AST, parents: Mapping[ast.AST, ast.AST]
+) -> tuple[str, int]:
+    """What the expression around a default is used for, one step out."""
+
+    current = node
+    for _ in range(8):
+        parent = parents.get(current)
+        if parent is None:
+            return "", ""
+        if isinstance(parent, ast.Compare):
+            return "compared", getattr(parent, "lineno", 0)
+        if isinstance(parent, (ast.If, ast.While, ast.Assert)) and current is parent.test:
+            return "tested by a branch", getattr(parent, "lineno", 0)
+        if isinstance(parent, ast.Return):
+            return "returned", getattr(parent, "lineno", 0)
+        if isinstance(parent, ast.Call):
+            return "passed to a call", getattr(parent, "lineno", 0)
+        if isinstance(parent, ast.Assign):
+            return "bound to a name", getattr(parent, "lineno", 0)
+        current = parent
+    return "", 0
+
+
+def _dependence(
+    node: ast.AST, parents: Mapping[ast.AST, ast.AST], text: str
+) -> dict[str, Any]:
+    """What the value this read produces decides, and what happens without it.
+
+    This is a reading of the statement the read sits in, not a data-flow proof:
+    it names the consumer, the value an absent key produces, and what that
+    consumer does with it. Where the value leaves the statement for a call this
+    layer cannot follow, the answer is `unknown` with that reason rather than a
+    guess.
+    """
+
+    absent = "None"
+    method = ""
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
+        method = node.func.attr
+    if method == "setdefault" and len(node.args) >= 2:
+        absent = "the default passed to setdefault(), and the key is created with it"
+    elif method == "get":
+        absent = (
+            "the default passed to get()"
+            if len(node.args) >= 2
+            else "None (get with no default)"
+        )
+    elif isinstance(node, ast.Subscript):
+        absent = "KeyError"
+    current: ast.AST = node
+    depth = 0
+    consumer = "used"
+    where = ""
+    then = ""
+    then_line = 0
+    on_absent = "unknown"
+    while current in parents and depth < 12:
+        parent = parents[current]
+        depth += 1
+        if isinstance(parent, ast.BoolOp) and isinstance(parent.op, ast.Or):
+            if current is parent.values[0]:
+                consumer = "default"
+                where = f"line {getattr(parent, 'lineno', 0)}"
+                # A default answers what the absent value becomes, not what the
+                # program then does with it. The next consumer is followed so the
+                # row says both, and says where it stops.
+                then, then_line = _next_consumer(parent, parents)
+                on_absent = "the default after `or` is used"
+                if then:
+                    on_absent += f", and the default is then {then}"
+                break
+        if isinstance(parent, ast.Compare):
+            consumer = "compared"
+            where = f"line {getattr(parent, 'lineno', 0)}"
+            on_absent = "the comparison is decided against the absent value"
+            break
+        if isinstance(parent, (ast.If, ast.While, ast.Assert)):
+            test = parent.test
+            if current is test:
+                consumer = "branch"
+                where = f"line {getattr(parent, 'lineno', 0)}"
+                on_absent = (
+                    "the branch is not taken, because the test is the value itself"
+                    if not isinstance(test, (ast.UnaryOp, ast.BoolOp, ast.Compare))
+                    else "the test decides against the absent value"
+                )
+                break
+        if isinstance(parent, ast.IfExp) and current is parent.test:
+            consumer = "branch"
+            where = f"line {getattr(parent, 'lineno', 0)}"
+            on_absent = "the else branch of the conditional expression is used"
+            break
+        if isinstance(parent, ast.Return):
+            consumer = "returned"
+            where = f"line {getattr(parent, 'lineno', 0)}"
+            on_absent = "the absent value is returned to the caller, which decides"
+            break
+        if isinstance(parent, ast.Call):
+            consumer = "passed to a call"
+            where = f"line {getattr(parent, 'lineno', 0)}"
+            on_absent = "unknown: the callee decides what an absent value means"
+            break
+        if isinstance(parent, ast.Assign):
+            consumer = "bound to a name"
+            where = f"line {getattr(parent, 'lineno', 0)}"
+            on_absent = "the name holds the absent value until something reads it"
+            break
+        if isinstance(parent, ast.Expr):
+            consumer = "its own statement"
+            where = f"line {getattr(parent, 'lineno', 0)}"
+            if method == "setdefault":
+                on_absent = (
+                    "the key is created with the default and the call's value is dropped"
+                )
+            else:
+                on_absent = "the value is dropped; the statement has no other effect"
+            break
+        current = parent
+
+    return {
+        "absent_value": absent,
+        "consumer": consumer,
+        "line": _line_of(where),
+        "then": then,
+        "then_line": then_line,
+        "on_absent": on_absent,
+    }
+
+
 def _walk_own(node: ast.AST):
     """Every node of one function, without entering the functions inside it.
 
@@ -580,13 +715,29 @@ class _Module:
                     )
 
         # Key reads are recorded separately: they need the binding map built
-        # above, and they are re-resolved once parameters are known.
+        # above, and they are re-resolved once parameters are known. The parent
+        # map is what lets a read say what the value decides.
+        parents: dict[ast.AST, ast.AST] = {}
+        for parent in ast.walk(function.node):
+            for child in ast.iter_child_nodes(parent):
+                parents[child] = parent
         for node in _walk_own(function.node):
-            site = self._key_site(node, function)
+            site = self._key_site(node, function, parents)
             if site:
                 self.key_sites.append(site)
 
-    def _key_site(self, node: ast.AST, function: _Function) -> dict[str, Any] | None:
+    def _key_site(
+        self,
+        node: ast.AST,
+        function: _Function,
+        parents: Mapping[ast.AST, ast.AST] | None = None,
+    ) -> dict[str, Any] | None:
+        site = self._key_site_shape(node, function)
+        if site is not None:
+            site["dependence"] = _dependence(node, parents or {}, self.text)
+        return site
+
+    def _key_site_shape(self, node: ast.AST, function: _Function) -> dict[str, Any] | None:
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute):
             if node.func.attr not in {"get", "setdefault", "pop"}:
                 return None
@@ -1047,6 +1198,8 @@ def analyse_data_files(
                     "line": site["line"],
                     "read": site["kind"],
                     "binding": site["binding"],
+                    # What the value decides, and what an absent key produces.
+                    "dependence": site.get("dependence"),
                 }
             )
 
@@ -1142,7 +1295,24 @@ def analyse_data_files(
             )
 
     attached = sum(len(row["keys"]) for row in reader_rows)
+    dependence_rows = [
+        key["dependence"]
+        for row in reader_rows
+        for key in row["keys"]
+        if key.get("dependence")
+    ]
     stats = {
+        "dependence_rows": len(dependence_rows),
+        "dependence_known": sum(
+            1
+            for item in dependence_rows
+            if not str(item.get("on_absent", "")).startswith("unknown")
+        ),
+        "dependence_unknown": sum(
+            1
+            for item in dependence_rows
+            if str(item.get("on_absent", "")).startswith("unknown")
+        ),
         "data_files": len(records),
         "data_files_unread": sum(1 for row in unread if row["keys_read"] == 0),
         "keys": sum(record["key_count"] for record in records),

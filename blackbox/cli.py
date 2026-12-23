@@ -1108,6 +1108,11 @@ def _run_keys(argv: list[str]) -> int:
     print(f"Reader functions: {stats['reader_functions']}")
     print(f"Key reads attached to a file: {stats['key_reads']}")
     print(f"Key reads whose document could not be traced: {stats['key_reads_unattached']}")
+    print(
+        "Key reads whose missing-or-wrong consequence is stated: "
+        f"{stats.get('dependence_known', 0)}; left unknown: "
+        f"{stats.get('dependence_unknown', 0)}"
+    )
     print("")
     for row in section["readers"]:
         entries = ", ".join(item["entry_point"] for item in row["entry_points"]) or "none resolved"
@@ -1116,6 +1121,18 @@ def _run_keys(argv: list[str]) -> int:
         print(f"  read by {row['function']} at {row['file']} [{opens}]")
         for key in row["keys"]:
             print(f"    key {key['key']!r} at line {key['line']} (from {key['binding']})")
+            dependence = key.get("dependence") or {}
+            if dependence:
+                absent = dependence.get("absent_value", "unknown")
+                consumer = dependence.get("consumer", "unknown")
+                line = dependence.get("line") or ""
+                where = f" at line {line}" if line else ""
+                then = dependence.get("then") or ""
+                tail = f", then {then}" if then else ""
+                print(
+                    f"      missing or wrong: absent gives {absent}; "
+                    f"{consumer}{where}{tail}; {dependence.get('on_absent', 'unknown')}"
+                )
         print(f"  entry points: {entries}")
     if not section["readers"]:
         print("No code in this tree reads a data file's keys.")

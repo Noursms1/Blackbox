@@ -49,7 +49,7 @@
   },
   "cannot_answer": [
     "The per-tool record keys are read through a run-time key (declared.get(tool_id)), so the section counts them as read through the tools parent, not as read directly. Which tool ids a run will ask for is not a static fact.",
-    "What a run does when a key is missing or wrong: the section names the branches that read a value and does not model what the value does to them."
+    "What a run does when a key is missing or wrong is now recorded separately in skills/missing-key-consequence.json, which states it for all eight reads of this file; this record still does not model run-time behaviour."
   ],
   "checked_by": {
     "kind": "test",

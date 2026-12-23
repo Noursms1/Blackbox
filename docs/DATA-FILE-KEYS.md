@@ -72,3 +72,58 @@ inside a nested definition was attributed to the function around it. And a
 document-returning function was noted only after the round's change check, so a
 `.get`-derived binding was followed only when the seed had already bound the
 document. Each is now held by a test in `tests/test_v143_data_file_keys.py`.
+
+## What a missing or wrong value does
+
+Every key read carries a `dependence` row, and `blackbox keys` prints it under
+the key:
+
+```
+      missing or wrong: absent gives None (get with no default);
+      default at line 186, then passed to a call;
+      the default after `or` is used, and the default is then passed to a call
+```
+
+Four fields, in the order they answer the question:
+
+- `absent_value`: what the read produces when the key is not there. `None (get
+  with no default)`, `the default passed to get()`, `KeyError` for `[k]`, and
+  for `setdefault` the default plus the fact that the key is created with it.
+- `consumer`: the statement the value decides - `default` after `or`,
+  `compared`, a branch test, `returned`, `passed to a call`, `bound to a name`,
+  or its own statement.
+- `line`: where that consumer is.
+- `then` and `then_line`: when the consumer is a default, what the default is
+  then used for, one step out.
+- `on_absent`: what the program does with the absent value, in words.
+
+Three counters state how much of this was established. `dependence_rows` is
+every attached key read, `dependence_known` those with a stated consequence, and
+`dependence_unknown` those whose value leaves the statement for a call this
+layer cannot follow - a function argument, a method on another object, a
+returned value consumed elsewhere. Unknown is printed, not omitted: a report
+that said nothing about 32 of 158 reads would read as if it had answered for all
+158.
+
+On `curated-arsenal` at `9e833da`, `config/tool_output_classes.json`:
+
+| reader | key | absent gives | decides |
+| --- | --- | --- | --- |
+| `_decide` | `tools` 168 | `None` | `or {}` default, bound to a name |
+| `_decide` | `prohibited_actions` 170 | `None` | `or []` default, bound to a name |
+| `_decide` | `action` 186 | `None` | `or ""` default, then passed to `str()` |
+| `_decide` | `output_classes` 193 | `None` | `or []` default, then passed to `sorted()` |
+| `_decide` | `output_classes` 199 | `None` | `or []` default, bound to a name |
+| `_decide` | `emits_no_findings` 200 | `None` | compared `is True`, so the branch is not taken |
+| `load_declarations` | `tools` 84 | `{}` | `setdefault`, key created, call value dropped |
+| `load_declarations` | `prohibited_actions` 85 | `[]` | `setdefault`, key created, call value dropped |
+
+### What this does not do
+
+The row is a reading of the statement the read sits in, not a data-flow proof.
+It does not follow the value across a call boundary, so a key passed into a
+function is `unknown` with that reason and counted. It does not model what a
+wrong value does when the type is wrong but the key is present: `output_classes`
+holding a string instead of a list is `sorted("abc")`, which this layer reports
+as "the default is not used" and nothing more. And it says what the program does,
+not whether that behaviour is correct.
