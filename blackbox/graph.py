@@ -64,24 +64,25 @@ def _module_index(files: list[FileRecord]) -> dict[tuple[str, ...], list[str]]:
 
 def _resolve_module(
     target: str, index: dict[tuple[str, ...], list[str]]
-) -> tuple[str | None, str]:
-    """The file a module name names, and which of three states it is in.
+) -> tuple[list[str], str]:
+    """Every file a module name could name, and which of three states it is in.
 
     `placed` is one file and one only. `ambiguous` is more than one, which happens
-    when a tree carries two copies of a package: picking one would be a guess, so
-    the name stays unresolved. `unplaced` is no file at all, which is what a
+    when a tree carries two copies of a package: every candidate is returned, in
+    path order, so the caller can report each of them rather than pick one, which
+    would be a guess. `unplaced` is no file at all, which is what a
     standard-library or third-party module looks like from inside a tree.
     """
 
     segments = tuple(part for part in target.split(".") if part)
     if not segments:
-        return None, "unplaced"
+        return [], "unplaced"
     candidates = sorted(set(index.get(segments, [])))
     if len(candidates) == 1:
-        return candidates[0], "placed"
+        return candidates, "placed"
     if len(candidates) > 1:
-        return None, "ambiguous"
-    return None, "unplaced"
+        return candidates, "ambiguous"
+    return [], "unplaced"
 
 
 def build_dependency_graph(
@@ -121,26 +122,26 @@ def build_dependency_graph(
     module_index = _module_index(files)
     module_states = {"placed": 0, "ambiguous": 0, "unplaced": 0}
     stdlib_unplaced = 0
+    ambiguous_edges = 0
 
     for index, dep in enumerate(ordered_deps, start=1):
-        edge_id = f"e{index:04d}"
         evidence_id = f"ev{index:04d}"
         source_key = _node_key_for_file(dep.source)
-        resolved_target: str | None = None
         if dep.target in known_paths:
-            resolved_target = dep.target
+            candidates, state = [dep.target], "placed"
         else:
-            resolved_target, state = _resolve_module(dep.target, module_index)
+            candidates, state = _resolve_module(dep.target, module_index)
             module_states[state] += 1
             if state == "unplaced":
                 head = dep.target.split(".")[0]
                 if dep.language == "Python" and head in STDLIB_MODULES:
                     stdlib_unplaced += 1
-        target_key = (
-            _node_key_for_file(resolved_target)
-            if resolved_target
-            else _node_key_for_target(dep.target)
-        )
+        # A name that matches more than one file is one import statement and one
+        # edge per candidate. The graph names every file the name could mean and
+        # marks each edge ambiguous; choosing one of them would be an invention.
+        ambiguous = state == "ambiguous"
+        resolved = candidates if candidates else [None]
+        edge_ids: list[str] = []
 
         if source_key not in nodes:
             nodes[source_key] = {
@@ -152,42 +153,58 @@ def build_dependency_graph(
                 "legacy": False,
             }
 
-        if target_key not in nodes:
-            nodes[target_key] = {
-                "id": target_key,
-                "kind": "external" if target_key.startswith("ext:") else "file",
-                "label": dep.target,
-                "path": dep.target,
-                "language": None,
-                "legacy": False,
-            }
+        for candidate in resolved:
+            edge_id = f"e{len(edges) + 1:04d}"
+            edge_ids.append(edge_id)
+            target_key = (
+                _node_key_for_file(candidate)
+                if candidate
+                else _node_key_for_target(dep.target)
+            )
 
-        evidence = serialise(dep.evidence)
+            if target_key not in nodes:
+                nodes[target_key] = {
+                    "id": target_key,
+                    "kind": "external" if target_key.startswith("ext:") else "file",
+                    "label": candidate or dep.target,
+                    "path": candidate or dep.target,
+                    "language": None,
+                    "legacy": False,
+                }
+
+            if ambiguous:
+                ambiguous_edges += 1
+
+            edges.append(
+                {
+                    "id": edge_id,
+                    "source": source_key,
+                    "target": target_key,
+                    "source_file": dep.source,
+                    "target_name": dep.target,
+                    "dependency_type": dep.dependency_type,
+                    "language": dep.language,
+                    "line": dep.evidence.line,
+                    "confidence": dep.confidence,
+                    "evidence_id": evidence_id,
+                    "ambiguous": ambiguous,
+                    "candidates": list(candidates),
+                }
+            )
+
+        # One evidence record per import statement, naming every edge it supports:
+        # an ambiguous statement is one reading of the code, not two.
         evidence_index[evidence_id] = {
             "evidence_id": evidence_id,
-            "edge_id": edge_id,
+            "edge_id": edge_ids[0],
+            "edge_ids": edge_ids,
             "source_file": dep.source,
             "target": dep.target,
             "dependency_type": dep.dependency_type,
             "language": dep.language,
             "confidence": dep.confidence,
-            "evidence": evidence,
+            "evidence": serialise(dep.evidence),
         }
-
-        edges.append(
-            {
-                "id": edge_id,
-                "source": source_key,
-                "target": target_key,
-                "source_file": dep.source,
-                "target_name": dep.target,
-                "dependency_type": dep.dependency_type,
-                "language": dep.language,
-                "line": dep.evidence.line,
-                "confidence": dep.confidence,
-                "evidence_id": evidence_id,
-            }
-        )
 
     ordered_nodes = [nodes[key] for key in sorted(nodes.keys(), key=str.lower)]
     return {
@@ -196,7 +213,12 @@ def build_dependency_graph(
         "evidence_index": evidence_index,
         "stats": {
             "node_count": len(ordered_nodes),
+            # `edge_count` counts edges, and an ambiguous import contributes one
+            # edge per candidate; `import_count` counts the statements they come
+            # from. Both are stated so neither can be read as the other.
             "edge_count": len(edges),
+            "import_count": len(ordered_deps),
+            "ambiguous_edges": ambiguous_edges,
             "file_node_count": sum(1 for n in ordered_nodes if n["kind"] == "file"),
             "external_node_count": sum(
                 1 for n in ordered_nodes if n["kind"] == "external"
@@ -238,7 +260,10 @@ def graph_to_mermaid(graph: dict[str, Any], max_edges: int = 500) -> str:
     for edge in edges:
         source = aliases.get(edge["source"], _sanitize_mermaid_id(edge["source"]))
         target = aliases.get(edge["target"], _sanitize_mermaid_id(edge["target"]))
-        edge_label = _safe_mermaid_label(edge["dependency_type"], limit=40)
+        edge_label = _safe_mermaid_label(
+            edge["dependency_type"] + (" (ambiguous)" if edge.get("ambiguous") else ""),
+            limit=40,
+        )
         lines.append(f"    {source} -->|{edge_label}| {target}")
 
     if len(graph["edges"]) > max_edges:

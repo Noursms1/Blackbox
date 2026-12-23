@@ -370,6 +370,8 @@
   "dependency_graph": {
     "edges": [
       {
+        "ambiguous": false,
+        "candidates": [],
         "confidence": 0.72,
         "dependency_type": "unit",
         "evidence_id": "ev0001",
@@ -382,6 +384,8 @@
         "target_name": "InvoiceUnit"
       },
       {
+        "ambiguous": false,
+        "candidates": [],
         "confidence": 0.72,
         "dependency_type": "unit",
         "evidence_id": "ev0002",
@@ -394,6 +398,10 @@
         "target_name": "SysUtils"
       },
       {
+        "ambiguous": false,
+        "candidates": [
+          "vb6/InvoiceEngine.bas"
+        ],
         "confidence": 0.7,
         "dependency_type": "procedure-call",
         "evidence_id": "ev0003",
@@ -553,9 +561,11 @@
       }
     ],
     "stats": {
+      "ambiguous_edges": 0,
       "edge_count": 3,
       "external_node_count": 2,
       "file_node_count": 16,
+      "import_count": 3,
       "modules_ambiguous": 0,
       "modules_placed": 0,
       "modules_unplaced": 2,
@@ -709,6 +719,9 @@
         "confidence": 0.72,
         "dependency_type": "unit",
         "edge_id": "e0001",
+        "edge_ids": [
+          "e0001"
+        ],
         "evidence": {
           "excerpt": "uses SysUtils, InvoiceUnit in 'InvoiceUnit.pas';",
           "file": "delphi/InvoiceCalc.dpr",
@@ -724,6 +737,9 @@
         "confidence": 0.72,
         "dependency_type": "unit",
         "edge_id": "e0002",
+        "edge_ids": [
+          "e0002"
+        ],
         "evidence": {
           "excerpt": "uses SysUtils, InvoiceUnit in 'InvoiceUnit.pas';",
           "file": "delphi/InvoiceCalc.dpr",
@@ -739,6 +755,9 @@
         "confidence": 0.7,
         "dependency_type": "procedure-call",
         "edge_id": "e0003",
+        "edge_ids": [
+          "e0003"
+        ],
         "evidence": {
           "excerpt": "revenue = LineRevenue(qty, price)",
           "file": "vb6/InvoiceForm.frm",
@@ -4315,6 +4334,8 @@
     "dependencies": 3,
     "evidence_items": 3,
     "graph_edges": 3,
+    "graph_edges_ambiguous": 0,
+    "graph_imports": 3,
     "graph_nodes": 18,
     "languages": {
       "COBOL": 1,
@@ -4356,6 +4377,14 @@
     "graph_edges": [
       3,
       "dependency_graph.edges"
+    ],
+    "graph_edges_ambiguous": [
+      0,
+      "dependency_graph.stats.ambiguous_edges"
+    ],
+    "graph_imports": [
+      3,
+      "dependency_graph.stats.import_count"
     ],
     "priority_items": [
       8,

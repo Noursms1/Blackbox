@@ -22,6 +22,8 @@ in the coverage block beside it.
 | `compatibility_findings` | `compatibility` | the compatibility table |
 | `risks` | `risks` | the risk register |
 | `graph_edges` | `dependency_graph.edges` | the dependency graph |
+| `graph_imports` | `dependency_graph.stats.import_count` | the dependency graph, beside `graph_edges`: an ambiguous import is one statement and one edge per candidate |
+| `graph_edges_ambiguous` | `dependency_graph.stats.ambiguous_edges` | the dependency graph: the edges that name more than one candidate |
 | `evidence_items` | `evidence_index.items` | the evidence index |
 | `priority_items` | `priorities.items` | the priority list, one row per ranked finding |
 | `top_priority_file` | `priorities.files[0].file` | the priority list heading |
@@ -160,9 +162,13 @@ executed and no comparison against a known answer exists.
 The report carries both, and neither is derived from the other.
 
 `dependency_graph` is the import layer: one edge per import statement, resolved
-to a file in the tree or to an `ext:` node when the target is outside it. It
-answers which file needs which file, and it is what the export and the page have
-always read.
+to a file in the tree or to an `ext:` node when the target is outside it. An
+import that matches more than one file in the tree - a source copy and a vendored
+copy of the same package - is one statement and one edge per candidate, each edge
+carrying `ambiguous: true` and `candidates` with every path the name could mean.
+The graph never picks one of them: a chosen copy would be an invention, so the
+ambiguity is reported. It answers which file needs which file, and it is what the
+export and the page have always read.
 
 `call_graph` is the call layer, and it exists for Python only. One edge per call
 that resolves to a definition in the tree, carrying the caller's qualified name,

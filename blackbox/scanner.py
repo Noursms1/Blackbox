@@ -650,6 +650,8 @@ def analyse_project(
             "analysis_errors": len(analysis_errors),
             "graph_nodes": graph["stats"]["node_count"],
             "graph_edges": graph["stats"]["edge_count"],
+            "graph_imports": graph["stats"]["import_count"],
+            "graph_edges_ambiguous": graph["stats"]["ambiguous_edges"],
             "call_nodes": call_graph["stats"]["definitions"],
             "call_edges": call_graph["stats"]["resolved_edges"],
             "unresolved_calls": call_graph["stats"]["unresolved_calls"],
@@ -783,6 +785,8 @@ def analyse_project(
             "unreadable_files": len(report["unreadable_files"]),
             "analysis_errors": len(report["analysis_errors"]),
             "graph_edges": len(report["dependency_graph"]["edges"]),
+            "graph_imports": report["dependency_graph"]["stats"]["import_count"],
+            "graph_edges_ambiguous": report["dependency_graph"]["stats"]["ambiguous_edges"],
             "evidence_items": len(report["evidence_index"]["items"]),
             "priority_items": len(report["priorities"]["items"]),
             "top_priority_file": (
@@ -800,6 +804,14 @@ def analyse_project(
         "graph_edges": [
             len(report["dependency_graph"]["edges"]),
             "dependency_graph.edges",
+        ],
+        "graph_imports": [
+            report["dependency_graph"]["stats"]["import_count"],
+            "dependency_graph.stats.import_count",
+        ],
+        "graph_edges_ambiguous": [
+            report["dependency_graph"]["stats"]["ambiguous_edges"],
+            "dependency_graph.stats.ambiguous_edges",
         ],
         "evidence_items": [
             len(report["evidence_index"]["items"]),

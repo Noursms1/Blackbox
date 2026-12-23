@@ -274,6 +274,10 @@ def _collect_findings_for_project(
     in_degree: dict[str, int] = {f.path: 0 for f in files}
     for edge in graph["edges"]:
         # edge source/target are node keys like file:... / ext:...
+        # An import that matches more than one file contributes one edge per
+        # candidate, and each candidate is counted: the import may be the one that
+        # depends on it. Dropping those edges would hide a real coupling, and
+        # collapsing them to one file would pick a copy the graph cannot know.
         target_key = str(edge.get("target", ""))
         if target_key.startswith("file:"):
             target_path = target_key[len("file:") :]

@@ -524,6 +524,8 @@
   "dependency_graph": {
     "edges": [
       {
+        "ambiguous": false,
+        "candidates": [],
         "confidence": 0.72,
         "dependency_type": "include",
         "evidence_id": "ev0001",
@@ -536,6 +538,8 @@
         "target_name": "database.asp"
       },
       {
+        "ambiguous": false,
+        "candidates": [],
         "confidence": 0.72,
         "dependency_type": "unit",
         "evidence_id": "ev0002",
@@ -548,6 +552,8 @@
         "target_name": "ADODB"
       },
       {
+        "ambiguous": false,
+        "candidates": [],
         "confidence": 0.72,
         "dependency_type": "unit",
         "evidence_id": "ev0003",
@@ -560,6 +566,8 @@
         "target_name": "Classes"
       },
       {
+        "ambiguous": false,
+        "candidates": [],
         "confidence": 0.72,
         "dependency_type": "unit",
         "evidence_id": "ev0004",
@@ -572,6 +580,8 @@
         "target_name": "DB"
       },
       {
+        "ambiguous": false,
+        "candidates": [],
         "confidence": 0.72,
         "dependency_type": "unit",
         "evidence_id": "ev0005",
@@ -584,6 +594,8 @@
         "target_name": "SysUtils"
       },
       {
+        "ambiguous": false,
+        "candidates": [],
         "confidence": 0.72,
         "dependency_type": "unit",
         "evidence_id": "ev0006",
@@ -596,6 +608,10 @@
         "target_name": "Windows"
       },
       {
+        "ambiguous": false,
+        "candidates": [
+          "Main.frm"
+        ],
         "confidence": 0.95,
         "dependency_type": "project-item",
         "evidence_id": "ev0007",
@@ -608,6 +624,8 @@
         "target_name": "Main.frm"
       },
       {
+        "ambiguous": false,
+        "candidates": [],
         "confidence": 0.85,
         "dependency_type": "component-reference",
         "evidence_id": "ev0008",
@@ -620,6 +638,8 @@
         "target_name": "OLE Automation"
       },
       {
+        "ambiguous": false,
+        "candidates": [],
         "confidence": 0.95,
         "dependency_type": "project-item",
         "evidence_id": "ev0009",
@@ -632,6 +652,8 @@
         "target_name": "Payments.bas"
       },
       {
+        "ambiguous": false,
+        "candidates": [],
         "confidence": 0.72,
         "dependency_type": "database-object",
         "evidence_id": "ev0010",
@@ -644,6 +666,8 @@
         "target_name": "customers"
       },
       {
+        "ambiguous": false,
+        "candidates": [],
         "confidence": 0.72,
         "dependency_type": "program-call",
         "evidence_id": "ev0011",
@@ -656,6 +680,8 @@
         "target_name": "CALCTAX"
       },
       {
+        "ambiguous": false,
+        "candidates": [],
         "confidence": 0.72,
         "dependency_type": "copybook",
         "evidence_id": "ev0012",
@@ -815,9 +841,11 @@
       }
     ],
     "stats": {
+      "ambiguous_edges": 0,
       "edge_count": 12,
       "external_node_count": 11,
       "file_node_count": 7,
+      "import_count": 12,
       "modules_ambiguous": 0,
       "modules_placed": 0,
       "modules_unplaced": 11,
@@ -945,6 +973,9 @@
         "confidence": 0.72,
         "dependency_type": "include",
         "edge_id": "e0001",
+        "edge_ids": [
+          "e0001"
+        ],
         "evidence": {
           "excerpt": "<!-- #include file=\"database.asp\" -->",
           "file": "customer.asp",
@@ -960,6 +991,9 @@
         "confidence": 0.72,
         "dependency_type": "unit",
         "edge_id": "e0002",
+        "edge_ids": [
+          "e0002"
+        ],
         "evidence": {
           "excerpt": "uses",
           "file": "Customer.pas",
@@ -975,6 +1009,9 @@
         "confidence": 0.72,
         "dependency_type": "unit",
         "edge_id": "e0003",
+        "edge_ids": [
+          "e0003"
+        ],
         "evidence": {
           "excerpt": "uses",
           "file": "Customer.pas",
@@ -990,6 +1027,9 @@
         "confidence": 0.72,
         "dependency_type": "unit",
         "edge_id": "e0004",
+        "edge_ids": [
+          "e0004"
+        ],
         "evidence": {
           "excerpt": "uses",
           "file": "Customer.pas",
@@ -1005,6 +1045,9 @@
         "confidence": 0.72,
         "dependency_type": "unit",
         "edge_id": "e0005",
+        "edge_ids": [
+          "e0005"
+        ],
         "evidence": {
           "excerpt": "uses",
           "file": "Customer.pas",
@@ -1020,6 +1063,9 @@
         "confidence": 0.72,
         "dependency_type": "unit",
         "edge_id": "e0006",
+        "edge_ids": [
+          "e0006"
+        ],
         "evidence": {
           "excerpt": "uses",
           "file": "Customer.pas",
@@ -1035,6 +1081,9 @@
         "confidence": 0.95,
         "dependency_type": "project-item",
         "edge_id": "e0007",
+        "edge_ids": [
+          "e0007"
+        ],
         "evidence": {
           "excerpt": "Form=Main.frm",
           "file": "legacy.vbp",
@@ -1050,6 +1099,9 @@
         "confidence": 0.85,
         "dependency_type": "component-reference",
         "edge_id": "e0008",
+        "edge_ids": [
+          "e0008"
+        ],
         "evidence": {
           "excerpt": "Reference=*\\G{00000205-0000-0010-8000-00AA006D2EA4}#2.8#0#C:\\Windows\\System32\\stdole2.tlb#OLE Automation",
           "file": "legacy.vbp",
@@ -1065,6 +1117,9 @@
         "confidence": 0.95,
         "dependency_type": "project-item",
         "edge_id": "e0009",
+        "edge_ids": [
+          "e0009"
+        ],
         "evidence": {
           "excerpt": "Module=Payments; Payments.bas",
           "file": "legacy.vbp",
@@ -1080,6 +1135,9 @@
         "confidence": 0.72,
         "dependency_type": "database-object",
         "edge_id": "e0010",
+        "edge_ids": [
+          "e0010"
+        ],
         "evidence": {
           "excerpt": "FROM customers",
           "file": "package_body.pkb",
@@ -1095,6 +1153,9 @@
         "confidence": 0.72,
         "dependency_type": "program-call",
         "edge_id": "e0011",
+        "edge_ids": [
+          "e0011"
+        ],
         "evidence": {
           "excerpt": "CALL \"CALCTAX\"",
           "file": "payroll.cbl",
@@ -1110,6 +1171,9 @@
         "confidence": 0.72,
         "dependency_type": "copybook",
         "edge_id": "e0012",
+        "edge_ids": [
+          "e0012"
+        ],
         "evidence": {
           "excerpt": "COPY EMPLOYEE.",
           "file": "payroll.cbl",
@@ -3932,6 +3996,8 @@
     "dependencies": 12,
     "evidence_items": 12,
     "graph_edges": 12,
+    "graph_edges_ambiguous": 0,
+    "graph_imports": 12,
     "graph_nodes": 18,
     "languages": {
       "COBOL": 1,
@@ -3969,6 +4035,14 @@
     "graph_edges": [
       12,
       "dependency_graph.edges"
+    ],
+    "graph_edges_ambiguous": [
+      0,
+      "dependency_graph.stats.ambiguous_edges"
+    ],
+    "graph_imports": [
+      12,
+      "dependency_graph.stats.import_count"
     ],
     "priority_items": [
       7,

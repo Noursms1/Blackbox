@@ -93,7 +93,7 @@
       "required": ["nodes", "edges"],
       "properties": {
         "nodes": {"type": "array", "items": {"type": "object", "required": ["id", "kind"], "properties": {"id": {"type": "string"}, "kind": {"type": ["string", "null"]}, "label": {"type": ["string", "null"]}, "path": {"type": ["string", "null"]}, "language": {"type": ["string", "null"]}, "legacy": {"type": ["boolean", "null"]}}, "additionalProperties": false}},
-        "edges": {"type": "array", "items": {"type": "object", "required": ["source", "target"], "properties": {"source": {"type": ["string", "null"]}, "target": {"type": ["string", "null"]}, "type": {"type": ["string", "null"]}, "confidence": {"type": ["number", "null"]}}, "additionalProperties": false}}
+        "edges": {"type": "array", "items": {"type": "object", "required": ["source", "target"], "properties": {"source": {"type": ["string", "null"]}, "target": {"type": ["string", "null"]}, "type": {"type": ["string", "null"]}, "confidence": {"type": ["number", "null"]}, "ambiguous": {"type": ["boolean", "null"]}, "candidates": {"type": ["array", "null"], "items": {"type": "string"}}}, "additionalProperties": false}}
       },
       "additionalProperties": false
     },

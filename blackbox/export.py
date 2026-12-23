@@ -192,6 +192,10 @@ def build_export(
             "target": edge.get("target"),
             "type": edge.get("dependency_type") or edge.get("type"),
             "confidence": edge.get("confidence"),
+            # An import that matches more than one file is exported once per
+            # candidate, and each of those edges says so and names them all.
+            "ambiguous": bool(edge.get("ambiguous")),
+            "candidates": list(edge.get("candidates") or []),
         }
         for edge in _items(graph.get("edges"))
     ]

@@ -443,7 +443,13 @@ def _graphs_html(report: dict) -> str:
         (str(edge.get("source") or ""), str(edge.get("target") or ""))
         for edge in (report.get("dependency_graph") or {}).get("edges", [])
     ]
+    edge_rows = (report.get("dependency_graph") or {}).get("edges", [])
     import_total = len(import_edges)
+    # An import that matches more than one file is reported once per candidate, so
+    # the number of edges and the number of import statements are two different
+    # numbers. Both are stated, and neither is presented as the other.
+    statements = len({str(edge.get("evidence_id") or edge.get("id")) for edge in edge_rows})
+    ambiguous_edges = sum(1 for edge in edge_rows if edge.get("ambiguous"))
     to_file = [(source, target) for source, target in import_edges if target.startswith("file:")]
     to_module = [
         target.split(":", 1)[1]
@@ -479,20 +485,24 @@ def _graphs_html(report: dict) -> str:
     ]
 
     counts = (
-        f"Import edges: {import_total}. {len(to_file)} resolve to a file in this "
-        f"tree. {ambiguous} name a module that matches more than one file in this "
-        f"tree, and are counted rather than guessed, because picking one of two "
-        f"copies would be an invention. {unplaced} name a module that is not in "
-        f"this tree: {escape(ranked)}. {stdlib_unplaced} of those are Python "
-        f"standard-library modules, which no tree contains; the rest are "
-        f"third-party or otherwise outside it."
+        f"Import edges: {import_total}, from {statements} import statements: an "
+        f"import that matches more than one file is one statement and one edge "
+        f"per candidate. {len(to_file)} edges resolve to a file in this tree. "
+        f"{ambiguous} statements name a module that matches more than one file in "
+        f"this tree ({ambiguous_edges} edges), and every candidate is named rather "
+        f"than guessed, because picking one of two copies would be an invention. "
+        f"{unplaced} name a module that is not in this tree: {escape(ranked)}. "
+        f"{stdlib_unplaced} of those are Python standard-library modules, which no "
+        f"tree contains; the rest are third-party or otherwise outside it."
     )
 
     if len(to_file) >= 3:
         import_svg, import_shown, import_nodes = render(to_file)
         parts.append(
             f"""        <h3>Import layer: which file needs which file</h3>
-        <p class="empty">One edge per import statement. {counts} The drawing shows
+        <p class="empty">One edge per import statement, and one more for each
+        additional candidate of an import that matches more than one file. {counts}
+        The drawing shows
         {import_shown} of the resolved edges across {import_nodes} files, one edge
         per file before a second from any file. The full list is in the
         machine-readable dependency graph.</p>
