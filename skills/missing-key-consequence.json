@@ -1,0 +1,54 @@
+{
+  "id": "missing-key-consequence",
+  "question": "When a declaration key is missing or wrong, what does a run do - which statement does the value decide, and what happens without it?",
+  "answer": "Every key read carries a dependence row: the value an absent key produces, the consumer the value decides and its line, and what the absent value leaves the program doing. On Noursms1/curated-arsenal at 9e833da, for config/tool_output_classes.json: _decide reads tools (168) and prohibited_actions (170) through an `or` default, action (186) through `row.get(\"action\") or \"\"` and then str(), output_classes (193) through `or []` and then sorted(), output_classes (199) through `or []` into a name, and emits_no_findings (200) through an `is True` comparison, so a missing key takes none of those branches. load_declarations reads tools (84) and prohibited_actions (85) through setdefault, which creates the key with {} and [] and drops the call's value, so a missing key is not an error there: it becomes an empty container before the document is returned. Of 158 attached key reads on that tree, 126 state a consequence and 32 are unknown, because the value leaves the statement for a call this layer cannot follow. The unknown count is printed, not omitted.",
+  "evidence": [
+    {
+      "file": "engine/class_filter.py",
+      "line": 168,
+      "rule": "(declarations or load_declarations()).get(\"tools\") or {}"
+    },
+    {
+      "file": "engine/class_filter.py",
+      "line": 186,
+      "rule": "str(row.get(\"action\") or \"\").strip().lower()"
+    },
+    {
+      "file": "engine/class_filter.py",
+      "line": 200,
+      "rule": "if row.get(\"emits_no_findings\") is True:"
+    },
+    {
+      "file": "engine/class_filter.py",
+      "line": 84,
+      "rule": "document.setdefault(\"tools\", {})"
+    },
+    {
+      "file": "engine/class_filter.py",
+      "line": 85,
+      "rule": "document.setdefault(\"prohibited_actions\", [])"
+    }
+  ],
+  "answered_by": {
+    "source": "engine",
+    "version": "blackbox 0.8.7 data-file key dependence",
+    "run": "blackbox keys /workspace/arsenal --file config/tool_output_classes.json, uncommitted working tree",
+    "commit": null,
+    "upgraded_from": "hand-read"
+  },
+  "cannot_answer": [
+    "A value passed into a call is unknown, not answered: 32 of the 158 attached reads on that tree leave the statement for a callee this layer cannot follow, and the count says so.",
+    "A wrong value of the wrong type is not modelled. output_classes holding a string is reported as 'the default is not used', not as what sorted(\"abc\") produces.",
+    "What the program does is stated; whether that behaviour is the intended one is not, and the record does not claim it."
+  ],
+  "checked_by": {
+    "kind": "test",
+    "test": "tests/test_v143_data_file_keys.py",
+    "falsified_if": "a key read loses its dependence row, the default/comparison/subscript/setdefault cases stop being distinguished, or dependence_known + dependence_unknown stops equalling dependence_rows"
+  },
+  "owner": "Nour Omar",
+  "review_by": "2027-01-15",
+  "method": "static",
+  "method_limits": "This reads the statement a key read sits in. It does not follow the value across a call boundary, so it reports unknown there rather than a consequence, and it does not execute anything.",
+  "revisit_when": "a run behaves differently from what the dependence row says, or a key read reported unknown turns out to decide a branch"
+}

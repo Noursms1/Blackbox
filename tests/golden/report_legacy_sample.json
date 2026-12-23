@@ -1,58 +1,4 @@
 {
-  "guard_coverage": {
-    "schema": "blackbox.guard_coverage.v1",
-    "method": "For each install function, the direct callers come from the call layer, which resolves a call through an imported module of this tree. A bootstrap is a string constant that imports a module and calls its install, found by reading the constants of every Python file, with the functions that write that constant named. A process boundary is a call that starts another process. A path is covered by a call when an entry point reaches a direct caller, covered by a bootstrap when the module that starts the child is the module that writes the bootstrap, not covered when neither is true and the tree shows nothing that could install the guard there, and unknown otherwise with the reason named.",
-    "stats": {
-      "install_functions": 0,
-      "direct_callers": 0,
-      "bootstraps": 0,
-      "process_boundaries": 0,
-      "rows": 0,
-      "covered": 0,
-      "not_covered": 0,
-      "unknown": 0,
-      "python_files_parsed": 0,
-      "python_files_unparsed": 0
-    },
-    "installs": [],
-    "rows": [],
-    "unparsed_files": [],
-    "limits": [
-      "A bootstrap is found by reading string constants. A guard installed by a shell wrapper, a container entrypoint or a build step outside this tree is not seen, and a path that depends on one is reported as unknown only when the tree shows a process boundary.",
-      "A process boundary is a call to subprocess or os.exec*. A tool that sends from inside the app process, or one started by a mechanism not in this tree, is not counted as a boundary.",
-      "Whether the child's environment actually carries the bootstrap path is read from the same module that writes the bootstrap, not from the process's own environment at run time."
-    ]
-  },
-  "data_file_keys": {
-    "schema": "blackbox.data_file_keys.v1",
-    "method": "Data files are the JSON, YAML and TOML documents in the tree. Their keys are read from the document itself: JSON is parsed, YAML and TOML by an indentation and section scan that reads key names and not values, and each file says which of the two read it. A read site is a file read whose target is a path expression built from string constants, matched against the data file's own path by its components, never by its basename alone unless nothing else matches. The document the read produces is followed through return values, parameters passed at call sites in this tree, `or` defaults and `.get`/`[]` derivations, and every key read is recorded with the function and line it sits in. A caller is named from the call layer; a call the call layer refused is named with its reason, and a chain that cannot be completed says where it stopped.",
-    "stats": {
-      "data_files": 0,
-      "data_files_unread": 0,
-      "keys": 0,
-      "keys_read": 0,
-      "read_sites": 0,
-      "reader_functions": 0,
-      "key_reads": 0,
-      "key_reads_unattached": 0,
-      "python_files_parsed": 0,
-      "python_files_unparsed": 0,
-      "chains_to_entry_point": 0,
-      "reader_functions_without_a_resolved_caller": 0
-    },
-    "files": [],
-    "readers": [],
-    "unread": [],
-    "not_readers": [],
-    "unattached_key_reads": {},
-    "unparsed_files": [],
-    "limits": [
-      "A path built at run time from a variable, an argument or the environment is not matched, and its read site is not reported.",
-      "YAML and TOML keys are read by an indentation and section scan: anchors, merge keys and multi-document streams are not resolved.",
-      "The document is followed through return values, parameters passed at call sites in this tree, `or` defaults and `.get`/`[]` derivations. A document held in a container, a class attribute or a global that is reassigned is not followed.",
-      "A caller the call layer refused is named with its reason; a chain that reaches no entry point is reported as unfinished rather than dropped."
-    ]
-  },
   "actions": [
     {
       "action_id": "A-001",
@@ -435,6 +381,39 @@
       "status": "partial"
     }
   ],
+  "data_file_keys": {
+    "files": [],
+    "limits": [
+      "A path built at run time from a variable, an argument or the environment is not matched, and its read site is not reported.",
+      "YAML and TOML keys are read by an indentation and section scan: anchors, merge keys and multi-document streams are not resolved.",
+      "The document is followed through return values, parameters passed at call sites in this tree, `or` defaults and `.get`/`[]` derivations. A document held in a container, a class attribute or a global that is reassigned is not followed.",
+      "A caller the call layer refused is named with its reason; a chain that reaches no entry point is reported as unfinished rather than dropped."
+    ],
+    "method": "Data files are the JSON, YAML and TOML documents in the tree. Their keys are read from the document itself: JSON is parsed, YAML and TOML by an indentation and section scan that reads key names and not values, and each file says which of the two read it. A read site is a file read whose target is a path expression built from string constants, matched against the data file's own path by its components, never by its basename alone unless nothing else matches. The document the read produces is followed through return values, parameters passed at call sites in this tree, `or` defaults and `.get`/`[]` derivations, and every key read is recorded with the function and line it sits in. A caller is named from the call layer; a call the call layer refused is named with its reason, and a chain that cannot be completed says where it stopped.",
+    "not_readers": [],
+    "readers": [],
+    "schema": "blackbox.data_file_keys.v1",
+    "stats": {
+      "chains_to_entry_point": 0,
+      "data_files": 0,
+      "data_files_unread": 0,
+      "dependence_known": 0,
+      "dependence_rows": 0,
+      "dependence_unknown": 0,
+      "key_reads": 0,
+      "key_reads_unattached": 0,
+      "keys": 0,
+      "keys_read": 0,
+      "python_files_parsed": 0,
+      "python_files_unparsed": 0,
+      "read_sites": 0,
+      "reader_functions": 0,
+      "reader_functions_without_a_resolved_caller": 0
+    },
+    "unattached_key_reads": {},
+    "unparsed_files": [],
+    "unread": []
+  },
   "dependencies": [
     {
       "confidence": 0.72,
@@ -1893,6 +1872,30 @@
       "unlinked_reason": "Not linked to a risk: compatibility findings are aggregated into a risk only at high severity, and this one is medium."
     }
   ],
+  "guard_coverage": {
+    "installs": [],
+    "limits": [
+      "A bootstrap is found by reading string constants. A guard installed by a shell wrapper, a container entrypoint or a build step outside this tree is not seen, and a path that depends on one is reported as unknown only when the tree shows a process boundary.",
+      "A process boundary is a call to subprocess or os.exec*. A tool that sends from inside the app process, or one started by a mechanism not in this tree, is not counted as a boundary.",
+      "Whether the child's environment actually carries the bootstrap path is read from the same module that writes the bootstrap, not from the process's own environment at run time."
+    ],
+    "method": "For each install function, the direct callers come from the call layer, which resolves a call through an imported module of this tree. A bootstrap is a string constant that imports a module and calls its install, found by reading the constants of every Python file, with the functions that write that constant named. A process boundary is a call that starts another process. A path is covered by a call when an entry point reaches a direct caller, covered by a bootstrap when the module that starts the child is the module that writes the bootstrap, not covered when neither is true and the tree shows nothing that could install the guard there, and unknown otherwise with the reason named.",
+    "rows": [],
+    "schema": "blackbox.guard_coverage.v1",
+    "stats": {
+      "bootstraps": 0,
+      "covered": 0,
+      "direct_callers": 0,
+      "install_functions": 0,
+      "not_covered": 0,
+      "process_boundaries": 0,
+      "python_files_parsed": 0,
+      "python_files_unparsed": 0,
+      "rows": 0,
+      "unknown": 0
+    },
+    "unparsed_files": []
+  },
   "limitations": [
     "Language support in v0.8.6 is primarily heuristic (L1) via adapters.",
     "Binary Oracle Forms, Reports and FoxPro artefacts require authorised exports for deep analysis.",

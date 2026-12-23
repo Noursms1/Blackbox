@@ -1,206 +1,4 @@
 {
-  "guard_coverage": {
-    "schema": "blackbox.guard_coverage.v1",
-    "method": "For each install function, the direct callers come from the call layer, which resolves a call through an imported module of this tree. A bootstrap is a string constant that imports a module and calls its install, found by reading the constants of every Python file, with the functions that write that constant named. A process boundary is a call that starts another process. A path is covered by a call when an entry point reaches a direct caller, covered by a bootstrap when the module that starts the child is the module that writes the bootstrap, not covered when neither is true and the tree shows nothing that could install the guard there, and unknown otherwise with the reason named.",
-    "stats": {
-      "install_functions": 0,
-      "direct_callers": 0,
-      "bootstraps": 0,
-      "process_boundaries": 0,
-      "rows": 0,
-      "covered": 0,
-      "not_covered": 0,
-      "unknown": 0,
-      "python_files_parsed": 0,
-      "python_files_unparsed": 0
-    },
-    "installs": [],
-    "rows": [],
-    "unparsed_files": [],
-    "limits": [
-      "A bootstrap is found by reading string constants. A guard installed by a shell wrapper, a container entrypoint or a build step outside this tree is not seen, and a path that depends on one is reported as unknown only when the tree shows a process boundary.",
-      "A process boundary is a call to subprocess or os.exec*. A tool that sends from inside the app process, or one started by a mechanism not in this tree, is not counted as a boundary.",
-      "Whether the child's environment actually carries the bootstrap path is read from the same module that writes the bootstrap, not from the process's own environment at run time."
-    ]
-  },
-  "data_file_keys": {
-    "schema": "blackbox.data_file_keys.v1",
-    "method": "Data files are the JSON, YAML and TOML documents in the tree. Their keys are read from the document itself: JSON is parsed, YAML and TOML by an indentation and section scan that reads key names and not values, and each file says which of the two read it. A read site is a file read whose target is a path expression built from string constants, matched against the data file's own path by its components, never by its basename alone unless nothing else matches. The document the read produces is followed through return values, parameters passed at call sites in this tree, `or` defaults and `.get`/`[]` derivations, and every key read is recorded with the function and line it sits in. A caller is named from the call layer; a call the call layer refused is named with its reason, and a chain that cannot be completed says where it stopped.",
-    "stats": {
-      "data_files": 1,
-      "data_files_unread": 1,
-      "keys": 25,
-      "keys_read": 0,
-      "read_sites": 0,
-      "reader_functions": 0,
-      "key_reads": 0,
-      "key_reads_unattached": 0,
-      "python_files_parsed": 0,
-      "python_files_unparsed": 0,
-      "chains_to_entry_point": 0,
-      "reader_functions_without_a_resolved_caller": 0
-    },
-    "files": [
-      {
-        "path": "tests/expected-results.json",
-        "format": "json",
-        "parser": "json",
-        "keys": [
-          {
-            "key": "assumptions",
-            "kind": "object"
-          },
-          {
-            "key": "assumptions.cost_method",
-            "kind": "scalar"
-          },
-          {
-            "key": "assumptions.item_a_opening_qty",
-            "kind": "scalar"
-          },
-          {
-            "key": "assumptions.item_b_opening_qty",
-            "kind": "scalar"
-          },
-          {
-            "key": "assumptions.tax_discount_freight_excluded",
-            "kind": "scalar"
-          },
-          {
-            "key": "currency",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected",
-            "kind": "object"
-          },
-          {
-            "key": "expected.gross_margin_percent",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.item_a_cogs",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.item_a_gross_profit",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.item_a_purchase_cost",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.item_a_purchase_qty",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.item_a_revenue",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.item_a_sales_qty",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.item_a_weighted_average_cost",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.item_b_cogs",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.item_b_gross_profit",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.item_b_purchase_cost",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.item_b_purchase_qty",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.item_b_revenue",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.item_b_sales_qty",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.item_b_weighted_average_cost",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.total_cogs",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.total_gross_profit",
-            "kind": "scalar"
-          },
-          {
-            "key": "expected.total_revenue",
-            "kind": "scalar"
-          }
-        ],
-        "key_count": 25,
-        "keys_omitted": 0,
-        "shapes": [],
-        "error": null
-      }
-    ],
-    "readers": [],
-    "unread": [
-      {
-        "data_file": "tests/expected-results.json",
-        "keys_total": 25,
-        "keys_read": 0,
-        "keys_read_through_a_parent": 0,
-        "unread": [
-          "assumptions",
-          "assumptions.cost_method",
-          "assumptions.item_a_opening_qty",
-          "assumptions.item_b_opening_qty",
-          "assumptions.tax_discount_freight_excluded",
-          "currency",
-          "expected",
-          "expected.gross_margin_percent",
-          "expected.item_a_cogs",
-          "expected.item_a_gross_profit",
-          "expected.item_a_purchase_cost",
-          "expected.item_a_purchase_qty",
-          "expected.item_a_revenue",
-          "expected.item_a_sales_qty",
-          "expected.item_a_weighted_average_cost",
-          "expected.item_b_cogs",
-          "expected.item_b_gross_profit",
-          "expected.item_b_purchase_cost",
-          "expected.item_b_purchase_qty",
-          "expected.item_b_revenue",
-          "expected.item_b_sales_qty",
-          "expected.item_b_weighted_average_cost",
-          "expected.total_cogs",
-          "expected.total_gross_profit",
-          "expected.total_revenue"
-        ],
-        "unread_count": 25,
-        "note": "A key counted as read through a parent sits under a key the code reads and is selected at run time (a tool id, a program name). That is not evidence the row is used, and it is not evidence it is dead."
-      }
-    ],
-    "not_readers": [],
-    "unattached_key_reads": {},
-    "unparsed_files": [],
-    "limits": [
-      "A path built at run time from a variable, an argument or the environment is not matched, and its read site is not reported.",
-      "YAML and TOML keys are read by an indentation and section scan: anchors, merge keys and multi-document streams are not resolved.",
-      "The document is followed through return values, parameters passed at call sites in this tree, `or` defaults and `.get`/`[]` derivations. A document held in a container, a class attribute or a global that is reassigned is not followed.",
-      "A caller the call layer refused is named with its reason; a chain that reaches no entry point is reported as unfinished rather than dropped."
-    ]
-  },
   "actions": [
     {
       "action_id": "A-001",
@@ -528,6 +326,187 @@
       "status": "met"
     }
   ],
+  "data_file_keys": {
+    "files": [
+      {
+        "error": null,
+        "format": "json",
+        "key_count": 25,
+        "keys": [
+          {
+            "key": "assumptions",
+            "kind": "object"
+          },
+          {
+            "key": "assumptions.cost_method",
+            "kind": "scalar"
+          },
+          {
+            "key": "assumptions.item_a_opening_qty",
+            "kind": "scalar"
+          },
+          {
+            "key": "assumptions.item_b_opening_qty",
+            "kind": "scalar"
+          },
+          {
+            "key": "assumptions.tax_discount_freight_excluded",
+            "kind": "scalar"
+          },
+          {
+            "key": "currency",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected",
+            "kind": "object"
+          },
+          {
+            "key": "expected.gross_margin_percent",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_a_cogs",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_a_gross_profit",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_a_purchase_cost",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_a_purchase_qty",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_a_revenue",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_a_sales_qty",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_a_weighted_average_cost",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_b_cogs",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_b_gross_profit",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_b_purchase_cost",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_b_purchase_qty",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_b_revenue",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_b_sales_qty",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.item_b_weighted_average_cost",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.total_cogs",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.total_gross_profit",
+            "kind": "scalar"
+          },
+          {
+            "key": "expected.total_revenue",
+            "kind": "scalar"
+          }
+        ],
+        "keys_omitted": 0,
+        "parser": "json",
+        "path": "tests/expected-results.json",
+        "shapes": []
+      }
+    ],
+    "limits": [
+      "A path built at run time from a variable, an argument or the environment is not matched, and its read site is not reported.",
+      "YAML and TOML keys are read by an indentation and section scan: anchors, merge keys and multi-document streams are not resolved.",
+      "The document is followed through return values, parameters passed at call sites in this tree, `or` defaults and `.get`/`[]` derivations. A document held in a container, a class attribute or a global that is reassigned is not followed.",
+      "A caller the call layer refused is named with its reason; a chain that reaches no entry point is reported as unfinished rather than dropped."
+    ],
+    "method": "Data files are the JSON, YAML and TOML documents in the tree. Their keys are read from the document itself: JSON is parsed, YAML and TOML by an indentation and section scan that reads key names and not values, and each file says which of the two read it. A read site is a file read whose target is a path expression built from string constants, matched against the data file's own path by its components, never by its basename alone unless nothing else matches. The document the read produces is followed through return values, parameters passed at call sites in this tree, `or` defaults and `.get`/`[]` derivations, and every key read is recorded with the function and line it sits in. A caller is named from the call layer; a call the call layer refused is named with its reason, and a chain that cannot be completed says where it stopped.",
+    "not_readers": [],
+    "readers": [],
+    "schema": "blackbox.data_file_keys.v1",
+    "stats": {
+      "chains_to_entry_point": 0,
+      "data_files": 1,
+      "data_files_unread": 1,
+      "dependence_known": 0,
+      "dependence_rows": 0,
+      "dependence_unknown": 0,
+      "key_reads": 0,
+      "key_reads_unattached": 0,
+      "keys": 25,
+      "keys_read": 0,
+      "python_files_parsed": 0,
+      "python_files_unparsed": 0,
+      "read_sites": 0,
+      "reader_functions": 0,
+      "reader_functions_without_a_resolved_caller": 0
+    },
+    "unattached_key_reads": {},
+    "unparsed_files": [],
+    "unread": [
+      {
+        "data_file": "tests/expected-results.json",
+        "keys_read": 0,
+        "keys_read_through_a_parent": 0,
+        "keys_total": 25,
+        "note": "A key counted as read through a parent sits under a key the code reads and is selected at run time (a tool id, a program name). That is not evidence the row is used, and it is not evidence it is dead.",
+        "unread": [
+          "assumptions",
+          "assumptions.cost_method",
+          "assumptions.item_a_opening_qty",
+          "assumptions.item_b_opening_qty",
+          "assumptions.tax_discount_freight_excluded",
+          "currency",
+          "expected",
+          "expected.gross_margin_percent",
+          "expected.item_a_cogs",
+          "expected.item_a_gross_profit",
+          "expected.item_a_purchase_cost",
+          "expected.item_a_purchase_qty",
+          "expected.item_a_revenue",
+          "expected.item_a_sales_qty",
+          "expected.item_a_weighted_average_cost",
+          "expected.item_b_cogs",
+          "expected.item_b_gross_profit",
+          "expected.item_b_purchase_cost",
+          "expected.item_b_purchase_qty",
+          "expected.item_b_revenue",
+          "expected.item_b_sales_qty",
+          "expected.item_b_weighted_average_cost",
+          "expected.total_cogs",
+          "expected.total_gross_profit",
+          "expected.total_revenue"
+        ],
+        "unread_count": 25
+      }
+    ]
+  },
   "dependencies": [
     {
       "confidence": 0.72,
@@ -1885,6 +1864,30 @@
       "title": "Sample configuration value in source"
     }
   ],
+  "guard_coverage": {
+    "installs": [],
+    "limits": [
+      "A bootstrap is found by reading string constants. A guard installed by a shell wrapper, a container entrypoint or a build step outside this tree is not seen, and a path that depends on one is reported as unknown only when the tree shows a process boundary.",
+      "A process boundary is a call to subprocess or os.exec*. A tool that sends from inside the app process, or one started by a mechanism not in this tree, is not counted as a boundary.",
+      "Whether the child's environment actually carries the bootstrap path is read from the same module that writes the bootstrap, not from the process's own environment at run time."
+    ],
+    "method": "For each install function, the direct callers come from the call layer, which resolves a call through an imported module of this tree. A bootstrap is a string constant that imports a module and calls its install, found by reading the constants of every Python file, with the functions that write that constant named. A process boundary is a call that starts another process. A path is covered by a call when an entry point reaches a direct caller, covered by a bootstrap when the module that starts the child is the module that writes the bootstrap, not covered when neither is true and the tree shows nothing that could install the guard there, and unknown otherwise with the reason named.",
+    "rows": [],
+    "schema": "blackbox.guard_coverage.v1",
+    "stats": {
+      "bootstraps": 0,
+      "covered": 0,
+      "direct_callers": 0,
+      "install_functions": 0,
+      "not_covered": 0,
+      "process_boundaries": 0,
+      "python_files_parsed": 0,
+      "python_files_unparsed": 0,
+      "rows": 0,
+      "unknown": 0
+    },
+    "unparsed_files": []
+  },
   "limitations": [
     "Language support in v0.8.6 is primarily heuristic (L1) via adapters.",
     "Binary Oracle Forms, Reports and FoxPro artefacts require authorised exports for deep analysis.",
@@ -4949,7 +4952,7 @@
           {
             "level": 1,
             "line": 1,
-            "text": "OldSupply Invoicing & Profit — Legacy Multi-Language Test Project"
+            "text": "OldSupply Invoicing & Profit \u2014 Legacy Multi-Language Test Project"
           },
           {
             "level": 2,
@@ -5004,23 +5007,23 @@
           },
           {
             "line": 20,
-            "text": "Purchase line gross cost = quantity × unit purchase cost."
+            "text": "Purchase line gross cost = quantity \u00d7 unit purchase cost."
           },
           {
             "line": 21,
-            "text": "Sales line revenue = quantity × unit selling price."
+            "text": "Sales line revenue = quantity \u00d7 unit selling price."
           },
           {
             "line": 22,
-            "text": "Cost of goods sold (COGS) = quantity sold × weighted-average unit cost."
+            "text": "Cost of goods sold (COGS) = quantity sold \u00d7 weighted-average unit cost."
           },
           {
             "line": 23,
-            "text": "Gross profit = sales revenue − COGS."
+            "text": "Gross profit = sales revenue \u2212 COGS."
           },
           {
             "line": 24,
-            "text": "Gross margin % = gross profit ÷ sales revenue × 100."
+            "text": "Gross margin % = gross profit \u00f7 sales revenue \u00d7 100."
           },
           {
             "line": 25,
@@ -5055,7 +5058,7 @@
             "text": "weak error handling and implicit date parsing."
           }
         ],
-        "title": "OldSupply Invoicing & Profit — Legacy Multi-Language Test Project"
+        "title": "OldSupply Invoicing & Profit \u2014 Legacy Multi-Language Test Project"
       }
     ],
     "entry_point": null,

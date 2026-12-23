@@ -718,6 +718,25 @@ def _gaps_html(report: dict) -> str:
     )
 
 
+def _dependence_cell(dependence: dict | None) -> str:
+    """One key read's consequence, in the shortest honest form."""
+
+    if not dependence:
+        return "not stated"
+    absent = str(dependence.get("absent_value") or "unknown")
+    consumer = str(dependence.get("consumer") or "unknown")
+    line = dependence.get("line") or ""
+    then = str(dependence.get("then") or "")
+    on_absent = str(dependence.get("on_absent") or "unknown")
+    parts = [f"absent gives {absent}", f"then {consumer}"]
+    if line:
+        parts[-1] += f" at line {line}"
+    if then:
+        parts.append(f"then {then}")
+    parts.append(on_absent)
+    return "; ".join(parts)
+
+
 def _data_file_keys_html(report: dict) -> str:
     """The data files, the keys they define, and the code that reads them."""
 
@@ -744,6 +763,7 @@ def _data_file_keys_html(report: dict) -> str:
             str(row.get("function")),
             str(key.get("line")),
             str(key.get("binding")),
+            _dependence_cell(key.get("dependence")),
         ]
         for row in section.get("readers") or []
         for key in row.get("keys") or []
@@ -768,7 +788,11 @@ def _data_file_keys_html(report: dict) -> str:
         "under a key the code reads and selects at run time. "
         f"Reader functions: <b>{stats.get('reader_functions', 0)}</b>. "
         f"Key reads whose document could not be traced: "
-        f"<b>{stats.get('key_reads_unattached', 0)}</b>.</p>"
+        f"<b>{stats.get('key_reads_unattached', 0)}</b>. "
+        "Of the key reads, the consequence of a missing or wrong value is stated for "
+        f"<b>{stats.get('dependence_known', 0)}</b> and left unknown for "
+        f"<b>{stats.get('dependence_unknown', 0)}</b>, because the value leaves the "
+        "statement for a call this layer cannot follow.</p>"
         + _table(
             ["Data file", "Read by", "Site", "Keys read", "Entry point"],
             reader_rows,
@@ -776,7 +800,7 @@ def _data_file_keys_html(report: dict) -> str:
         )
         + "<h3>Every key read, with the function and line</h3>"
         + _table(
-            ["Data file", "Key", "Function", "Line", "Read from"],
+            ["Data file", "Key", "Function", "Line", "Read from", "Missing or wrong"],
             key_rows,
             empty_text="No key read was attached to a data file.",
         )

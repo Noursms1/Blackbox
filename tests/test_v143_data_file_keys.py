@@ -139,3 +139,66 @@ def test_the_answer_is_deterministic(section):
     texts, languages = _texts()
     again = analyse_data_files(texts, languages, None)
     assert json.dumps(section, sort_keys=True) == json.dumps(again, sort_keys=True)
+
+
+def _dependence(section, function: str, key: str, line: int | None = None) -> dict:
+    readers = _readers(section, DECLARATIONS)
+    for row in readers[function]["keys"]:
+        if row["key"] == key and (line is None or row["line"] == line):
+            return row["dependence"]
+    raise AssertionError(f"{function} reads no {key!r}")
+
+
+def test_a_comparison_against_the_value_says_the_comparison_decides(section):
+    """`row.get("action") in prohibited` decides on the value itself."""
+    dependence = _dependence(section, "engine.filter._decide", "action")
+    assert dependence["absent_value"] == "None (get with no default)"
+    assert dependence["consumer"] == "compared"
+    assert "comparison is decided against the absent value" in dependence["on_absent"]
+
+
+def test_a_default_after_or_says_what_the_default_then_reaches(section):
+    """`(declarations or load()).get(k) or []` has two steps, and both are named."""
+    dependence = _dependence(section, "engine.filter._decide", "prohibited_actions")
+    assert dependence["consumer"] == "default"
+    assert "the default after `or` is used" in dependence["on_absent"]
+    assert dependence["then"], dependence
+
+
+def test_a_subscript_read_says_keyerror_rather_than_none(section):
+    """A `[key]` read raises; a `.get(key)` read does not. The two are not one case."""
+    dependence = _dependence(section, "engine.filter._decide", "tools")
+    assert dependence["absent_value"] in {"None (get with no default)", "the default passed to get()"}
+
+
+def test_a_setdefault_read_says_the_key_is_created(section):
+    dependence = _dependence(section, "engine.filter.load_declarations", "tools")
+    assert "setdefault" in dependence["absent_value"]
+    assert dependence["consumer"] == "its own statement"
+    assert "created" in dependence["on_absent"]
+
+
+def test_a_value_that_leaves_for_a_call_is_unknown_and_counted(section):
+    """Unknown is a stated outcome with a count, not a silence."""
+    stats = section["stats"]
+    assert stats["dependence_rows"] == (
+        stats["dependence_known"] + stats["dependence_unknown"]
+    )
+    unknown = [
+        key["dependence"]
+        for row in section["readers"]
+        for key in row["keys"]
+        if key["dependence"]["on_absent"].startswith("unknown")
+    ]
+    for dependence in unknown:
+        assert dependence["consumer"] in {"passed to a call", "returned", "used"}
+        assert dependence["on_absent"].startswith("unknown")
+
+
+def test_every_key_read_carries_a_dependence_row(section):
+    for row in section["readers"]:
+        for key in row["keys"]:
+            assert key["dependence"], (row["function"], key["key"])
+            assert key["dependence"]["absent_value"]
+            assert key["dependence"]["consumer"]
+            assert key["dependence"]["on_absent"]
