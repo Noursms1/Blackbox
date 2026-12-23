@@ -788,7 +788,18 @@ def _data_file_keys_html(report: dict) -> str:
         "under a key the code reads and selects at run time. "
         f"Reader functions: <b>{stats.get('reader_functions', 0)}</b>. "
         f"Key reads whose document could not be traced: "
-        f"<b>{stats.get('key_reads_unattached', 0)}</b>. "
+        f"<b>{stats.get('key_reads_unattached', 0)}</b>"
+        + (
+            " ("
+            + ", ".join(
+                f"{count} {cause}"
+                for cause, count in (stats.get("key_reads_unattached_by_cause") or {}).items()
+            )
+            + ")"
+            if stats.get("key_reads_unattached_by_cause")
+            else ""
+        )
+        + ". "
         "Of the key reads, the consequence of a missing or wrong value is stated for "
         f"<b>{stats.get('dependence_known', 0)}</b> and left unknown for "
         f"<b>{stats.get('dependence_unknown', 0)}</b>, because the value leaves the "

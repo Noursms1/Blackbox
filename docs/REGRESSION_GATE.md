@@ -99,4 +99,6 @@ what moved rather than what the test wanted.
 
 | 2026-12-23 | `tests/golden/report_oldsupply.json`, `tests/golden/report_legacy_sample.json` | `data_file_keys.stats` gained `dependence_rows`, `dependence_known` and `dependence_unknown`: every attached key read now carries what a missing value produces and what the program then does, and the three counters state how much of that was established and how much was left unknown. Neither fixture reads a data file's keys from code, so all three are 0 and every existing field is unchanged; the diff is exactly those three keys. |
 
+| 2026-12-23 | `tests/golden/report_oldsupply.json`, `tests/golden/report_legacy_sample.json` | `data_file_keys.stats` gained `key_reads_unattached_by_cause`: a key read whose document cannot be traced is now counted by cause instead of only in total. Neither fixture has a Python read whose document is untraced, so the map is empty in both and every existing count is unchanged; the diff is exactly that key. |
+
 `tests/test_v130_input_budget.py` holds the behaviour the two counters describe.

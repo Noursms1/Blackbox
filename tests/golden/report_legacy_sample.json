@@ -387,7 +387,8 @@
       "A path built at run time from a variable, an argument or the environment is not matched, and its read site is not reported.",
       "YAML and TOML keys are read by an indentation and section scan: anchors, merge keys and multi-document streams are not resolved.",
       "The document is followed through return values, parameters passed at call sites in this tree, `or` defaults and `.get`/`[]` derivations. A document held in a container, a class attribute or a global that is reassigned is not followed.",
-      "A caller the call layer refused is named with its reason; a chain that reaches no entry point is reported as unfinished rather than dropped."
+      "A caller the call layer refused is named with its reason; a chain that reaches no entry point is reported as unfinished rather than dropped.",
+      "A key read whose document cannot be traced is counted by cause: an attribute or expression, one of several alternatives, a parameter no caller in the tree hands a traced document, a name bound from a call, a name bound from a subscript, or a name bound to none of those. The last is the largest and is reported as what the layer could not establish, not as a finding about the code."
     ],
     "method": "Data files are the JSON, YAML and TOML documents in the tree. Their keys are read from the document itself: JSON is parsed, YAML and TOML by an indentation and section scan that reads key names and not values, and each file says which of the two read it. A read site is a file read whose target is a path expression built from string constants, matched against the data file's own path by its components, never by its basename alone unless nothing else matches. The document the read produces is followed through return values, parameters passed at call sites in this tree, `or` defaults and `.get`/`[]` derivations, and every key read is recorded with the function and line it sits in. A caller is named from the call layer; a call the call layer refused is named with its reason, and a chain that cannot be completed says where it stopped.",
     "not_readers": [],
@@ -402,6 +403,7 @@
       "dependence_unknown": 0,
       "key_reads": 0,
       "key_reads_unattached": 0,
+      "key_reads_unattached_by_cause": {},
       "keys": 0,
       "keys_read": 0,
       "python_files_parsed": 0,

@@ -1108,6 +1108,11 @@ def _run_keys(argv: list[str]) -> int:
     print(f"Reader functions: {stats['reader_functions']}")
     print(f"Key reads attached to a file: {stats['key_reads']}")
     print(f"Key reads whose document could not be traced: {stats['key_reads_unattached']}")
+    causes = stats.get("key_reads_unattached_by_cause") or {}
+    if causes:
+        print("Untraced key reads by cause:")
+        for cause, count in causes.items():
+            print(f"  {count} {cause}")
     print(
         "Key reads whose missing-or-wrong consequence is stated: "
         f"{stats.get('dependence_known', 0)}; left unknown: "
