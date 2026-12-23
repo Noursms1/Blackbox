@@ -1,0 +1,141 @@
+{
+  "id": "catalogue-endpoint-extraction-tools",
+  "question": "This repository is a catalogue of scanning tools. A hunt needs endpoints to scan, and the target's web roots answer empty. Before reaching for an app package or a mirror, ask the tree: which tools in this catalogue extract endpoints, paths or hosts from a JavaScript bundle or a string table, what does each one need as input, what does it produce, and is each one reachable from a run? Name the ones that are declared but not reachable, and the ones that need an input the run path never supplies.",
+  "answer": null,
+  "evidence": [],
+  "answered_by": {
+    "source": "none",
+    "version": null,
+    "run": null,
+    "commit": null
+  },
+  "cannot_answer": [
+    "Everything: the engine reads which code opens the catalogue and which function calls which, and it holds no reading of a tool's declared input or output, so it cannot say which tool extracts endpoints from a bundle.",
+    "It also cannot answer reachability for these tools at all: a tool is dispatched by its file_path from the catalogue (engine/registry.py:137, engine/runner.run_tool), not by a call, so the call layer has no edge from the app to any tool script and would report every one of them unreachable."
+  ],
+  "engine_output": {
+    "tree": "Noursms1/curated-arsenal at f43ec32",
+    "ran": "blackbox keys . --file data/tools.json, and build_call_graph over the tree, 2026-12-23",
+    "data_file_keys": {
+      "data_files": 152,
+      "keys": 15825,
+      "readers_of_data_tools_json": [
+        {
+          "function": "build_arsenal.build_json",
+          "file": "build_arsenal.py",
+          "lines": [
+            24,
+            78
+          ]
+        },
+        {
+          "function": "data.scripts._api_spec.main",
+          "file": "data/scripts/_api_spec.py",
+          "lines": [
+            718
+          ]
+        },
+        {
+          "function": "data.scripts._api_spec.self_test",
+          "file": "data/scripts/_api_spec.py",
+          "lines": [
+            663
+          ]
+        },
+        {
+          "function": "engine.skills._tools",
+          "file": "engine/skills.py",
+          "lines": [
+            173
+          ],
+          "entry_points": [
+            "app.api_skills"
+          ]
+        },
+        {
+          "function": "scripts.apply_registry.build",
+          "file": "scripts/apply_registry.py",
+          "lines": [
+            299
+          ],
+          "keys": [
+            "tools"
+          ]
+        },
+        {
+          "function": "scripts.benchmark.versions",
+          "file": "scripts/benchmark.py",
+          "lines": [
+            67
+          ]
+        }
+      ]
+    },
+    "call_graph": {
+      "catalogue_tools": 175,
+      "distinct_file_paths": 172,
+      "nodes_inside_tool_files": 1515,
+      "of_those_with_a_resolved_caller": 1299,
+      "note": "every one of those callers is inside the tool's own file; the app reaches a tool by file_path, not by a call"
+    }
+  },
+  "own_reading": {
+    "label": "hand reading of the catalogue and the scripts, not an engine answer",
+    "tools_that_extract_endpoints": [
+      {
+        "id": "bundle_extract",
+        "file": "data/scripts/bundle_extract.py",
+        "input": "--bundle (required, a local file), --diff, --json",
+        "produces": "the endpoints a compiled JavaScript bundle reaches, with the reference chain from module entry to each call site and the byte offset of every literal"
+      },
+      {
+        "id": "string_table_decode",
+        "file": "data/scripts/string_table_decode.py",
+        "input": "--bundle (required), --rotation, --json",
+        "produces": "an obfuscated bundle's string table, the decoder that indexes it, the load-time rotation, and every constant-indexed call site resolved"
+      },
+      {
+        "id": "sourcemap_recover",
+        "file": "data/scripts/sourcemap_recover.py",
+        "input": "a bundle and the source map it ships",
+        "produces": "the bundle's original sources, after proving the map against itself"
+      },
+      {
+        "id": "binding_map",
+        "file": "data/scripts/binding_map.py",
+        "input": "a compiled front-end bundle",
+        "produces": "the binding sites it reads, with a code location for each"
+      },
+      {
+        "id": "url_extractor",
+        "file": "data/scripts/url_extractor.py",
+        "input": "a file or stdin",
+        "produces": "URLs, offline"
+      }
+    ],
+    "surface_map_contract": {
+      "file": "data/scripts/surface_map.py",
+      "args": [
+        "--host (required, an origin)",
+        "--from-case",
+        "--batch-contains",
+        "--paths (a file of URLs, one per line, instead of --from-case)",
+        "--max-paths",
+        "--pause",
+        "--out",
+        "--write"
+      ],
+      "reading": "it can start from a host alone, but then it maps that host's own surface; to scan bundle-derived paths it needs them supplied by --paths or --from-case. It does not extract endpoints from a bundle itself."
+    },
+    "answer_to_the_hunt": "bundle_extract is the tool that takes an 8 MB bundle and emits the endpoints with their byte offsets; surface_map is the tool that scans them, and it needs the paths file that bundle_extract produces. Nothing in the catalogue does the hand-off in one step, so the gap is the join, not the extraction.",
+    "why_the_engine_would_be_wrong": "engine/registry.py:137 reads file_path from the catalogue and engine/runner.run_tool starts that script, so every catalogue tool is reachable through the dispatcher. A call-graph reachability answer would say the opposite for all 172 files."
+  },
+  "checked_by": {
+    "kind": "test-to-write",
+    "test": "a catalogue-contract section: for each tool, the argparse flags its script declares (required, default, type), the catalogue's declared description, and the dispatcher's file_path read, so a tool declared but not runnable from the run is named",
+    "falsified_if": "a tool whose script declares a required flag the run path never supplies is reported runnable, or a tool reached through the dispatcher is reported unreachable"
+  },
+  "owner": "Nour Omar",
+  "review_by": "2027-01-15",
+  "revisit_when": "the catalogue-contract section lands, or a second hunt needs endpoints from a bundle and the hand reading has to be repeated"
+}

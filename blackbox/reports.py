@@ -718,6 +718,78 @@ def _gaps_html(report: dict) -> str:
     )
 
 
+def _data_file_keys_html(report: dict) -> str:
+    """The data files, the keys they define, and the code that reads them."""
+
+    section = report.get("data_file_keys") or {}
+    if not section:
+        return "<p>No data-file section was built for this run.</p>"
+
+    stats = section.get("stats") or {}
+    reader_rows = [
+        [
+            str(row.get("data_file")),
+            str(row.get("function")),
+            f"{row.get('file')}:{row.get('line')}",
+            str(len(row.get("keys") or [])),
+            ", ".join(item.get("entry_point", "") for item in row.get("entry_points") or [])
+            or "none resolved",
+        ]
+        for row in section.get("readers") or []
+    ]
+    key_rows = [
+        [
+            str(row.get("data_file")),
+            str(key.get("key")),
+            str(row.get("function")),
+            str(key.get("line")),
+            str(key.get("binding")),
+        ]
+        for row in section.get("readers") or []
+        for key in row.get("keys") or []
+    ]
+    unread_rows = [
+        [
+            str(row.get("data_file")),
+            str(row.get("keys_total")),
+            str(row.get("keys_read")),
+            str(row.get("keys_read_through_a_parent")),
+            str(row.get("unread_count")),
+        ]
+        for row in section.get("unread") or []
+    ]
+    limits = "".join(f"<li>{escape(str(item))}</li>" for item in section.get("limits") or [])
+
+    return (
+        f"<p>Data files in this tree: <b>{stats.get('data_files', 0)}</b>. Keys they "
+        f"define: <b>{stats.get('keys', 0)}</b>. Keys the code reads: "
+        f"<b>{stats.get('keys_read', 0)}</b>, plus "
+        f"<b>{sum(row.get('keys_read_through_a_parent') or 0 for row in section.get('unread') or [])}</b> "
+        "under a key the code reads and selects at run time. "
+        f"Reader functions: <b>{stats.get('reader_functions', 0)}</b>. "
+        f"Key reads whose document could not be traced: "
+        f"<b>{stats.get('key_reads_unattached', 0)}</b>.</p>"
+        + _table(
+            ["Data file", "Read by", "Site", "Keys read", "Entry point"],
+            reader_rows,
+            empty_text="No code in this tree reads a key of a data file.",
+        )
+        + "<h3>Every key read, with the function and line</h3>"
+        + _table(
+            ["Data file", "Key", "Function", "Line", "Read from"],
+            key_rows,
+            empty_text="No key read was attached to a data file.",
+        )
+        + "<h3>Per file: keys defined, keys read, keys under a read key, keys unread</h3>"
+        + _table(
+            ["Data file", "Keys", "Read", "Under a read key", "Unread"],
+            unread_rows,
+            empty_text="No data file was found.",
+        )
+        + "<h3>What this section does not do</h3><ul>" + limits + "</ul>"
+    )
+
+
 def _criteria_html(report: dict) -> str:
     """The six criteria, each met, partial or not met, with the measured reason."""
 
@@ -1741,6 +1813,8 @@ footer {{
         f"""    <section><h2>Detected technologies</h2>{languages}</section>
 """,
         f"""    <section><h2>Dependency evidence</h2>{dependencies}</section>
+""",
+        f"""    <section><h2>Data files and the keys read from them</h2>{_data_file_keys_html(report)}</section>
 """,
         _graphs_html(report),
         _vb6_dependencies_html(report),

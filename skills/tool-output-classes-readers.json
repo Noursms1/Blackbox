@@ -1,0 +1,64 @@
+{
+  "id": "tool-output-classes-readers",
+  "question": "What reads config/tool_output_classes.json in Noursms1/curated-arsenal, and how does a change there reach a run?",
+  "answer": "Two functions read it, both in engine/class_filter.py. load_declarations opens it at line 78, parses it at 79 with json.load, and reads its top-level keys tools (84) and prohibited_actions (85) through setdefault. _decide reads tools (168) and prohibited_actions (170) through (declarations or load_declarations()), then reads the per-tool row keys action (186), output_classes (193 and 199) and emits_no_findings (200) through declared.get(tool_id). A change reaches a run through app.py: api_run_tool -> _class_filter_or_deny (2778) -> _class_filter_for (2764) -> class_filter.decide -> _decide, and api_tool_suggestions -> _suggestion_verdict (call sites 2688 and 2743) -> _class_filter_for -> decide -> _decide. decide itself reads only the decision dict _decide returns. _row_class reads a row of the program's ineligible list, declared_classes reads class_library.CLASSES, and check_override reads the override dict; none of the three reads this file.",
+  "correction": "An earlier hand list named six readers: load_declarations, decide, _decide, _row_class, declared_classes, check_override. That list was built from the symbols extracted from class_filter.py, and symbols in a file are not readers of a JSON document. Two of the six are readers. The other four are recorded above with the object each one actually reads, and the tool must not be made to name them.",
+  "evidence": [
+    {
+      "file": "engine/class_filter.py",
+      "line": 78,
+      "rule": "open(target, \"r\", encoding=\"utf-8\") where target is path or DECLARATIONS_PATH"
+    },
+    {
+      "file": "engine/class_filter.py",
+      "line": 79,
+      "rule": "document = json.load(stream)"
+    },
+    {
+      "file": "engine/class_filter.py",
+      "line": 84,
+      "rule": "document.setdefault(\"tools\", {})"
+    },
+    {
+      "file": "engine/class_filter.py",
+      "line": 168,
+      "rule": "(declarations or load_declarations()).get(\"tools\")"
+    },
+    {
+      "file": "engine/class_filter.py",
+      "line": 186,
+      "rule": "row.get(\"action\") where row = declared.get(tool_id)"
+    },
+    {
+      "file": "app.py",
+      "line": 2764,
+      "rule": "_class_filter_for -> class_filter.decide"
+    },
+    {
+      "file": "app.py",
+      "line": 2778,
+      "rule": "_class_filter_or_deny -> _class_filter_for"
+    }
+  ],
+  "answered_by": {
+    "source": "engine",
+    "version": "blackbox 0.8.6 data-file key usage",
+    "run": "ad hoc on curated-arsenal 9e833da, uncommitted working tree",
+    "commit": null,
+    "upgraded_from": "hand-read"
+  },
+  "cannot_answer": [
+    "The per-tool record keys are read through a run-time key (declared.get(tool_id)), so the section counts them as read through the tools parent, not as read directly. Which tool ids a run will ask for is not a static fact.",
+    "What a run does when a key is missing or wrong: the section names the branches that read a value and does not model what the value does to them."
+  ],
+  "checked_by": {
+    "kind": "test",
+    "test": "tests/test_v143_data_file_keys.py",
+    "falsified_if": "the section stops naming load_declarations and _decide as the readers, or names decide, _row_class, declared_classes or check_override"
+  },
+  "owner": "Nour Omar",
+  "review_by": "2027-01-15",
+  "method": "static",
+  "method_limits": "This is static analysis: it proves which code reads which key of which file. It does not prove which tool ids a run asks for, nor what a run does when a key is missing or wrong.",
+  "revisit_when": "a run asks for a tool id whose row this record says nothing about, or a declaration change produces no visible change in a run"
+}

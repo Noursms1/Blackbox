@@ -1,0 +1,22 @@
+{
+  "version": 3,
+  "_comment": "what each tool produces, and what it may not do",
+  "prohibited_actions": [
+    "brute",
+    "account-create"
+  ],
+  "tools": {
+    "alpha": {
+      "output_classes": [
+        "missing_security_header"
+      ],
+      "action": "scan"
+    },
+    "beta": {
+      "output_classes": [
+        "open_redirect"
+      ],
+      "action": "scan"
+    }
+  }
+}

@@ -1,0 +1,5 @@
+[engine]
+workers = 4
+
+[engine.limits]
+rate = 12
