@@ -74,6 +74,25 @@ INTENT_READS: dict[str, str] = {
     "getSelector": "selector",
 }
 
+# Calls that take a value out of a Uri. The intent read says "it read the data";
+# these say what it took out of the data, which is the next fact a reader needs
+# and a different one.
+URI_READS: dict[str, str] = {
+    "getHost": "uri-host",
+    "getAuthority": "uri-authority",
+    "getScheme": "uri-scheme",
+    "getPath": "uri-path",
+    "getEncodedPath": "uri-path",
+    "getPathSegments": "uri-path",
+    "getLastPathSegment": "uri-path",
+    "getQuery": "uri-query",
+    "getEncodedQuery": "uri-query",
+    "getQueryParameter": "uri-query-parameter",
+    "getQueryParameterNames": "uri-query",
+    "getQueryParameters": "uri-query",
+    "getFragment": "uri-fragment",
+}
+
 # Calls that persist a value. The kind is decided by the evidence in the same
 # file, because the call alone does not say what it writes into.
 STORE_APIS = ("putString", "putStringSet", "putInt", "putLong", "putFloat", "putBoolean")
@@ -143,6 +162,7 @@ class ClassReport:
     klass: str
     file: str
     intent_reads: list[Row] = field(default_factory=list)
+    uri_reads: list[Row] = field(default_factory=list)
     stores: list[Row] = field(default_factory=list)
     sinks: list[Row] = field(default_factory=list)
 
@@ -151,6 +171,7 @@ class ClassReport:
             "class": self.klass,
             "file": self.file,
             "intent_reads": [r.to_dict() for r in self.intent_reads],
+            "uri_reads": [r.to_dict() for r in self.uri_reads],
             "stores": [r.to_dict() for r in self.stores],
             "sinks": [r.to_dict() for r in self.sinks],
         }
@@ -165,6 +186,7 @@ class SourceReport:
 
     def summary(self) -> dict[str, Any]:
         reads = sum(len(c.intent_reads) for c in self.classes.values())
+        uri_reads = sum(len(c.uri_reads) for c in self.classes.values())
         stores = sum(len(c.stores) for c in self.classes.values())
         sinks = sum(len(c.sinks) for c in self.classes.values())
         both = sum(1 for c in self.classes.values() if c.intent_reads and (c.stores or c.sinks))
@@ -173,6 +195,7 @@ class SourceReport:
             "files_read": self.files_read,
             "files_not_read": len(self.files_not_read),
             "intent_reads": reads,
+            "uri_reads": uri_reads,
             "stores": stores,
             "sinks": sinks,
             "classes_with_a_read_and_a_store_or_sink": both,
@@ -278,6 +301,8 @@ def _iter_files(root: Path) -> Iterator[Path]:
 
 def _read_file(report: SourceReport, relative: str, source: bytes, root_node: Any) -> None:
     text = source.decode("utf-8", errors="replace")
+    package = _package_of(text)
+    before = set(report.classes)
     lines = text.splitlines()
     evidence = _file_evidence(text)
     stack = [root_node]
@@ -290,7 +315,21 @@ def _read_file(report: SourceReport, relative: str, source: bytes, root_node: An
     # nothing, and a reader must be able to tell that from a class not read.
     for node in _walk_type(root_node, "class_declaration"):
         name, _method = _enclosing(node, source)
-        report.classes.setdefault(name, ClassReport(klass=name, file=relative))
+        qualified = _qualify(name, package)
+        report.classes.setdefault(qualified, ClassReport(klass=qualified, file=relative))
+    # A class is named the way a reader looks it up: package.Class, and
+    # package.Outer.Inner for a nested one. A row that says only `e` cannot be
+    # found in a tree of five thousand classes, and `consent.e` is what a reader
+    # is told to look for.
+    if package:
+        for key in [k for k in report.classes if k not in before]:
+            entry = report.classes.pop(key)
+            qualified = _qualify(key, package)
+            entry.klass = qualified
+            for attr in ("intent_reads", "uri_reads", "stores", "sinks"):
+                for row in getattr(entry, attr):
+                    row.klass = qualified
+            report.classes[qualified] = entry
 
 
 def _walk_type(root_node: Any, type_name: str) -> Iterator[Any]:
@@ -307,6 +346,22 @@ def _class_name(node: Any, source: bytes) -> str:
         if child.type == "identifier":
             return _text(child, source)
     return "<anonymous>"
+
+
+def _package_of(text: str) -> str:
+    for line in text.splitlines()[:40]:
+        stripped = line.strip()
+        if stripped.startswith("package ") and stripped.endswith(";"):
+            return stripped[len("package ") : -1].strip()
+    return ""
+
+
+def _qualify(name: str, package: str) -> str:
+    if not package or not name or name.startswith("<"):
+        return name
+    if name.startswith(package + "."):
+        return name
+    return f"{package}.{name}"
 
 
 def _text(node: Any, source: bytes) -> str:
@@ -363,6 +418,22 @@ def _read_call(
             basis="the call name is an Intent read; the receiver's type is not established by this layer",
         )
         report.classes.setdefault(klass, ClassReport(klass=klass, file=relative)).intent_reads.append(row)
+        return
+
+    if api in URI_READS:
+        row = Row(
+            file=relative,
+            line=line,
+            klass=klass,
+            method=method,
+            api=api,
+            kind=URI_READS[api],
+            key=_first_string_argument(node, source),
+            receiver=receiver,
+            evidence=row_evidence,
+            basis="the call name is a Uri read; the receiver's type is not established by this layer",
+        )
+        report.classes.setdefault(klass, ClassReport(klass=klass, file=relative)).uri_reads.append(row)
         return
 
     if api in STORE_APIS:
@@ -462,16 +533,19 @@ def main(argv: list[str] | None = None) -> int:
     summary = report.summary()
     print(f"{report.tree}: {summary['files_read']} files read, {summary['files_not_read']} not read")
     print(
-        f"{summary['classes']} classes, {summary['intent_reads']} intent reads, "
+        f"{summary['classes']} classes, {summary['intent_reads']} intent reads, {summary['uri_reads']} uri reads, "
         f"{summary['stores']} stores, {summary['sinks']} sinks"
     )
     for report_class in report.classes.values():
-        if not (report_class.intent_reads or report_class.stores or report_class.sinks):
+        if not (report_class.intent_reads or report_class.uri_reads or report_class.stores or report_class.sinks):
             continue
         print(f"\n  {report_class.klass}  ({report_class.file})")
         for row in report_class.intent_reads:
             key = f' key={row.key!r}' if row.key else ""
             print(f"    read   {row.api}{key}  line {row.line}")
+        for row in report_class.uri_reads:
+            key = f" key={row.key!r}" if row.key else ""
+            print(f"    uri    {row.api}{key}  line {row.line}")
         for row in report_class.stores:
             key = f' key={row.key!r}' if row.key else ""
             print(f"    store  {row.api}{key}  {row.kind}  line {row.line}")

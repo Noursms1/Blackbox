@@ -1086,16 +1086,19 @@ def _run_android(argv: list[str]) -> int:
     print(f"{report.tree}")
     print(f"{summary['files_read']} files read, {summary['files_not_read']} not read")
     print(
-        f"{summary['classes']} classes, {summary['intent_reads']} intent reads, "
+        f"{summary['classes']} classes, {summary['intent_reads']} intent reads, {summary['uri_reads']} uri reads, "
         f"{summary['stores']} stores, {summary['sinks']} sinks"
     )
     for report_class in report.classes.values():
-        if not (report_class.intent_reads or report_class.stores or report_class.sinks):
+        if not (report_class.intent_reads or report_class.uri_reads or report_class.stores or report_class.sinks):
             continue
         print(f"\n  {report_class.klass}  ({report_class.file})")
         for row in report_class.intent_reads:
             key = f" key={row.key!r}" if row.key else ""
             print(f"    read   {row.api}{key}  line {row.line}")
+        for row in report_class.uri_reads:
+            key = f" key={row.key!r}" if row.key else ""
+            print(f"    uri    {row.api}{key}  line {row.line}")
         for row in report_class.stores:
             key = f" key={row.key!r}" if row.key else ""
             print(f"    store  {row.api}{key}  {row.kind}  line {row.line}")

@@ -123,13 +123,13 @@ def test_a_read_carries_the_line_and_the_source_line_it_came_from(tree):
 
     assert read.line == 9
     assert 'getStringExtra("token")' in read.evidence
-    assert read.klass == "Entry"
+    assert read.klass == "com.example.Entry"
     assert read.method == "onStart"
 
 
 def test_a_preference_write_is_named_as_one_and_says_what_established_it(tree):
     report = scan_tree(tree)
-    store = next(r for r in _rows(report, "stores") if r.klass == "Store")
+    store = next(r for r in _rows(report, "stores") if r.klass == "com.example.Store")
 
     assert store.kind == "shared-preferences"
     assert store.key == "token"
@@ -138,14 +138,14 @@ def test_a_preference_write_is_named_as_one_and_says_what_established_it(tree):
 
 def test_an_encrypted_preference_write_is_named_as_encrypted(tree):
     report = scan_tree(tree)
-    store = next(r for r in _rows(report, "stores") if r.klass == "Secure")
+    store = next(r for r in _rows(report, "stores") if r.klass == "com.example.Secure")
 
     assert store.kind == "encrypted-shared-preferences"
 
 
 def test_a_write_with_no_evidence_of_where_it_lands_is_marked_unclassified(tree):
     report = scan_tree(tree)
-    store = next(r for r in _rows(report, "stores") if r.klass == "Cache")
+    store = next(r for r in _rows(report, "stores") if r.klass == "com.example.Cache")
 
     assert store.kind == "write (unclassified)"
     assert "not established" in store.basis
@@ -155,9 +155,9 @@ def test_a_log_write_is_a_sink_and_so_is_an_http_call(tree):
     report = scan_tree(tree)
     sinks = {(r.klass, r.kind, r.api) for r in _rows(report, "sinks")}
 
-    assert ("Entry", "log", "d") in sinks
-    assert ("Send", "okhttp", "url") in sinks
-    assert ("Send", "http-url-connection", "openConnection") in sinks
+    assert ("com.example.Entry", "log", "d") in sinks
+    assert ("com.example.Send", "okhttp", "url") in sinks
+    assert ("com.example.Send", "http-url-connection", "openConnection") in sinks
 
 
 def test_kotlin_source_is_reported_as_not_read_rather_than_as_a_class_with_nothing(tree):
@@ -173,7 +173,7 @@ def test_the_two_lists_stay_two_lists_and_the_join_is_named_as_unanswered(tree):
 
     assert "cannot_answer" in document
     assert "dataflow" in document["cannot_answer"]
-    entry = next(c for c in document["classes"] if c["class"] == "Entry")
+    entry = next(c for c in document["classes"] if c["class"] == "com.example.Entry")
     assert entry["intent_reads"] and entry["sinks"]
     assert "reaches" not in json.dumps(entry).lower()
 
@@ -187,7 +187,7 @@ def test_a_zip_of_sources_is_read_without_unpacking_it(tmp_path, tree):
     report = scan_archive(archive_path)
 
     assert report.files_read >= 5
-    assert any(c.klass == "Entry" for c in report.classes.values())
+    assert any(c.klass == "com.example.Entry" for c in report.classes.values())
 
 
 def test_a_missing_tree_raises_instead_of_reporting_no_classes(tmp_path):
@@ -214,4 +214,35 @@ public final class Outer {
     report = scan_tree(nested.parent)
     row = next(r for r in _rows(report, "intent_reads") if r.key == "nested")
 
-    assert row.klass == "Outer.Inner"
+    assert row.klass == "com.example.Outer.Inner"
+
+
+URI = '''
+package com.example;
+
+import android.net.Uri;
+
+public final class Route {
+    public void h(Uri uri, Activity activity) {
+        String host = uri.getHost();
+        if ("product.example.com".equals(host)) {
+            String state = uri.getQueryParameter("state");
+        }
+    }
+}
+'''
+
+
+def test_a_uri_read_is_its_own_list_with_its_key_and_its_line(tree):
+    (tree / "Route.java").write_text(URI, encoding="utf-8")
+    report = scan_tree(tree)
+    rows = [r for c in report.classes.values() for r in c.uri_reads]
+
+    host = next(r for r in rows if r.api == "getHost")
+    assert host.kind == "uri-host"
+    assert host.klass == "com.example.Route"
+    assert host.method == "h"
+    assert 'getHost()' in host.evidence
+    state = next(r for r in rows if r.api == "getQueryParameter")
+    assert state.key == "state"
+    assert state.line == host.line + 2
