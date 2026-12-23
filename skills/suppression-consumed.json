@@ -1,23 +1,53 @@
 {
   "id": "suppression-consumed",
   "question": "Does a recorded suppression actually suppress?",
-  "answer": null,
-  "evidence": [],
+  "answer": "Yes, on current main - and the defect reported from 9e833da was fixed before it was measured. At 74fd4a8 the key is `program_excluded_classes`: written 11 times in engine/class_filter.py (decide at :149, _decide at :175, :188, :202, :213, :225, :237, :250, :255, :269, :281) and read 20 times, of which one is outside tests - engine/class_filter.py:365 in submission_gate, which reads it from the decision and drops those classes from what is submitted. The remaining 19 reads are in tests. The name `suppressed` survives only as a string inside a test name (tests/test_class_filter.py:195), written once and read nowhere, which is why the old question asked of the old name returns 'recorded and not consumed'.",
+  "evidence": [
+    {
+      "file": "engine/class_filter.py",
+      "line": 365,
+      "rule": "submission_gate reads program_excluded_classes from the decision - the read that makes it consumed"
+    },
+    {
+      "file": "engine/class_filter.py",
+      "line": 281,
+      "rule": "\"program_excluded_classes\": rejected_here - the decision records the excluded classes"
+    },
+    {
+      "file": "tests/test_class_filter.py",
+      "line": 195,
+      "rule": "the only remaining `suppressed` string, in a test name"
+    }
+  ],
   "answered_by": {
-    "source": "none",
-    "version": null,
-    "run": null,
-    "commit": null
+    "source": "engine",
+    "version": "blackbox 0.8.7 consumption",
+    "run": "blackbox consume /workspace/arsenal --key program_excluded_classes on curated-arsenal 74fd4a8, 2026-12-24",
+    "commit": null,
+    "upgraded_from": "none"
   },
   "cannot_answer": [
-    "Everything: the question is in the registry and has not been answered."
+    "One hop: a value handed to another function is not followed, so a reader reached through a parameter would not be counted.",
+    "A mapping built outside a dict literal (dict(), a comprehension, a dataclass) is not a writer here.",
+    "It says the record is read; it does not prove the classes are dropped correctly at run time, only that submission_gate reads them and passes them to the exclusion."
   ],
   "observed_behaviour_unverified": "suppressed is written and never consumed, so a program that rejects a class is told its findings are suppressed while the validation stage passes them through.",
   "checked_by": {
-    "kind": "test-to-write",
-    "falsified_if": "a suppressed class cannot reach the report, and a test fails if it does"
+    "kind": "test",
+    "test": "tests/test_v147_consumption.py",
+    "falsified_if": "a read outside tests stops making the verdict 'consumed', a test-only read stops being reported as such, or a key nothing reads stops being 'recorded and not consumed'"
   },
   "owner": "Nour Omar",
   "review_by": "2027-01-15",
-  "revisit_when": "a suppressed class reaches a report, or a program's rejected class is reported as a finding"
+  "revisit_when": "a suppressed class reaches a report, or a program's rejected class is reported as a finding",
+  "method": "static",
+  "method_limits": "A static reading of where a key is written and where a value bound to that writer's result is read. It does not follow the value through a parameter or a container, and it cannot say what a run does at run time.",
+  "correction": "An earlier version of this record reported a defect: at curated-arsenal 9e833da the key was `suppressed`, written 11 times and read only by tests, so the decision's sentence 'that part is suppressed and the rest is reported' described something the run path did not do. On current main (74fd4a8) that was already fixed - the key was renamed to `program_excluded_classes` and submission_gate reads it at engine/class_filter.py:365. The record is kept with the correction rather than deleted, because a finding that is silently withdrawn reads like one that was never made.",
+  "tree": {
+    "repository": "Noursms1/curated-arsenal",
+    "commit": "74fd4a8",
+    "commit_subject": "Merge pull request #15 from Noursms1/fix/gate-silence-v2",
+    "is_current_main": true,
+    "checked_at": "2026-12-24"
+  }
 }

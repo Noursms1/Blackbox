@@ -154,5 +154,12 @@
   "review_by": "2027-01-15",
   "method": "static",
   "method_limits": "This is static analysis of the tree: it proves which definitions a call can reach and which bootstrap string is written into a startup path. It does not prove that the child's environment carries that path at run time, that the interpreter imports sitecustomize, or that the guard's install succeeded when it ran. The guard in this tree reaches production through a file written at run time, which no static reading would have found without being told to look for that shape.",
-  "revisit_when": "a run record shows a connection the guard did not judge, or a child that started without importing the bootstrap"
+  "revisit_when": "a run record shows a connection the guard did not judge, or a child that started without importing the bootstrap",
+  "tree": {
+    "repository": "Noursms1/curated-arsenal",
+    "commit": "f43ec32",
+    "is_current_main": false,
+    "current_main_at_check": "74fd4a8",
+    "note": "Measured on f43ec32. Current main is 74fd4a8 and this record has not been re-measured against it."
+  }
 }

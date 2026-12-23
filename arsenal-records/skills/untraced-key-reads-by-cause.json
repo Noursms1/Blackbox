@@ -1,0 +1,45 @@
+{
+  "id": "untraced-key-reads-by-cause",
+  "question": "Of the key reads whose document cannot be traced to a data file, what are they, and is the gap a missing link or a limit of the method?",
+  "answer": "On Noursms1/curated-arsenal at 74fd4a8 there are 26,521 key reads whose document the layer cannot follow, spread over the whole tree (largest: app.py, then the recon and evidence modules), so it is not one missing link. Counted by cause: 13,070 a name bound to none of those, 8,194 a name bound from a call, 3,178 a parameter no caller in the tree hands a traced document, 1,570 a name bound from a subscript, 509 an attribute or expression. The largest bucket is what the layer could not establish, not a claim about the code. The gap is a limit of the method, not a defect: these are dictionaries that never came from a file in this tree, and closing it would take a data-flow layer the tool does not have. The numbers moved from the 9e833da measurement (25,729 total; 12,749 / 7,944 / 2,989 / 1,550 / 497) and the shape of the answer did not.",
+  "evidence": [
+    {
+      "file": "blackbox/datafiles.py",
+      "line": 1180,
+      "rule": "a key site whose document_for_binding() is None is counted per module and per cause"
+    },
+    {
+      "file": "blackbox/datafiles.py",
+      "line": 390,
+      "rule": "_untraced_kind() classifies the binding: attribute or expression, one of several alternatives, a parameter, a name from a call, a name from a subscript, none of those"
+    }
+  ],
+  "answered_by": {
+    "source": "engine",
+    "version": "blackbox 0.8.7 untraced key reads by cause",
+    "run": "blackbox keys /workspace/arsenal on curated-arsenal 74fd4a8, 2026-12-24",
+    "commit": null
+  },
+  "cannot_answer": [
+    "It says why a read could not be traced, not what the document behind it is: 12,749 reads are names the layer could not classify at all.",
+    "It does not follow a value through a container, a class attribute or a global that is reassigned, so a file-backed read stored that way is inside the 25,729 and is not separable from it."
+  ],
+  "checked_by": {
+    "kind": "test",
+    "test": "tests/test_v143_data_file_keys.py",
+    "falsified_if": "the causes stop adding up to key_reads_unattached, or a read is filed under a cause the classifier did not check"
+  },
+  "owner": "Nour Omar",
+  "review_by": "2027-01-15",
+  "method": "static",
+  "method_limits": "A static reading of what each binding is bound to. It classifies the gap; it does not resolve it, and the largest class is the absence of a fact rather than a fact.",
+  "revisit_when": "a read reported untraced turns out to come from a file in the tree, or a data-flow layer lands",
+  "tree": {
+    "repository": "Noursms1/curated-arsenal",
+    "commit": "74fd4a8",
+    "commit_subject": "Merge pull request #15 from Noursms1/fix/gate-silence-v2",
+    "is_current_main": true,
+    "checked_at": "2026-12-24"
+  },
+  "tree_note": "Re-measured at 74fd4a8; the distribution is the same shape with larger counts because the tree grew."
+}

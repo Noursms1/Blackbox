@@ -1,0 +1,52 @@
+{
+  "id": "scope-installed-into-the-run",
+  "question": "For every route that starts a tool, is the scope it authorised actually installed into the process that will make the requests, and would anything fail if it were not?",
+  "answer": "Three routes start a tool in curated-arsenal at 74fd4a8 - app.api_run_tool, app.api_workflow_recon and app.api_smart_scan - and all three reach the child through app._run_one at app.py:1929, which passes scope_hosts to engine.runner.run_tool. runner.run_tool installs the guard only when scope_hosts is not None (engine/runner.py:330, :346), so on those three routes the scope the run authorised is the scope the child enforces. The other 60 call sites that start a tool pass no scope: they are scripts and helpers (scripts/benchmark.py:336, scripts/build_proof_pack_sample.py:93, scripts/local_header_scope_run.py:126, :137, :148 and the rest), and no route reaches them - the route list for each is empty, which is the section's way of saying the call layer found no chain to an entry point. 19 of the 79 start sites pass the scope; 0 are unknown. The numbers are identical to the 9e833da measurement; the only change is app._run_one's line, 1719 there and 1929 here.",
+  "evidence": [
+    {
+      "file": "app.py",
+      "line": 1929,
+      "rule": "_run_one calls runner.run_tool(..., scope_hosts=scope_hosts)"
+    },
+    {
+      "file": "app.py",
+      "line": 2433,
+      "rule": "api_run_tool -> _run_one (call site on 74fd4a8)"
+    },
+    {
+      "file": "engine/runner.py",
+      "line": 330,
+      "rule": "scoped = scope_hosts is not None: the guard is installed only when a scope is given"
+    }
+  ],
+  "answered_by": {
+    "source": "engine",
+    "version": "blackbox 0.8.7 route scope",
+    "run": "blackbox routes /workspace/arsenal --install engine.net_guard.install on curated-arsenal 74fd4a8, 2026-12-24",
+    "commit": null,
+    "upgraded_from": "none"
+  },
+  "cannot_answer": [
+    "It reads the call site: whether the value passed as scope_hosts is the scope the run authorised is a second reading, and whether the guard then refuses an out-of-scope host in the child is the guard-coverage section's answer, not this one.",
+    "A tool started by a command string built at run time, or by a mechanism outside this tree, is not a call site and is not counted.",
+    "A route whose chain the call layer refuses is listed with no route rather than with a guessed one; 3 routes resolved here and the rest of the 79 start sites resolved none."
+  ],
+  "observed_behaviour_unverified": "Two routes authorise one target and then run their tools with no guard installed at all.",
+  "checked_by": {
+    "kind": "test",
+    "test": "tests/test_v145_route_scope.py",
+    "falsified_if": "a route that passes the scope is reported unscoped, a start site the layer cannot see is reported unscoped instead of unknown, or the routes that reach a start stop being named"
+  },
+  "owner": "Nour Omar",
+  "review_by": "2027-01-15",
+  "revisit_when": "a run reaches a tool with no guard installed, or the guard-coverage section is extended to the routes rather than the processes",
+  "method": "static",
+  "method_limits": "A static reading of the call site that starts a child and of the chains that reach it. It proves which argument the call site passes and which routes reach it; it does not prove what the argument holds at run time, nor that the child's guard refuses what it should.",
+  "tree": {
+    "repository": "Noursms1/curated-arsenal",
+    "commit": "74fd4a8",
+    "commit_subject": "Merge pull request #15 from Noursms1/fix/gate-silence-v2",
+    "is_current_main": true,
+    "checked_at": "2026-12-24"
+  }
+}
