@@ -3,8 +3,21 @@
   "question": "For every route that starts a tool, is the scope it authorised actually installed into the process that will make the requests, and would anything fail if it were not?",
   "answer": null,
   "evidence": [],
-  "answered_by": {"source": "none", "version": null, "run": null, "commit": null},
-  "cannot_answer": ["Everything: the question is in the registry and has not been answered."],
+  "answered_by": {
+    "source": "none",
+    "version": null,
+    "run": null,
+    "commit": null
+  },
+  "cannot_answer": [
+    "Everything: the question is in the registry and has not been answered."
+  ],
   "observed_behaviour_unverified": "Two routes authorise one target and then run their tools with no guard installed at all.",
-  "checked_by": {"kind": "test-to-write", "falsified_if": "for every route that runs a tool the guard is installed, and a run without it fails"}
+  "checked_by": {
+    "kind": "test-to-write",
+    "falsified_if": "for every route that runs a tool the guard is installed, and a run without it fails"
+  },
+  "owner": "Nour Omar",
+  "review_by": "2027-01-15",
+  "revisit_when": "a run reaches a tool with no guard installed, or the guard-coverage section is extended to the routes rather than the processes"
 }

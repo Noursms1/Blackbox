@@ -18,3 +18,10 @@ A record carries:
   read as a complete one
 - `checked_by`: the test, command or answer key that fails if the answer goes
   wrong. A record whose wrongness nothing would catch is a note, not a skill.
+- `method`: `static`, `run`, or absent. An engine answer says which, because a
+  static answer proves what the code can reach and cannot prove what happens at
+  run time. `method_limits` states what the method cannot establish.
+- `owner` and `review_by`: who owns the follow-up and the date it is reviewed.
+  Without them the date on a record is an archive, not a follow-up.
+- `revisit_when`: the one thing that would make the record worth revisiting - a
+  capability that lands, or a question that recurs.

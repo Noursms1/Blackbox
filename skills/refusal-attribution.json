@@ -3,8 +3,21 @@
   "question": "Does every refusal a run records name which party refused - the program's scope, or the application's own guard - or is there one sentence that covers both?",
   "answer": null,
   "evidence": [],
-  "answered_by": {"source": "none", "version": null, "run": null, "commit": null},
-  "cannot_answer": ["Everything: the question is in the registry and has not been answered."],
+  "answered_by": {
+    "source": "none",
+    "version": null,
+    "run": null,
+    "commit": null
+  },
+  "cannot_answer": [
+    "Everything: the question is in the registry and has not been answered."
+  ],
   "observed_behaviour_unverified": "A hostname resolving into a private network, a Host header disagreeing with the destination, and a host outside the run's own target list all produced the same sentence, outside the approved scope, which reads as the program's decision.",
-  "checked_by": {"kind": "test-to-write", "falsified_if": "every refusal record carries a field naming the refusing party, and no two parties share one sentence"}
+  "checked_by": {
+    "kind": "test-to-write",
+    "falsified_if": "every refusal record carries a field naming the refusing party, and no two parties share one sentence"
+  },
+  "owner": "Nour Omar",
+  "review_by": "2027-01-15",
+  "revisit_when": "a refusal is read as the program's decision and turns out to be the application's own guard"
 }

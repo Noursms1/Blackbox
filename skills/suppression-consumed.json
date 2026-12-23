@@ -3,8 +3,21 @@
   "question": "Does a recorded suppression actually suppress?",
   "answer": null,
   "evidence": [],
-  "answered_by": {"source": "none", "version": null, "run": null, "commit": null},
-  "cannot_answer": ["Everything: the question is in the registry and has not been answered."],
+  "answered_by": {
+    "source": "none",
+    "version": null,
+    "run": null,
+    "commit": null
+  },
+  "cannot_answer": [
+    "Everything: the question is in the registry and has not been answered."
+  ],
   "observed_behaviour_unverified": "suppressed is written and never consumed, so a program that rejects a class is told its findings are suppressed while the validation stage passes them through.",
-  "checked_by": {"kind": "test-to-write", "falsified_if": "a suppressed class cannot reach the report, and a test fails if it does"}
+  "checked_by": {
+    "kind": "test-to-write",
+    "falsified_if": "a suppressed class cannot reach the report, and a test fails if it does"
+  },
+  "owner": "Nour Omar",
+  "review_by": "2027-01-15",
+  "revisit_when": "a suppressed class reaches a report, or a program's rejected class is reported as a finding"
 }
