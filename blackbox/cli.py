@@ -1050,6 +1050,96 @@ def _run_export(argv: list[str]) -> int:
     return 0
 
 
+def _run_manifest(argv: list[str]) -> int:
+    """The exported surface of an Android build, read from its manifest."""
+
+    import json as _json
+
+    from blackbox.android_manifest import ManifestError, read_apk, read_manifest
+
+    parser = argparse.ArgumentParser(
+        prog="blackbox manifest",
+        description=(
+            "Read an Android manifest, or an APK, into the component model: every "
+            "component, whether it is exported and why, its permission, and the "
+            "intent filters with the URIs that reach it."
+        ),
+    )
+    parser.add_argument("path", type=Path, help="An .apk, an AndroidManifest.xml, or a decompiled tree.")
+    parser.add_argument("--json", action="store_true", help="Print the whole model as JSON.")
+    parser.add_argument(
+        "--exported-only",
+        action="store_true",
+        help="Print only the components reachable from outside the app.",
+    )
+    args = parser.parse_args(argv)
+
+    target = args.path.resolve()
+    try:
+        if target.is_dir():
+            candidate = target / "AndroidManifest.xml"
+            if not candidate.is_file():
+                print(f"Input error: {target} holds no AndroidManifest.xml.", file=sys.stderr)
+                return 2
+            manifest = read_manifest(candidate.read_bytes(), source=str(candidate))
+        elif target.suffix.lower() == ".apk":
+            manifest = read_apk(target)
+        elif target.is_file():
+            manifest = read_manifest(target.read_bytes(), source=str(target))
+        else:
+            print(f"Input error: {target} does not exist.", file=sys.stderr)
+            return 2
+    except ManifestError as exc:
+        print(f"Input error: {exc}", file=sys.stderr)
+        return 2
+
+    components = manifest.exported() if args.exported_only else manifest.components
+    if args.json:
+        model = manifest.to_dict()
+        if args.exported_only:
+            model["components"] = [c.to_dict() for c in components]
+        print(_json.dumps(model, indent=2, ensure_ascii=False))
+        return 0
+
+    print(f"{manifest.package}  versionCode={manifest.version_code}  versionName={manifest.version_name}")
+    print(f"minSdk={manifest.min_sdk}  targetSdk={manifest.target_sdk}  read from {manifest.source}")
+    print(
+        f"{len(manifest.components)} components, {len(manifest.exported())} exported "
+        f"(activity {len(manifest.by_kind('activity'))}, service {len(manifest.by_kind('service'))}, "
+        f"receiver {len(manifest.by_kind('receiver'))}, provider {len(manifest.by_kind('provider'))})"
+    )
+    for component in components:
+        state = "EXPORTED" if component.exported else "not exported"
+        print("")
+        print(f"  {component.kind}  {component.name}")
+        print(f"    {state}  ({component.exported_source})")
+        if component.permission:
+            print(f"    permission: {component.permission}")
+        if component.read_permission or component.write_permission:
+            print(
+                f"    read: {component.read_permission or '-'}  write: {component.write_permission or '-'}"
+            )
+        if component.authorities:
+            print(f"    authorities: {', '.join(component.authorities)}")
+        if component.grant_uri_permissions:
+            print("    grantUriPermissions: true")
+        for index, intent_filter in enumerate(component.intent_filters, start=1):
+            print(f"    filter {index}: actions={intent_filter.actions} categories={intent_filter.categories}")
+            if intent_filter.auto_verify:
+                print("      autoVerify: true")
+            for pattern in intent_filter.uri_patterns():
+                uri = f"{pattern.get('scheme', '')}://{pattern.get('host', '')}"
+                if pattern.get("port"):
+                    uri += f":{pattern['port']}"
+                for key in ("path", "pathPrefix", "pathPattern"):
+                    if key in pattern:
+                        uri += f"  {key}={pattern[key]}"
+                print(f"      {uri}")
+            if intent_filter.mime_types:
+                print(f"      mimeTypes={intent_filter.mime_types}")
+    return 0
+
+
 def _run_keys(argv: list[str]) -> int:
     """Which data files a tree holds, which keys they define, and what reads them."""
 
@@ -1460,6 +1550,9 @@ def main(argv: list[str] | None = None) -> int:
             print("Guard coverage:")
             print("  blackbox guard <path> [--install <dotted name>] [--json]")
             print("")
+            print("Android build surface:")
+            print("  blackbox manifest <apk|AndroidManifest.xml|tree> [--exported-only] [--json]")
+            print("")
             print("Data files and their keys:")
             print("  blackbox keys <path> [--file <data file>] [--json]")
             print("")
@@ -1489,6 +1582,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_routes(argv[1:])
         if argv and argv[0] == "keys":
             return _run_keys(argv[1:])
+        if argv and argv[0] == "manifest":
+            return _run_manifest(argv[1:])
         if argv and argv[0] == "facts":
             return _run_facts(argv[1:])
         if argv and argv[0] == "calibrate":
