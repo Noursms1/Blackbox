@@ -506,6 +506,12 @@ def analyse_project(
             item["fingerprint"] = row["fingerprint"]
             item["stable_id"] = row["stable_id"]
             item["identity_collision"] = row["identity_collision"]
+            # What the id rests on, said where a reader looks at the item: the
+            # status, how many copies share the shape, and the places involved
+            # when the content could not separate them.
+            item["identity_status"] = row["identity_status"]
+            item["identity_occurrences"] = row["identity_occurrences"]
+            item["identity_note"] = row["identity_note"]
 
     finding_rows = identity_rows(findings, lambda item: item.get("evidence") or {})
     assign_identities(finding_rows, symbol_rows)
@@ -550,6 +556,9 @@ def analyse_project(
         row["fingerprint"] = source.get("fingerprint")
         row["stable_id"] = source.get("stable_id")
         row["identity_collision"] = source.get("identity_collision")
+        row["identity_status"] = source.get("identity_status")
+        row["identity_occurrences"] = source.get("identity_occurrences")
+        row["identity_note"] = source.get("identity_note")
 
     priorities = rank_compatibility_findings(compatibility, files, dependencies)
     excerpts: dict[tuple[str, object], str] = {}

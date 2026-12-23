@@ -248,6 +248,8 @@ def scan_project(
             "ledger_recheck": 0,
             "ledger_resolved": 0,
             "ledger_removed": 0,
+            "ledger_rekeyed": 0,
+            "identity_ambiguous": 0,
             "unmapped_findings": 0,
         }
         ledger_status = "pending"

@@ -289,7 +289,7 @@ def test_t14_csv_export_columns_and_redaction(tmp_path: Path):
     assert content.startswith(b"\xef\xbb\xbf")
     rows = list(csv.DictReader(out.open("r", encoding="utf-8-sig")))
     assert rows
-    expected = ["id","project","file_path","reason_code","title","severity","exposure","centrality","confidence","priority_score","status","owner","first_seen_scan","last_seen_scan","last_line","last_excerpt"]
+    expected = ["id","project","file_path","reason_code","title","severity","exposure","centrality","confidence","priority_score","status","owner","first_seen_scan","last_seen_scan","last_line","last_excerpt","identity_scheme","identity_shape","identity_status","identity_occurrences"]
     assert list(rows[0].keys()) == expected
     # no raw secrets
     text = out.read_text(encoding="utf-8-sig")

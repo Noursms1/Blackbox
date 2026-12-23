@@ -11,7 +11,9 @@ from blackbox.adapters import default_registry
 from blackbox.compatibility import analyse_compatibility
 from blackbox.detector import detect_file
 from blackbox.graph import build_dependency_graph
-from blackbox.ledger.fingerprint import compute_fingerprint
+from blackbox.identity import SHAPE_SCHEME
+from blackbox.ledger import identity as ledger_identity
+from blackbox.ledger.fingerprint import compute_fingerprint, legacy_identity_key
 from blackbox.ledger.mapping import (
     is_config_file,
     is_sec_inject_rule,
@@ -23,6 +25,7 @@ from blackbox.ledger.reasons import ReasonCode, get_reason_def
 from blackbox.ledger.state import UpdateStatus, can_auto_reopen
 from blackbox.models import FileRecord, serialise
 from blackbox.reader import read_text
+from blackbox.symbols import extract_symbols
 from blackbox.scoring import (
     centrality_for as _centrality_for,
     exposure_for as _exposure_for,
@@ -45,6 +48,13 @@ class Finding:
     line: int | None
     excerpt: str
     evidence_id: str | None = None
+    # Written by `blackbox.ledger.identity.assign` before the finding reaches the
+    # database. They are the row's identity, not a hint: see that module for why
+    # the place is in the id only when the content could not separate two items.
+    fingerprint: str | None = None
+    identity_shape: str | None = None
+    identity_status: str = "unique"
+    identity_occurrences: int = 1
 
 
 def default_actor() -> str:
@@ -88,7 +98,10 @@ def _collect_findings_for_project(
     findings: list[Finding] = []
     unmapped = 0
     file_meta: dict[str, dict[str, Any]] = {}
-    all_deps = []
+    all_deps: list[Any] = []
+    # The nearest definition above a finding is part of its identity, so the
+    # symbols of every text file are read once, here, where the text already is.
+    symbols: list[dict[str, Any]] = []
     vb6_texts: dict[str, str] = {}
     vb6_languages: dict[str, str] = {}
 
@@ -157,6 +170,9 @@ def _collect_findings_for_project(
         text, error = read_text(path)
         if error is not None or text is None:
             continue
+
+        for symbol in extract_symbols(relative, record.language, text):
+            symbols.append({"file": relative, "name": symbol.name, "line": symbol.line})
 
         # SEC-SECRET in text files (precheck + v0.4 mapping; same pattern).
         if len(text.encode("utf-8", errors="replace")) <= 1024 * 1024:
@@ -301,6 +317,13 @@ def _collect_findings_for_project(
             )
         )
 
+    # The identity is settled here, once, for the whole project: a shape that
+    # occurs once in the tree is its own id, and a shape that occurs more than
+    # once gets one id per copy, carrying the place and saying so. The rule is
+    # `blackbox.identity`, the same one the report uses.
+    ledger_identity.assign(findings, symbols)
+    ledger_identity.unique_or_raise(findings)
+
     return findings, file_meta, in_degree, unmapped
 
 
@@ -390,6 +413,109 @@ def _insert_audit(
     )
 
 
+def _rekey_legacy_items(
+    conn: sqlite3.Connection,
+    *,
+    project_id: int,
+    desired: dict[str, dict[str, Any]],
+    existing: dict[str, Any],
+    now: str,
+    actor: str,
+    scan_id: int,
+) -> int:
+    """Give rows written by the previous identity rule the identity they now have.
+
+    The previous rule keyed an item on its reason code, its path and its excerpt,
+    so a file that moved produced a new item and a closed one. Reading those rows
+    under the new rule without this step would do the same thing once more, at
+    scale: every row would close as resolved and every finding would open beside
+    it, and the first scan after an upgrade would report a fix nobody made and a
+    defect nobody introduced.
+
+    Each legacy row is therefore matched once on the three facts it was keyed by,
+    given the new identity, and keeps its status, owner and notes. A legacy row
+    that matches nothing is left alone: that finding really is gone, and it is
+    closed by the ordinary path. Where two legacy rows are indistinguishable by
+    those facts - the old key had no line in it, so two copies in one file looked
+    alike - each new finding claims one of them and the pairing between them is
+    arbitrary, which the audit entry states rather than hides.
+    """
+
+    legacy_rows = conn.execute(
+        """
+        SELECT ui.*, f.path AS path FROM update_items ui
+        JOIN files f ON f.id = ui.file_id
+        WHERE ui.project_id = ? AND ui.identity_scheme = 'legacy'
+        ORDER BY ui.id
+        """,
+        (project_id,),
+    ).fetchall()
+    if not legacy_rows:
+        return 0
+
+    by_key: dict[tuple[str, str, str], list[sqlite3.Row]] = {}
+    for row in legacy_rows:
+        key = legacy_identity_key(
+            str(row["path"]), str(row["reason_code"]), str(row["last_excerpt"] or "")
+        )
+        by_key.setdefault(key, []).append(row)
+
+    rekeyed = 0
+    for fingerprint, item in desired.items():
+        if fingerprint in existing:
+            continue
+        finding = item["finding"]
+        key = legacy_identity_key(
+            finding.file_path, finding.reason_code.value, finding.excerpt
+        )
+        candidates = by_key.get(key)
+        if not candidates:
+            continue
+        row = candidates.pop(0)
+        old_fingerprint = str(row["fingerprint"])
+        conn.execute(
+            """
+            UPDATE update_items SET
+                fingerprint = ?, identity_scheme = ?, identity_shape = ?,
+                identity_status = ?, identity_occurrences = ?
+            WHERE id = ?
+            """,
+            (
+                fingerprint,
+                SHAPE_SCHEME,
+                finding.identity_shape,
+                finding.identity_status,
+                finding.identity_occurrences,
+                int(row["id"]),
+            ),
+        )
+        existing.pop(old_fingerprint, None)
+        upgraded = dict(row)
+        upgraded["fingerprint"] = fingerprint
+        upgraded["identity_scheme"] = SHAPE_SCHEME
+        existing[fingerprint] = upgraded
+        rekeyed += 1
+
+    if rekeyed:
+        _insert_audit(
+            conn,
+            at=now,
+            actor=actor,
+            action="identity_rekeyed",
+            target_type="project",
+            target_id=project_id,
+            from_value="legacy",
+            to_value=SHAPE_SCHEME,
+            detail=(
+                f"{rekeyed} update items re-keyed to the shape identity; status, owner and "
+                "notes kept. Where two items looked alike under the old key (reason code, "
+                "path, excerpt - no line), which one took which new id is arbitrary."
+            ),
+            scan_id=scan_id,
+        )
+    return rekeyed
+
+
 def _fetch_existing_items(conn: sqlite3.Connection, project_id: int) -> dict[str, sqlite3.Row]:
     rows = conn.execute(
         "SELECT * FROM update_items WHERE project_id = ?",
@@ -428,19 +554,21 @@ def reconcile_ledger(
 
     findings, file_meta, in_degree, unmapped = _collect_findings_for_project(project_path)
 
-    # Build desired fingerprints.
+    # The identity is already settled, in _collect_findings_for_project. One
+    # finding, one key: a shape that occurs more than once carries its place, so
+    # two findings never share a row and neither can overwrite the other.
     desired: dict[str, dict[str, Any]] = {}
     for finding in findings:
-        fp = compute_fingerprint(finding.reason_code.value, finding.file_path, finding.excerpt)
-        # If same fingerprint appears multiple times, keep first but it's unlikely.
-        if fp not in desired:
-            desired[fp] = {
-                "finding": finding,
-                "fingerprint": fp,
-            }
+        fp = str(
+            finding.fingerprint
+            or compute_fingerprint(finding.reason_code.value, finding.file_path, finding.excerpt)
+        )
+        desired[fp] = {
+            "finding": finding,
+            "fingerprint": fp,
+        }
 
     existing = _fetch_existing_items(conn, project_id)
-    seen_now = set(desired.keys())
 
     counters = {
         "ledger_new": 0,
@@ -448,8 +576,23 @@ def reconcile_ledger(
         "ledger_recheck": 0,
         "ledger_resolved": 0,
         "ledger_removed": 0,
+        "ledger_rekeyed": 0,
+        "identity_ambiguous": sum(1 for finding in findings if finding.identity_status != "unique"),
         "unmapped_findings": unmapped,
     }
+    # Rows written by the previous identity rule are re-keyed before anything is
+    # read as new or resolved, so an upgrade is not a false delta.
+    counters["ledger_rekeyed"] = _rekey_legacy_items(
+        conn,
+        project_id=project_id,
+        desired=desired,
+        existing=existing,
+        now=now,
+        actor=actor,
+        scan_id=scan_id,
+    )
+    seen_now = set(desired.keys())
+
     writes = 0
 
     # Upsert seen items.
@@ -503,7 +646,9 @@ def reconcile_ledger(
                 UPDATE update_items SET
                     file_id = ?, title = ?, severity = ?, exposure = ?, centrality = ?,
                     confidence = ?, priority_score = ?, status = ?, last_seen_scan = ?,
-                    last_line = ?, last_excerpt = ?, evidence_id = ?, updated_at = ?
+                    last_line = ?, last_excerpt = ?, evidence_id = ?, updated_at = ?,
+                    identity_scheme = ?, identity_shape = ?, identity_status = ?,
+                    identity_occurrences = ?
                 WHERE id = ?
                 """,
                 (
@@ -520,6 +665,10 @@ def reconcile_ledger(
                     excerpt,
                     finding.evidence_id,
                     now,
+                    SHAPE_SCHEME,
+                    finding.identity_shape,
+                    finding.identity_status,
+                    finding.identity_occurrences,
                     int(row["id"]),
                 ),
             )
@@ -547,8 +696,9 @@ def reconcile_ledger(
                     project_id, file_id, fingerprint, reason_code, title,
                     severity, exposure, centrality, confidence, priority_score,
                     status, owner, decision_note, first_seen_scan, last_seen_scan,
-                    last_line, last_excerpt, evidence_id, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'DETECTED', NULL, NULL, ?, ?, ?, ?, ?, ?, ?)
+                    last_line, last_excerpt, evidence_id, created_at, updated_at,
+                    identity_scheme, identity_shape, identity_status, identity_occurrences
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'DETECTED', NULL, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 (
                     project_id,
@@ -568,6 +718,10 @@ def reconcile_ledger(
                     finding.evidence_id,
                     now,
                     now,
+                    SHAPE_SCHEME,
+                    finding.identity_shape,
+                    finding.identity_status,
+                    finding.identity_occurrences,
                 ),
             )
             item_id = int(conn.execute("SELECT last_insert_rowid() AS id").fetchone()["id"])

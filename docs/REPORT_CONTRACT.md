@@ -94,8 +94,12 @@ removed, whitespace collapsed and every literal value replaced by a placeholder.
 The file path and the line number are not in it, so an inserted line, a renamed
 file or a rotated secret does not create a new finding. Two copies of one shape in
 two files are still two findings: each carries `identity_collision: true` and a
-suffix derived from its own path, which is the one case where the engine cannot
-tell a move from a copy, and the report says so rather than merging them.
+suffix derived from its own place - the file, and the copy's order in a file that
+holds more than one - which is the one case where the engine cannot tell a move
+from a copy. `identity_status` says `collision` there and `unique` everywhere else,
+`identity_occurrences` says how many items share the shape, and `identity_note`
+names the places involved. The engine states that limit rather than picking one of
+the copies: `docs/FINDING_IDENTITY.md` has the rule, its cost and the measurement.
 
 ## When a table is shorter than its count
 

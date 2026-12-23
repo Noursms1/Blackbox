@@ -32,3 +32,23 @@ def compute_fingerprint(reason_code: str, path: str, excerpt: str) -> str:
         ]
     )
     return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+
+def legacy_identity_key(path: str, reason_code: str, excerpt: str) -> tuple[str, str, str]:
+    """The key the previous identity rule used, for one-time re-keying only.
+
+    Before `blackbox-shape-1` the ledger keyed an item on the reason code, the
+    path and the excerpt, so the path was part of the identity. A row written
+    under that rule carries no shape, and its stored excerpt is redacted, so the
+    only honest way to keep its history is to match it once on exactly those
+    three facts. This function is that match and nothing else: it is not used to
+    identify a finding, only to find the row that identified it before.
+    """
+
+    from blackbox.ledger.mapping import redact_secret
+
+    return (
+        normalize_path(str(path)),
+        str(reason_code),
+        normalize_excerpt(redact_secret(excerpt or "")),
+    )

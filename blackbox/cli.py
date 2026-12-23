@@ -223,6 +223,8 @@ def _run_scan(argv: list[str]) -> int:
         print(f"Ledger recheck: {result.get('ledger_recheck', 0)}")
         print(f"Ledger resolved: {result.get('ledger_resolved', 0)}")
         print(f"Ledger removed: {result.get('ledger_removed', 0)}")
+        if result.get('ledger_rekeyed'):
+            print(f"Ledger re-keyed: {result.get('ledger_rekeyed')}")
         print(f"Unmapped findings: {result.get('unmapped_findings', 0)}")
         if result.get('ledger_error'):
             print(f"Ledger error: {result['ledger_error']}")

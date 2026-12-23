@@ -584,6 +584,9 @@
         "fingerprint": "b952fb8c1d609eb2",
         "id": "F-0001",
         "identity_collision": false,
+        "identity_note": "",
+        "identity_occurrences": 1,
+        "identity_status": "unique",
         "line": 8,
         "risk_ids": [
           "R-001"
@@ -599,6 +602,9 @@
         "fingerprint": "adaa1adf20e7c767",
         "id": "F-0002",
         "identity_collision": false,
+        "identity_note": "",
+        "identity_occurrences": 1,
+        "identity_status": "unique",
         "line": 20,
         "risk_ids": [
           "R-001"
@@ -614,6 +620,9 @@
         "fingerprint": "0b280222d2672941",
         "id": "F-0003",
         "identity_collision": false,
+        "identity_note": "",
+        "identity_occurrences": 1,
+        "identity_status": "unique",
         "line": 16,
         "risk_ids": [
           "R-001"
@@ -629,6 +638,9 @@
         "fingerprint": "c633eb5fe89c941c",
         "id": "F-0004",
         "identity_collision": false,
+        "identity_note": "",
+        "identity_occurrences": 1,
+        "identity_status": "unique",
         "line": 15,
         "risk_ids": [
           "R-002"
@@ -644,6 +656,9 @@
         "fingerprint": "575b74f00c83f389",
         "id": "F-0005",
         "identity_collision": false,
+        "identity_note": "",
+        "identity_occurrences": 1,
+        "identity_status": "unique",
         "line": 14,
         "risk_ids": [
           "R-002"
@@ -659,6 +674,9 @@
         "fingerprint": "b6e188ba80a27bfa",
         "id": "F-0006",
         "identity_collision": false,
+        "identity_note": "",
+        "identity_occurrences": 1,
+        "identity_status": "unique",
         "line": 11,
         "risk_ids": [
           "R-002"
@@ -674,6 +692,9 @@
         "fingerprint": "4f8f5a894a66b8d2",
         "id": "F-0007",
         "identity_collision": false,
+        "identity_note": "",
+        "identity_occurrences": 1,
+        "identity_status": "unique",
         "line": 6,
         "risk_ids": [
           "R-003"
@@ -689,6 +710,9 @@
         "fingerprint": "d86360c871fa003c",
         "id": "F-0008",
         "identity_collision": false,
+        "identity_note": "",
+        "identity_occurrences": 1,
+        "identity_status": "unique",
         "line": 5,
         "risk_ids": [
           "R-004"
@@ -1520,6 +1544,9 @@
       "fingerprint": "0b280222d2672941",
       "id": "F-0003",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "line": 16,
       "risk_ids": [
         "R-001"
@@ -1535,6 +1562,9 @@
       "fingerprint": "b952fb8c1d609eb2",
       "id": "F-0001",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "line": 8,
       "risk_ids": [
         "R-001"
@@ -1550,6 +1580,9 @@
       "fingerprint": "adaa1adf20e7c767",
       "id": "F-0002",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "line": 20,
       "risk_ids": [
         "R-001"
@@ -1565,6 +1598,9 @@
       "fingerprint": "b6e188ba80a27bfa",
       "id": "F-0006",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "line": 11,
       "risk_ids": [
         "R-002"
@@ -1580,6 +1616,9 @@
       "fingerprint": "c633eb5fe89c941c",
       "id": "F-0004",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "line": 15,
       "risk_ids": [
         "R-002"
@@ -1595,6 +1634,9 @@
       "fingerprint": "575b74f00c83f389",
       "id": "F-0005",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "line": 14,
       "risk_ids": [
         "R-002"
@@ -1610,6 +1652,9 @@
       "fingerprint": "4f8f5a894a66b8d2",
       "id": "F-0007",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "line": 6,
       "risk_ids": [
         "R-003"
@@ -1625,6 +1670,9 @@
       "fingerprint": "d86360c871fa003c",
       "id": "F-0008",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "line": 5,
       "risk_ids": [
         "R-004"
@@ -3373,6 +3421,9 @@
           "file": "asp_classic/sales_report.asp",
           "fingerprint": "b952fb8c1d609eb2",
           "identity_collision": false,
+          "identity_note": "",
+          "identity_occurrences": 1,
+          "identity_status": "unique",
           "line": 8,
           "stable_id": "b952fb8c1d609eb2",
           "trace": [
@@ -3394,6 +3445,9 @@
           "file": "foxpro/INVOICE.PRG",
           "fingerprint": "adaa1adf20e7c767",
           "identity_collision": false,
+          "identity_note": "",
+          "identity_occurrences": 1,
+          "identity_status": "unique",
           "line": 20,
           "stable_id": "adaa1adf20e7c767",
           "trace": [
@@ -3415,6 +3469,9 @@
           "file": "vb6/InvoiceEngine.bas",
           "fingerprint": "0b280222d2672941",
           "identity_collision": false,
+          "identity_note": "",
+          "identity_occurrences": 1,
+          "identity_status": "unique",
           "line": 16,
           "stable_id": "0b280222d2672941",
           "trace": [
@@ -3444,6 +3501,9 @@
       "fingerprint": "b952fb8c1d609eb2",
       "id": "R-001",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "impact": "high",
       "justification": "High: severity high, likelihood likely, business impact high, category security, 3 findings - not critical because likelihood is likely, not confirmed.",
       "likelihood": "likely",
@@ -3593,6 +3653,9 @@
           "file": "asp_classic/sales_report.asp",
           "fingerprint": "c633eb5fe89c941c",
           "identity_collision": false,
+          "identity_note": "",
+          "identity_occurrences": 1,
+          "identity_status": "unique",
           "line": 15,
           "stable_id": "c633eb5fe89c941c",
           "trace": [
@@ -3609,6 +3672,9 @@
           "file": "delphi/InvoiceUnit.pas",
           "fingerprint": "575b74f00c83f389",
           "identity_collision": false,
+          "identity_note": "",
+          "identity_occurrences": 1,
+          "identity_status": "unique",
           "line": 14,
           "stable_id": "575b74f00c83f389",
           "trace": [
@@ -3625,6 +3691,9 @@
           "file": "vb6/InvoiceEngine.bas",
           "fingerprint": "b6e188ba80a27bfa",
           "identity_collision": false,
+          "identity_note": "",
+          "identity_occurrences": 1,
+          "identity_status": "unique",
           "line": 11,
           "stable_id": "b6e188ba80a27bfa",
           "trace": [
@@ -3644,6 +3713,9 @@
       "fingerprint": "c633eb5fe89c941c",
       "id": "R-002",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "impact": "high",
       "justification": "Medium: severity medium, likelihood likely, business impact high, category integrity, 3 findings - not critical because severity is medium, not high; likelihood is likely, not confirmed.",
       "likelihood": "likely",
@@ -3758,6 +3830,9 @@
           "file": "foxpro/INVOICE.PRG",
           "fingerprint": "4f8f5a894a66b8d2",
           "identity_collision": false,
+          "identity_note": "",
+          "identity_occurrences": 1,
+          "identity_status": "unique",
           "line": 6,
           "stable_id": "4f8f5a894a66b8d2",
           "trace": [
@@ -3780,6 +3855,9 @@
       "fingerprint": "4f8f5a894a66b8d2",
       "id": "R-003",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "impact": "low",
       "justification": "Medium: severity medium, likelihood possible, business impact low, category integrity, 1 finding - not critical because severity is medium, not high; likelihood is possible, not confirmed; business impact is low, not high.",
       "likelihood": "possible",
@@ -3891,6 +3969,9 @@
           "file": "asp_classic/db_config.inc",
           "fingerprint": "d86360c871fa003c",
           "identity_collision": false,
+          "identity_note": "",
+          "identity_occurrences": 1,
+          "identity_status": "unique",
           "line": 5,
           "match": "[REDACTED]",
           "sample_configuration": true,
@@ -3904,6 +3985,9 @@
       "fingerprint": "d86360c871fa003c",
       "id": "R-004",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "impact": "low",
       "justification": "Low: severity low, likelihood unlikely, business impact low, category secret-sample, 1 finding - not critical because severity is low, not high; likelihood is unlikely, not confirmed; business impact is low, not high; category secret-sample is not one of secret, integrity, security.",
       "likelihood": "unlikely",
@@ -4663,7 +4747,7 @@
           {
             "level": 1,
             "line": 1,
-            "text": "OldSupply Invoicing & Profit \u2014 Legacy Multi-Language Test Project"
+            "text": "OldSupply Invoicing & Profit — Legacy Multi-Language Test Project"
           },
           {
             "level": 2,
@@ -4718,23 +4802,23 @@
           },
           {
             "line": 20,
-            "text": "Purchase line gross cost = quantity \u00d7 unit purchase cost."
+            "text": "Purchase line gross cost = quantity × unit purchase cost."
           },
           {
             "line": 21,
-            "text": "Sales line revenue = quantity \u00d7 unit selling price."
+            "text": "Sales line revenue = quantity × unit selling price."
           },
           {
             "line": 22,
-            "text": "Cost of goods sold (COGS) = quantity sold \u00d7 weighted-average unit cost."
+            "text": "Cost of goods sold (COGS) = quantity sold × weighted-average unit cost."
           },
           {
             "line": 23,
-            "text": "Gross profit = sales revenue \u2212 COGS."
+            "text": "Gross profit = sales revenue − COGS."
           },
           {
             "line": 24,
-            "text": "Gross margin % = gross profit \u00f7 sales revenue \u00d7 100."
+            "text": "Gross margin % = gross profit ÷ sales revenue × 100."
           },
           {
             "line": 25,
@@ -4769,7 +4853,7 @@
             "text": "weak error handling and implicit date parsing."
           }
         ],
-        "title": "OldSupply Invoicing & Profit \u2014 Legacy Multi-Language Test Project"
+        "title": "OldSupply Invoicing & Profit — Legacy Multi-Language Test Project"
       }
     ],
     "entry_point": null,

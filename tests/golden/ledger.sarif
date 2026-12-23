@@ -83,7 +83,29 @@
             }
           ],
           "partialFingerprints": {
-            "blackboxFingerprint/v1": "110936835340c0d7fbdc266d4670d0355e2c245139d774d0dac3a046acf63cfc"
+            "blackboxFingerprint/v1": "4239c7873535e08c"
+          }
+        },
+        {
+          "ruleId": "COM-ACTIVEX",
+          "level": "warning",
+          "message": {
+            "text": "Set Connection = CreateObject(\"ADODB.Connection\")"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "Main.frm"
+                },
+                "region": {
+                  "startLine": 13
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "blackboxFingerprint/v1": "2eb9299ffecf03f3"
           }
         },
         {
@@ -105,7 +127,7 @@
             }
           ],
           "partialFingerprints": {
-            "blackboxFingerprint/v1": "b83f108015b0e8441e76b4bd3193a84ff118442df74ff665de0d983ac415b188"
+            "blackboxFingerprint/v1": "68449373c8b10947"
           }
         },
         {
@@ -127,7 +149,29 @@
             }
           ],
           "partialFingerprints": {
-            "blackboxFingerprint/v1": "5ec185b5298c9e4af916fc87408d141d4b790ce1193ed897cfa0f1a66d38457c"
+            "blackboxFingerprint/v1": "df56c5c265ce498f"
+          }
+        },
+        {
+          "ruleId": "COM-ACTIVEX",
+          "level": "warning",
+          "message": {
+            "text": "Set Connection = Server.CreateObject(\"ADODB.Connection\")"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "customer.asp"
+                },
+                "region": {
+                  "startLine": 3
+                }
+              }
+            }
+          ],
+          "partialFingerprints": {
+            "blackboxFingerprint/v1": "bbe4291c960dfa25"
           }
         },
         {
@@ -149,7 +193,7 @@
             }
           ],
           "partialFingerprints": {
-            "blackboxFingerprint/v1": "ec4394cce6fed73de9ab41a4f91b3f26d24e3ce640c43cbc2b584e5f6fa11034"
+            "blackboxFingerprint/v1": "3dafa0955a1c9165"
           }
         },
         {
@@ -171,7 +215,7 @@
             }
           ],
           "partialFingerprints": {
-            "blackboxFingerprint/v1": "f33f1f06fc8693d6b08f27cd89d30a50b87dc970a3f18643ffd86ae12c32a9b8"
+            "blackboxFingerprint/v1": "0b353018c0f4f8a3"
           }
         }
       ]

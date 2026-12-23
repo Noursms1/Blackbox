@@ -26,6 +26,10 @@ CSV_COLUMNS = [
     "last_seen_scan",
     "last_line",
     "last_excerpt",
+    "identity_scheme",
+    "identity_shape",
+    "identity_status",
+    "identity_occurrences",
 ]
 
 DEFAULT_EXPORT_EXCLUDE = {"CLOSED", "FILE_REMOVED"}
@@ -53,6 +57,10 @@ def _item_row(item: dict[str, Any], project: str) -> dict[str, Any]:
         "last_seen_scan": int(item["last_seen_scan"]),
         "last_line": item.get("last_line") if item.get("last_line") is not None else "",
         "last_excerpt": _safe_excerpt(item.get("last_excerpt")),
+        "identity_scheme": str(item.get("identity_scheme") or ""),
+        "identity_shape": str(item.get("identity_shape") or ""),
+        "identity_status": str(item.get("identity_status") or ""),
+        "identity_occurrences": int(item.get("identity_occurrences") or 1),
     }
 
 

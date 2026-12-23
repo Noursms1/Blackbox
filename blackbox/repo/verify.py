@@ -37,7 +37,11 @@ def _collect_fingerprints(project_path: Path) -> tuple[set[str], dict[str, dict[
     fps: set[str] = set()
     details: dict[str, dict[str, Any]] = {}
     for f in findings:
-        fp = compute_fingerprint(f.reason_code.value, f.file_path, f.excerpt)
+        # The ledger's own identity: the shape the finding is, not where it sat.
+        fp = str(
+            f.fingerprint
+            or compute_fingerprint(f.reason_code.value, f.file_path, f.excerpt)
+        )
         fps.add(fp)
         details[fp] = {
             "reason_code": f.reason_code.value,

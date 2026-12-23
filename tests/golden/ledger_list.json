@@ -1,5 +1,5 @@
 {
-  "blackbox_version": "0.8.5",
+  "blackbox_version": "0.8.6",
   "schema_version": 1,
   "project": "legacy-sample",
   "exported_at": "2026-01-01T00:00:00Z",
@@ -8,7 +8,7 @@
   },
   "items": [
     {
-      "id": 3,
+      "id": 4,
       "project": "legacy-sample",
       "file_path": "Main.frm",
       "reason_code": "COM-ACTIVEX",
@@ -23,10 +23,36 @@
       "first_seen_scan": 1,
       "last_seen_scan": 1,
       "last_line": 13,
-      "last_excerpt": "Set Connection = CreateObject(\"ADODB.Connection\")"
+      "last_excerpt": "Set Connection = CreateObject(\"ADODB.Connection\")",
+      "identity_scheme": "blackbox-shape-1",
+      "identity_shape": "4239c7873535e08c",
+      "identity_status": "unique",
+      "identity_occurrences": 1
     },
     {
-      "id": 2,
+      "id": 5,
+      "project": "legacy-sample",
+      "file_path": "Main.frm",
+      "reason_code": "COM-ACTIVEX",
+      "title": "COM or ActiveX dependency",
+      "severity": 3,
+      "exposure": 2,
+      "centrality": 3,
+      "confidence": 0.82,
+      "priority_score": 14.76,
+      "status": "DETECTED",
+      "owner": "",
+      "first_seen_scan": 1,
+      "last_seen_scan": 1,
+      "last_line": 13,
+      "last_excerpt": "Set Connection = CreateObject(\"ADODB.Connection\")",
+      "identity_scheme": "blackbox-shape-1",
+      "identity_shape": "2eb9299ffecf03f3",
+      "identity_status": "unique",
+      "identity_occurrences": 1
+    },
+    {
+      "id": 3,
       "project": "legacy-sample",
       "file_path": "customer.asp",
       "reason_code": "SEC-INJECT",
@@ -41,7 +67,11 @@
       "first_seen_scan": 1,
       "last_seen_scan": 1,
       "last_line": 5,
-      "last_excerpt": "If Request.QueryString(\"id\") <> \"\" Then"
+      "last_excerpt": "If Request.QueryString(\"id\") <> \"\" Then",
+      "identity_scheme": "blackbox-shape-1",
+      "identity_shape": "68449373c8b10947",
+      "identity_status": "unique",
+      "identity_occurrences": 1
     },
     {
       "id": 1,
@@ -59,10 +89,36 @@
       "first_seen_scan": 1,
       "last_seen_scan": 1,
       "last_line": 3,
-      "last_excerpt": "Set Connection = Server.CreateObject(\"ADODB.Connection\")"
+      "last_excerpt": "Set Connection = Server.CreateObject(\"ADODB.Connection\")",
+      "identity_scheme": "blackbox-shape-1",
+      "identity_shape": "df56c5c265ce498f",
+      "identity_status": "unique",
+      "identity_occurrences": 1
     },
     {
-      "id": 5,
+      "id": 2,
+      "project": "legacy-sample",
+      "file_path": "customer.asp",
+      "reason_code": "COM-ACTIVEX",
+      "title": "COM or ActiveX dependency",
+      "severity": 3,
+      "exposure": 3,
+      "centrality": 1,
+      "confidence": 0.82,
+      "priority_score": 7.38,
+      "status": "DETECTED",
+      "owner": "",
+      "first_seen_scan": 1,
+      "last_seen_scan": 1,
+      "last_line": 3,
+      "last_excerpt": "Set Connection = Server.CreateObject(\"ADODB.Connection\")",
+      "identity_scheme": "blackbox-shape-1",
+      "identity_shape": "bbe4291c960dfa25",
+      "identity_status": "unique",
+      "identity_occurrences": 1
+    },
+    {
+      "id": 7,
       "project": "legacy-sample",
       "file_path": "settings.ini",
       "reason_code": "ENC-LEGACY",
@@ -77,10 +133,14 @@
       "first_seen_scan": 1,
       "last_seen_scan": 1,
       "last_line": 4,
-      "last_excerpt": "Encoding=CP1256"
+      "last_excerpt": "Encoding=CP1256",
+      "identity_scheme": "blackbox-shape-1",
+      "identity_shape": "3dafa0955a1c9165",
+      "identity_status": "unique",
+      "identity_occurrences": 1
     },
     {
-      "id": 4,
+      "id": 6,
       "project": "legacy-sample",
       "file_path": "settings.ini",
       "reason_code": "BIT-32",
@@ -95,7 +155,11 @@
       "first_seen_scan": 1,
       "last_seen_scan": 1,
       "last_line": 3,
-      "last_excerpt": "Platform=Win32"
+      "last_excerpt": "Platform=Win32",
+      "identity_scheme": "blackbox-shape-1",
+      "identity_shape": "0b353018c0f4f8a3",
+      "identity_status": "unique",
+      "identity_occurrences": 1
     }
   ]
 }

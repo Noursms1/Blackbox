@@ -157,6 +157,9 @@
       "fingerprint": "df56c5c265ce498f",
       "id": "F-0001",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "occurrences": 1,
       "recommendation": "Inventory providers and test supported 64-bit database drivers.",
       "severity": "high",
@@ -176,6 +179,9 @@
       "fingerprint": "bbe4291c960dfa25",
       "id": "F-0002",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "occurrences": 1,
       "recommendation": "Identify ProgIDs, CLSIDs, installers and replacement options.",
       "severity": "high",
@@ -195,6 +201,9 @@
       "fingerprint": "4239c7873535e08c",
       "id": "F-0003",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "occurrences": 1,
       "recommendation": "Inventory providers and test supported 64-bit database drivers.",
       "severity": "high",
@@ -214,6 +223,9 @@
       "fingerprint": "2eb9299ffecf03f3",
       "id": "F-0004",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "occurrences": 1,
       "recommendation": "Identify ProgIDs, CLSIDs, installers and replacement options.",
       "severity": "high",
@@ -233,6 +245,9 @@
       "fingerprint": "0b353018c0f4f8a3",
       "id": "F-0005",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "occurrences": 1,
       "recommendation": "Identify COM, drivers, native libraries and pointer-size assumptions.",
       "severity": "medium",
@@ -252,6 +267,9 @@
       "fingerprint": "3dafa0955a1c9165",
       "id": "F-0006",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "occurrences": 1,
       "recommendation": "Create encoding fixtures and compare converted data byte-by-byte.",
       "severity": "medium",
@@ -864,6 +882,9 @@
         "fingerprint": "df56c5c265ce498f",
         "id": "F-0001",
         "identity_collision": false,
+        "identity_note": "",
+        "identity_occurrences": 1,
+        "identity_status": "unique",
         "line": 3,
         "risk_ids": [
           "R-001"
@@ -879,6 +900,9 @@
         "fingerprint": "bbe4291c960dfa25",
         "id": "F-0002",
         "identity_collision": false,
+        "identity_note": "",
+        "identity_occurrences": 1,
+        "identity_status": "unique",
         "line": 3,
         "risk_ids": [
           "R-001"
@@ -894,6 +918,9 @@
         "fingerprint": "4239c7873535e08c",
         "id": "F-0003",
         "identity_collision": false,
+        "identity_note": "",
+        "identity_occurrences": 1,
+        "identity_status": "unique",
         "line": 13,
         "risk_ids": [
           "R-001"
@@ -909,6 +936,9 @@
         "fingerprint": "2eb9299ffecf03f3",
         "id": "F-0004",
         "identity_collision": false,
+        "identity_note": "",
+        "identity_occurrences": 1,
+        "identity_status": "unique",
         "line": 13,
         "risk_ids": [
           "R-001"
@@ -946,6 +976,9 @@
         "fingerprint": "9411e7d789bb8275",
         "id": "F-0007",
         "identity_collision": false,
+        "identity_note": "",
+        "identity_occurrences": 1,
+        "identity_status": "unique",
         "line": 6,
         "risk_ids": [
           "R-002"
@@ -1699,6 +1732,9 @@
       "fingerprint": "4239c7873535e08c",
       "id": "F-0003",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "line": 13,
       "risk_ids": [
         "R-001"
@@ -1714,6 +1750,9 @@
       "fingerprint": "2eb9299ffecf03f3",
       "id": "F-0004",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "line": 13,
       "risk_ids": [
         "R-001"
@@ -1729,6 +1768,9 @@
       "fingerprint": "9411e7d789bb8275",
       "id": "F-0007",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "line": 6,
       "risk_ids": [
         "R-002"
@@ -1744,6 +1786,9 @@
       "fingerprint": "df56c5c265ce498f",
       "id": "F-0001",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "line": 3,
       "risk_ids": [
         "R-001"
@@ -1759,6 +1804,9 @@
       "fingerprint": "bbe4291c960dfa25",
       "id": "F-0002",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "line": 3,
       "risk_ids": [
         "R-001"
@@ -3364,6 +3412,9 @@
           "file": "customer.asp",
           "fingerprint": "df56c5c265ce498f",
           "identity_collision": false,
+          "identity_note": "",
+          "identity_occurrences": 1,
+          "identity_status": "unique",
           "line": 3,
           "stable_id": "df56c5c265ce498f",
           "title": "Classic ADO database access"
@@ -3373,6 +3424,9 @@
           "file": "customer.asp",
           "fingerprint": "bbe4291c960dfa25",
           "identity_collision": false,
+          "identity_note": "",
+          "identity_occurrences": 1,
+          "identity_status": "unique",
           "line": 3,
           "stable_id": "bbe4291c960dfa25",
           "title": "COM or ActiveX dependency"
@@ -3382,6 +3436,9 @@
           "file": "Main.frm",
           "fingerprint": "4239c7873535e08c",
           "identity_collision": false,
+          "identity_note": "",
+          "identity_occurrences": 1,
+          "identity_status": "unique",
           "line": 13,
           "stable_id": "4239c7873535e08c",
           "title": "Classic ADO database access"
@@ -3391,6 +3448,9 @@
           "file": "Main.frm",
           "fingerprint": "2eb9299ffecf03f3",
           "identity_collision": false,
+          "identity_note": "",
+          "identity_occurrences": 1,
+          "identity_status": "unique",
           "line": 13,
           "stable_id": "2eb9299ffecf03f3",
           "title": "COM or ActiveX dependency"
@@ -3405,6 +3465,9 @@
       "fingerprint": "c653301d6e752f8e",
       "id": "R-001",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "impact": "high",
       "justification": "High: severity high, likelihood likely, business impact high, category compatibility, 4 findings - not critical because likelihood is likely, not confirmed; category compatibility is not one of secret, integrity, security.",
       "likelihood": "likely",
@@ -3522,6 +3585,9 @@
           "file": "customer.asp",
           "fingerprint": "9411e7d789bb8275",
           "identity_collision": false,
+          "identity_note": "",
+          "identity_occurrences": 1,
+          "identity_status": "unique",
           "line": 6,
           "stable_id": "9411e7d789bb8275",
           "trace": [
@@ -3544,6 +3610,9 @@
       "fingerprint": "9411e7d789bb8275",
       "id": "R-002",
       "identity_collision": false,
+      "identity_note": "",
+      "identity_occurrences": 1,
+      "identity_status": "unique",
       "impact": "low",
       "justification": "High: severity high, likelihood possible, business impact low, category security, 1 finding - not critical because likelihood is possible, not confirmed; business impact is low, not high.",
       "likelihood": "possible",

@@ -20,11 +20,18 @@ every name it is tested with, and a secret would become a different finding each
 time it is rotated. The path is not in it either, so a file that is renamed or
 moved keeps its findings.
 
-The cost of that, stated rather than hidden: two copies of the same shape in two
-files have the same fingerprint. They are still two findings, and each gets a
-suffix derived from its path so the pair stays distinct and each keeps its id
-under unrelated changes. A rename of one of a duplicated pair does change that
-suffix, and that is the one case where the engine cannot tell a move from a copy.
+The one case the content cannot settle, stated rather than hidden: two findings
+that have the same shape - the same kind, the same enclosing definition and the
+same template - are the same content, so nothing inside the content can tell
+them apart. They are still two findings, and merging them into one id would make
+a lost finding look like a fixed one. Each copy therefore keeps an id built from
+its own place: the file, and, when one file holds more than one copy, the order
+of the copies in that file. That id is marked `identity_status: collision`, it
+counts the copies that share the shape in `identity_occurrences`, and
+`identity_note` names every place involved. A reader can then see that the id
+rests on a place and not on the content: renaming a file, or moving a copy into
+another file, changes the id of a copy, and the note says so. What the engine
+will not do is pick one of the copies and stay silent about it.
 """
 
 from __future__ import annotations
@@ -32,6 +39,10 @@ from __future__ import annotations
 import hashlib
 import re
 from typing import Any, Iterable, Mapping
+
+# The name of this identity rule, stored beside every id the ledger writes so a
+# row can be read years later without guessing which rule produced it.
+SHAPE_SCHEME = "blackbox-shape-1"
 
 _LITERAL = re.compile(r"""(?P<string>"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(?P<number>\b\d+(?:\.\d+)?\b)""")
 _SPACE = re.compile(r"\s+")
@@ -119,31 +130,85 @@ def fingerprint_of(finding: Mapping[str, Any], symbols: Iterable[Mapping[str, An
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
 
 
+def place_of(finding: Mapping[str, Any]) -> str:
+    """Where an item sits, for a note. Never part of a unique shape's identity."""
+
+    path = str(finding.get("file") or "")
+    line = finding.get("line")
+    if isinstance(line, int):
+        return f"{path}:{line}"
+    return path or "<unknown>"
+
+
+def collision_note(places: list[str]) -> str:
+    """One sentence naming what the id rests on when the content cannot decide."""
+
+    return (
+        f"{len(places)} copies of this shape are in the project and their content does not "
+        "separate them: " + ", ".join(places) + ". The id carries the place - the file, and the "
+        "order of a copy in a file that holds more than one - because nothing in the content can. "
+        "So renaming a file, moving a copy into another file, or deleting an earlier copy changes "
+        "that copy's id."
+    )
+
+
 def assign(findings: list[dict[str, Any]], symbols: Iterable[Mapping[str, Any]] | None = None) -> list[dict[str, Any]]:
     """Give every finding a fingerprint, and an id that is unique in this project.
 
-    One shape in one place keeps the bare fingerprint. A shape that appears more
-    than once is marked, and each copy carries a suffix from its own path, so two
-    copies stay two findings.
+    One shape in one place keeps the bare fingerprint, which is the identity the
+    engine can defend: it is the content and nothing else. A shape that appears
+    more than once keeps one id per copy, built from the copy's place, marked as
+    a collision and counted, because two findings must never share an id.
     """
 
     material = list(symbols or ())
     for finding in findings:
         finding["fingerprint"] = fingerprint_of(finding, material)
 
-    counts: dict[str, int] = {}
+    groups: dict[str, list[dict[str, Any]]] = {}
     for finding in findings:
-        counts[finding["fingerprint"]] = counts.get(finding["fingerprint"], 0) + 1
+        groups.setdefault(finding["fingerprint"], []).append(finding)
 
-    for finding in findings:
-        fingerprint = finding["fingerprint"]
-        if counts[fingerprint] == 1:
-            finding["stable_id"] = fingerprint
-            finding["identity_collision"] = False
+    for fingerprint, members in groups.items():
+        if len(members) == 1:
+            member = members[0]
+            member["stable_id"] = fingerprint
+            member["identity_collision"] = False
+            member["identity_status"] = "unique"
+            member["identity_occurrences"] = 1
+            member["identity_note"] = ""
             continue
-        path = str(finding.get("file") or "")
-        suffix = hashlib.sha256(path.encode("utf-8")).hexdigest()[:8]
-        finding["stable_id"] = f"{fingerprint}-{suffix}"
-        finding["identity_collision"] = True
+
+        ordered = sorted(
+            members,
+            key=lambda item: (
+                str(item.get("file") or ""),
+                item.get("line") if isinstance(item.get("line"), int) else -1,
+            ),
+        )
+        places = [place_of(member) for member in ordered]
+        note = collision_note(places)
+        in_path: dict[str, int] = {}
+        for member in ordered:
+            path = str(member.get("file") or "")
+            in_path[path] = in_path.get(path, 0) + 1
+        ordinal_in_path: dict[str, int] = {}
+        for member in ordered:
+            path = str(member.get("file") or "")
+            ordinal_in_path[path] = ordinal_in_path.get(path, 0) + 1
+            suffix = hashlib.sha256(path.encode("utf-8")).hexdigest()[:8]
+            identifier = f"{fingerprint}-{suffix}"
+            if in_path[path] > 1:
+                # Copies in one file are told apart by their order in it, which
+                # survives a line being inserted above them and does not survive
+                # one of the copies being deleted. The note says the id rests on
+                # the place either way.
+                ordinal = ordinal_in_path[path]
+                identifier = f"{identifier}-{ordinal}"
+            member["stable_id"] = identifier
+            member["identity_collision"] = True
+            member["identity_status"] = "collision"
+            member["identity_occurrences"] = len(members)
+            member["identity_note"] = note
 
     return findings

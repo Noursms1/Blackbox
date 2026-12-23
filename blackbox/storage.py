@@ -256,6 +256,21 @@ MIGRATIONS: list[tuple[int, str]] = [
             ON applied_proposals(proposal_id) WHERE status = 'applied';
         """,
     ),
+    (
+        6,
+        """
+        -- A finding's identity no longer carries its file or its line, so the
+        -- column that used to hold a path-based key now holds a shape-based one.
+        -- `identity_scheme` says which rule wrote the row: a row that still says
+        -- `legacy` was written before this change and is re-keyed once, in the
+        -- scan that follows, so an upgrade does not read as every finding
+        -- resolved and every finding new.
+        ALTER TABLE update_items ADD COLUMN identity_scheme TEXT NOT NULL DEFAULT 'legacy';
+        ALTER TABLE update_items ADD COLUMN identity_shape TEXT;
+        ALTER TABLE update_items ADD COLUMN identity_status TEXT NOT NULL DEFAULT 'unique';
+        ALTER TABLE update_items ADD COLUMN identity_occurrences INTEGER NOT NULL DEFAULT 1;
+        """,
+    ),
 ]
 
 
