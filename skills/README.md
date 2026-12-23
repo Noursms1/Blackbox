@@ -25,3 +25,25 @@ A record carries:
   Without them the date on a record is an archive, not a follow-up.
 - `revisit_when`: the one thing that would make the record worth revisiting - a
   capability that lands, or a question that recurs.
+
+## A record is pinned to a tree
+
+Every record carries a `tree` block:
+
+```
+"tree": {
+  "repository": "Noursms1/curated-arsenal",
+  "commit": "74fd4a8",
+  "is_current_main": true,
+  "checked_at": "2026-12-24",
+  "note": "..."            // required when is_current_main is false
+}
+```
+
+An answer is true of the tree it was measured on and of nothing else. A record
+whose `is_current_main` is false says so in the record, names the commit it was
+measured on, and names current main at the time of the check, so a reader does
+not have to notice a stale number for themselves. Re-measuring means re-running
+the command in `answered_by.run` and updating the answer, the numbers and the
+tree together; a record that has not been re-measured keeps its old tree and its
+note.

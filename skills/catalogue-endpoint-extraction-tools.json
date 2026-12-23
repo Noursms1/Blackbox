@@ -137,5 +137,12 @@
   },
   "owner": "Nour Omar",
   "review_by": "2027-01-15",
-  "revisit_when": "the catalogue-contract section lands, or a second hunt needs endpoints from a bundle and the hand reading has to be repeated"
+  "revisit_when": "the catalogue-contract section lands, or a second hunt needs endpoints from a bundle and the hand reading has to be repeated",
+  "tree": {
+    "repository": "Noursms1/curated-arsenal",
+    "commit": null,
+    "is_current_main": false,
+    "current_main_at_check": "74fd4a8",
+    "note": "A hand reading taken from the tree at the time of the question; the commit was not recorded. Current main is 74fd4a8 and this record has not been re-measured against it."
+  }
 }

@@ -43,7 +43,7 @@
   "answered_by": {
     "source": "engine",
     "version": "blackbox 0.8.6 data-file key usage",
-    "run": "ad hoc on curated-arsenal 9e833da, uncommitted working tree",
+    "run": "blackbox keys /workspace/arsenal --file config/tool_output_classes.json on curated-arsenal 74fd4a8, 2026-12-24",
     "commit": null,
     "upgraded_from": "hand-read"
   },
@@ -60,5 +60,13 @@
   "review_by": "2027-01-15",
   "method": "static",
   "method_limits": "This is static analysis: it proves which code reads which key of which file. It does not prove which tool ids a run asks for, nor what a run does when a key is missing or wrong.",
-  "revisit_when": "a run asks for a tool id whose row this record says nothing about, or a declaration change produces no visible change in a run"
+  "revisit_when": "a run asks for a tool id whose row this record says nothing about, or a declaration change produces no visible change in a run",
+  "tree": {
+    "repository": "Noursms1/curated-arsenal",
+    "commit": "74fd4a8",
+    "commit_subject": "Merge pull request #15 from Noursms1/fix/gate-silence-v2",
+    "is_current_main": true,
+    "checked_at": "2026-12-24"
+  },
+  "tree_note": "Re-measured at 74fd4a8: the readers, their keys and their lines are unchanged from 9e833da (_decide 168, 170, 186, 193, 199, 200; load_declarations 84, 85), and the tree-wide counters moved with the tree (keys 15,837, reader functions 117, attached key reads 162)."
 }

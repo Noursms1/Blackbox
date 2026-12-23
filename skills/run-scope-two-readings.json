@@ -59,5 +59,12 @@
     "falsified_if": "the engine's answer disagrees with any line of the key"
   },
   "owner": "Nour Omar",
-  "review_by": "2027-01-15"
+  "review_by": "2027-01-15",
+  "tree": {
+    "repository": "Noursms1/curated-arsenal",
+    "commit": null,
+    "is_current_main": false,
+    "current_main_at_check": "74fd4a8",
+    "note": "A hand reading taken from the tree at the time of the question; the commit was not recorded. Current main is 74fd4a8 and this record has not been re-measured against it."
+  }
 }
