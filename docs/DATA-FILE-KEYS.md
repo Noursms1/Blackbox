@@ -150,3 +150,25 @@ file in this tree - request payloads, rows returned from a call, one entry of a
 larger structure - so closing it would take a data-flow layer this tool does not
 have, not a fix in this one. The counts are printed by `blackbox keys` and in the
 page, and a test holds that the causes add up to the total.
+
+## YAML and TOML are parsed, not scanned
+
+The first version read YAML by indentation and TOML by section header, which
+meant a key the pattern did not match was reported as absent. Both are parsed
+now, and each file's record says which parser produced its keys:
+
+- YAML: `yaml.compose_all`, so an anchor, a merge key (`<<: *defaults`) and a
+  second document all resolve, and each key carries the line from the parser's
+  own node marks. A mapping's merged keys are added under the mapping that
+  merges them, which is where the format says they are.
+- TOML: `tomllib`, so a dotted key, an inline table and an array of tables
+  resolve. A parser keeps no line numbers, so each key's line comes from a name
+  scan beside it and is reported as the line where that name is written; a key
+  the scan cannot place carries line 0 rather than a guessed line.
+
+`pyyaml>=6.0` is a dependency, not an optional extra: a parser CI does not
+install would mean CI reads YAML one way and a developer's machine another. When
+no parser can be imported at all, the record says `yaml-key-scan (no YAML parser
+installed)` or `toml-key-scan (no TOML parser installed)` instead of passing the
+scan off as a parse. A document the parser rejects is reported with the parser's
+error and no keys, rather than as a file with no keys.

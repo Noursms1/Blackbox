@@ -146,13 +146,81 @@ def _shapes_json(value: Any, prefix: str) -> list[dict[str, Any]]:
     return shapes
 
 
-def _yaml_keys(text: str) -> list[dict[str, Any]]:
-    """Key names from a YAML document, by indentation, without parsing values.
+def _yaml_keys(text: str) -> tuple[list[dict[str, Any]], str, str]:
+    """Key names from a YAML document, read by a YAML parser when one is present.
 
-    This reads names and nesting only. It does not resolve anchors, merge keys or
-    multi-document streams, and the report says so: a key this scan misses is a
-    gap in the scan, not a statement that the document does not carry it.
+    A scan reads names by indentation and cannot resolve an anchor, a merge key
+    or a second document. A parser resolves all three, so the keys it produces
+    are the document's keys rather than the ones a line pattern happened to
+    match. The name of the parser travels with the keys, because a key set
+    produced by a scan and a key set produced by a parser are not the same
+    evidence. Line numbers come from the parser's own node marks.
     """
+
+    try:
+        import yaml  # noqa: PLC0415 - optional, and its absence is reported
+    except ImportError:
+        return (
+            _yaml_key_scan(text),
+            "yaml-key-scan (no YAML parser installed)",
+            "",
+        )
+    try:
+        documents = list(yaml.compose_all(text))
+    except Exception as error:  # yaml.YAMLError, and anything a node walk raises
+        return [], "yaml-parser", f"{type(error).__name__}: {error}"
+    rows: list[dict[str, Any]] = []
+    for document in documents:
+        _walk_yaml_node(document, "", rows)
+    version = getattr(yaml, "__version__", "")
+    return rows, f"yaml-parser (PyYAML {version})", ""
+
+
+def _walk_yaml_node(node: Any, prefix: str, rows: list[dict[str, Any]]) -> None:
+    """Every key of a composed YAML node, as a dotted path, with its line."""
+
+    import yaml  # noqa: PLC0415 - only reached when a parser is installed
+
+    if node is None:
+        return
+    if isinstance(node, yaml.MappingNode):
+        seen = {key.value for key, _ in node.value}
+        for key, value in node.value:
+            if getattr(key, "value", None) == "<<":
+                # A merge key: its keys are this mapping's keys unless one is
+                # already set, which is the order the specification gives them.
+                for source in value.value if isinstance(value, yaml.SequenceNode) else [value]:
+                    if isinstance(source, yaml.MappingNode):
+                        for merged_key, merged_value in source.value:
+                            name = str(getattr(merged_key, "value", ""))
+                            if name and name not in seen:
+                                seen.add(name)
+                                path = f"{prefix}.{name}" if prefix else name
+                                rows.append(
+                                    {
+                                        "key": path,
+                                        "kind": "key",
+                                        "line": merged_key.start_mark.line + 1,
+                                    }
+                                )
+                                _walk_yaml_node(merged_value, path, rows)
+                continue
+            name = str(getattr(key, "value", ""))
+            if not name:
+                continue
+            path = f"{prefix}.{name}" if prefix else name
+            rows.append(
+                {"key": path, "kind": "key", "line": key.start_mark.line + 1}
+            )
+            _walk_yaml_node(value, path, rows)
+        return
+    if isinstance(node, yaml.SequenceNode):
+        for item in node.value:
+            _walk_yaml_node(item, prefix, rows)
+
+
+def _yaml_key_scan(text: str) -> list[dict[str, Any]]:
+    """Key names from a YAML document, by indentation, when no parser is present."""
 
     rows: list[dict[str, Any]] = []
     stack: list[tuple[int, str]] = []
@@ -172,10 +240,59 @@ def _yaml_keys(text: str) -> list[dict[str, Any]]:
     return rows
 
 
-def _toml_keys(text: str) -> list[dict[str, Any]]:
-    """Key names from a TOML document, by section and assignment."""
+def _toml_keys(text: str) -> tuple[list[dict[str, Any]], str, str]:
+    """Key names from a TOML document, read by a TOML parser.
 
+    The key set is the parser's: dotted keys, inline tables, arrays of tables and
+    a `[table.sub]` header all resolve the way the format says they do. A parser
+    keeps no line numbers, so each key's line comes from a name scan beside it
+    and is reported as the line where that name is written.
+    """
+
+    try:
+        import tomllib as toml_parser  # noqa: PLC0415 - Python 3.11 and later
+    except ImportError:  # pragma: no cover - requires-python is 3.11
+        try:
+            import tomli as toml_parser  # type: ignore[no-redef]  # noqa: PLC0415
+        except ImportError:
+            return (
+                _toml_key_scan(text),
+                "toml-key-scan (no TOML parser installed)",
+                "",
+            )
+    try:
+        document = toml_parser.loads(text)
+    except Exception as error:
+        return [], "toml-parser", f"{type(error).__name__}: {error}"
+    lines = _toml_key_lines(text)
     rows: list[dict[str, Any]] = []
+    for path, _value in _flatten_toml(document, ""):
+        rows.append(
+            {"key": path, "kind": "key", "line": lines.get(path, 0)}
+        )
+    version = getattr(toml_parser, "__version__", "") or "stdlib"
+    return rows, f"toml-parser (tomllib {version})", ""
+
+
+def _flatten_toml(document: dict[str, Any], prefix: str) -> list[tuple[str, Any]]:
+    rows: list[tuple[str, Any]] = []
+    for name, value in document.items():
+        path = f"{prefix}.{name}" if prefix else str(name)
+        rows.append((path, value))
+        if isinstance(value, dict):
+            rows.extend(_flatten_toml(value, path))
+        elif isinstance(value, list) and value and all(
+            isinstance(item, dict) for item in value
+        ):
+            for item in value:
+                rows.extend(_flatten_toml(item, path))
+    return rows
+
+
+def _toml_key_lines(text: str) -> dict[str, int]:
+    """The line each TOML key is written on, by name and section."""
+
+    lines: dict[str, int] = {}
     section = ""
     for number, line in enumerate(text.splitlines(), start=1):
         stripped = line.strip()
@@ -184,19 +301,29 @@ def _toml_keys(text: str) -> list[dict[str, Any]]:
         header = re.match(r"^\[\[?([^\]]+)\]\]?$", stripped)
         if header:
             section = header.group(1).strip()
-            rows.append({"key": section, "kind": "section", "line": number})
+            lines.setdefault(section, number)
             continue
         assignment = re.match(r"^([A-Za-z0-9_.\-\"]+)\s*=", stripped)
         if assignment:
             name = assignment.group(1).strip('"')
             path = f"{section}.{name}" if section else name
-            rows.append({"key": path, "kind": "key", "line": number})
+            lines.setdefault(path, number)
+    return lines
+
+
+def _toml_key_scan(text: str) -> list[dict[str, Any]]:
+    """Key names from a TOML document, by section and assignment, without a parser."""
+
+    rows: list[dict[str, Any]] = []
+    for path, line in _toml_key_lines(text).items():
+        rows.append({"key": path, "kind": "key", "line": line})
     return rows
 
 
 def _data_file_record(path: str, text: str) -> dict[str, Any]:
     suffix = "." + path.rsplit(".", 1)[-1].lower() if "." in path else ""
 
+    parse_error = ""
     if suffix == ".json":
         try:
             document = json.loads(text)
@@ -214,13 +341,11 @@ def _data_file_record(path: str, text: str) -> dict[str, Any]:
         shapes = _shapes_json(document, "")
         parser = "json"
     elif suffix in (".yaml", ".yml"):
-        keys = _yaml_keys(text)
+        keys, parser, parse_error = _yaml_keys(text)
         shapes = []
-        parser = "yaml-key-scan"
     elif suffix == ".toml":
-        keys = _toml_keys(text)
+        keys, parser, parse_error = _toml_keys(text)
         shapes = []
-        parser = "toml-key-scan"
     else:  # pragma: no cover - the caller filters by extension
         return {
             "path": path,
@@ -242,13 +367,13 @@ def _data_file_record(path: str, text: str) -> dict[str, Any]:
 
     return {
         "path": path,
-        "format": parser.split("-")[0],
+        "format": parser.split("-")[0].split(" ")[0],
         "parser": parser,
         "keys": unique[:MAX_KEYS_PER_FILE],
         "key_count": len(unique),
         "keys_omitted": max(0, len(unique) - MAX_KEYS_PER_FILE),
         "shapes": shapes,
-        "error": None,
+        "error": parse_error or None,
     }
 
 
@@ -1389,8 +1514,13 @@ def analyse_data_files(
         "limits": [
             "A path built at run time from a variable, an argument or the "
             "environment is not matched, and its read site is not reported.",
-            "YAML and TOML keys are read by an indentation and section scan: "
-            "anchors, merge keys and multi-document streams are not resolved.",
+            "YAML and TOML keys are read by a parser: PyYAML's node tree for "
+            "YAML (anchors, merge keys and second documents resolve) and "
+            "tomllib for TOML (dotted keys, inline tables and arrays of tables "
+            "resolve). Each file's record names the parser it used, and falls "
+            "back to a name scan only when no parser is installed, saying so. A "
+            "parser's line numbers come from its own node marks for YAML, and "
+            "from a name scan beside it for TOML, which keeps no lines.",
             "The document is followed through return values, parameters passed at "
             "call sites in this tree, `or` defaults and `.get`/`[]` derivations. "
             "A document held in a container, a class attribute or a global that "
