@@ -1144,6 +1144,71 @@ def _run_keys(argv: list[str]) -> int:
     return 0
 
 
+def _run_routes(argv: list[str]) -> int:
+    """Which routes start a tool with the scope they authorised."""
+
+    import json as _json
+
+    from blackbox.callgraph import build_call_graph
+    from blackbox.detector import detect_file
+    from blackbox.guardcoverage import analyse_guard_coverage
+    from blackbox.paths import collect_source_files
+    from blackbox.reader import read_text
+    from blackbox.routes import analyse_route_scope
+
+    parser = argparse.ArgumentParser(
+        prog="blackbox routes",
+        description="Report which routes start a tool with the scope they authorised.",
+    )
+    parser.add_argument("path", type=Path, help="Path to the project to read.")
+    parser.add_argument("--install", help="The guard install function, as a dotted name.")
+    parser.add_argument("--scope", default="scope_hosts", help="The scope argument's name.")
+    parser.add_argument("--json", action="store_true", help="Print the section as JSON.")
+    args = parser.parse_args(argv)
+
+    root = args.path.resolve()
+    if not root.is_dir():
+        print(f"Input error: {root} is not a directory.", file=sys.stderr)
+        return 2
+
+    paths, _skipped = collect_source_files(root)
+    texts: dict[str, str] = {}
+    languages: dict[str, str] = {}
+    for path in paths:
+        if str(detect_file(path)["language"]) != "Python":
+            continue
+        text, error = read_text(path)
+        if error:
+            continue
+        texts[path.relative_to(root).as_posix()] = text
+        languages[path.relative_to(root).as_posix()] = "Python"
+
+    graph = build_call_graph(texts, languages)
+    guard = analyse_guard_coverage(texts, languages, graph, args.install)
+    spawns = [
+        item
+        for row in guard.get("installs") or []
+        for item in row.get("process_boundaries") or []
+    ]
+    section = analyse_route_scope(texts, languages, graph, spawns, args.scope)
+    if args.json:
+        print(_json.dumps(section, indent=2, default=str))
+        return 0
+    stats = section["stats"]
+    print(f"Call sites that start a tool: {stats['start_sites']}")
+    print(f"Pass the scope: {stats['covered']}")
+    print(f"Start without it: {stats['unscoped']}")
+    print(f"Unknown: {stats['unknown']}")
+    print(f"Routes that reach a start: {stats['routes_reaching_a_start']}")
+    print("")
+    for row in section["start_sites"]:
+        routes = ", ".join(path[0] for path in row["routes"]) or "no route resolved"
+        print(f"{row['verdict'].upper():10} {row['site']} {row['caller']}")
+        print(f"  {row['reason']}")
+        print(f"  routes: {routes}")
+    return 0
+
+
 def _run_guard(argv: list[str]) -> int:
     """Which code paths a guard covers, and which are outside its reach."""
 
@@ -1273,6 +1338,8 @@ def main(argv: list[str] | None = None) -> int:
 
         if argv and argv[0] == "guard":
             return _run_guard(argv[1:])
+        if argv and argv[0] == "routes":
+            return _run_routes(argv[1:])
         if argv and argv[0] == "keys":
             return _run_keys(argv[1:])
         if argv and argv[0] == "facts":
