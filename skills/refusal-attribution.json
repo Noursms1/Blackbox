@@ -1,23 +1,46 @@
 {
   "id": "refusal-attribution",
   "question": "Does every refusal a run records name which party refused - the program's scope, or the application's own guard - or is there one sentence that covers both?",
-  "answer": null,
-  "evidence": [],
+  "answer": "Not every refusal names its party. On curated-arsenal at 9e833da there are 1,289 refusal sentences (1,130 distinct). The 8 emitted by the guard (engine/net_guard.py:387, :391, :395, :402, :412, :417, :466, :474) all name the party in their words - \"%r is not in this run scope, so the request was not sent\". The 14 emitted by the scope modules (engine/scope.py, engine/policy_out_of_scope.py) name none: they are argument validations such as \"empty target\" and \"target must be a string\", which refuse a malformed target rather than an out-of-scope one. 61 sentences are emitted from more than one module, so the same sentence covers more than one emitter, and 1,267 sentences come from modules the caller did not name, so their party is reported as not stated rather than guessed.",
+  "evidence": [
+    {
+      "file": "engine/net_guard.py",
+      "line": 395,
+      "rule": "\"%r is not in this run scope, so the request was not sent\" - the guard names the run scope"
+    },
+    {
+      "file": "engine/scope.py",
+      "line": 125,
+      "rule": "\"empty target\" - a scope-module sentence that names no party"
+    },
+    {
+      "file": "blackbox/refusals.py",
+      "line": 120,
+      "rule": "a refusal sentence is a literal in a raise, under a reason/message/detail/error key, or passed to a refus/deny/block call; its party comes from the emitting module"
+    }
+  ],
   "answered_by": {
-    "source": "none",
-    "version": null,
-    "run": null,
-    "commit": null
+    "source": "engine",
+    "version": "blackbox 0.8.7 refusal attribution",
+    "run": "blackbox refusals /workspace/arsenal --guard-module engine.net_guard --scope-module engine.scope --scope-module engine.policy_out_of_scope on curated-arsenal 9e833da, 2026-12-23",
+    "commit": null,
+    "upgraded_from": "none"
   },
   "cannot_answer": [
-    "Everything: the question is in the registry and has not been answered."
+    "It reads the tree, not a run: it names which sentences exist and who emits each, not which one a particular run recorded.",
+    "A sentence assembled at run time from pieces is not one literal and is not listed.",
+    "Whether a sentence names a party is read from its words; the words are listed beside the verdict so a wrong match is visible.",
+    "The party of the 1,267 sentences emitted from modules the caller did not name is reported as not stated, not inferred."
   ],
   "observed_behaviour_unverified": "A hostname resolving into a private network, a Host header disagreeing with the destination, and a host outside the run's own target list all produced the same sentence, outside the approved scope, which reads as the program's decision.",
   "checked_by": {
-    "kind": "test-to-write",
-    "falsified_if": "every refusal record carries a field naming the refusing party, and no two parties share one sentence"
+    "kind": "test",
+    "test": "tests/test_v146_refusals.py",
+    "falsified_if": "a guard refusal stops being attributed to the guard, a sentence emitted from two modules stops being named as shared, or a reason code is reported as a sentence"
   },
   "owner": "Nour Omar",
   "review_by": "2027-01-15",
-  "revisit_when": "a refusal is read as the program's decision and turns out to be the application's own guard"
+  "revisit_when": "a refusal is read as the program's decision and turns out to be the application's own guard",
+  "method": "static",
+  "method_limits": "A static reading of refusal literals and the modules that emit them. It cannot say what a run recorded, and it reads the words of a sentence rather than its meaning."
 }
