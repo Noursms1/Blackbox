@@ -1,23 +1,45 @@
 {
   "id": "suppression-consumed",
   "question": "Does a recorded suppression actually suppress?",
-  "answer": null,
-  "evidence": [],
+  "answer": "No. On curated-arsenal at 9e833da the key `suppressed` is written 11 times, all in engine/class_filter.py (decide at :149, _decide at :175, :188, :202, :213, :225, :237, :250, :255, :265, :275). Every read of it that traces to one of those writers is in tests/test_class_filter.py:46 - 18 reads, 0 outside tests. The run path reads decision, classes, quote, coverage and reason from the same decision and never reads suppressed, so the decision's sentence \"that part is suppressed and the rest is reported\" describes something no code in the run path does. The suppression is recorded, tested, and not consumed.",
+  "evidence": [
+    {
+      "file": "engine/class_filter.py",
+      "line": 271,
+      "rule": "\"suppressed\": rejected_here - the decision records the suppression"
+    },
+    {
+      "file": "app.py",
+      "line": 2788,
+      "rule": "the run path reads decision.get(\"coverage\"), decision.get(\"decision\"), .get(\"quote\"), .get(\"reason\") - never .get(\"suppressed\")"
+    },
+    {
+      "file": "tests/test_class_filter.py",
+      "line": 46,
+      "rule": "the only reader of decision[\"suppressed\"] in the tree"
+    }
+  ],
   "answered_by": {
-    "source": "none",
-    "version": null,
-    "run": null,
-    "commit": null
+    "source": "engine",
+    "version": "blackbox 0.8.7 consumption",
+    "run": "blackbox consume /workspace/arsenal --key suppressed on curated-arsenal 9e833da, 2026-12-23",
+    "commit": null,
+    "upgraded_from": "none"
   },
   "cannot_answer": [
-    "Everything: the question is in the registry and has not been answered."
+    "One hop: a value handed to another function is not followed, so a reader reached through a parameter would not be counted - 0 readers outside tests is a statement about this tree, not proof that no path elsewhere consumes it.",
+    "A mapping built outside a dict literal (dict(), a comprehension, a dataclass) is not a writer here.",
+    "It says the record is not read; it does not say whether the run should suppress by class in the report instead, which is a product decision."
   ],
   "observed_behaviour_unverified": "suppressed is written and never consumed, so a program that rejects a class is told its findings are suppressed while the validation stage passes them through.",
   "checked_by": {
-    "kind": "test-to-write",
-    "falsified_if": "a suppressed class cannot reach the report, and a test fails if it does"
+    "kind": "test",
+    "test": "tests/test_v147_consumption.py",
+    "falsified_if": "a read outside tests stops making the verdict 'consumed', a test-only read stops being reported as such, or a key nothing reads stops being 'recorded and not consumed'"
   },
   "owner": "Nour Omar",
   "review_by": "2027-01-15",
-  "revisit_when": "a suppressed class reaches a report, or a program's rejected class is reported as a finding"
+  "revisit_when": "a suppressed class reaches a report, or a program's rejected class is reported as a finding",
+  "method": "static",
+  "method_limits": "A static reading of where a key is written and where a value bound to that writer's result is read. It does not follow the value through a parameter or a container, and it cannot say what a run does at run time."
 }
