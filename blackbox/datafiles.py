@@ -262,6 +262,36 @@ def _line_of(where: str) -> int:
     return int(digits) if digits else 0
 
 
+def _untraced_kind(site: dict[str, Any], function: _Function | None) -> str:
+    """Why a key read could not be attached to a data file.
+
+    Four causes, and nothing is filed under the wrong one: a name bound to an
+    attribute of an object (the document belongs to an instance this layer does
+    not model), a parameter of the function (the value came from a caller, and
+    no caller in this tree hands it a traced document), a name the function
+    binds from a call or a subscript, and a name bound to none of those.
+    """
+
+    binding = str(site.get("binding") or "")
+    if binding.startswith("self.") or ".get(" in binding or binding.startswith("("):
+        return "an attribute or expression, not a name"
+    if binding and " or " in binding:
+        return "one of several alternatives"
+    params = set(function.params) if function is not None else set()
+    if binding in params:
+        return "a parameter no caller in the tree hands a traced document"
+    if function is not None:
+        for node in ast.walk(function.node):
+            if isinstance(node, ast.Assign):
+                for target in node.targets:
+                    if isinstance(target, ast.Name) and target.id == binding:
+                        if isinstance(node.value, ast.Call):
+                            return "a name bound from a call"
+                        if isinstance(node.value, ast.Subscript):
+                            return "a name bound from a subscript"
+    return "a name bound to none of those"
+
+
 def _next_consumer(
     node: ast.AST, parents: Mapping[ast.AST, ast.AST]
 ) -> tuple[str, int]:
@@ -1172,13 +1202,25 @@ def analyse_data_files(
                 }
             )
 
-    # Key reads: which function reads which key of which document.
+    # Key reads: which function reads which key of which document. A read whose
+    # document could not be traced is counted by cause, so the gap is a number
+    # with a reason rather than a number on its own.
     unattached: dict[str, int] = {}
+    unattached_by_kind: dict[str, int] = {}
+    functions_by_qname: dict[str, _Function] = {
+        function.qname: function
+        for module in tree.modules.values()
+        for function in module.functions
+    }
     for module in tree.modules.values():
         for site in module.key_sites:
             data_file = tree.document_for_binding(site["function"], site["binding"])
             if data_file is None:
                 unattached[module.path] = unattached.get(module.path, 0) + 1
+                kind = _untraced_kind(
+                    site, functions_by_qname.get(site["function"])
+                )
+                unattached_by_kind[kind] = unattached_by_kind.get(kind, 0) + 1
                 continue
             row = readers.setdefault(
                 (data_file, site["function"]),
@@ -1321,6 +1363,7 @@ def analyse_data_files(
         "reader_functions": len(reader_rows),
         "key_reads": attached,
         "key_reads_unattached": sum(unattached.values()),
+        "key_reads_unattached_by_cause": dict(sorted(unattached_by_kind.items())),
         "python_files_parsed": len(tree.modules),
         "python_files_unparsed": len(tree.errors),
         "chains_to_entry_point": sum(
@@ -1355,6 +1398,12 @@ def analyse_data_files(
             "A caller the call layer refused is named with its reason; a chain "
             "that reaches no entry point is reported as unfinished rather than "
             "dropped.",
+            "A key read whose document cannot be traced is counted by cause: an "
+            "attribute or expression, one of several alternatives, a parameter no "
+            "caller in the tree hands a traced document, a name bound from a call, "
+            "a name bound from a subscript, or a name bound to none of those. The "
+            "last is the largest and is reported as what the layer could not "
+            "establish, not as a finding about the code.",
         ],
     }
 

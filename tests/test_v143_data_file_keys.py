@@ -202,3 +202,12 @@ def test_every_key_read_carries_a_dependence_row(section):
             assert key["dependence"]["absent_value"]
             assert key["dependence"]["consumer"]
             assert key["dependence"]["on_absent"]
+
+
+def test_an_untraced_read_is_counted_by_cause_and_the_causes_add_up(section):
+    stats = section["stats"]
+    causes = stats["key_reads_unattached_by_cause"]
+    assert sum(causes.values()) == stats["key_reads_unattached"]
+    assert causes, "the fixture must have at least one read whose document is not traced"
+    for cause, count in causes.items():
+        assert isinstance(count, int) and count > 0, cause

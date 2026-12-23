@@ -127,3 +127,26 @@ wrong value does when the type is wrong but the key is present: `output_classes`
 holding a string instead of a list is `sorted("abc")`, which this layer reports
 as "the default is not used" and nothing more. And it says what the program does,
 not whether that behaviour is correct.
+
+## The reads that cannot be traced, by cause
+
+`key_reads_unattached` counts every key read whose document the layer could not
+follow to a data file in the tree. On `curated-arsenal` at `9e833da` that is
+25,729 reads over 565 modules - not one hotspot, so the number is not a missing
+link in one file. `key_reads_unattached_by_cause` splits it:
+
+| Cause | Reads |
+| --- | --- |
+| an attribute or expression, not a name | 497 |
+| a parameter no caller in the tree hands a traced document | 2,989 |
+| a name bound from a call | 7,944 |
+| a name bound from a subscript | 1,550 |
+| a name bound to none of those | 12,749 |
+
+The last row is the honest one: the layer could not establish what the name is
+bound to, and says so rather than filing it under a cause it did not check. What
+the table settles is that the gap is mostly dictionaries that never came from a
+file in this tree - request payloads, rows returned from a call, one entry of a
+larger structure - so closing it would take a data-flow layer this tool does not
+have, not a fix in this one. The counts are printed by `blackbox keys` and in the
+page, and a test holds that the causes add up to the total.
