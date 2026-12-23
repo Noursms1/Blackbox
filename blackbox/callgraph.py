@@ -200,8 +200,19 @@ class _Walker:
         self.definitions: list[Definition] = []
         self.calls: list[CallSite] = []
         self.chains: dict[str, list[_Scope]] = {}
+        self.imports: dict[str, str] = {}
+
+    def _collect_imports(self, tree: ast.Module) -> None:
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom) and node.module:
+                for alias in node.names:
+                    self.imports.setdefault(alias.asname or alias.name, f"{node.module}.{alias.name}")
+            elif isinstance(node, ast.Import):
+                for alias in node.names:
+                    self.imports.setdefault(alias.asname or alias.name.split(".")[0], alias.name)
 
     def walk(self, tree: ast.Module) -> None:
+        self._collect_imports(tree)
         module_scope = _collect_scope(tree.body, self.module)
         self.chains[self.module] = [module_scope]
         self._walk_body(tree.body, self.module, [module_scope], None, False)
@@ -209,10 +220,16 @@ class _Walker:
     def _record(self, node: ast.Call, caller: str) -> None:
         callee = node.func
         attribute = isinstance(callee, ast.Attribute)
+        owner = ""
         if isinstance(callee, ast.Name):
             name = callee.id
         elif attribute:
             name = callee.attr
+            # The name the attribute is read from, when it is a plain name:
+            # `net_guard.install` names `install` on `net_guard`, and an import
+            # of that name is what makes the call resolvable.
+            if isinstance(callee.value, ast.Name):
+                owner = callee.value.id
         else:
             name = ""
         self.calls.append(
@@ -222,6 +239,7 @@ class _Walker:
                 file=self.file,
                 line=getattr(node, "lineno", 0) or 0,
                 attribute=attribute,
+                owner=owner,
             )
         )
 
@@ -287,6 +305,33 @@ class _Walker:
             self._walk(child, qname, scopes, class_scope, in_class)
 
 
+def _resolve_module_attribute(
+    call: CallSite,
+    imports: Mapping[str, str],
+    module_files: Mapping[str, list[str]],
+    definitions: Mapping[str, Definition],
+) -> tuple[str | None, str | None]:
+    """Follow `X.f()` when `X` is an import of a module this tree contains."""
+
+    if not call.owner:
+        return None, REASON_ATTRIBUTE
+    imported = imports.get(call.owner)
+    if not imported:
+        return None, REASON_ATTRIBUTE
+    paths = module_files.get(imported) or []
+    if not paths:
+        # The name is imported from a module this tree does not contain: the
+        # receiver is still not a type this layer knows, so the call keeps the
+        # reason it always had.
+        return None, REASON_ATTRIBUTE
+    if len(paths) > 1:
+        return None, REASON_AMBIGUOUS
+    candidate = f"{imported}.{call.callee_name}"
+    if candidate in definitions:
+        return candidate, None
+    return None, REASON_ATTRIBUTE
+
+
 def build_call_graph(
     python_texts: Mapping[str, str],
     ruby_texts: Mapping[str, str] | None = None,
@@ -305,6 +350,7 @@ def build_call_graph(
     calls: list[CallSite] = []
     chains: dict[tuple[str, str], list[_Scope]] = {}
     unparsed: list[dict[str, Any]] = []
+    imports_by_file: dict[str, dict[str, str]] = {}
 
     for path in sorted(python_texts):
         try:
@@ -331,6 +377,7 @@ def build_call_graph(
             continue
         walker = _Walker(module_name(path), path)
         walker.walk(tree)
+        imports_by_file[path] = walker.imports
         definitions.extend(walker.definitions)
         calls.extend(walker.calls)
         for caller, chain in walker.chains.items():
@@ -360,6 +407,18 @@ def build_call_graph(
     # variant per build tag, and Ruby reopens a class in another file. One node
     # per name, because an edge names a name; the extra definitions are counted
     # rather than silently merged.
+    # A dotted module name is a path with dots for separators, and the tree's
+    # root is not known, so every suffix of a file's path registers a name. A
+    # name two files answer to resolves to neither, which is the rule the import
+    # layer uses one level up.
+    module_files: dict[str, list[str]] = {}
+    for path in python_texts:
+        parts = path[:-3].split("/") if path.endswith(".py") else path.split("/")
+        if parts and parts[-1] == "__init__":
+            parts = parts[:-1]
+        for start in range(len(parts)):
+            module_files.setdefault(".".join(parts[start:]), []).append(path)
+
     unique: dict[str, Definition] = {}
     redefined = 0
     for definition in sorted(definitions, key=lambda item: (item.qname, item.file)):
@@ -397,8 +456,14 @@ def build_call_graph(
             target, reason = callgraph_go.resolve(call, go_index, go_modules or [])
         elif call.attribute:
             # `obj.method()`: what `obj` is is not known here, and a subclass may
-            # answer the same call differently, so this is not an edge.
-            target, reason = None, REASON_ATTRIBUTE
+            # answer the same call differently, so this is not an edge - unless
+            # `obj` is a name bound by an import to a module of this tree, in
+            # which case the call names a definition as surely as a bare name
+            # does. `net_guard.install()` after `from engine import net_guard` is
+            # that case, and refusing it hid every install in the tree.
+            target, reason = _resolve_module_attribute(
+                call, imports_by_file.get(call.file) or {}, module_files, unique
+            )
         elif chain is None or not call.callee_name:
             target, reason = None, REASON_DYNAMIC
         else:

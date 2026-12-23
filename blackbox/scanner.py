@@ -593,6 +593,12 @@ def analyse_project(
     from blackbox.datafiles import analyse_data_files
 
     data_file_keys = analyse_data_files(analysed_texts, text_languages, call_graph)
+
+    # Which code paths a guard actually covers, reading both install shapes: a
+    # call the call layer can follow, and a bootstrap written to a startup path.
+    from blackbox.guardcoverage import analyse_guard_coverage
+
+    guard_coverage = analyse_guard_coverage(analysed_texts, text_languages, call_graph)
     evidence_index = build_evidence_index(graph)
     evidence_index.update(evidence_ids(finding_index, risk_rows))
 
@@ -696,6 +702,10 @@ def analyse_project(
         # Which data files this tree holds, the keys each defines, the code that
         # reads each one, and the entry point that reaches that code.
         "data_file_keys": data_file_keys,
+        # Every install function in the tree, the paths that install it, the
+        # process each request path crosses, and covered / not covered / unknown
+        # with the reason.
+        "guard_coverage": guard_coverage,
         "evidence_index": evidence_index,
         "modernization": create_plan(files),
         "unreadable_files": unreadable,

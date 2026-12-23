@@ -1,4 +1,28 @@
 {
+  "guard_coverage": {
+    "schema": "blackbox.guard_coverage.v1",
+    "method": "For each install function, the direct callers come from the call layer, which resolves a call through an imported module of this tree. A bootstrap is a string constant that imports a module and calls its install, found by reading the constants of every Python file, with the functions that write that constant named. A process boundary is a call that starts another process. A path is covered by a call when an entry point reaches a direct caller, covered by a bootstrap when the module that starts the child is the module that writes the bootstrap, not covered when neither is true and the tree shows nothing that could install the guard there, and unknown otherwise with the reason named.",
+    "stats": {
+      "install_functions": 0,
+      "direct_callers": 0,
+      "bootstraps": 0,
+      "process_boundaries": 0,
+      "rows": 0,
+      "covered": 0,
+      "not_covered": 0,
+      "unknown": 0,
+      "python_files_parsed": 0,
+      "python_files_unparsed": 0
+    },
+    "installs": [],
+    "rows": [],
+    "unparsed_files": [],
+    "limits": [
+      "A bootstrap is found by reading string constants. A guard installed by a shell wrapper, a container entrypoint or a build step outside this tree is not seen, and a path that depends on one is reported as unknown only when the tree shows a process boundary.",
+      "A process boundary is a call to subprocess or os.exec*. A tool that sends from inside the app process, or one started by a mechanism not in this tree, is not counted as a boundary.",
+      "Whether the child's environment actually carries the bootstrap path is read from the same module that writes the bootstrap, not from the process's own environment at run time."
+    ]
+  },
   "data_file_keys": {
     "schema": "blackbox.data_file_keys.v1",
     "method": "Data files are the JSON, YAML and TOML documents in the tree. Their keys are read from the document itself: JSON is parsed, YAML and TOML by an indentation and section scan that reads key names and not values, and each file says which of the two read it. A read site is a file read whose target is a path expression built from string constants, matched against the data file's own path by its components, never by its basename alone unless nothing else matches. The document the read produces is followed through return values, parameters passed at call sites in this tree, `or` defaults and `.get`/`[]` derivations, and every key read is recorded with the function and line it sits in. A caller is named from the call layer; a call the call layer refused is named with its reason, and a chain that cannot be completed says where it stopped.",

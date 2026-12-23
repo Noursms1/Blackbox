@@ -1122,6 +1122,66 @@ def _run_keys(argv: list[str]) -> int:
     return 0
 
 
+def _run_guard(argv: list[str]) -> int:
+    """Which code paths a guard covers, and which are outside its reach."""
+
+    import json as _json
+
+    from blackbox.callgraph import build_call_graph
+    from blackbox.detector import detect_file
+    from blackbox.guardcoverage import analyse_guard_coverage
+    from blackbox.paths import collect_source_files
+    from blackbox.reader import read_text
+
+    parser = argparse.ArgumentParser(
+        prog="blackbox guard",
+        description="Report which code paths a guard is installed on, and which are not.",
+    )
+    parser.add_argument("path", type=Path, help="Path to the project to read.")
+    parser.add_argument("--install", help="The install function, as a dotted name.")
+    parser.add_argument("--json", action="store_true", help="Print the section as JSON.")
+    args = parser.parse_args(argv)
+
+    root = args.path.resolve()
+    if not root.is_dir():
+        print(f"Input error: {root} is not a directory.", file=sys.stderr)
+        return 2
+
+    paths, _skipped = collect_source_files(root)
+    texts: dict[str, str] = {}
+    languages: dict[str, str] = {}
+    for path in paths:
+        if str(detect_file(path)["language"]) != "Python":
+            continue
+        text, error = read_text(path)
+        if error:
+            continue
+        relative = path.relative_to(root).as_posix()
+        texts[relative] = text
+        languages[relative] = "Python"
+
+    graph = build_call_graph(texts)
+    section = analyse_guard_coverage(texts, languages, graph, install=args.install)
+
+    if args.json:
+        print(_json.dumps(section, indent=2, default=str))
+        return 0
+
+    stats = section["stats"]
+    print(f"Install functions: {stats['install_functions']}")
+    print(f"Direct callers: {stats['direct_callers']}")
+    print(f"Bootstraps found: {stats['bootstraps']}")
+    print(f"Process boundaries: {stats['process_boundaries']}")
+    print(f"Covered: {stats['covered']}  Not covered: {stats['not_covered']}  Unknown: {stats['unknown']}")
+    print("")
+    for row in section["rows"]:
+        print(f"{row['verdict'].upper():12} {row['path']:14} {row['site']}")
+        print(f"    {row['reason']}")
+        for path in row["entry_points"][:2]:
+            print(f"    reached from {' -> '.join(path)}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
 
@@ -1167,6 +1227,9 @@ def main(argv: list[str] | None = None) -> int:
             print("  blackbox calibrate <path> --trace <file> [--out <file>]")
             print("  blackbox calibrate --manifest <file> [--out <file>]")
             print("")
+            print("Guard coverage:")
+            print("  blackbox guard <path> [--install <dotted name>] [--json]")
+            print("")
             print("Data files and their keys:")
             print("  blackbox keys <path> [--file <data file>] [--json]")
             print("")
@@ -1186,6 +1249,8 @@ def main(argv: list[str] | None = None) -> int:
             print("  blackbox repo rollback <name> --rollback <id> [--yes] [--db <file>]")
             return 0
 
+        if argv and argv[0] == "guard":
+            return _run_guard(argv[1:])
         if argv and argv[0] == "keys":
             return _run_keys(argv[1:])
         if argv and argv[0] == "facts":

@@ -1,18 +1,64 @@
 {
   "id": "guard-installed-into-the-sending-process",
   "question": "In this repository, every route that starts a tool is supposed to install the scope guard into the process that will make the requests. Find every code path that makes an outbound request, and for each one say whether the guard is installed in the process that sends, what installs it, and what would fail if it were not. Name the paths where it is not installed and say which of them cannot be covered by the existing mechanism and why.",
-  "answer": null,
-  "evidence": [],
+  "answer": "Every process this tree starts is judged, and the guard reaches the one that matters through a bootstrap. engine/net_guard.py:install has one direct caller, scripts/inventory_scan.py:91. The tool child is covered: engine/program_headers.py:46 holds a bootstrap that runs net_guard.install(), and engine.runner.prepare_header_bootstrap writes it into the child's startup path at engine/runner.py:338 and :361, so the child's interpreter imports the guard before it builds its first request. The child is started at engine/runner.py:618 and is reached from app.api_run_tool and app.api_workflow_recon through app._run_one -> engine.runner.run_tool -> engine.runner.prepare_header_bootstrap. Of 102 process boundaries in the tree, 4 rows are covered, 0 are not covered, and 101 are unknown because no entry point in this tree reaches them, so whether they run inside a guarded child is not established from the code alone.",
+  "evidence": [
+    {
+      "file": "engine/program_headers.py",
+      "line": 46,
+      "rule": "SITECUSTOMIZE_SOURCE holds the bootstrap that runs net_guard.install()"
+    },
+    {
+      "file": "engine/runner.py",
+      "line": 338,
+      "rule": "prepare_header_bootstrap writes the bootstrap into the sandbox"
+    },
+    {
+      "file": "engine/runner.py",
+      "line": 618,
+      "rule": "run_tool starts the child that imports it"
+    },
+    {
+      "file": "scripts/inventory_scan.py",
+      "line": 91,
+      "rule": "the one direct call to net_guard.install"
+    },
+    {
+      "file": "blackbox/callgraph.py",
+      "rule": "a call through an imported module of the tree is an edge, which is what makes the direct caller visible"
+    }
+  ],
   "answered_by": {
-    "source": "none",
-    "version": null,
-    "run": null,
-    "commit": null
+    "source": "engine",
+    "version": "blackbox 0.8.6 guard coverage",
+    "run": "blackbox guard on curated-arsenal at f43ec32, 2026-12-23",
+    "commit": null,
+    "upgraded_from": "none"
   },
   "cannot_answer": [
     "Everything: the engine has no capability that answers a process-boundary or mechanism-coverage question. Its data-file key usage section answers which keys of which data file are read where, which is a different shape."
   ],
-  "engine_output": {
+  "own_reading": {
+    "label": "hand measurement, not an engine answer",
+    "correction": "My first reading said the tree has one caller of net_guard.install, a script, and that app.py never mentions the guard. That was wrong as an answer to this question, though right as a statement about static calls: the guard is installed in the tool child, by a bootstrap the call graph cannot see. The refusals observed in tonight's web runs came from that child.",
+    "install_path": {
+      "writer": "engine/runner.py, the function that builds the child environment (the block at lines 327-360)",
+      "written": "engine/program_headers.py SITECUSTOMIZE_SOURCE, written to <sandbox>/sitecustomize.py",
+      "how_it_runs": "the child is started with PYTHONPATH=<sandbox>:<engine_dir>, so the interpreter imports sitecustomize at start up, before the tool builds its first request",
+      "what_it_installs": "import net_guard; net_guard.install(), gated on ARSENAL_SCOPE_HOSTS being present; also program headers, the HackerOne handle, and an atexit hook that dumps the connections the child judged to ARSENAL_GUARD_LOG",
+      "why_static_analysis_cannot_see_it": "the install is a string constant written to a file and imported by the interpreter's startup hook, not a call expression anywhere in the tree"
+    },
+    "module_attribute_resolution": "with the rule the data-file layer uses (X.func() where X is an imported module of this tree), 8 of the 10 install call sites resolve; the only caller of net_guard.install written as a call is scripts/inventory_scan.py:91",
+    "app_py": "grep -n net_guard app.py returns nothing, and that is the trap: the app does not install the guard, its children do",
+    "mechanism": "engine/net_guard.install patches http.client.HTTPConnection.connect and .putheader in the process that imports it, one install per process",
+    "outside_by_construction": "a tool that does not import sitecustomize from this sandbox (a non-Python tool, a shell pipeline, a binary) gets no guard, and anything the app process itself sends is guarded only if something installs it there"
+  },
+  "checked_by": {
+    "kind": "test",
+    "test": "tests/test_v144_guard_coverage.py",
+    "falsified_if": "the check reports the tool child as not covered, or reports a route with no bootstrap as covered, or names anything other than scripts/inventory_scan.py:91 as the direct caller"
+  },
+  "engine_output_before": {
     "tree": "Noursms1/curated-arsenal at f43ec32",
     "ran": "blackbox analyse_project, full analysis, 2026-12-23",
     "call_graph_stats": {
@@ -55,25 +101,53 @@
     "refusal_reason": "attribute_call",
     "engine_limit_sentence": "Reachability over resolved call edges only, from the functions named main or init. A lower bound: a function counted unreachable may still be reached by a call this layer refused."
   },
-  "own_reading": {
-    "label": "hand measurement, not an engine answer",
-    "correction": "My first reading said the tree has one caller of net_guard.install, a script, and that app.py never mentions the guard. That was wrong as an answer to this question, though right as a statement about static calls: the guard is installed in the tool child, by a bootstrap the call graph cannot see. The refusals observed in tonight's web runs came from that child.",
-    "install_path": {
-      "writer": "engine/runner.py, the function that builds the child environment (the block at lines 327-360)",
-      "written": "engine/program_headers.py SITECUSTOMIZE_SOURCE, written to <sandbox>/sitecustomize.py",
-      "how_it_runs": "the child is started with PYTHONPATH=<sandbox>:<engine_dir>, so the interpreter imports sitecustomize at start up, before the tool builds its first request",
-      "what_it_installs": "import net_guard; net_guard.install(), gated on ARSENAL_SCOPE_HOSTS being present; also program headers, the HackerOne handle, and an atexit hook that dumps the connections the child judged to ARSENAL_GUARD_LOG",
-      "why_static_analysis_cannot_see_it": "the install is a string constant written to a file and imported by the interpreter's startup hook, not a call expression anywhere in the tree"
+  "engine_output": {
+    "tree": "Noursms1/curated-arsenal at f43ec32",
+    "command": "blackbox guard . --install engine.net_guard.install",
+    "stats": {
+      "install_functions": 1,
+      "direct_callers": 1,
+      "bootstraps": 4,
+      "process_boundaries": 102,
+      "rows": 105,
+      "covered": 4,
+      "not_covered": 0,
+      "unknown": 101
     },
-    "module_attribute_resolution": "with the rule the data-file layer uses (X.func() where X is an imported module of this tree), 8 of the 10 install call sites resolve; the only caller of net_guard.install written as a call is scripts/inventory_scan.py:91",
-    "app_py": "grep -n net_guard app.py returns nothing, and that is the trap: the app does not install the guard, its children do",
-    "mechanism": "engine/net_guard.install patches http.client.HTTPConnection.connect and .putheader in the process that imports it, one install per process",
-    "outside_by_construction": "a tool that does not import sitecustomize from this sandbox (a non-Python tool, a shell pipeline, a binary) gets no guard, and anything the app process itself sends is guarded only if something installs it there"
-  },
-  "checked_by": {
-    "kind": "test-to-write",
-    "test": "a test that fails when a route which starts a tool reaches no install on any path to its request",
-    "falsified_if": "a route that runs a tool reaches no install and the test passes, or a route that does install is reported as missing one",
-    "why_this_shape": "a call-graph-only coverage check would have reported this guard missing while it was installed; the test has to read the bootstrap path as an install, not only a call"
+    "direct_callers": [
+      {
+        "caller": "scripts.inventory_scan._install_guard",
+        "file": "scripts/inventory_scan.py",
+        "line": 91
+      }
+    ],
+    "covered_rows": [
+      {
+        "path": "call",
+        "site": "scripts/inventory_scan.py:91"
+      },
+      {
+        "path": "bootstrap",
+        "site": "engine/program_headers.py:46",
+        "written_by": "engine.runner.prepare_header_bootstrap at engine/runner.py:361",
+        "reached_from": [
+          "app.api_run_tool",
+          "app._run_one",
+          "engine.runner.run_tool",
+          "engine.runner.prepare_header_bootstrap"
+        ]
+      },
+      {
+        "path": "bootstrap",
+        "site": "engine/program_headers.py:46",
+        "written_by": "engine.runner.prepare_header_bootstrap at engine/runner.py:338"
+      },
+      {
+        "path": "child-process",
+        "site": "engine/runner.py:618"
+      }
+    ],
+    "not_covered_rows": [],
+    "unknown_rule": "a process boundary no entry point reaches is reported unknown, never not covered"
   }
 }
