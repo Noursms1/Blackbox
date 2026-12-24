@@ -15,6 +15,10 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 CHANGELOG = ROOT / "CHANGELOG.md"
 BASE_TAG = "v0.8.5"
+# A tag is a name and a name can move. This is the commit `v0.8.5` pointed at when
+# the check was written, so a retagged or moved release fails here instead of
+# silently comparing against a different tree.
+BASE_TAG_COMMIT = "a2ab54153409772b277f6be826bed9be7b8be421"
 
 
 def _git(*args: str) -> str:
@@ -78,13 +82,37 @@ def test_every_entry_names_a_commit(changelog: str):
 WORKFLOW = ROOT / ".github/workflows/tests.yml"
 
 
-def test_the_ci_job_checks_out_the_history_the_changelog_check_needs():
-    """A shallow clone has no tags, and the check above skipped there for months."""
+def test_the_suite_job_checks_out_the_history_the_changelog_check_needs():
+    """The job itself, parsed, not a string that a comment could satisfy."""
+
+    import yaml
 
     assert WORKFLOW.exists(), f"{WORKFLOW} is missing"
-    text = WORKFLOW.read_text(encoding="utf-8")
-    assert "fetch-depth: 0" in text, (
-        "the suite job must check out the full history: a shallow clone carries no "
-        "tags, so the tag the changelog check compares against is missing and the "
-        "check cannot run"
+    workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
+    jobs = workflow.get("jobs") or {}
+    assert "suite" in jobs, "the workflow has no suite job: " + ", ".join(sorted(jobs))
+    steps = jobs["suite"].get("steps") or []
+    checkouts = [
+        step for step in steps if str(step.get("uses", "")).startswith("actions/checkout")
+    ]
+    assert checkouts, "the suite job does not check out the repository"
+    depth = (checkouts[0].get("with") or {}).get("fetch-depth")
+    assert depth in (0, "0"), (
+        "the suite job's checkout must use fetch-depth: 0: a shallow clone carries no "
+        f"tags, so the tag the changelog check compares against is missing (got {depth!r})"
+    )
+
+
+def test_the_release_tag_still_points_at_the_commit_it_named():
+    """The tag is how the check finds the baseline; the commit is the fact."""
+
+    try:
+        found = _git("rev-parse", f"{BASE_TAG}^{{commit}}").strip()
+    except (subprocess.CalledProcessError, FileNotFoundError) as error:
+        pytest.fail(f"cannot resolve {BASE_TAG}: {error}")
+
+    assert found == BASE_TAG_COMMIT, (
+        f"{BASE_TAG} now points at {found}, not at the {BASE_TAG_COMMIT} the check was "
+        "written against: a moved tag would compare the tree against a different "
+        "baseline and report nothing about it"
     )
