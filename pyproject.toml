@@ -63,6 +63,14 @@ blackbox = "blackbox.cli:main"
 [tool.setuptools.packages.find]
 include = ["blackbox*"]
 
+# The engine reads five JSON data files from inside the package: the export
+# schema, the taint patterns, the rule cross-index and its sources, and the
+# advisory sample. A non-editable install (`pip install .`) leaves them out
+# without this table, and `blackbox export json` then exits 2 on a missing
+# schema file.
+[tool.setuptools.package-data]
+blackbox = ["schema/*.json", "adapters/*.json", "rules/_generated/*.json", "advisory_data/*.json"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests", "demo/tests"]
 addopts = "-q"
