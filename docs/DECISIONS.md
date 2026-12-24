@@ -37,6 +37,7 @@ Status words: **accepted** (the owner decided), **open** (waiting on the owner),
 | 27 | `tests/test_v152_language_coverage.py::test_javascript_and_typescript_are_read_from_a_parse_tree`; `5037ade` | accepted (the owner asked for it, 24 Dec) |
 | 28 | `tests/test_v152_language_coverage.py::test_an_adapter_cannot_report_findings_under_a_second_name`, `::test_a_java_security_finding_reaches_the_report`; `5037ade` | accepted |
 | 29 | `tests/test_v152_language_coverage.py::test_a_discovery_only_label_is_counted_and_named_outside_the_total`; `5037ade` | accepted |
+| 30 | Java enters the call graph with three resolved shapes and every other call refused by name, and the baseline row moves in the same commit | `tests/test_v153_java_call_graph.py`; `docs/CAPABILITY-BASELINE.md` Ownership row; google/gson `e44a74a` (15.9% of 24,602 call sites) | accepted (the owner set Java first, 24 Dec) |
 
 ## What is not decided here
 

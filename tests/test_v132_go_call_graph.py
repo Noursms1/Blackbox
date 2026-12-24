@@ -83,11 +83,15 @@ def _nodes(graph: dict) -> dict[str, str]:
     return {node["id"]: node["kind"] for node in graph["nodes"]}
 
 
-def test_the_three_languages_are_declared_with_their_parsers():
+def test_every_language_the_layer_reads_is_declared_with_its_parser():
+    # A language is added here in the same commit that adds its resolver, and
+    # `tests/test_v129_capability_baseline.py` fails until the baseline row names
+    # it too.
     assert LANGUAGES == (
         ("Python", "ast"),
         ("Ruby", "tree-sitter-ruby"),
         ("Go", "tree-sitter-go"),
+        ("Java", "tree-sitter-java"),
     )
 
 
