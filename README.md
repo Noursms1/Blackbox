@@ -8,9 +8,12 @@ BLACKBOX is not a finished product and this README does not claim it is. Every
 report it produces carries a criterion-status block that marks each of the six
 criteria met, partial or not met, with the measured reason.
 
-At v0.8.5 the likelihood criterion is **partial**: a path in the structure is not
-evidence that the path is taken, and the analysis collects no trace and no log,
-so a theoretical path never becomes an execution probability without evidence.
+At engine v0.8.6 the likelihood criterion is **partial**: a path in the structure
+is not evidence that the path is taken, and the analysis collects no trace and no
+log, so a theoretical path never becomes an execution probability without
+evidence. The version named here is the engine this file ships with, read from
+`blackbox/__init__.py`; the criterion text is the one the report prints, and
+`tests/test_v129_capability_baseline.py` fails when the two drift.
 Business impact, priority and the justification for it are partial wherever a
 finding sits outside every risk: those rows say UNKNOWN and give the reason.
 
@@ -18,14 +21,19 @@ finding sits outside every risk: those rows say UNKNOWN and give the reason.
 
 - Safe, read-only project discovery
 - Legacy technology detection
-- File inventory
-- Heuristic dependency extraction
-- Symbol extraction
+- File inventory, with every file's outcome stated rather than implied
+- Dependency extraction, and a separate import graph layer
+- A call layer for Python, Ruby, Go, Java and PHP, with every unresolved call
+  counted by its reason
+- Symbol extraction, including parser-backed symbols for the parsed languages
 - Business-rule candidate extraction
 - Compatibility signal detection
-- Evidence-backed risk assessment
+- Evidence-backed risk assessment, with an evidence index
+- Capability gaps: what the engine could not read, and why
+- A baseline and a delta between two runs, refusing a comparison that would not
+  mean anything
 - Technology-specific modernization planning
-- JSON, CSV and HTML reports
+- JSON, CSV, HTML and SARIF output, and a schema-checked export
 
 ### With an execution trace
 
@@ -75,12 +83,38 @@ Alternative:
 
 ## Generated files
 
+Written by `blackbox <path> --out <dir>` on a fixture, listed in the order the
+run writes them:
+
 - report.json
+- report.html
+- dependency_graph.json
+- dependency_graph.mmd
+- call_graph.json
+- evidence_index.json
+- capability_gaps.json
+- capability_gaps.md
 - files.csv
 - dependencies.csv
 - risks.csv
-- report.html
 
 ## Support maturity
 
-Most language adapters in v0.1 use evidence-backed heuristic analysis. A detected file is not proof of complete language support. Parser-backed adapters and behavioral equivalence testing will be added in later gates.
+A detected file is not proof of language support, so the report states what each
+language gets, not whether it is "supported":
+
+- **Read by a parser:** Python (`ast`), JavaScript and TypeScript, Ruby, Go, Java
+  and PHP (tree-sitter grammars, declared in `pyproject.toml`). The report names
+  the grammar that read each file, so a zero for a language is a statement about
+  a parse tree and not about a regular expression.
+- **Read by a rule pack:** the labels the detector writes, with regex rules and
+  framework knowledge. This is pattern matching over text and the report says so.
+- **Counted and not analysed:** a label with no analyser is counted and named
+  apart, never folded into the analysed total.
+
+The call layer is narrower than the parser layer: it builds edges for Python,
+Ruby, Go, Java and PHP only, with its own resolution rule per language and every
+refused call counted by reason. `docs/CAPABILITY-BASELINE.md` carries the current
+numbers per language and `docs/LANGUAGE_COVERAGE.md` carries the plan and what
+each phase deliberately leaves out. Behavioral equivalence testing does not exist
+yet and nothing in this repository claims it.
