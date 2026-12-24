@@ -70,37 +70,37 @@ def test_extract_business_rules_empty() -> None:
 
 def test_exec_rule_fires_on_runtime_exec() -> None:
     a = JavaAdapter()
-    findings = a.extract_security_findings("exec.java", _text("exec.java"))
-    execs = [f for f in findings if f["rule"] == "SEC-JAVA-EXEC"]
+    findings = a.extract_findings("exec.java", "Java", _text("exec.java"))
+    execs = [f for f in findings if f["rule_id"] == "SEC-JAVA-EXEC"]
     assert len(execs) >= 1
     assert execs[0]["line"] > 0
 
 
 def test_exec_const_not_flagged() -> None:
     a = JavaAdapter()
-    findings = a.extract_security_findings("exec_const.java", _text("exec_const.java"))
-    execs = [f for f in findings if f["rule"] == "SEC-JAVA-EXEC"]
+    findings = a.extract_findings("exec_const.java", "Java", _text("exec_const.java"))
+    execs = [f for f in findings if f["rule_id"] == "SEC-JAVA-EXEC"]
     assert execs == []
 
 
 def test_sqli_rule_fires_on_concatenation() -> None:
     a = JavaAdapter()
-    findings = a.extract_security_findings("sqli.java", _text("sqli.java"))
-    sqli = [f for f in findings if f["rule"] == "SEC-JAVA-SQLI"]
+    findings = a.extract_findings("sqli.java", "Java", _text("sqli.java"))
+    sqli = [f for f in findings if f["rule_id"] == "SEC-JAVA-SQLI"]
     assert len(sqli) >= 1
 
 
 def test_sqli_safe_not_flagged() -> None:
     a = JavaAdapter()
-    findings = a.extract_security_findings("sqli_safe.java", _text("sqli_safe.java"))
-    sqli = [f for f in findings if f["rule"] == "SEC-JAVA-SQLI"]
+    findings = a.extract_findings("sqli_safe.java", "Java", _text("sqli_safe.java"))
+    sqli = [f for f in findings if f["rule_id"] == "SEC-JAVA-SQLI"]
     assert sqli == []
 
 
 def test_secret_rule_fires_and_redacts() -> None:
     a = JavaAdapter()
-    findings = a.extract_security_findings("secret.java", _text("secret.java"))
-    secs = [f for f in findings if f["rule"] == "SEC-JAVA-SECRET"]
+    findings = a.extract_findings("secret.java", "Java", _text("secret.java"))
+    secs = [f for f in findings if f["rule_id"] == "SEC-JAVA-SECRET"]
     assert len(secs) >= 1
     assert "sk_live_abc123" not in secs[0]["excerpt"]
     assert "REDACTED" in secs[0]["excerpt"]
@@ -108,6 +108,6 @@ def test_secret_rule_fires_and_redacts() -> None:
 
 def test_secret_safe_indirection_not_flagged() -> None:
     a = JavaAdapter()
-    findings = a.extract_security_findings("secret_safe.java", _text("secret_safe.java"))
-    secs = [f for f in findings if f["rule"] == "SEC-JAVA-SECRET"]
+    findings = a.extract_findings("secret_safe.java", "Java", _text("secret_safe.java"))
+    secs = [f for f in findings if f["rule_id"] == "SEC-JAVA-SECRET"]
     assert secs == []

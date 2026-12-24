@@ -34,6 +34,9 @@ Status words: **accepted** (the owner decided), **open** (waiting on the owner),
 | 21 | The analyser digest includes the rule and adapter sources, so a comment edited in a rule module reads as `analysis_changed`; the conservative direction is chosen on purpose | `tests/test_v151_baseline_delta.py::test_adding_a_rule_file_changes_the_analyser_digest` | accepted (owner, 24 Dec 2026) |
 | 22 | The draft's refusal of a comparison across a moved tree root is replaced by the instability rule: identical tree digest and identical analyser with a different result is a defect in the analysis, not a change in the code | `tests/test_v151_baseline_delta.py::test_an_identical_tree_with_a_missing_shape_is_an_instability_not_a_fix`; `docs/BASELINE_AND_DELTA.md` | open (proposed while building, 24 Dec 2026; the owner has not ruled on it) |
 | 23 | A file the collector cannot open is recorded as unreadable and the pass continues, instead of the pass ending | `tests/test_v151_baseline_delta.py::test_a_file_that_cannot_be_read_is_recorded_and_does_not_stop_the_run` | accepted (owner, 24 Dec 2026) |
+| 27 | `tests/test_v152_language_coverage.py::test_javascript_and_typescript_are_read_from_a_parse_tree`; `5037ade` | accepted (the owner asked for it, 24 Dec) |
+| 28 | `tests/test_v152_language_coverage.py::test_an_adapter_cannot_report_findings_under_a_second_name`, `::test_a_java_security_finding_reaches_the_report`; `5037ade` | accepted |
+| 29 | `tests/test_v152_language_coverage.py::test_a_discovery_only_label_is_counted_and_named_outside_the_total`; `5037ade` | accepted |
 
 ## What is not decided here
 

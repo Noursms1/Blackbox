@@ -1,7 +1,23 @@
 from __future__ import annotations
 
+import inspect
+
 from blackbox.adapters.base import LanguageAdapter
 from blackbox.adapters.generic import GenericAdapter
+
+# The one method an adapter may use to report a finding. Anything else that
+# looks like a findings method is refused at registration: an adapter that runs
+# under a name no consumer reads is an adapter that runs and stays invisible,
+# which is exactly how the Java findings were lost before.
+FINDINGS_METHOD = "extract_findings"
+
+
+def _findings_methods(adapter: LanguageAdapter) -> list[str]:
+    return [
+        name
+        for name, member in inspect.getmembers(type(adapter), predicate=callable)
+        if name.startswith("extract_") and "findings" in name
+    ]
 
 
 class AdapterRegistry:
@@ -18,6 +34,17 @@ class AdapterRegistry:
     def register(self, adapter: LanguageAdapter) -> None:
         if any(existing.id == adapter.id for existing in self._adapters):
             raise ValueError(f"Adapter already registered: {adapter.id}")
+        unexpected = [
+            name
+            for name in _findings_methods(adapter)
+            if name != FINDINGS_METHOD
+        ]
+        if unexpected:
+            raise ValueError(
+                f"Adapter {adapter.id} declares {unexpected}; a finding is reported "
+                f"through {FINDINGS_METHOD}(relative_path, language, text) and "
+                "nowhere else, so every consumer reads it"
+            )
         self._adapters.append(adapter)
 
     def resolve(self, language: str) -> LanguageAdapter:
@@ -55,6 +82,14 @@ def default_registry() -> AdapterRegistry:
     registry.register(TaintAdapter())
     registry.register(HtmlAdapter())
     registry.register(CssAdapter())
+    try:
+        from blackbox.adapters.js_adapter import JavaScriptAdapter, _TS_AVAILABLE as _JS_TS
+        if _JS_TS:
+            registry.register(JavaScriptAdapter())
+    except Exception:
+        # The grammars are optional at import time; the generic adapter still
+        # answers, and `adapter_limits` says which one read the file.
+        pass
     try:
         from blackbox.adapters.java_adapter import JavaAdapter, _TS_AVAILABLE
         if _TS_AVAILABLE:

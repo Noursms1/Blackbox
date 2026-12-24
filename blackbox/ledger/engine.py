@@ -300,29 +300,32 @@ def collect_with_outcomes(project_path: Path) -> Collection:
                     # rule findings are not mapped to ledger reason codes in v0.4
                     unmapped += 1
 
-            # Adapter-specific security findings (v0.7+ Java etc.).
-            extract_security = getattr(adapter, "extract_security_findings", None)
-            if callable(extract_security):
+            # Adapter findings, through the one entry point every consumer
+            # reads. The row carries reason_code for the ledger and title,
+            # severity and labels for the report; a row without a reason code is
+            # a report finding, not a ledger one, and is skipped here.
+            for sf in adapter.extract_findings(relative, record.language, text):
+                code = str(sf.get("reason_code") or "")
+                if not code:
+                    continue
                 try:
-                    sec_findings = extract_security(relative, text)
-                except Exception:
-                    sec_findings = []
-                for sf in sec_findings:
-                    rc = ReasonCode(str(sf.get("reason_code", "")))
-                    # Generic secret scanner already covers SEC-SECRET for text files.
-                    if rc == ReasonCode.SEC_SECRET:
-                        continue
-                    findings.append(
-                        Finding(
-                            file_path=relative,
-                            reason_code=rc,
-                            title=get_reason_def(rc).title,
-                            severity=get_reason_def(rc).default_severity,
-                            confidence=float(sf.get("confidence", 0.8)),
-                            line=sf.get("line"),
-                            excerpt=redact_secret(str(sf.get("excerpt", ""))),
-                        )
+                    rc = ReasonCode(code)
+                except ValueError:
+                    continue
+                # Generic secret scanner already covers SEC-SECRET for text files.
+                if rc == ReasonCode.SEC_SECRET:
+                    continue
+                findings.append(
+                    Finding(
+                        file_path=relative,
+                        reason_code=rc,
+                        title=get_reason_def(rc).title,
+                        severity=get_reason_def(rc).default_severity,
+                        confidence=float(sf.get("confidence", 0.8)),
+                        line=sf.get("line"),
+                        excerpt=redact_secret(str(sf.get("excerpt", ""))),
                     )
+                )
 
         except Exception as exc:  # noqa: BLE001 - one bad file must not stop the run
             # The file was read and the analysis did not finish. What it
