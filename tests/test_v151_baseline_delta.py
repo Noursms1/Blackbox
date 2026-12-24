@@ -292,3 +292,338 @@ def test_a_run_with_a_file_it_could_not_read_is_not_complete():
     assert baseline.coverage["reasons"][REASON_UNREADABLE] == 1
 
 
+# ==== SECTION P4:
+
+from blackbox.delta import (
+    APPEARED,
+    CHANGED,
+    DeltaRefused,
+    GONE,
+    IDENTITY_REBASED,
+    LABELS,
+    NEWLY_VISIBLE,
+    UNCHANGED,
+    UNVERIFIED,
+    compare,
+)
+
+
+def entry_for(delta, shape: str):
+    matches = [entry for entry in delta.entries if entry.shape == shape]
+    assert len(matches) == 1, [entry.as_dict() for entry in delta.entries]
+    return matches[0]
+
+
+def test_a_shape_in_a_new_file_appears_with_cause_file_added():
+    before = snapshot(items=(), files={"app.py": file_outcome("app.py")})
+    after = snapshot(
+        items=(item("shape-a", file="new.py"),),
+        files={
+            "app.py": file_outcome("app.py"),
+            "new.py": file_outcome("new.py"),
+        },
+    )
+    entry = entry_for(compare(before, after), "shape-a")
+    assert (entry.label, entry.cause) == (APPEARED, "file_added")
+
+
+def test_a_shape_in_a_file_read_whole_before_appears_as_source_edited():
+    before = snapshot(items=(), files={"app.py": file_outcome("app.py", sha="old")})
+    after = snapshot(
+        items=(item("shape-a"),), files={"app.py": file_outcome("app.py", sha="new")}
+    )
+    entry = entry_for(compare(before, after), "shape-a")
+    assert (entry.label, entry.cause) == (APPEARED, "source_edited")
+
+
+def test_a_shape_in_a_file_the_baseline_did_not_analyse_is_newly_visible():
+    before = snapshot(
+        items=(),
+        files={
+            "app.py": file_outcome(
+                "app.py", outcome=NOT_ANALYSED, reason=REASON_UNREADABLE, sha="old"
+            )
+        },
+    )
+    after = snapshot(
+        items=(item("shape-a"),), files={"app.py": file_outcome("app.py", sha="new")}
+    )
+    entry = entry_for(compare(before, after), "shape-a")
+    assert (entry.label, entry.cause) == (NEWLY_VISIBLE, "coverage_changed")
+    assert "not analysed" in entry.basis
+    assert entry.evidence["file_before"]["reason"] == REASON_UNREADABLE
+
+
+def test_a_shape_in_a_file_the_baseline_read_in_part_is_newly_visible():
+    before = snapshot(
+        items=(),
+        files={"app.py": file_outcome("app.py", sha="old", truncated=True)},
+    )
+    after = snapshot(
+        items=(item("shape-a"),), files={"app.py": file_outcome("app.py", sha="new")}
+    )
+    entry = entry_for(compare(before, after), "shape-a")
+    assert (entry.label, entry.cause) == (NEWLY_VISIBLE, "coverage_changed")
+    assert "input budget" in entry.basis
+
+
+def test_a_shape_already_in_the_baseline_under_another_id_is_identity_rebased():
+    before = snapshot(
+        items=(
+            item("shape-a", identifier="shape-a-copy-1", status="collision", occurrences=2),
+            item("shape-a", identifier="shape-a-copy-2", status="collision", occurrences=2, line=40),
+        ),
+        files={"app.py": file_outcome("app.py", sha="old")},
+    )
+    after = snapshot(
+        items=(item("shape-a", identifier="shape-a"),),
+        files={"app.py": file_outcome("app.py", sha="new")},
+    )
+    delta = compare(before, after)
+    rebased = [entry for entry in delta.entries if entry.label == IDENTITY_REBASED]
+    assert len(rebased) == 1
+    assert rebased[0].evidence["identity_before"] != rebased[0].evidence["identity_after"]
+    assert "not a fix" in rebased[0].basis
+    assert not [entry for entry in delta.entries if entry.label == APPEARED]
+
+
+def test_an_empty_excerpt_cannot_be_new():
+    before = snapshot(items=(), files={"app.py": file_outcome("app.py", sha="old")})
+    after = snapshot(
+        items=(item("shape-a", excerpt=""),), files={"app.py": file_outcome("app.py", sha="new")}
+    )
+    entry = entry_for(compare(before, after), "shape-a")
+    assert (entry.label, entry.cause) == (UNVERIFIED, "excerpt_missing")
+
+
+def test_a_new_shape_under_a_changed_analyser_is_not_attributed_to_the_code():
+    before = snapshot(
+        items=(), analyser="analyser-A", files={"app.py": file_outcome("app.py", sha="old")}
+    )
+    after = snapshot(
+        items=(item("shape-a"),), analyser="analyser-B", files={"app.py": file_outcome("app.py", sha="new")}
+    )
+    delta = compare(before, after)
+    entry = entry_for(delta, "shape-a")
+    assert (entry.label, entry.cause) == (APPEARED, "analyser_changed")
+    assert delta.attribution == "analysis_changed"
+    assert delta.headline["claims_about_the_code"] == 0
+
+
+def test_gone_requires_the_place_to_be_read_whole_now():
+    before = snapshot(items=(item("shape-a"),), files={"app.py": file_outcome("app.py", sha="old")})
+    after = snapshot(
+        items=(),
+        files={
+            "app.py": file_outcome(
+                "app.py", sha="new", outcome=NOT_ANALYSED, reason=REASON_UNREADABLE
+            )
+        },
+    )
+    entry = entry_for(compare(before, after), "shape-a")
+    assert (entry.label, entry.cause) == (UNVERIFIED, "coverage_changed")
+    assert "cannot be read as evidence" in entry.basis
+
+
+def test_gone_in_a_truncated_file_is_unverified():
+    before = snapshot(items=(item("shape-a"),), files={"app.py": file_outcome("app.py", sha="old")})
+    after = snapshot(
+        items=(), files={"app.py": file_outcome("app.py", sha="new", truncated=True)}
+    )
+    entry = entry_for(compare(before, after), "shape-a")
+    assert (entry.label, entry.cause) == (UNVERIFIED, "coverage_changed")
+
+
+def test_gone_after_a_partial_analysis_is_unverified():
+    before = snapshot(items=(item("shape-a"),), files={"app.py": file_outcome("app.py", sha="old")})
+    after = snapshot(
+        items=(),
+        files={
+            "app.py": file_outcome(
+                "app.py",
+                sha="new",
+                partial=True,
+                reason=REASON_ANALYSIS_ERROR,
+            )
+        },
+    )
+    entry = entry_for(compare(before, after), "shape-a")
+    assert (entry.label, entry.cause) == (UNVERIFIED, "coverage_changed")
+    assert "raised part way" in entry.basis
+
+
+def test_a_removed_file_is_file_removed():
+    before = snapshot(
+        items=(item("shape-a", file="pkg/app.py"),),
+        files={"pkg/app.py": file_outcome("pkg/app.py", sha="old")},
+    )
+    after = snapshot(items=(), files={"pkg/other.py": file_outcome("pkg/other.py")})
+    entry = entry_for(compare(before, after), "shape-a")
+    assert (entry.label, entry.cause) == (GONE, "file_removed")
+
+
+def test_a_removed_file_whose_directory_also_vanished_is_unverified():
+    before = snapshot(
+        items=(item("shape-a", file="pkg/app.py"),),
+        files={"pkg/app.py": file_outcome("pkg/app.py", sha="old")},
+    )
+    after = snapshot(items=(), files={"other/x.py": file_outcome("other/x.py")})
+    entry = entry_for(compare(before, after), "shape-a")
+    assert (entry.label, entry.cause) == (UNVERIFIED, "outside_current_tree")
+
+
+def test_an_identical_tree_with_a_missing_shape_is_an_instability_not_a_fix():
+    before = snapshot(items=(item("shape-a"),), files={"app.py": file_outcome("app.py", sha="same")})
+    after = snapshot(items=(), files={"app.py": file_outcome("app.py", sha="same")})
+    delta = compare(before, after)
+    entry = entry_for(delta, "shape-a")
+    assert (entry.label, entry.cause) == (UNVERIFIED, "analysis_unstable")
+    assert delta.counts["labels"][GONE] == 0
+
+
+def test_gone_carries_the_adapter_maturity_and_what_a_zero_means():
+    before = snapshot(items=(item("shape-a"),), files={"app.py": file_outcome("app.py", sha="old")})
+    after = snapshot(items=(), files={"app.py": file_outcome("app.py", sha="new")})
+    entry = entry_for(compare(before, after), "shape-a")
+    assert entry.label == GONE
+    assert entry.evidence["adapter_maturity"] == "heuristic"
+    assert "no rule fired" in entry.evidence["what_a_zero_means"]
+
+
+def test_no_entry_uses_a_verdict_word():
+    before = snapshot(
+        items=(item("shape-a"), item("shape-b", line=30)),
+        files={"app.py": file_outcome("app.py", sha="old")},
+    )
+    after = snapshot(
+        items=(item("shape-c", line=32),),
+        files={"app.py": file_outcome("app.py", sha="new")},
+    )
+    document = json.dumps(compare(before, after).document(), ensure_ascii=False).lower()
+    for word in ("fixed", "resolved", "remediated"):
+        assert word not in document, word
+
+
+def test_a_moved_line_is_changed_and_not_a_pair():
+    before = snapshot(items=(item("shape-a", line=10),), files={"app.py": file_outcome("app.py", sha="old")})
+    after = snapshot(items=(item("shape-a", line=14),), files={"app.py": file_outcome("app.py", sha="new")})
+    delta = compare(before, after)
+    entry = entry_for(delta, "shape-a")
+    assert (entry.label, entry.cause) == (CHANGED, "line_moved")
+    assert entry.before["line"] == 10 and entry.after["line"] == 14
+
+
+def test_a_renamed_file_is_changed_with_the_same_bytes():
+    before = snapshot(items=(item("shape-a", file="old.py"),), files={"old.py": file_outcome("old.py", sha="same")})
+    after = snapshot(items=(item("shape-a", file="new.py"),), files={"new.py": file_outcome("new.py", sha="same")})
+    entry = entry_for(compare(before, after), "shape-a")
+    assert (entry.label, entry.cause) == (CHANGED, "file_renamed")
+    assert entry.after["file"] == "new.py"
+
+
+def test_one_edit_produces_a_gone_an_appeared_and_a_candidate_group():
+    before = snapshot(
+        items=(item("shape-old", line=10),), files={"app.py": file_outcome("app.py", sha="old")}
+    )
+    after = snapshot(
+        items=(item("shape-new", line=11),), files={"app.py": file_outcome("app.py", sha="new")}
+    )
+    delta = compare(before, after)
+    labels = {entry.shape: entry.label for entry in delta.entries}
+    assert labels == {"shape-old": GONE, "shape-new": APPEARED}
+    candidates = delta.groups["edit_candidates"]
+    assert len(candidates) == 1
+    assert candidates[0]["gone"]["shape"] == "shape-old"
+    assert candidates[0]["appeared"]["shape"] == "shape-new"
+    assert "candidate only" in candidates[0]["note"]
+
+
+def test_a_delta_across_two_projects_is_refused():
+    before = snapshot(items=(), project="proj")
+    after = snapshot(items=(), project="another-proj")
+    with pytest.raises(DeltaRefused) as refused:
+        compare(before, after)
+    assert refused.value.reason == "different_project"
+    assert refused.value.code == 4
+
+
+def test_a_run_that_did_not_complete_is_refused():
+    before = snapshot(items=(), run_complete=False)
+    after = snapshot(items=())
+    with pytest.raises(DeltaRefused) as refused:
+        compare(before, after)
+    assert refused.value.reason == "incomplete_run"
+
+
+def test_fields_recorded_in_different_forms_are_not_compared():
+    before = snapshot(
+        items=(item("shape-a", severity="3"),),
+        files={"app.py": file_outcome("app.py", sha="old")},
+        severity_kind="index",
+    )
+    after = snapshot(
+        items=(item("shape-a", severity="high"),),
+        files={"app.py": file_outcome("app.py", sha="new")},
+        severity_kind="label",
+    )
+    delta = compare(before, after)
+    assert "severity" not in delta.compared_fields
+    assert entry_for(delta, "shape-a").label == UNCHANGED
+
+
+def test_the_headline_is_partial_when_one_side_did_not_analyse_everything():
+    before = snapshot(
+        items=(),
+        files={
+            "app.py": file_outcome("app.py"),
+            "vendor/x.dll": file_outcome(
+                "vendor/x.dll", outcome=NOT_ANALYSED, reason="binary", language="Unknown"
+            ),
+        },
+    )
+    after = snapshot(items=(), files={"app.py": file_outcome("app.py")})
+    delta = compare(before, after)
+    assert delta.headline["partial"] is True
+    assert "partial" in delta.headline["note"]
+    assert delta.coverage["baseline"]["not_analysed"] == 1
+
+
+def test_the_same_comparison_produces_the_same_document():
+    before = snapshot(items=(item("shape-a"), item("shape-b", line=30)), files={"app.py": file_outcome("app.py", sha="old")})
+    after = snapshot(items=(item("shape-b", line=31), item("shape-c", line=50)), files={"app.py": file_outcome("app.py", sha="new")})
+    first = compare(before, after).document()
+    second = compare(before, after).document()
+    first.pop("created_at")
+    second.pop("created_at")
+    assert first == second
+    assert first["delta_id"]
+    assert set(first["counts"]["labels"]) == set(LABELS)
+
+
+def test_a_reformat_changes_no_entry(tmp_path: Path):
+    """The identity work held end to end: whitespace is not a change."""
+
+    from blackbox.baseline import from_tree
+
+    root = tmp_path / "tree"
+    root.mkdir()
+    source = root / "app.py"
+    source.write_text(
+        "def main():\n"
+        "    password = 'hunter2'\n"
+        "    return password\n",
+        encoding="utf-8",
+    )
+    before = from_tree(root, project="reformat", name="before")
+    source.write_text(
+        "def main():  \n"
+        "        password  =  'hunter2'   \n"
+        "    return   password\n",
+        encoding="utf-8",
+    )
+    after = from_tree(root, project="reformat", name="after")
+    delta = compare(before, after)
+    moved = [entry.as_dict() for entry in delta.entries if entry.label != UNCHANGED]
+    assert moved == []
+    assert before.tree_digest != after.tree_digest
+    assert before.items and after.items
