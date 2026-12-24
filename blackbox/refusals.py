@@ -107,7 +107,8 @@ def analyse_refusals(
             for line, name in _enclosing(tree).items()
         }
 
-        def add(node: ast.AST, kind: str, supplied_party: str | None = None) -> None:
+        def add(node: ast.AST, kind: str, supplied_party: str | None = None,
+                exc_type: str | None = None) -> None:
             sentence = _sentence_of(node)
             if sentence is None:
                 return
@@ -138,19 +139,22 @@ def analyse_refusals(
                     # fact than any reading of the sentence's words.
                     "party_supplied_by_raiser": supplied_party is not None,
                     "party_supplied": supplied_party,
+                    "counted_as_a_refusal": _not_counted_because(path, exc_type) is None,
+                    "not_counted_because": _not_counted_because(path, exc_type),
                 }
             )
 
         for node in ast.walk(tree):
             if isinstance(node, ast.Raise) and node.exc is not None:
                 supplied = _supplied_party(node.exc)
+                exc_type = _raised_type(node.exc)
                 for inner in ast.walk(node.exc):
                     if isinstance(inner, ast.Constant) and isinstance(inner.value, str):
-                        add(inner, "raised", supplied)
+                        add(inner, "raised", supplied, exc_type)
                     elif isinstance(inner, ast.Dict):
                         for key, value in zip(inner.keys, inner.values):
                             if isinstance(key, ast.Constant) and str(key.value) in REASON_KEYS:
-                                add(value, "raised", supplied)
+                                add(value, "raised", supplied, exc_type)
             elif isinstance(node, ast.Dict):
                 for key, value in zip(node.keys, node.values):
                     if isinstance(key, ast.Constant) and str(key.value) in REASON_KEYS:
@@ -173,10 +177,20 @@ def analyse_refusals(
         "schema": SCHEMA_ID,
         "method": METHOD,
         "stats": {
+            # The old number is kept beside the new one, so the change in what is
+            # counted is visible rather than a quiet improvement in the figure.
             "sentences": len(rows),
+            "counted_refusals": sum(1 for row in rows if row["counted_as_a_refusal"]),
+            "not_counted": sum(1 for row in rows if not row["counted_as_a_refusal"]),
             "distinct_sentences": len(seen),
             "naming_a_party": sum(1 for row in rows if row["names_a_party"]),
             "not_naming_a_party": sum(1 for row in rows if not row["names_a_party"]),
+            # The same two counts over the sentences that are refusals. The
+            # denominator changed; these are the numbers a reader should quote.
+            "counted_naming_a_party": sum(
+                1 for row in rows if row["counted_as_a_refusal"] and row["names_a_party"]),
+            "counted_not_naming_a_party": sum(
+                1 for row in rows if row["counted_as_a_refusal"] and not row["names_a_party"]),
             "modules_emitting": len(modules),
             "sentences_emitted_by_more_than_one_module": len(shared),
             "attributed_by_module": sum(
@@ -208,6 +222,44 @@ def analyse_refusals(
             "otherwise every row says 'not stated by the module'.",
         ],
     }
+
+
+# What the count is of. A refusal is a party declining to do something. Three
+# things in a tree look like one and are not:
+#   - a tool script's own strings (data/): the tool refuses its own input, and
+#     the engine neither raised it nor can attribute it;
+#   - a test fixture's strings: nothing is refused;
+#   - an argument validation (`InvalidTarget`): the caller passed something that
+#     is not a usable target, which is a malformed request rather than a party's
+#     decision. Counting it inflates the denominator and buries the number that
+#     matters.
+_TOOL_PREFIXES = ("data/",)
+_TEST_PREFIXES = ("tests/", "test/")
+_VALIDATION_TYPES = frozenset({"InvalidTarget"})
+
+
+def _raised_type(exc: ast.AST) -> str | None:
+    """The exception type a raise names, when it names one by a plain name."""
+
+    target = exc.func if isinstance(exc, ast.Call) else exc
+    if isinstance(target, ast.Name):
+        return target.id
+    if isinstance(target, ast.Attribute):
+        return target.attr
+    return None
+
+
+def _not_counted_because(path: str, exc_type: str | None) -> str | None:
+    """Why this sentence is not a refusal, or None when it is one."""
+
+    normalised = path.replace("\\", "/")
+    if normalised.startswith(_TOOL_PREFIXES):
+        return "a tool script's own string: the tool refuses its own input, not a party a run can name"
+    if normalised.startswith(_TEST_PREFIXES):
+        return "a test fixture's string: nothing is refused"
+    if exc_type in _VALIDATION_TYPES:
+        return "an argument validation: the caller passed something that is not a usable target"
+    return None
 
 
 def _supplied_party(exc: ast.AST) -> str | None:

@@ -48,3 +48,57 @@ def test_the_summary_counts_the_supplied_parties_separately_from_the_words():
 
     assert report["stats"]["party_supplied_by_the_raiser"] == 1
     assert report["stats"]["naming_a_party"] == 1  # the second sentence names the program in its words
+
+
+# --- what the count is of -----------------------------------------------------
+
+MIXED = {
+    "engine/guard.py": 'def f(t):\n    raise ApiDenied("out_of_scope", "Target is out of scope for this program.", 403)\n',
+    "engine/scope.py": 'def g(t):\n    raise InvalidTarget("empty target")\n',
+    "data/scripts/tool.py": 'def h(x):\n    raise ValueError("the scan needs a target to run against")\n',
+    "tests/test_thing.py": 'def i():\n    raise RuntimeError("the fixture is not there")\n',
+}
+
+
+def test_a_tool_scripts_string_is_not_counted_as_a_refusal():
+    report = analyse_refusals(MIXED, {path: "Python" for path in MIXED})
+    row = next(r for r in report["rows"] if r["file"].startswith("data/"))
+
+    assert row["counted_as_a_refusal"] is False
+    assert "tool script" in row["not_counted_because"]
+
+
+def test_a_test_fixtures_string_is_not_counted():
+    report = analyse_refusals(MIXED, {path: "Python" for path in MIXED})
+    row = next(r for r in report["rows"] if r["file"].startswith("tests/"))
+
+    assert row["counted_as_a_refusal"] is False
+    assert "test fixture" in row["not_counted_because"]
+
+
+def test_an_argument_validation_is_not_counted():
+    report = analyse_refusals(MIXED, {path: "Python" for path in MIXED})
+    row = next(r for r in report["rows"] if r["sentence"] == "empty target")
+
+    assert row["counted_as_a_refusal"] is False
+    assert "argument validation" in row["not_counted_because"]
+
+
+def test_an_engine_refusal_is_counted():
+    report = analyse_refusals(MIXED, {path: "Python" for path in MIXED})
+    row = next(r for r in report["rows"] if r["sentence"].startswith("Target is out of scope"))
+
+    assert row["counted_as_a_refusal"] is True
+    assert row["not_counted_because"] is None
+
+
+def test_the_old_number_is_kept_beside_the_new_one():
+    report = analyse_refusals(MIXED, {path: "Python" for path in MIXED})
+    stats = report["stats"]
+
+    assert stats["sentences"] == 4
+    assert stats["counted_refusals"] == 1
+    assert stats["not_counted"] == 3
+    assert stats["counted_refusals"] + stats["not_counted"] == stats["sentences"]
+    assert stats["counted_naming_a_party"] == 1
+    assert stats["counted_not_naming_a_party"] == 0
