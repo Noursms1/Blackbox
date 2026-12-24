@@ -1,0 +1,131 @@
+# Language coverage: the plan, and what each phase proves
+
+This document is the plan the language work is measured against. Each phase
+names what a language gains, what the report will say about it, what it costs,
+and what it deliberately does not do. A phase is done when its test exists and
+passes, not when the code compiles.
+
+The rule that binds every phase is the same one the capability baseline states:
+a number may not claim more than was looked at. A file that was read and
+identified but not analysed is counted and not analysed, and it sits outside the
+analysed total. A language whose files are analysed by a regular expression is
+named as such, and a language whose files are parsed says which parser read
+them.
+
+## Where the languages stand today
+
+- Detection recognises 69 extensions and maps them to 59 labels
+  (`blackbox/detector.py`).
+- 49 labels are read by the generic adapter's regular expressions: imports and
+  symbols where a pattern table exists, nothing where it does not.
+- Python, JavaScript, Java, Go and PHP have labelled rule packs
+  (`blackbox/rules/`); Python also has the taint analyzer.
+- Java has a tree-sitter parser for imports, classes, methods and three
+  security findings.
+- Python, Ruby and Go have the call graph, each with its own resolver.
+- 16 labels are discovery-only: read, identified, counted, and not analysed.
+
+## Phase one: JavaScript and TypeScript are parsed
+
+**What it delivers.** A tree-sitter adapter for JavaScript, JSX, TypeScript and
+TSX that replaces the regular expressions for those four labels. Imports are
+read from `import` declarations, `export ... from`, `require()` and dynamic
+`import()`, with the line of the statement. Symbols are read from function and
+class declarations, class methods, variable declarators bound to functions or
+arrows, and, in TypeScript, interfaces, type aliases and enums.
+
+**What it does not deliver.** No call graph, and no cross-file module
+resolution: a JavaScript import stays a named edge to an external target, the
+same as it does today. The rule packs keep answering the findings question;
+this phase does not add findings.
+
+**What the report says.** The adapter names its parser beside the language, the
+way Java does, and `adapter_limits` no longer describes JavaScript or TypeScript
+as read with regular expressions.
+
+**Cost.** One module, one registry entry, one test file. About a day.
+
+## Phase two: an adapter that runs is an adapter that shows
+
+**What it delivers.** One entry point for findings. `extract_findings` is the
+only method an adapter implements, every consumer reads it, and the registry
+refuses an adapter that declares a findings method under any other name. The
+Java adapter's three security findings move onto that entry point, so they reach
+the report's finding list and the ledger through the same call instead of
+through a second name that the scanner never looked for.
+
+**What it does not deliver.** No new findings. The Java findings already ran;
+this phase makes them visible where they were invisible, and makes the mistake
+that hid them impossible to repeat.
+
+**What the report says.** Nothing new in the body: the finding list simply
+contains what the adapters found. A test holds the invariant.
+
+**Cost.** One base-class contract, one registry check, one adapter change, two
+tests. Half a day.
+
+## Phase three: the discovery-only labels are stated, not implied
+
+**What it delivers.** The report names every label that was counted and not
+analysed, with its file count, in the coverage block, and states that those
+files sit outside the analysed total. A label that gains an analyser later
+leaves that list in the same commit that adds the analyser.
+
+**What it does not deliver.** No analyser is invented for a binary format. A
+`.dbf`, a `.jar`, a `.dll` and an Oracle `.fmb` stay discovery-only, because
+reading a binary and calling the result an analysis is the failure this phase
+exists to prevent.
+
+**What the report says.** "Counted and not analysed: N files in M languages",
+with the labels and counts, and the analysed total unchanged by them.
+
+**Cost.** One coverage field, one rendering, one test. Half a day.
+
+## Phase four: the call graph, one language at a time
+
+The order is decided and is not a proposal: Java, then PHP, then C#, then
+JavaScript and TypeScript, then C and C++. One branch per language, each
+landing on its own and each reversible on its own.
+
+**What each language delivers.** Definitions and call sites read from a parse
+tree, a resolver with its own rules, and its own refusal reasons for every call
+it will not turn into an edge. A language enters the call graph only when its
+resolver can state what it refuses.
+
+**What each costs.** A resolver is not a grammar binding. The Ruby resolver is
+258 lines and the Go resolver 446, and Go needed five refusal reasons and a
+`go.mod` reader before a cross-package call could be answered without guessing.
+A language is about a week: the parser walker is the cheap half, the resolution
+rules and their refusals are the work. The measurement that goes in the baseline
+row is the share of call sites the resolver answers on a real tree, with the
+refusals counted by reason.
+
+**What the report says.** The call graph names the languages it read and, for
+each, the number of call sites it resolved and the reasons it refused the rest.
+
+**What it does not do.** It does not widen the claim in
+`docs/CAPABILITY-BASELINE.md` until that row is edited with the new language and
+its measurement; the row's own rule is that a capability with no row has no
+claim.
+
+## Phase five: a language with no analyser stays discovery-only
+
+This phase is a standing rule rather than a change. A language that has no
+analyser is counted and not analysed, it is named in the coverage block, and it
+sits outside the analysed total. Nothing is removed from the detector to make
+the coverage number look better, and nothing is counted as analysed because a
+file was read.
+
+The rule is what keeps the number honest: 49 labels read by regular expression,
+three languages with a call graph, one with a taint analyzer, and 16
+discovery-only labels are four different statements, and the report must never
+collapse them into one.
+
+## Out of scope, deliberately
+
+- A call graph for a language whose call semantics the tree does not carry. The
+  Ruby resolver refuses a call with a receiver, including `self`, because Ruby
+  decides it at run time. A language that cannot be refused cleanly waits.
+- Behavioural equivalence, execution traces for another language, and
+  calibration. `docs/CAPABILITY-BASELINE.md` keeps them where it has them.
+- Anything that would raise a capability claim without a row in the baseline.

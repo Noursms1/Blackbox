@@ -171,9 +171,16 @@ LIMIT_BY_MATURITY = {
 
 
 def adapter_limits(
-    files: Iterable[Any], analysed_languages: Mapping[str, int]
+    files: Iterable[Any],
+    analysed_languages: Mapping[str, int],
+    registry: Any = None,
 ) -> list[dict[str, Any]]:
-    """Per adapter: what it is, how many files it read, and what a zero means."""
+    """Per adapter: what it is, how many files it read, and what a zero means.
+
+    When an adapter declares a parser, the row names it and says the file was
+    read from a parse tree, because "read with regular expressions" would then
+    be a false description of what read it.
+    """
 
     maturity: dict[str, str] = {}
     counts: Counter[str] = Counter()
@@ -183,17 +190,29 @@ def adapter_limits(
     rows = []
     for language, count in sorted(counts.items(), key=lambda item: (-item[1], item[0])):
         level = maturity.get(language, "unsupported")
-        rows.append(
-            {
-                "language": language,
-                "files": count,
-                "analysed": analysed_languages.get(language, 0),
-                "maturity": level,
-                "what_a_zero_means": LIMIT_BY_MATURITY.get(
-                    level, LIMIT_BY_MATURITY["unsupported"]
-                ),
-            }
-        )
+        row: dict[str, Any] = {
+            "language": language,
+            "files": count,
+            "analysed": analysed_languages.get(language, 0),
+            "maturity": level,
+            "what_a_zero_means": LIMIT_BY_MATURITY.get(
+                level, LIMIT_BY_MATURITY["unsupported"]
+            ),
+        }
+        parser = ""
+        if registry is not None and level != "discovery-only":
+            try:
+                adapter = registry.resolve(language)
+                parser = adapter.parser_for(language) or ""
+            except Exception:  # pragma: no cover - a registry that cannot resolve
+                parser = ""
+        if parser:
+            row["parser"] = parser
+            row["what_a_zero_means"] = (
+                f"read with a parse tree ({parser}); a zero count means no rule "
+                "fired, not that the code is compatible"
+            )
+        rows.append(row)
     return rows
 
 

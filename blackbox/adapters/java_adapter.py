@@ -69,6 +69,7 @@ class JavaAdapter(LanguageAdapter):
     id = "java"
     name = "Java Adapter"
     maturity = "experimental"
+    parser = "tree-sitter-java"
 
     def __init__(self) -> None:
         self._parser = None
@@ -225,11 +226,17 @@ class JavaAdapter(LanguageAdapter):
             return []
         return [c for c in args_node.named_children]
 
-    def extract_security_findings(self, relative_path: str, text: str) -> list[dict[str, Any]]:
-        """Return normalized security findings for Java.
+    def extract_findings(
+        self, relative_path: str, language: str, text: str
+    ) -> list[dict[str, Any]]:
+        """Java security findings, in the shape every consumer reads.
 
-        Keys: rule, reason_code, line, excerpt, confidence.
+        One entry point, two readers: the report takes the row's title,
+        severity and labels, the ledger takes its `reason_code`. The row carries
+        both so an adapter that runs can never be invisible to one of them.
         """
+        if not self.supports(language):
+            return []
         if not _TS_AVAILABLE:
             return []
         source = text.encode("utf-8")
@@ -260,37 +267,55 @@ class JavaAdapter(LanguageAdapter):
                     if args and all(self._is_string_literal(a) for a in args):
                         pass
                     else:
-                        findings.append({
-                            "rule": "SEC-JAVA-EXEC",
-                            "reason_code": "SEC-INJECT",
-                            "line": line,
-                            "excerpt": excerpt,
-                            "confidence": 0.9,
-                        })
+                        findings.append(
+                            _finding(
+                                relative_path=relative_path,
+                                rule_id="SEC-JAVA-EXEC",
+                                title="Java command execution with a non-constant argument",
+                                reason_code="SEC-INJECT",
+                                severity="critical",
+                                cwe="CWE-78",
+                                line=line,
+                                excerpt=excerpt,
+                                confidence=0.9,
+                            )
+                        )
 
                 # ProcessBuilder construction with non-literal arg
                 if node.type == "method_invocation" and name == "command" and "ProcessBuilder" in obj:
                     if args and not all(self._is_string_literal(a) for a in args):
-                        findings.append({
-                            "rule": "SEC-JAVA-EXEC",
-                            "reason_code": "SEC-INJECT",
-                            "line": line,
-                            "excerpt": excerpt,
-                            "confidence": 0.85,
-                        })
+                        findings.append(
+                            _finding(
+                                relative_path=relative_path,
+                                rule_id="SEC-JAVA-EXEC",
+                                title="Java command execution with a non-constant argument",
+                                reason_code="SEC-INJECT",
+                                severity="critical",
+                                cwe="CWE-78",
+                                line=line,
+                                excerpt=excerpt,
+                                confidence=0.85,
+                            )
+                        )
 
                 # SEC-JAVA-SQLI: executeQuery/execute/prepareStatement with concatenation
                 if name in {"executeQuery", "execute", "executeUpdate", "prepareStatement", "prepareCall"}:
                     if args:
                         a0 = args[0]
                         if self._node_has_plus_concat(source, a0):
-                            findings.append({
-                                "rule": "SEC-JAVA-SQLI",
-                                "reason_code": "SEC-INJECT",
-                                "line": line,
-                                "excerpt": excerpt,
-                                "confidence": 0.95,
-                            })
+                            findings.append(
+                                _finding(
+                                    relative_path=relative_path,
+                                    rule_id="SEC-JAVA-SQLI",
+                                    title="Java SQL built by string concatenation",
+                                    reason_code="SEC-INJECT",
+                                    severity="critical",
+                                    cwe="CWE-89",
+                                    line=line,
+                                    excerpt=excerpt,
+                                    confidence=0.95,
+                                )
+                            )
 
             elif node.type == "object_creation_expression":
                 # new ProcessBuilder(userInput)
@@ -301,13 +326,19 @@ class JavaAdapter(LanguageAdapter):
                 if tname == "ProcessBuilder" and args and not all(self._is_string_literal(a) for a in args):
                     line = node.start_point[0] + 1
                     excerpt = " ".join(_node_text(source, node).split())[:180]
-                    findings.append({
-                        "rule": "SEC-JAVA-EXEC",
-                        "reason_code": "SEC-INJECT",
-                        "line": line,
-                        "excerpt": excerpt,
-                        "confidence": 0.85,
-                    })
+                    findings.append(
+                        _finding(
+                            relative_path=relative_path,
+                            rule_id="SEC-JAVA-EXEC",
+                            title="Java command execution with a non-constant argument",
+                            reason_code="SEC-INJECT",
+                            severity="critical",
+                            cwe="CWE-78",
+                            line=line,
+                            excerpt=excerpt,
+                            confidence=0.85,
+                        )
+                    )
 
             elif node.type == "variable_declarator":
                 name_node = node.child_by_field_name("name")
@@ -326,16 +357,64 @@ class JavaAdapter(LanguageAdapter):
                 line = node.start_point[0] + 1
                 raw_line = " ".join(_node_text(source, node).split())[:180]
                 excerpt = redact_secret(raw_line)
-                findings.append({
-                    "rule": "SEC-JAVA-SECRET",
-                    "reason_code": "SEC-SECRET",
-                    "line": line,
-                    "excerpt": excerpt,
-                    "confidence": 0.9,
-                })
+                findings.append(
+                    _finding(
+                        relative_path=relative_path,
+                        rule_id="SEC-JAVA-SECRET",
+                        title="Hardcoded Java secret",
+                        reason_code="SEC-SECRET",
+                        severity="high",
+                        cwe="CWE-798",
+                        line=line,
+                        excerpt=excerpt,
+                        confidence=0.9,
+                    )
+                )
 
 
         return findings
+
+
+def _finding(
+    *,
+    relative_path: str,
+    rule_id: str,
+    title: str,
+    reason_code: str,
+    severity: str,
+    cwe: str,
+    line: int,
+    excerpt: str,
+    confidence: float,
+) -> dict[str, Any]:
+    """One finding in the shape both readers take.
+
+    The report needs title, severity and the labels; the ledger needs
+    reason_code. An adapter that returns one without the other is the defect
+    this shape exists to prevent, so both are always present.
+    """
+
+    return {
+        "category": "security",
+        "title": title,
+        "severity": severity,
+        "impact": severity,
+        "likelihood": "possible",
+        "confidence": confidence,
+        "consequence": title,
+        "recommendation": "Remove the dynamic input, or validate it against a fixed set.",
+        "file": relative_path,
+        "line": line,
+        "excerpt": excerpt,
+        "rule_id": rule_id,
+        "cwe": cwe,
+        "owasp": "",
+        "framework": "",
+        "branch": "",
+        "unlabelled": False,
+        "analysis": "ast",
+        "reason_code": reason_code,
+    }
 
 
 def _looks_like_secret_name(name: str) -> bool:
