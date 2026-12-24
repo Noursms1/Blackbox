@@ -19,7 +19,31 @@ import time
 from pathlib import Path
 from typing import Any, Mapping
 
-SCHEMA = "blackbox.execution_record.v2"
+SCHEMA = "blackbox.execution_record.v3"
+
+# A record that predates the version field is not an incomplete record: it is a
+# v1 record, and the reader says so rather than failing it or inferring it.
+# Same rule as `legacy_unclassified`: state what it is instead of saying
+# nothing.
+SCHEMA_V1 = "blackbox.execution_record.v1"
+
+# The name a record uses for "the limits were read back from the runtime" is
+# part of the schema, not a free label. v2 called it `applied_verified`, which
+# reads as a contradiction beside `wall_verified: false`: one field says the
+# caps were verified and the other says the wall cap was not. v3 calls it
+# `inspect_limits_verified`, which names the source and the subject and leaves
+# the wall outside without needing an explanation.
+#
+# Old records are not rewritten. A v2 record keeps `applied_verified` and is
+# read under v2, with the mapping below and `schema_read_as` naming the version
+# it was read as. The alias does not live forever: it is bound to the version
+# that defined it, and a record that claims v3 with the old name is refused.
+FIELD_BY_SCHEMA = {
+    "blackbox.execution_record.v2": (
+        "applied_verified",
+        "applied_verified_from",
+    ),
+}
 
 NOT_MEASURED = "not_measured"
 NOT_APPLIED = "not_applied"
@@ -57,8 +81,8 @@ REQUIRED = (
     "limits_requested",
     "limits_applied",
     "limits_mismatch",
-    "applied_verified",
-    "applied_verified_from",
+    "inspect_limits_verified",
+    "inspect_limits_verified_from",
     "env_allowlist",
     "started_at",
     "finished_at",
@@ -119,8 +143,8 @@ def build(**fields: Any) -> dict[str, Any]:
         "limits_requested": {},
         "limits_applied": {},
         "limits_mismatch": [],
-        "applied_verified": False,
-        "applied_verified_from": NOT_APPLIED,
+        "inspect_limits_verified": False,
+        "inspect_limits_verified_from": NOT_APPLIED,
         "env_allowlist": [],
         "started_at": NOT_AVAILABLE,
         "finished_at": NOT_AVAILABLE,
@@ -153,12 +177,57 @@ def build(**fields: Any) -> dict[str, Any]:
     return record
 
 
+def _resolve_schema(record: dict[str, Any]) -> str:
+    """The version this record is read under, resolved before anything else.
+
+    It runs first on purpose: the completeness check asks for a `schema` field,
+    and a record written before that field existed must not be reported as
+    incomplete when what it is, is old.
+    """
+
+    declared = record.get("schema")
+    if declared is None:
+        record["schema"] = SCHEMA_V1
+        record["schema_read_as"] = (
+            "blackbox.execution_record.v1 (the record carried no schema version)"
+        )
+        return SCHEMA_V1
+    if declared not in {SCHEMA, SCHEMA_V1, *FIELD_BY_SCHEMA}:
+        raise RecordRejected(f"schema is {declared!r}, which this reader does not know")
+    if declared == SCHEMA and "applied_verified" in record:
+        # A v3 record that carries the v2 name is one this reader cannot trust:
+        # it claims a schema it does not follow.
+        raise RecordRejected(
+            "a v3 record may not carry applied_verified: write inspect_limits_verified"
+        )
+    return str(declared)
+
+
+def _read_older_names(record: dict[str, Any], declared: str) -> None:
+    """Read a v2 record's field name under the version that defined it.
+
+    The record is not rewritten: the original field stays exactly as produced,
+    and the reader adds the current name beside it with the version it was read
+    as. A record claiming v3 with the old name is refused, because a v3 record
+    that carries `applied_verified` is a record this reader cannot trust.
+    """
+
+    if declared not in FIELD_BY_SCHEMA:
+        return
+    old_verified, old_from = FIELD_BY_SCHEMA[declared]
+    if record.get("inspect_limits_verified") is None:
+        record["inspect_limits_verified"] = bool(record.get(old_verified, False))
+    if record.get("inspect_limits_verified_from") is None:
+        record["inspect_limits_verified_from"] = record.get(old_from, NOT_APPLIED)
+    record["schema_read_as"] = f"{declared} (read as {declared.rsplit('.', 1)[-1]})"
+
+
 def validate(record: Mapping[str, Any]) -> None:
+    declared = _resolve_schema(record)
+    _read_older_names(record, declared)
     missing = [key for key in REQUIRED if key not in record]
     if missing:
         raise RecordIncomplete(missing)
-    if record["schema"] != SCHEMA:
-        raise RecordRejected(f"schema is {record['schema']!r}, expected {SCHEMA!r}")
     if record["status"] not in STATUSES:
         raise RecordRejected(f"status {record['status']!r} is not one of {STATUSES}")
 
@@ -183,7 +252,7 @@ def validate(record: Mapping[str, Any]) -> None:
             raise RecordRejected("status ok with a non-zero exit code")
         if record["limits_mismatch"]:
             raise RecordRejected("status ok with applied caps that differ from the requested ones")
-        if not record["applied_verified"]:
+        if not record["inspect_limits_verified"]:
             raise RecordRejected("status ok without the applied caps read back from the runtime")
 
 

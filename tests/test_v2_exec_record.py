@@ -159,7 +159,7 @@ def test_a_clean_run_is_ok_and_verified(tmp_path, fake_runtime):
     record = result.record
     assert record["exit_code"] == 0
     assert record["exit_code_source"] == "runtime_inspect"
-    assert record["applied_verified"] is True
+    assert record["inspect_limits_verified"] is True
     assert record["limits_applied"]["memory_mb"] == 4096
     assert record["limits_mismatch"] == []
     assert record["network_mode"] == "none"
@@ -214,7 +214,7 @@ def test_unreadable_runtime_configuration_is_unverified(tmp_path, fake_runtime):
     result = _run(tmp_path, runtime)
 
     assert result.status == "unverified"
-    assert result.record["applied_verified"] is False
+    assert result.record["inspect_limits_verified"] is False
     assert "cannot be a success" in result.record["reason"]
 
 
@@ -251,7 +251,7 @@ def test_a_final_record_cannot_still_be_running(tmp_path):
 
 
 def test_ok_without_verified_caps_is_refused():
-    record = build(status="ok", finished_at="2026-01-01T00:00:00Z", exit_code=0, applied_verified=False)
+    record = build(status="ok", finished_at="2026-01-01T00:00:00Z", exit_code=0, inspect_limits_verified=False)
     record["limits_applied"] = {key: 0 for key in record_module.LIMIT_KEYS}
     with pytest.raises(RecordRejected):
         validate(record)
@@ -287,7 +287,7 @@ def _gate_record(**over):
         status="ok",
         finished_at="2026-01-01T00:00:00Z",
         exit_code=0,
-        applied_verified=True,
+        inspect_limits_verified=True,
         network_mode="none",
         limits_applied={
             "cpus": 2.0,
@@ -354,7 +354,7 @@ def test_the_disk_cap_is_the_tmpfs_and_is_read_back_from_the_runtime(tmp_path, f
 
     assert result.record["limits_applied"]["disk_mb"] == 64
     assert result.record["limits_mismatch"] == []
-    assert result.record["applied_verified"] is True
+    assert result.record["inspect_limits_verified"] is True
 
 
 def test_a_tmpfs_smaller_than_asked_is_a_policy_mismatch(tmp_path, fake_runtime):
@@ -376,3 +376,79 @@ def test_the_wall_cap_says_who_enforced_it_and_that_it_is_unverified(tmp_path, f
     assert result.record["limits_applied"]["wall_seconds"] == "not_applied"
     assert result.record["limits_applied"]["wall_enforced_by"] == "runner"
     assert result.record["limits_applied"]["wall_verified"] is False
+
+
+def test_a_record_with_no_schema_version_is_read_as_v1_and_says_so():
+    """A missing version is named, not inferred, and not failed as incomplete."""
+
+    old = {
+        "attempt_id": "a-0001",
+        "status": "queued",
+        "limits_applied": {},
+        "limits_mismatch": [],
+        "env_allowlist": [],
+    }
+    for key in REQUIRED:
+        old.setdefault(key, None)
+    old.pop("schema", None)
+    old["limits_applied"] = {key: "not_applied" for key in ("cpus", "memory_mb", "pids", "wall_seconds", "disk_mb", "nofile")}
+
+    validate(old)
+
+    assert old["schema"] == "blackbox.execution_record.v1"
+    assert "carried no schema version" in old["schema_read_as"]
+
+
+def test_an_unknown_schema_version_is_refused_rather_than_guessed():
+    record = {
+        "schema": "blackbox.execution_record.v9",
+        "status": "queued",
+        "limits_applied": {},
+        "limits_mismatch": [],
+        "env_allowlist": [],
+    }
+    for key in REQUIRED:
+        record.setdefault(key, None)
+
+    with pytest.raises(RecordRejected):
+        validate(record)
+
+
+def _record(**fields):
+    record = {
+        "attempt_id": "a-0001",
+        "status": "queued",
+        "limits_applied": {key: "not_applied" for key in ("cpus", "memory_mb", "pids", "wall_seconds", "disk_mb", "nofile")},
+        "limits_mismatch": [],
+        "env_allowlist": [],
+    }
+    for key in REQUIRED:
+        record.setdefault(key, None)
+    record.update(fields)
+    return record
+
+
+def test_a_v2_record_keeps_its_own_field_name_and_is_read_under_v2():
+    """Old evidence is not rewritten under a new name."""
+
+    v2 = _record(
+        schema="blackbox.execution_record.v2",
+        applied_verified=True,
+        applied_verified_from="docker inspect bbx-1 at 2026-12-24T23:00:14Z",
+    )
+
+    validate(v2)
+
+    assert v2["applied_verified"] is True  # the original is untouched
+    assert v2["applied_verified_from"].startswith("docker inspect")
+    assert v2["inspect_limits_verified"] is True
+    assert "v2" in v2["schema_read_as"]
+
+
+def test_a_v3_record_may_not_carry_the_v2_field_name():
+    """The alias is bound to its version, not a name that lives forever."""
+
+    v3 = _record(schema="blackbox.execution_record.v3", applied_verified=True)
+
+    with pytest.raises(RecordRejected):
+        validate(v3)

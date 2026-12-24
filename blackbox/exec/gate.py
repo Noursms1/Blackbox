@@ -82,7 +82,7 @@ def check(case: Case, record: dict[str, Any], stdout: str) -> list[str]:
     problems: list[str] = []
     if record["status"] not in case.expect_status:
         problems.append(f"status {record['status']!r} not in {case.expect_status}")
-    if not record["applied_verified"]:
+    if not record["inspect_limits_verified"]:
         problems.append("the runtime did not report the applied configuration")
     if record["limits_mismatch"]:
         problems.append("applied caps differ: " + "; ".join(record["limits_mismatch"]))
