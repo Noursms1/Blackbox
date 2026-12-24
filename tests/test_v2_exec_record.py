@@ -378,77 +378,95 @@ def test_the_wall_cap_says_who_enforced_it_and_that_it_is_unverified(tmp_path, f
     assert result.record["limits_applied"]["wall_verified"] is False
 
 
-def test_a_record_with_no_schema_version_is_read_as_v1_and_says_so():
-    """A missing version is named, not inferred, and not failed as incomplete."""
-
-    old = {
-        "attempt_id": "a-0001",
-        "status": "queued",
-        "limits_applied": {},
-        "limits_mismatch": [],
-        "env_allowlist": [],
-    }
-    for key in REQUIRED:
-        old.setdefault(key, None)
-    old.pop("schema", None)
-    old["limits_applied"] = {key: "not_applied" for key in ("cpus", "memory_mb", "pids", "wall_seconds", "disk_mb", "nofile")}
-
-    validate(old)
-
-    assert old["schema"] == "blackbox.execution_record.v1"
-    assert "carried no schema version" in old["schema_read_as"]
-
-
 def test_an_unknown_schema_version_is_refused_rather_than_guessed():
-    record = {
-        "schema": "blackbox.execution_record.v9",
-        "status": "queued",
-        "limits_applied": {},
-        "limits_mismatch": [],
-        "env_allowlist": [],
-    }
-    for key in REQUIRED:
-        record.setdefault(key, None)
+    record = build()
+    record["schema"] = "blackbox.execution_record.v9"
 
     with pytest.raises(RecordRejected):
         validate(record)
 
 
-def _record(**fields):
-    record = {
-        "attempt_id": "a-0001",
-        "status": "queued",
-        "limits_applied": {key: "not_applied" for key in ("cpus", "memory_mb", "pids", "wall_seconds", "disk_mb", "nofile")},
-        "limits_mismatch": [],
-        "env_allowlist": [],
+def _v3(**fields):
+    """A complete v3 record, built the way the writer builds one."""
+
+    record = build()
+    record.update(fields)  # set directly: build() refuses a field its schema does not know
+    record["limits_applied"] = {
+        key: "not_applied"
+        for key in ("cpus", "memory_mb", "pids", "wall_seconds", "disk_mb", "nofile")
     }
-    for key in REQUIRED:
-        record.setdefault(key, None)
-    record.update(fields)
     return record
 
 
-def test_a_v2_record_keeps_its_own_field_name_and_is_read_under_v2():
-    """Old evidence is not rewritten under a new name."""
+def _v2(**fields):
+    """A v2 record: the old field name, no new one, and its own version."""
 
-    v2 = _record(
-        schema="blackbox.execution_record.v2",
-        applied_verified=True,
-        applied_verified_from="docker inspect bbx-1 at 2026-12-24T23:00:14Z",
-    )
+    record = _v3(**fields)
+    record["schema"] = "blackbox.execution_record.v2"
+    record.pop("inspect_limits_verified", None)
+    record.pop("inspect_limits_verified_from", None)
+    record.setdefault("applied_verified", False)
+    record.setdefault("applied_verified_from", "docker inspect bbx-1 at 2026-12-24T23:00:14Z")
+    return record
+
+
+def _v1():
+    """A record written before the version field existed."""
+
+    record = _v3()
+    record.pop("schema", None)
+    record.pop("inspect_limits_verified", None)
+    record.pop("inspect_limits_verified_from", None)
+    return record
+
+
+def test_1_a_v2_record_keeps_its_own_field_name_and_is_read_under_v2():
+    v2 = _v2(applied_verified=True)
 
     validate(v2)
 
-    assert v2["applied_verified"] is True  # the original is untouched
-    assert v2["applied_verified_from"].startswith("docker inspect")
-    assert v2["inspect_limits_verified"] is True
+    assert v2["applied_verified"] is True          # the original is untouched
+    assert v2["inspect_limits_verified"] is True   # read under the version that defined it
     assert "v2" in v2["schema_read_as"]
 
 
-def test_a_v3_record_may_not_carry_the_v2_field_name():
-    """The alias is bound to its version, not a name that lives forever."""
+def test_2_a_v2_record_with_an_explicit_none_is_refused():
+    """None is a value, not absence, and it is invalid for a required boolean."""
 
-    v3 = _record(schema="blackbox.execution_record.v3", applied_verified=True)
+    v2 = _v2(applied_verified=None)
+
+    with pytest.raises(RecordRejected):
+        validate(v2)
+
+
+def test_3_a_v3_record_may_not_carry_the_v2_field_name():
+    v3 = _v3(applied_verified=True)
 
     with pytest.raises(RecordRejected):
         validate(v3)
+
+
+def test_4_a_v3_record_with_an_explicit_none_is_refused():
+    v3 = _v3(inspect_limits_verified=None)
+
+    with pytest.raises(RecordRejected):
+        validate(v3)
+
+
+def test_5_a_v2_record_may_not_carry_the_v3_field_name():
+    """By symmetry with 3: a name belongs to the version that defined it."""
+
+    v2 = _v2()
+    v2["inspect_limits_verified"] = True
+
+    with pytest.raises(RecordRejected):
+        validate(v2)
+
+
+def test_a_record_with_no_schema_version_is_read_as_v1_and_says_so():
+    old = _v1()
+
+    validate(old)
+
+    assert old["schema"] == "blackbox.execution_record.v1"
+    assert "carried no schema version" in old["schema_read_as"]
