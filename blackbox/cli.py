@@ -1415,10 +1415,17 @@ def _run_refusals(argv: list[str]) -> int:
         return 0
     stats = section["stats"]
     print(f"Refusal sentences: {stats['sentences']} ({stats['distinct_sentences']} distinct)")
+    print(f"  counted as refusals: {stats.get('counted_refusals', stats['sentences'])}")
+    print(f"  not counted: {stats.get('not_counted', 0)} (a tool script's own string, a test "
+          "fixture, or an argument validation)")
     print(f"Name a party: {stats['naming_a_party']}")
     print(f"Name no party: {stats['not_naming_a_party']}")
+    if 'counted_naming_a_party' in stats:
+        print(f"  of the refusals: {stats['counted_naming_a_party']} name a party, "
+              f"{stats['counted_not_naming_a_party']} name none")
     print(f"Attributed by their module: {stats['attributed_by_module']}")
     print(f"Emitted by more than one module: {stats['sentences_emitted_by_more_than_one_module']}")
+    print(f"Party supplied by the raiser: {stats.get('party_supplied_by_the_raiser', 0)}")
     print("")
     for row in section["rows"]:
         if row["party"] == "not stated by the module":
