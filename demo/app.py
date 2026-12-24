@@ -26,7 +26,15 @@ from pathlib import Path
 from fastapi import FastAPI, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse
 
-APP_VERSION = "0.8.5"
+# The version this service reports is the engine it runs, read from the
+# installed package instead of restated here. The two drifted once - this file
+# said 0.8.5 while the engine beside it was 0.8.6 - and a demo that misstates
+# its own version is worse than one that says nothing.
+try:
+    from blackbox import __version__ as APP_VERSION
+except Exception:  # the image installs the engine; this is a fallback, not a default
+    APP_VERSION = "unknown"
+
 try:
     ENGINE_BUILD = Path(__file__).with_name("build_commit.txt").read_text(encoding="utf-8").strip()
 except Exception:
