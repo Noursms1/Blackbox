@@ -48,7 +48,10 @@ class Limits:
             "memory_mb": self.memory_mb,
             "pids": self.pids,
             "wall_seconds": self.wall_seconds,
-            "disk_mb": self.disk_mb,
+            # The writable disk is the size-limited tmpfs: the root filesystem is
+            # read-only, so /tmp is the only place a run can write, and its cap
+            # is the disk cap. `disk_mb` used to be a number nothing applied.
+            "disk_mb": self.tmpfs_mb,
             "nofile": self.nofile,
         }
 
@@ -76,14 +79,49 @@ def applied_from_inspect(inspect: Mapping[str, Any]) -> dict[str, Any]:
         "cpus": _nanocpus_to_cpus(host.get("NanoCpus")) or NOT_APPLIED,
         "memory_mb": int(memory) // (1024 * 1024) if isinstance(memory, int) and memory else NOT_APPLIED,
         "pids": host.get("PidsLimit") if isinstance(host.get("PidsLimit"), int) else NOT_APPLIED,
-        "wall_seconds": NOT_APPLIED,  # enforced by the runner, not by the runtime
-        "disk_mb": NOT_APPLIED,  # no runtime-level disk cap is applied in v1
+        # The wall cap is enforced by the runner around the container, not by the
+        # runtime, so `docker inspect` has nothing to show for it. Saying so is
+        # the point: a field that reads `not_applied` on the one case whose
+        # purpose is that limit invites the reader to think it was checked.
+        "wall_seconds": NOT_APPLIED,
+        "wall_enforced_by": "runner",
+        "wall_verified": False,
+        # The disk cap is the tmpfs on /tmp, the only writable path beside a
+        # read-only root filesystem. Read back from the container's own Tmpfs
+        # map, not from the flags that were passed.
+        "disk_mb": _tmpfs_mb(host),
         "nofile": _nofile(host),
         "network_mode": host.get("NetworkMode") or NOT_APPLIED,
         "read_only_rootfs": bool(host.get("ReadonlyRootfs")),
         "cap_drop": list(host.get("CapDrop") or []),
         "user": (inspect.get("Config") or {}).get("User") or NOT_APPLIED,
     }
+
+
+def _tmpfs_mb(host: Mapping[str, Any]) -> Any:
+    """The size of the /tmp tmpfs as the runtime reports it, in MB."""
+
+    tmpfs = host.get("Tmpfs") or {}
+    if not isinstance(tmpfs, Mapping):
+        return NOT_APPLIED
+    for path, options in tmpfs.items():
+        if str(path).rstrip("/") != "/tmp":
+            continue
+        for part in str(options).split(","):
+            part = part.strip()
+            if part.startswith("size="):
+                value = part[len("size=") :].strip().lower()
+                try:
+                    if value.endswith("m"):
+                        return int(value[:-1])
+                    if value.endswith("g"):
+                        return int(float(value[:-1]) * 1024)
+                    if value.endswith("k"):
+                        return max(1, int(int(value[:-1]) / 1024))
+                    return int(value) // (1024 * 1024)
+                except ValueError:
+                    return NOT_APPLIED
+    return NOT_APPLIED
 
 
 def _nofile(host: Mapping[str, Any]) -> Any:
@@ -96,7 +134,7 @@ def _nofile(host: Mapping[str, Any]) -> Any:
 def mismatch(requested: Mapping[str, Any], applied: Mapping[str, Any]) -> list[str]:
     """Every cap where what was applied is not what was asked for."""
     out: list[str] = []
-    for key in ("cpus", "memory_mb", "pids", "nofile"):
+    for key in ("cpus", "memory_mb", "pids", "nofile", "disk_mb"):
         want = requested.get(key)
         got = applied.get(key)
         if got == NOT_APPLIED:
