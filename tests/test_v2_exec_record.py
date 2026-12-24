@@ -159,7 +159,7 @@ def test_a_clean_run_is_ok_and_verified(tmp_path, fake_runtime):
     record = result.record
     assert record["exit_code"] == 0
     assert record["exit_code_source"] == "runtime_inspect"
-    assert record["applied_verified"] is True
+    assert record["inspect_verified"] is True
     assert record["limits_applied"]["memory_mb"] == 4096
     assert record["limits_mismatch"] == []
     assert record["network_mode"] == "none"
@@ -214,7 +214,7 @@ def test_unreadable_runtime_configuration_is_unverified(tmp_path, fake_runtime):
     result = _run(tmp_path, runtime)
 
     assert result.status == "unverified"
-    assert result.record["applied_verified"] is False
+    assert result.record["inspect_verified"] is False
     assert "cannot be a success" in result.record["reason"]
 
 
@@ -251,7 +251,7 @@ def test_a_final_record_cannot_still_be_running(tmp_path):
 
 
 def test_ok_without_verified_caps_is_refused():
-    record = build(status="ok", finished_at="2026-01-01T00:00:00Z", exit_code=0, applied_verified=False)
+    record = build(status="ok", finished_at="2026-01-01T00:00:00Z", exit_code=0, inspect_verified=False)
     record["limits_applied"] = {key: 0 for key in record_module.LIMIT_KEYS}
     with pytest.raises(RecordRejected):
         validate(record)
@@ -287,7 +287,7 @@ def _gate_record(**over):
         status="ok",
         finished_at="2026-01-01T00:00:00Z",
         exit_code=0,
-        applied_verified=True,
+        inspect_verified=True,
         network_mode="none",
         limits_applied={
             "cpus": 2.0,
@@ -354,7 +354,7 @@ def test_the_disk_cap_is_the_tmpfs_and_is_read_back_from_the_runtime(tmp_path, f
 
     assert result.record["limits_applied"]["disk_mb"] == 64
     assert result.record["limits_mismatch"] == []
-    assert result.record["applied_verified"] is True
+    assert result.record["inspect_verified"] is True
 
 
 def test_a_tmpfs_smaller_than_asked_is_a_policy_mismatch(tmp_path, fake_runtime):

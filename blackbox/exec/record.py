@@ -57,8 +57,8 @@ REQUIRED = (
     "limits_requested",
     "limits_applied",
     "limits_mismatch",
-    "applied_verified",
-    "applied_verified_from",
+    "inspect_verified",
+    "inspect_verified_from",
     "env_allowlist",
     "started_at",
     "finished_at",
@@ -119,8 +119,8 @@ def build(**fields: Any) -> dict[str, Any]:
         "limits_requested": {},
         "limits_applied": {},
         "limits_mismatch": [],
-        "applied_verified": False,
-        "applied_verified_from": NOT_APPLIED,
+        "inspect_verified": False,
+        "inspect_verified_from": NOT_APPLIED,
         "env_allowlist": [],
         "started_at": NOT_AVAILABLE,
         "finished_at": NOT_AVAILABLE,
@@ -183,7 +183,7 @@ def validate(record: Mapping[str, Any]) -> None:
             raise RecordRejected("status ok with a non-zero exit code")
         if record["limits_mismatch"]:
             raise RecordRejected("status ok with applied caps that differ from the requested ones")
-        if not record["applied_verified"]:
+        if not record["inspect_verified"]:
             raise RecordRejected("status ok without the applied caps read back from the runtime")
 
 

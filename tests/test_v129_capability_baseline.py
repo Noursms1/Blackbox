@@ -40,6 +40,7 @@ CAPABILITIES = [
     "Runtime Evidence / Recorder",
     "Compare",
     "Calibration",
+    "Contained execution (synthetic workloads)",
 ]
 
 STATES_IN_DOC = {"available", "python only", "re-scan only", "blocked"}
