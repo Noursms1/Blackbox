@@ -33,8 +33,16 @@ def changelog() -> str:
 def test_every_product_commit_since_the_last_tag_is_in_the_changelog(changelog: str):
     try:
         _git("rev-parse", "--verify", BASE_TAG)
-    except (subprocess.CalledProcessError, FileNotFoundError):
-        pytest.skip(f"tag {BASE_TAG} is not available in this checkout")
+    except (subprocess.CalledProcessError, FileNotFoundError) as error:
+        # This used to skip, and a skip reads as a pass in a CI summary. It
+        # skipped in CI for as long as the job checked out a shallow clone,
+        # which has no tags, so the check was decorative in the one environment
+        # it existed for. A check that cannot run is a failure with a reason.
+        pytest.fail(
+            f"tag {BASE_TAG} is not in this checkout, so the changelog check cannot "
+            f"run and cannot pass. Fetch it with `git fetch --tags origin`; the CI "
+            f"job checks out with fetch-depth: 0 for exactly this reason. ({error})"
+        )
 
     log = _git("log", "--no-merges", "--format=%h", f"{BASE_TAG}..HEAD", "--", "blackbox")
     commits = [line.strip() for line in log.splitlines() if line.strip()]
@@ -65,3 +73,18 @@ def test_every_entry_names_a_commit(changelog: str):
         if "`" not in line.rsplit(" ", 1)[-1] and "`" not in line
     ]
     assert not without, "entries without a commit id: " + "; ".join(without)
+
+
+WORKFLOW = ROOT / ".github/workflows/tests.yml"
+
+
+def test_the_ci_job_checks_out_the_history_the_changelog_check_needs():
+    """A shallow clone has no tags, and the check above skipped there for months."""
+
+    assert WORKFLOW.exists(), f"{WORKFLOW} is missing"
+    text = WORKFLOW.read_text(encoding="utf-8")
+    assert "fetch-depth: 0" in text, (
+        "the suite job must check out the full history: a shallow clone carries no "
+        "tags, so the tag the changelog check compares against is missing and the "
+        "check cannot run"
+    )

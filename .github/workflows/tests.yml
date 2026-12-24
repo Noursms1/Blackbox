@@ -15,6 +15,11 @@ jobs:
         python-version: ["3.11", "3.12"]
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The changelog check compares HEAD against the last release tag.
+          # A shallow clone has no tags, so the check skipped in the one place
+          # it was meant to run. Full history: the repository is small.
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
