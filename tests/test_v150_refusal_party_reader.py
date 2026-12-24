@@ -102,3 +102,19 @@ def test_the_old_number_is_kept_beside_the_new_one():
     assert stats["counted_refusals"] + stats["not_counted"] == stats["sentences"]
     assert stats["counted_naming_a_party"] == 1
     assert stats["counted_not_naming_a_party"] == 0
+
+
+def test_a_sentence_in_a_new_kind_of_file_is_counted_by_default():
+    """The rule excludes three named kinds. A fourth kind must be added on purpose.
+
+    If an unknown directory or an unknown exception type were quietly excluded,
+    the count could shrink again without anyone deciding to shrink it.
+    """
+    tree = {
+        "engine/new_place.py": 'def f(t):\n    raise SomeNewError("a refusal nobody classified yet")\n',
+        "vendor/other.py": 'def g(t):\n    raise AnotherError("another sentence nobody classified")\n',
+    }
+    report = analyse_refusals(tree, {path: "Python" for path in tree})
+
+    assert [row["counted_as_a_refusal"] for row in report["rows"]] == [True, True]
+    assert all(row["not_counted_because"] is None for row in report["rows"])

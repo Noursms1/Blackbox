@@ -139,6 +139,7 @@ def analyse_refusals(
                     # fact than any reading of the sentence's words.
                     "party_supplied_by_raiser": supplied_party is not None,
                     "party_supplied": supplied_party,
+                    "raised_type": exc_type,
                     "counted_as_a_refusal": _not_counted_because(path, exc_type) is None,
                     "not_counted_because": _not_counted_because(path, exc_type),
                 }
