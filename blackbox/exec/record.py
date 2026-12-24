@@ -45,6 +45,12 @@ FIELD_BY_SCHEMA = {
     ),
 }
 
+# A value that is absent is named, never filled. `unknown` is what a reader says
+# when an old record does not carry a field: it does not generate a value from
+# the schema version the record claims, because a value manufactured from a
+# version is evidence nobody recorded.
+UNKNOWN = "unknown"
+
 NOT_MEASURED = "not_measured"
 NOT_APPLIED = "not_applied"
 NOT_AVAILABLE = "not_available"
@@ -200,6 +206,12 @@ def _resolve_schema(record: dict[str, Any]) -> str:
         raise RecordRejected(
             "a v3 record may not carry applied_verified: write inspect_limits_verified"
         )
+    if declared in FIELD_BY_SCHEMA and "inspect_limits_verified" in record:
+        # The same rule the other way round: the new name belongs to the version
+        # that defined it, and a v2 record carrying it is refused.
+        raise RecordRejected(
+            "a v2 record may not carry inspect_limits_verified: its name is applied_verified"
+        )
     return str(declared)
 
 
@@ -212,13 +224,33 @@ def _read_older_names(record: dict[str, Any], declared: str) -> None:
     that carries `applied_verified` is a record this reader cannot trust.
     """
 
+    if declared == SCHEMA_V1:
+        # The field did not exist in v1. Its absence is named, not filled: the
+        # reader says `unknown` because nobody recorded whether the limits were
+        # read back, and it does not derive a value from the version.
+        record.setdefault("inspect_limits_verified", UNKNOWN)
+        record.setdefault("inspect_limits_verified_from", UNKNOWN)
+        return
     if declared not in FIELD_BY_SCHEMA:
         return
     old_verified, old_from = FIELD_BY_SCHEMA[declared]
-    if record.get("inspect_limits_verified") is None:
-        record["inspect_limits_verified"] = bool(record.get(old_verified, False))
-    if record.get("inspect_limits_verified_from") is None:
-        record["inspect_limits_verified_from"] = record.get(old_from, NOT_APPLIED)
+    if old_verified not in record:
+        # The field is absent from an old record. That is named, not filled: a
+        # value generated from the version a record claims would be evidence
+        # nobody recorded.
+        record["inspect_limits_verified"] = UNKNOWN
+        record["inspect_limits_verified_from"] = UNKNOWN
+    else:
+        value = record[old_verified]
+        if not isinstance(value, bool):
+            # `None` in a written record is an explicit value, and it is invalid
+            # for a required boolean. Absence is not what it means.
+            raise RecordRejected(
+                f"{old_verified} must be a boolean, not {value!r}: an explicit "
+                "None is not absence"
+            )
+        record["inspect_limits_verified"] = value
+        record["inspect_limits_verified_from"] = record.get(old_from) or UNKNOWN
     record["schema_read_as"] = f"{declared} (read as {declared.rsplit('.', 1)[-1]})"
 
 
@@ -230,6 +262,17 @@ def validate(record: Mapping[str, Any]) -> None:
         raise RecordIncomplete(missing)
     if record["status"] not in STATUSES:
         raise RecordRejected(f"status {record['status']!r} is not one of {STATUSES}")
+    verified = record["inspect_limits_verified"]
+    if verified != UNKNOWN and not isinstance(verified, bool):
+        raise RecordRejected(
+            f"inspect_limits_verified must be true or false, not {verified!r}: a "
+            "required boolean has no absent value"
+        )
+    if verified == UNKNOWN and record.get("schema") != SCHEMA_V1:
+        raise RecordRejected(
+            "inspect_limits_verified may only be unknown in a v1 record, which "
+            "predates the field"
+        )
 
     for name in record["env_allowlist"]:
         # Names only. A value in this list would put a secret in the record.
