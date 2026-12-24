@@ -33,6 +33,7 @@ LANGUAGES: tuple[tuple[str, str], ...] = (
     ("Python", "ast"),
     ("Ruby", "tree-sitter-ruby"),
     ("Go", "tree-sitter-go"),
+    ("Java", "tree-sitter-java"),
 )
 
 METHOD = (
@@ -337,6 +338,7 @@ def build_call_graph(
     ruby_texts: Mapping[str, str] | None = None,
     go_texts: Mapping[str, str] | None = None,
     go_modules: Any = None,
+    java_texts: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Build the call layer from the Python sources of one project.
 
@@ -403,6 +405,18 @@ def build_call_graph(
         unparsed.extend(ruby_unparsed)
         ruby_index = callgraph_ruby.build_index(ruby_definitions)
 
+    java_index: dict[str, Any] = {}
+    if java_texts:
+        from blackbox import callgraph_java
+
+        java_definitions, java_calls, java_unparsed, java_files = callgraph_java.extract(
+            java_texts
+        )
+        definitions.extend(java_definitions)
+        calls.extend(java_calls)
+        unparsed.extend(java_unparsed)
+        java_index = callgraph_java.build_index(java_definitions, java_files)
+
     # A qualified name can be defined more than once: a Go package keeps one
     # variant per build tag, and Ruby reopens a class in another file. One node
     # per name, because an edge names a name; the extra definitions are counted
@@ -454,6 +468,10 @@ def build_call_graph(
             from blackbox import callgraph_go
 
             target, reason = callgraph_go.resolve(call, go_index, go_modules or [])
+        elif call.language == "Java":
+            from blackbox import callgraph_java
+
+            target, reason = callgraph_java.resolve(call, java_index)
         elif call.attribute:
             # `obj.method()`: what `obj` is is not known here, and a subclass may
             # answer the same call differently, so this is not an edge - unless
@@ -504,11 +522,16 @@ def build_call_graph(
         "schema": SCHEMA_ID,
         "method": METHOD,
         "stats": {
-            "files_parsed": len(python_texts) + len(ruby_texts or {}) + len(go_texts or {}) - len(unparsed),
+            "files_parsed": len(python_texts)
+            + len(ruby_texts or {})
+            + len(go_texts or {})
+            + len(java_texts or {})
+            - len(unparsed),
             "files_by_language": {
                 "Python": len(python_texts),
                 **({"Ruby": len(ruby_texts)} if ruby_texts else {}),
                 **({"Go": len(go_texts)} if go_texts else {}),
+                **({"Java": len(java_texts)} if java_texts else {}),
             },
             "definitions_by_language": {
                 language: sum(1 for node in nodes if node["language"] == language)

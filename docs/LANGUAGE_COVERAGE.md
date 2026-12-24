@@ -83,6 +83,11 @@ with the labels and counts, and the analysed total unchanged by them.
 
 ## Phase four: the call graph, one language at a time
 
+**Landed: Java.** `blackbox/callgraph_java.py` reads definitions and call sites from the tree-sitter-java parse tree, and `blackbox/callgraph.py` names Java as a language the layer reads. It resolves three shapes and refuses the rest with a named reason: a bare name and `this.m()` inside the class that declares it, a static call on a type the tree defines (same package or named by an import), and `new Type()` when the tree declares a constructor. Refusals: `attribute_call` (the receiver's type is not in the tree), `unknown_class`, `unknown_name`, `super_call`, `constructor_unknown`, `builtin`, `ambiguous_definition`, `unparsed`.
+
+Measured on google/gson at `e44a74a`: 271 files, 5 unparsed, 3,893 definitions, 24,602 call sites, 3,918 resolved edges (15.9%), and 20,684 refusals by reason (13,752 attribute_call, 4,795 unknown_name, 1,333 unknown_class, 782 constructor_unknown, 19 builtin, 3 super_call). Measured on the four Java files in curated-arsenal at `baadd9f`: 418 call sites, 76 resolved (18.2%), 342 refusals. The denominator is the call sites this layer records, and the refusal count is stated beside every percentage for the same reason Ruby's is: a percentage over a denominator that leaves a call style out says more than it knows.
+
+
 The order is decided and is not a proposal: Java, then PHP, then C#, then
 JavaScript and TypeScript, then C and C++. One branch per language, each
 landing on its own and each reversible on its own.
