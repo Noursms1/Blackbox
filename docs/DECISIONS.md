@@ -26,8 +26,18 @@ Status words: **accepted** (the owner decided), **open** (waiting on the owner),
 | 14 | R-001 stays `MEDIUM` and is marked conditional until its commercial justification is established | `tests/test_v122_impact_reach_evidence.py::test_a_level_that_rests_on_unanswered_owner_facts_is_conditional`; artefact field `level_status` | accepted |
 | 15 | The owner-facts JSON store has no locking, so two concurrent runs could overwrite each other's write | stated in `docs/OWNER_FACTS.md`; not fixed | recorded |
 
+| 16 | A baseline is immutable, and its id is the digest of its body, so a baseline edited after it was taken is refused rather than compared | `tests/test_v151_baseline_delta.py::test_a_baseline_edited_after_it_was_taken_is_refused` | accepted (owner, 24 Dec 2026) |
+| 17 | A delta groups by `identity_shape` and never by id; an id that moved because the number of copies changed is `identity_rebased`, not a fix | `tests/test_v151_baseline_delta.py::test_a_shape_already_in_the_baseline_under_another_id_is_identity_rebased` | accepted (owner, 24 Dec 2026) |
+| 18 | An entry may say a finding is new or gone only when the evidence gate holds, and every way it can fail has its own label rather than a weaker verdict | `tests/test_v151_baseline_delta.py` (N1-N5, G1-G5) | accepted (owner, 24 Dec 2026) |
+| 19 | A delta carries no vocabulary of fixed or resolved: presence is what it can establish | `tests/test_v151_baseline_delta.py::test_no_entry_uses_a_verdict_word` | accepted (owner, 24 Dec 2026) |
+| 20 | A delta across two projects, or over a run that did not complete, is refused with exit code 4 rather than compared | `tests/test_v151_baseline_delta.py::test_a_delta_across_two_projects_is_refused`, `::test_a_run_that_did_not_complete_is_refused` | accepted (owner, 24 Dec 2026) |
+| 21 | The analyser digest includes the rule and adapter sources, so a comment edited in a rule module reads as `analysis_changed`; the conservative direction is chosen on purpose | `tests/test_v151_baseline_delta.py::test_adding_a_rule_file_changes_the_analyser_digest` | accepted (owner, 24 Dec 2026) |
+| 22 | The draft's refusal of a comparison across a moved tree root is replaced by the instability rule: identical tree digest and identical analyser with a different result is a defect in the analysis, not a change in the code | `tests/test_v151_baseline_delta.py::test_an_identical_tree_with_a_missing_shape_is_an_instability_not_a_fix`; `docs/BASELINE_AND_DELTA.md` | open (proposed while building, 24 Dec 2026; the owner has not ruled on it) |
+| 23 | A file the collector cannot open is recorded as unreadable and the pass continues, instead of the pass ending | `tests/test_v151_baseline_delta.py::test_a_file_that_cannot_be_read_is_recorded_and_does_not_stop_the_run` | accepted (owner, 24 Dec 2026) |
+
 ## What is not decided here
 
 The probability model's acceptance, the calibration criterion, the owner facts
 themselves, and any change to evidence or risk policy are the owner's. This file
 records what was decided and what proves it; it does not decide anything.
+

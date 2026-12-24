@@ -11,7 +11,17 @@ from blackbox.adapters import default_registry
 from blackbox.compatibility import analyse_compatibility
 from blackbox.detector import detect_file
 from blackbox.graph import build_dependency_graph
-from blackbox.identity import SHAPE_SCHEME
+from blackbox.identity import SHAPE_SCHEME, method_of
+from blackbox.fileoutcome import (
+    ANALYSED,
+    DISCOVERY_ONLY,
+    NOT_ANALYSED,
+    REASON_ANALYSIS_ERROR,
+    REASON_BINARY,
+    REASON_UNKNOWN_LANGUAGE,
+    REASON_UNREADABLE,
+    FileOutcome,
+)
 from blackbox.ledger import identity as ledger_identity
 from blackbox.ledger.fingerprint import compute_fingerprint, legacy_identity_key
 from blackbox.ledger.mapping import (
@@ -55,6 +65,10 @@ class Finding:
     identity_shape: str | None = None
     identity_status: str = "unique"
     identity_occurrences: int = 1
+    # The nearest definition at or above the line, which the shape already uses.
+    # It is kept here too because a delta groups an edit by the place it happened
+    # in, and a shape alone cannot say which definition that was.
+    method: str = ""
 
 
 def default_actor() -> str:
@@ -88,14 +102,30 @@ def _line_at(text: str, line_no: int) -> str:
     return ""
 
 
-def _collect_findings_for_project(
-    project_path: Path,
-) -> tuple[list[Finding], dict[str, dict[str, Any]], dict[str, int], int]:
-    """Return (findings, file_meta_by_path, in_degree_by_path, unmapped_count)."""
+@dataclass
+class Collection:
+    """One collection pass, including what it could not read.
+
+    The findings are what the ledger reconciles; ``outcomes`` is what a later
+    comparison needs, because a finding that is absent from a file nobody read
+    is not a fixed finding. The two travel together so a caller cannot take one
+    and leave the other behind.
+    """
+
+    findings: list[Finding]
+    file_meta: dict[str, dict[str, Any]]
+    in_degree: dict[str, int]
+    unmapped: int
+    outcomes: dict[str, FileOutcome]
+
+
+def collect_with_outcomes(project_path: Path) -> Collection:
+    """Collect every finding, and record what the pass did with every file."""
     registry = default_registry()
     paths = _collect_paths(project_path)
     files: list[FileRecord] = []
     findings: list[Finding] = []
+    outcomes: dict[str, FileOutcome] = {}
     unmapped = 0
     file_meta: dict[str, dict[str, Any]] = {}
     all_deps: list[Any] = []
@@ -108,19 +138,39 @@ def _collect_findings_for_project(
     # First pass: collect file metadata and per-file findings.
     for path in paths:
         relative = path.relative_to(project_path).as_posix()
-        detection = detect_file(path)
-        record = FileRecord(
-            path=relative,
-            extension=str(detection["extension"]),
-            language=str(detection["language"]),
-            category=str(detection["category"]),
-            size_bytes=path.stat().st_size,
-            legacy=bool(detection["legacy"]),
-            binary=bool(detection["binary"]),
-            maturity=str(detection["maturity"]),
-            sha256=sha256_file(path),
-        )
+        try:
+            detection = detect_file(path)
+            record = FileRecord(
+                path=relative,
+                extension=str(detection["extension"]),
+                language=str(detection["language"]),
+                category=str(detection["category"]),
+                size_bytes=path.stat().st_size,
+                legacy=bool(detection["legacy"]),
+                binary=bool(detection["binary"]),
+                maturity=str(detection["maturity"]),
+                sha256=sha256_file(path),
+            )
+        except OSError as exc:
+            # A file that cannot be opened cannot be hashed either, and the pass
+            # used to stop here. It is recorded as unreadable and the run goes
+            # on: one unreadable file is not a tree that cannot be analysed, and
+            # its findings must not be resolved on the strength of it.
+            outcomes[relative] = FileOutcome(
+                path=relative,
+                outcome=NOT_ANALYSED,
+                reason=REASON_UNREADABLE,
+                note=f"{type(exc).__name__}: {exc}"[:200],
+            )
+            continue
         files.append(record)
+        outcome = FileOutcome(
+            path=relative,
+            sha256=record.sha256,
+            language=record.language,
+            maturity=record.maturity,
+        )
+        outcomes[relative] = outcome
         file_meta[relative] = {
             "path": relative,
             "language": record.language,
@@ -165,103 +215,129 @@ def _collect_findings_for_project(
             pass
 
         if record.binary:
+            outcome.outcome = NOT_ANALYSED
+            outcome.reason = REASON_BINARY
             continue
 
         text, error = read_text(path)
         if error is not None or text is None:
+            # A file the reader could not open is recorded as such. Dropping it
+            # silently is what let a reconcile resolve every finding it held.
+            outcome.outcome = NOT_ANALYSED
+            outcome.reason = REASON_UNREADABLE
             continue
+        before = len(findings)
+        try:
 
-        for symbol in extract_symbols(relative, record.language, text):
-            symbols.append({"file": relative, "name": symbol.name, "line": symbol.line})
+            for symbol in extract_symbols(relative, record.language, text):
+                symbols.append({"file": relative, "name": symbol.name, "line": symbol.line})
 
-        # SEC-SECRET in text files (precheck + v0.4 mapping; same pattern).
-        if len(text.encode("utf-8", errors="replace")) <= 1024 * 1024:
-            for sec in iter_secret_findings(text):
-                findings.append(
-                    Finding(
-                        file_path=relative,
-                        reason_code=ReasonCode.SEC_SECRET,
-                        title=get_reason_def(ReasonCode.SEC_SECRET).title,
-                        severity=get_reason_def(ReasonCode.SEC_SECRET).default_severity,
-                        confidence=1.0,
-                        line=sec["line"],
-                        excerpt=sec["excerpt"],  # already redacted
+            # SEC-SECRET in text files (precheck + v0.4 mapping; same pattern).
+            if len(text.encode("utf-8", errors="replace")) <= 1024 * 1024:
+                for sec in iter_secret_findings(text):
+                    findings.append(
+                        Finding(
+                            file_path=relative,
+                            reason_code=ReasonCode.SEC_SECRET,
+                            title=get_reason_def(ReasonCode.SEC_SECRET).title,
+                            severity=get_reason_def(ReasonCode.SEC_SECRET).default_severity,
+                            confidence=1.0,
+                            line=sec["line"],
+                            excerpt=sec["excerpt"],  # already redacted
+                        )
                     )
-                )
 
-        if record.language == "Unknown":
-            continue
-
-        # Compatibility findings -> mapped reason codes.
-        for comp in analyse_compatibility(relative, record.language, text):
-            c = serialise(comp)
-            reason = map_compatibility_finding(c)
-            if reason is None:
-                unmapped += 1
+            if record.language == "Unknown":
                 continue
-            findings.append(
-                Finding(
-                    file_path=relative,
-                    reason_code=reason,
-                    title=str(c["title"]),
-                    severity=get_reason_def(reason).default_severity,
-                    confidence=float(c.get("confidence", 0.82)),
-                    line=(c.get("evidence") or {}).get("line"),
-                    excerpt=str((c.get("evidence") or {}).get("excerpt", "")),
-                )
-            )
+                outcome.outcome = NOT_ANALYSED
+                outcome.reason = REASON_UNKNOWN_LANGUAGE
+                outcome.findings = len(findings) - before
 
-        if record.language in VB6_CODE_LANGUAGES or record.language == "Visual Basic 6 Project":
-            vb6_texts[relative] = text
-            vb6_languages[relative] = record.language
-
-        adapter = registry.resolve(record.language)
-        deps = adapter.extract_dependencies(relative, record.language, text)
-        all_deps.extend(deps)
-
-        rules = adapter.extract_business_rules(relative, record.language, text)
-        for rule in rules:
-            r = serialise(rule)
-            if is_sec_inject_rule(r):
-                excerpt = str((r.get("evidence") or {}).get("excerpt", ""))
-                findings.append(
-                    Finding(
-                        file_path=relative,
-                        reason_code=ReasonCode.SEC_INJECT,
-                        title=get_reason_def(ReasonCode.SEC_INJECT).title,
-                        severity=get_reason_def(ReasonCode.SEC_INJECT).default_severity,
-                        confidence=float(r.get("confidence", 0.55)),
-                        line=(r.get("evidence") or {}).get("line"),
-                        excerpt=redact_secret(excerpt),
-                    )
-                )
-            else:
-                # rule findings are not mapped to ledger reason codes in v0.4
-                unmapped += 1
-
-        # Adapter-specific security findings (v0.7+ Java etc.).
-        extract_security = getattr(adapter, "extract_security_findings", None)
-        if callable(extract_security):
-            try:
-                sec_findings = extract_security(relative, text)
-            except Exception:
-                sec_findings = []
-            for sf in sec_findings:
-                rc = ReasonCode(str(sf.get("reason_code", "")))
-                # Generic secret scanner already covers SEC-SECRET for text files.
-                if rc == ReasonCode.SEC_SECRET:
+            # Compatibility findings -> mapped reason codes.
+            for comp in analyse_compatibility(relative, record.language, text):
+                c = serialise(comp)
+                reason = map_compatibility_finding(c)
+                if reason is None:
+                    unmapped += 1
                     continue
                 findings.append(
                     Finding(
                         file_path=relative,
-                        reason_code=rc,
-                        title=get_reason_def(rc).title,
-                        severity=get_reason_def(rc).default_severity,
-                        confidence=float(sf.get("confidence", 0.8)),
-                        line=sf.get("line"),
-                        excerpt=redact_secret(str(sf.get("excerpt", ""))),
+                        reason_code=reason,
+                        title=str(c["title"]),
+                        severity=get_reason_def(reason).default_severity,
+                        confidence=float(c.get("confidence", 0.82)),
+                        line=(c.get("evidence") or {}).get("line"),
+                        excerpt=str((c.get("evidence") or {}).get("excerpt", "")),
                     )
                 )
+
+            if record.language in VB6_CODE_LANGUAGES or record.language == "Visual Basic 6 Project":
+                vb6_texts[relative] = text
+                vb6_languages[relative] = record.language
+
+            adapter = registry.resolve(record.language)
+            deps = adapter.extract_dependencies(relative, record.language, text)
+            all_deps.extend(deps)
+
+            rules = adapter.extract_business_rules(relative, record.language, text)
+            for rule in rules:
+                r = serialise(rule)
+                if is_sec_inject_rule(r):
+                    excerpt = str((r.get("evidence") or {}).get("excerpt", ""))
+                    findings.append(
+                        Finding(
+                            file_path=relative,
+                            reason_code=ReasonCode.SEC_INJECT,
+                            title=get_reason_def(ReasonCode.SEC_INJECT).title,
+                            severity=get_reason_def(ReasonCode.SEC_INJECT).default_severity,
+                            confidence=float(r.get("confidence", 0.55)),
+                            line=(r.get("evidence") or {}).get("line"),
+                            excerpt=redact_secret(excerpt),
+                        )
+                    )
+                else:
+                    # rule findings are not mapped to ledger reason codes in v0.4
+                    unmapped += 1
+
+            # Adapter-specific security findings (v0.7+ Java etc.).
+            extract_security = getattr(adapter, "extract_security_findings", None)
+            if callable(extract_security):
+                try:
+                    sec_findings = extract_security(relative, text)
+                except Exception:
+                    sec_findings = []
+                for sf in sec_findings:
+                    rc = ReasonCode(str(sf.get("reason_code", "")))
+                    # Generic secret scanner already covers SEC-SECRET for text files.
+                    if rc == ReasonCode.SEC_SECRET:
+                        continue
+                    findings.append(
+                        Finding(
+                            file_path=relative,
+                            reason_code=rc,
+                            title=get_reason_def(rc).title,
+                            severity=get_reason_def(rc).default_severity,
+                            confidence=float(sf.get("confidence", 0.8)),
+                            line=sf.get("line"),
+                            excerpt=redact_secret(str(sf.get("excerpt", ""))),
+                        )
+                    )
+
+        except Exception as exc:  # noqa: BLE001 - one bad file must not stop the run
+            # The file was read and the analysis did not finish. What it
+            # produced before the failure is kept and the file is marked
+            # partial, so a comparison cannot read its silence as a fix.
+            outcome.partial = True
+            outcome.reason = REASON_ANALYSIS_ERROR
+            outcome.note = f"{type(exc).__name__}: {exc}"[:200]
+        if outcome.partial:
+            outcome.outcome = ANALYSED
+        elif not outcome.reason:
+            outcome.outcome = (
+                DISCOVERY_ONLY if record.maturity == "discovery-only" else ANALYSED
+            )
+        outcome.findings = len(findings) - before
 
     # Graph / centrality / cycles.
     if vb6_texts:
@@ -323,8 +399,37 @@ def _collect_findings_for_project(
     # `blackbox.identity`, the same one the report uses.
     ledger_identity.assign(findings, symbols)
     ledger_identity.unique_or_raise(findings)
+    for finding in findings:
+        finding.method = method_of(
+            {"file": finding.file_path, "line": finding.line}, symbols
+        )
 
-    return findings, file_meta, in_degree, unmapped
+    return Collection(
+        findings=findings,
+        file_meta=file_meta,
+        in_degree=in_degree,
+        unmapped=unmapped,
+        outcomes=outcomes,
+    )
+
+
+def _collect_findings_for_project(
+    project_path: Path,
+) -> tuple[list[Finding], dict[str, dict[str, Any]], dict[str, int], int]:
+    """Return (findings, file_meta_by_path, in_degree_by_path, unmapped_count).
+
+    Kept as the four-tuple the existing callers read, so the contract does not
+    move under them; anything that needs the per-file outcomes asks
+    ``collect_with_outcomes`` directly.
+    """
+
+    collection = collect_with_outcomes(project_path)
+    return (
+        collection.findings,
+        collection.file_meta,
+        collection.in_degree,
+        collection.unmapped,
+    )
 
 
 def _detect_cycles(graph: dict[str, Any]) -> list[list[str]]:
@@ -552,7 +657,11 @@ def reconcile_ledger(
     clock = clock or (lambda: __import__("blackbox.storage", fromlist=["utc_now"]).utc_now())
     now = clock()
 
-    findings, file_meta, in_degree, unmapped = _collect_findings_for_project(project_path)
+    collection = collect_with_outcomes(project_path)
+    findings = collection.findings
+    file_meta = collection.file_meta
+    in_degree = collection.in_degree
+    unmapped = collection.unmapped
 
     # The identity is already settled, in _collect_findings_for_project. One
     # finding, one key: a shape that occurs more than once carries its place, so
@@ -579,6 +688,13 @@ def reconcile_ledger(
         "ledger_rekeyed": 0,
         "identity_ambiguous": sum(1 for finding in findings if finding.identity_status != "unique"),
         "unmapped_findings": unmapped,
+        # What this pass could not read, said out loud. Without these two the
+        # ledger resolves the findings of a file it never opened and reports the
+        # same counters as a clean run.
+        "ledger_unreadable": sum(
+            1 for outcome in collection.outcomes.values() if outcome.reason == REASON_UNREADABLE
+        ),
+        "ledger_partial": sum(1 for outcome in collection.outcomes.values() if outcome.partial),
     }
     # Rows written by the previous identity rule are re-keyed before anything is
     # read as new or resolved, so an upgrade is not a false delta.
@@ -855,3 +971,4 @@ def reconcile_scan_ledger(
             except Exception:
                 pass
         raise
+

@@ -1,0 +1,425 @@
+"""One analysis, frozen: the analyser, the tree, the items, and what was not read.
+
+A baseline answers two questions about a moment: what did this analyser find in
+this tree, and what did it not read? It is the second question that makes a delta
+honest, because a finding that is absent from a file nobody read is not a fixed
+finding.
+
+Three parts, and nothing else, because a delta can attribute a difference to the
+code only when it knows the other two:
+
+- the analyser: version, identity scheme, adapters, a digest of the rule and
+  adapter sources, and the input budget, as one ``analyser_digest``;
+- the tree: ``tree_digest`` over the files this analysis listed, as sorted
+  (path, sha256) pairs - the construction ``blackbox.record.project_digest``
+  already uses, over the analysed set rather than the directory;
+- the items and the files: every finding's shape and id beside its place, and
+  every file's outcome beside whether it was read whole.
+
+A baseline is immutable. ``load`` verifies the id against the body it carries,
+so a baseline edited by hand is refused rather than compared, and there is no
+update path at all: a wrong baseline is replaced by a new one under a new name.
+
+The item set is one collection with one id space. ``from_tree`` takes the
+ledger's collected findings, where ``unique_or_raise`` already guarantees one id
+per item. ``from_report`` takes the report's finding rows, which carry the shape
+the report computed; a row without a shape cannot be grouped and is counted in
+``limits['items_without_shape']`` rather than silently dropped.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any, Iterable, Mapping
+
+from blackbox.analysis_identity import AnalyserIdentity, describe
+from blackbox.fileoutcome import (
+    ANALYSED,
+    classify,
+    DISCOVERY_ONLY,
+    NOT_ANALYSED,
+    REASON_ANALYSIS_ERROR,
+    REASON_BINARY,
+    REASON_UNKNOWN_LANGUAGE,
+    REASON_UNREADABLE,
+    FileOutcome,
+)
+
+SCHEMA = "blackbox.baseline.v1"
+
+
+def _canonical(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+
+
+def _digest(value: Any) -> str:
+    return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()[:16]
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+@dataclass
+class BaselineItem:
+    """One finding, as the baseline remembers it."""
+
+    shape: str
+    identifier: str
+    identity_status: str = "unique"
+    identity_occurrences: int = 1
+    reason_code: str = ""
+    title: str = ""
+    severity: str = ""
+    file: str = ""
+    line: int | None = None
+    method: str = ""
+    excerpt: str = ""
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "shape": self.shape,
+            "id": self.identifier,
+            "identity_status": self.identity_status,
+            "identity_occurrences": self.identity_occurrences,
+            "reason_code": self.reason_code,
+            "title": self.title,
+            "severity": self.severity,
+            "file": self.file,
+            "line": self.line,
+            "method": self.method,
+            "excerpt": self.excerpt,
+        }
+
+    @classmethod
+    def from_dict(cls, row: Mapping[str, Any]) -> "BaselineItem":
+        line = row.get("line")
+        return cls(
+            shape=str(row.get("shape") or ""),
+            identifier=str(row.get("id") or ""),
+            identity_status=str(row.get("identity_status") or "unique"),
+            identity_occurrences=int(row.get("identity_occurrences") or 1),
+            reason_code=str(row.get("reason_code") or ""),
+            title=str(row.get("title") or ""),
+            severity=str(row.get("severity") or ""),
+            file=str(row.get("file") or ""),
+            line=int(line) if isinstance(line, int) else None,
+            method=str(row.get("method") or ""),
+            excerpt=str(row.get("excerpt") or ""),
+        )
+
+    def sort_key(self) -> tuple[Any, ...]:
+        return (self.file, self.line if self.line is not None else -1, self.shape)
+
+
+@dataclass
+class Baseline:
+    project: str
+    source: str
+    tree_digest: str
+    analyser: dict[str, Any]
+    files: dict[str, FileOutcome]
+    items: list[BaselineItem]
+    coverage: dict[str, Any] = field(default_factory=dict)
+    limits: dict[str, Any] = field(default_factory=dict)
+    name: str = ""
+    scheme: str = SCHEMA
+    created_at: str = ""
+
+    # -- identity ---------------------------------------------------------
+
+    def body(self) -> dict[str, Any]:
+        """Everything the id covers. The timestamp is deliberately outside it."""
+
+        return {
+            "schema": self.scheme,
+            "name": self.name,
+            "project": self.project,
+            "source": self.source,
+            "tree_digest": self.tree_digest,
+            "analyser": self.analyser,
+            "files": [self.files[path].as_dict() for path in sorted(self.files)],
+            "items": [item.as_dict() for item in sorted(self.items, key=lambda i: i.sort_key())],
+            "coverage": self.coverage,
+            "limits": self.limits,
+        }
+
+    @property
+    def id(self) -> str:
+        return _digest(self.body())
+
+    def document(self) -> dict[str, Any]:
+        document = self.body()
+        document["created_at"] = self.created_at or utc_now()
+        document["baseline_id"] = self.id
+        return document
+
+    @classmethod
+    def load(cls, document: Mapping[str, Any]) -> "Baseline":
+        """Read a baseline, and refuse one whose id does not match its body."""
+
+        declared = str(document.get("baseline_id") or "")
+        baseline = cls(
+            project=str(document.get("project") or ""),
+            source=str(document.get("source") or ""),
+            tree_digest=str(document.get("tree_digest") or ""),
+            analyser=dict(document.get("analyser") or {}),
+            files={
+                str(row.get("path") or ""): FileOutcome.from_dict(row)
+                for row in document.get("files") or []
+            },
+            items=[BaselineItem.from_dict(row) for row in document.get("items") or []],
+            coverage=dict(document.get("coverage") or {}),
+            limits=dict(document.get("limits") or {}),
+            name=str(document.get("name") or ""),
+            scheme=str(document.get("schema") or SCHEMA),
+            created_at=str(document.get("created_at") or ""),
+        )
+        if baseline.scheme != SCHEMA:
+            raise ValueError(f"unknown baseline schema: {baseline.scheme}")
+        if declared and declared != baseline.id:
+            raise ValueError(
+                "baseline_id does not match the body it was read with: the baseline "
+                "was edited after it was taken"
+            )
+        return baseline
+
+    # -- indexes ----------------------------------------------------------
+
+    def by_shape(self) -> dict[str, list[BaselineItem]]:
+        index: dict[str, list[BaselineItem]] = {}
+        for item in self.items:
+            if not item.shape:
+                continue
+            index.setdefault(item.shape, []).append(item)
+        for members in index.values():
+            members.sort(key=lambda item: item.sort_key())
+        return index
+
+    def paths(self) -> set[str]:
+        return set(self.files)
+
+    @property
+    def analyser_digest(self) -> str:
+        return str((self.analyser or {}).get("digest") or "")
+
+    @property
+    def complete(self) -> bool:
+        """Whether this run read everything it listed, whole.
+
+        A run that did not is still a valid baseline - its gaps are recorded -
+        but no delta may present a comparison against it as complete.
+        """
+
+        if not self.limits.get("run_complete", True):
+            return False
+        return not (
+            self.coverage.get("not_analysed")
+            or self.coverage.get("partial")
+            or self.coverage.get("truncated")
+        )
+
+    def summary(self) -> dict[str, Any]:
+        return {
+            "baseline_id": self.id,
+            "name": self.name,
+            "project": self.project,
+            "source": self.source,
+            "tree_digest": self.tree_digest,
+            "analyser_digest": self.analyser_digest,
+            "items": len(self.items),
+            "files": len(self.files),
+            "complete": self.complete,
+            "coverage": dict(self.coverage),
+        }
+
+
+def _coverage_of(files: Mapping[str, FileOutcome], items: Iterable[BaselineItem]) -> dict[str, Any]:
+    reasons: dict[str, int] = {}
+    counts = {ANALYSED: 0, DISCOVERY_ONLY: 0, NOT_ANALYSED: 0}
+    partial = truncated = 0
+    for outcome in files.values():
+        counts[outcome.outcome] = counts.get(outcome.outcome, 0) + 1
+        if outcome.reason:
+            reasons[outcome.reason] = reasons.get(outcome.reason, 0) + 1
+        partial += 1 if outcome.partial else 0
+        truncated += 1 if outcome.truncated else 0
+    return {
+        "files_total": len(files),
+        "analysed": counts.get(ANALYSED, 0),
+        "discovery_only": counts.get(DISCOVERY_ONLY, 0),
+        "not_analysed": counts.get(NOT_ANALYSED, 0),
+        "partial": partial,
+        "truncated": truncated,
+        "reasons": dict(sorted(reasons.items())),
+        "items": len(list(items)),
+    }
+
+
+def _tree_digest(files: Mapping[str, FileOutcome]) -> str:
+    pairs = [(path, files[path].sha256) for path in sorted(files)]
+    return _digest(pairs)
+
+
+def _item_from_finding(finding: Any) -> BaselineItem:
+    severity = getattr(finding, "severity", None)
+    line = getattr(finding, "line", None)
+    reason_code = getattr(finding, "reason_code", "")
+    return BaselineItem(
+        shape=str(getattr(finding, "identity_shape", "") or ""),
+        identifier=str(getattr(finding, "fingerprint", "") or ""),
+        identity_status=str(getattr(finding, "identity_status", "unique") or "unique"),
+        identity_occurrences=int(getattr(finding, "identity_occurrences", 1) or 1),
+        reason_code=str(getattr(reason_code, "value", reason_code) or ""),
+        title=str(getattr(finding, "title", "") or ""),
+        severity="" if severity is None else str(severity),
+        file=str(getattr(finding, "file_path", "") or ""),
+        line=line if isinstance(line, int) else None,
+        method=str(getattr(finding, "method", "") or ""),
+        excerpt=str(getattr(finding, "excerpt", "") or ""),
+    )
+
+
+def from_tree(
+    path: Path | str,
+    *,
+    project: str = "",
+    name: str = "",
+    analyser: AnalyserIdentity | None = None,
+) -> Baseline:
+    """Analyse a tree and freeze the result.
+
+    The analysis is the ledger's own collector, so an id here is the id of the
+    row the ledger tracks: a delta and a ledger item cannot disagree about which
+    finding they mean.
+    """
+
+    root = Path(path).resolve()
+    if not root.is_dir():
+        raise FileNotFoundError(f"project path is not a directory: {root}")
+    from blackbox.ledger.engine import collect_with_outcomes
+
+    collection = collect_with_outcomes(root)
+    items = [_item_from_finding(finding) for finding in collection.findings]
+    files = dict(collection.outcomes)
+    identity = analyser or describe()
+    baseline = Baseline(
+        project=project or root.name,
+        source="tree",
+        tree_digest=_tree_digest(files),
+        analyser=identity.as_dict(),
+        files=files,
+        items=items,
+        coverage=_coverage_of(files, items),
+        limits={
+            "run_complete": True,
+            "excerpts": True,
+            "severity_kind": "index",
+            "items_without_shape": sum(1 for item in items if not item.shape),
+            "unmapped_findings": collection.unmapped,
+        },
+        name=name,
+    )
+    return baseline
+
+
+def from_report(
+    document: Mapping[str, Any],
+    *,
+    project: str = "",
+    name: str = "",
+    analyser: AnalyserIdentity | None = None,
+) -> Baseline:
+    """Freeze a ``report.json`` that was produced by a run whose ledger was not used.
+
+    A report row carries the shape the report computed, so the items are
+    comparable with a tree baseline of the same analyser. It does not carry the
+    excerpt or the enclosing method, and the baseline says so in ``limits``
+    rather than inventing them.
+    """
+
+    files: dict[str, FileOutcome] = {}
+    errors = {str(row.get("path") or "") for row in document.get("analysis_errors") or []}
+    unreadable = {str(row.get("path") or "") for row in document.get("unreadable_files") or []}
+    truncated = {str(row.get("path") or "") for row in document.get("truncated_files") or []}
+
+    for row in document.get("files") or []:
+        path = str(row.get("path") or "")
+        if not path:
+            continue
+        language = str(row.get("language") or "")
+        maturity = str(row.get("maturity") or "")
+        binary = bool(row.get("binary"))
+        outcome, reason = classify(
+            binary=binary,
+            language=language,
+            maturity=maturity,
+            unreadable=path in unreadable,
+            errored=path in errors,
+        )
+        files[path] = FileOutcome(
+            path=path,
+            sha256=str(row.get("sha256") or ""),
+            language=language,
+            maturity=maturity,
+            outcome=outcome,
+            reason=reason,
+            partial=path in errors,
+            truncated=path in truncated,
+        )
+
+    items: list[BaselineItem] = []
+    without_shape = 0
+    for row in document.get("findings") or []:
+        shape = str(row.get("fingerprint") or "")
+        if not shape:
+            without_shape += 1
+            continue
+        line = row.get("line")
+        items.append(
+            BaselineItem(
+                shape=shape,
+                identifier=str(row.get("stable_id") or shape),
+                identity_status=str(row.get("identity_status") or "unique"),
+                identity_occurrences=int(row.get("identity_occurrences") or 1),
+                reason_code=str(row.get("category") or row.get("source") or ""),
+                title=str(row.get("title") or ""),
+                severity=str(row.get("severity") or ""),
+                file=str(row.get("file") or ""),
+                line=line if isinstance(line, int) else None,
+            )
+        )
+    for item in items:
+        if item.file in files:
+            files[item.file].findings += 1
+
+    product = str((document.get("product") or {}).get("version") or "")
+    identity = analyser or describe()
+    if product and identity.product != product:
+        # A report from another engine is compared only with that engine's own
+        # description: the digest must describe the analyser that produced it.
+        raise ValueError(
+            f"report was produced by BLACKBOX {product}, this process is {identity.product}: "
+            "describe the analyser that produced the report before taking a baseline from it"
+        )
+    baseline = Baseline(
+        project=project or str((document.get("analysis") or {}).get("project_path") or "") or "",
+        source="report",
+        tree_digest=_tree_digest(files),
+        analyser=identity.as_dict(),
+        files=files,
+        items=items,
+        coverage=_coverage_of(files, items),
+        limits={
+            "run_complete": True,
+            "excerpts": False,
+            "severity_kind": "label",
+            "items_without_shape": without_shape,
+        },
+        name=name,
+    )
+    return baseline
