@@ -159,3 +159,136 @@ def test_an_adapter_that_raises_leaves_a_partial_outcome(tmp_path: Path, monkeyp
     assert outcome.read_whole is False
 
 
+# ==== SECTION P3:
+
+from blackbox.baseline import (
+    Baseline,
+    BaselineItem,
+    SCHEMA,
+    _coverage_of,
+    _tree_digest,
+)
+from blackbox.fileoutcome import FileOutcome
+
+
+def file_outcome(
+    path: str,
+    *,
+    sha: str = "",
+    outcome: str = ANALYSED,
+    reason: str = "",
+    partial: bool = False,
+    truncated: bool = False,
+    language: str = "Python",
+    maturity: str = "heuristic",
+) -> FileOutcome:
+    return FileOutcome(
+        path=path,
+        sha256=sha or f"sha-of-{path}",
+        language=language,
+        maturity=maturity,
+        outcome=outcome,
+        reason=reason,
+        partial=partial,
+        truncated=truncated,
+    )
+
+
+def item(
+    shape: str,
+    *,
+    identifier: str = "",
+    file: str = "app.py",
+    line: int = 10,
+    method: str = "main",
+    severity: str = "3",
+    status: str = "unique",
+    occurrences: int = 1,
+    excerpt: str = "x = 1",
+    title: str = "Hardcoded value",
+    reason_code: str = "SEC-SECRET",
+) -> BaselineItem:
+    return BaselineItem(
+        shape=shape,
+        identifier=identifier or shape,
+        identity_status=status,
+        identity_occurrences=occurrences,
+        reason_code=reason_code,
+        title=title,
+        severity=severity,
+        file=file,
+        line=line,
+        method=method,
+        excerpt=excerpt,
+    )
+
+
+def snapshot(
+    *,
+    items: tuple[BaselineItem, ...] = (),
+    files: dict[str, FileOutcome] | None = None,
+    project: str = "proj",
+    analyser: str = "analyser-A",
+    name: str = "snapshot",
+    run_complete: bool = True,
+    excerpts: bool = True,
+    severity_kind: str = "index",
+) -> Baseline:
+    outcomes = dict(files or {})
+    for entry in items:
+        outcomes.setdefault(entry.file, file_outcome(entry.file))
+    if not outcomes:
+        outcomes["app.py"] = file_outcome("app.py")
+    return Baseline(
+        project=project,
+        source="tree",
+        tree_digest=_tree_digest(outcomes),
+        analyser={"digest": analyser, "product": __version__},
+        files=outcomes,
+        items=list(items),
+        coverage=_coverage_of(outcomes, items),
+        limits={
+            "run_complete": run_complete,
+            "excerpts": excerpts,
+            "severity_kind": severity_kind,
+        },
+        name=name,
+    )
+
+
+def test_a_baseline_round_trips_through_its_document():
+    original = snapshot(items=(item("shape-a"),))
+    loaded = Baseline.load(json.loads(json.dumps(original.document())))
+    assert loaded.id == original.id
+    assert loaded.items[0].shape == "shape-a"
+    assert loaded.document()["schema"] == SCHEMA
+
+
+def test_a_baseline_edited_after_it_was_taken_is_refused():
+    document = snapshot(items=(item("shape-a"),)).document()
+    document["items"][0]["line"] = 99
+    with pytest.raises(ValueError, match="edited after it was taken"):
+        Baseline.load(document)
+
+
+def test_the_timestamp_is_outside_the_id():
+    original = snapshot(items=(item("shape-a"),))
+    document = original.document()
+    document["created_at"] = "2030-01-01T00:00:00+00:00"
+    assert document["baseline_id"] == original.id
+
+
+def test_a_run_with_a_file_it_could_not_read_is_not_complete():
+    baseline = snapshot(
+        files={
+            "app.py": file_outcome("app.py"),
+            "bad.py": file_outcome(
+                "bad.py", outcome=NOT_ANALYSED, reason=REASON_UNREADABLE
+            ),
+        }
+    )
+    assert baseline.complete is False
+    assert baseline.coverage["not_analysed"] == 1
+    assert baseline.coverage["reasons"][REASON_UNREADABLE] == 1
+
+
