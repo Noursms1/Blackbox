@@ -1,0 +1,76 @@
+# P1's gate: five fixtures in a container, five records, one summary.
+#
+# A separate workflow on purpose. A fork bomb and an OOM kill run here, and they
+# must not be able to take the test suite down with them: separate workflow,
+# separate runner, separate timeout.
+#
+# The control proven here is the container's network mode. A GitHub-hosted
+# runner has open egress at the host level, so a clean egress record says
+# nothing about the host. The host-level constraint - disposable, no secrets,
+# egress closed, digest-pinned image, VM or microVM for untrusted client code -
+# applies when real imported code arrives, and is not established by this run.
+
+name: exec-gate
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "blackbox/exec/**"
+      - "exec/**"
+      - ".github/workflows/exec-gate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install the engine
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Pin the base by digest and build the attempt image
+        id: image
+        run: |
+          set -euo pipefail
+          docker pull python:3.11-slim-bookworm
+          BASE_DIGEST="$(docker inspect --format '{{index .RepoDigests 0}}' python:3.11-slim-bookworm | cut -d@ -f2)"
+          echo "base digest: $BASE_DIGEST"
+          docker build --build-arg BASE_DIGEST="$BASE_DIGEST" -t blackbox/attempt:gate exec
+          IMAGE_DIGEST="$(docker inspect --format '{{index .RepoDigests 0}}' blackbox/attempt:gate || true)"
+          if [ -z "$IMAGE_DIGEST" ]; then
+            IMAGE_DIGEST="local-image-id:$(docker inspect --format '{{.Id}}' blackbox/attempt:gate)"
+          fi
+          echo "image digest: $IMAGE_DIGEST"
+          echo "digest=$IMAGE_DIGEST" >> "$GITHUB_OUTPUT"
+
+      - name: Run the five fixtures
+        id: gate
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/records"
+          python -m blackbox.exec.gate \
+            --image blackbox/attempt:gate \
+            --image-digest "${{ steps.image.outputs.digest }}" \
+            --records "$RUNNER_TEMP/records" \
+            --host-egress open \
+            --base-sha "${{ github.sha }}"
+          cat "$RUNNER_TEMP/records/gate.json" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the five records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: exec-gate-records
+          path: ${{ runner.temp }}/records
+          retention-days: 30
