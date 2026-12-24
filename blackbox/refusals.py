@@ -107,7 +107,7 @@ def analyse_refusals(
             for line, name in _enclosing(tree).items()
         }
 
-        def add(node: ast.AST, kind: str) -> None:
+        def add(node: ast.AST, kind: str, supplied_party: str | None = None) -> None:
             sentence = _sentence_of(node)
             if sentence is None:
                 return
@@ -133,18 +133,24 @@ def analyse_refusals(
                     "names_a_party": bool(named),
                     "party_words": named,
                     "party": _party_for(module, guard_modules, scope_modules),
+                    # The structural half: a refusal type that requires a party is
+                    # given one at the site that raises it, and that is a stronger
+                    # fact than any reading of the sentence's words.
+                    "party_supplied_by_raiser": supplied_party is not None,
+                    "party_supplied": supplied_party,
                 }
             )
 
         for node in ast.walk(tree):
             if isinstance(node, ast.Raise) and node.exc is not None:
+                supplied = _supplied_party(node.exc)
                 for inner in ast.walk(node.exc):
                     if isinstance(inner, ast.Constant) and isinstance(inner.value, str):
-                        add(inner, "raised")
+                        add(inner, "raised", supplied)
                     elif isinstance(inner, ast.Dict):
                         for key, value in zip(inner.keys, inner.values):
                             if isinstance(key, ast.Constant) and str(key.value) in REASON_KEYS:
-                                add(value, "raised")
+                                add(value, "raised", supplied)
             elif isinstance(node, ast.Dict):
                 for key, value in zip(node.keys, node.values):
                     if isinstance(key, ast.Constant) and str(key.value) in REASON_KEYS:
@@ -176,6 +182,9 @@ def analyse_refusals(
             "attributed_by_module": sum(
                 1 for row in rows if row["party"] != "not stated by the module"
             ),
+            "party_supplied_by_the_raiser": sum(
+                1 for row in rows if row["party_supplied_by_raiser"]
+            ),
             "python_files_unparsed": len(errors),
         },
         "rows": rows,
@@ -190,11 +199,39 @@ def analyse_refusals(
             "it means. A sentence naming a party it did not refuse is reported the "
             "same way as one that names the right party, and the words are listed "
             "so the reader can see which.",
+            "A party supplied by the raiser is read from the party= keyword of the "
+            "raise and named by the constant it is set to. It is a fact about the "
+            "code, not about the sentence: the sentence may still name no party in "
+            "its words, and both counts are reported so neither is read as the other.",
             "The party is attributed from the emitting module only when the caller "
             "names the modules that stand for the guard and the program's scope; "
             "otherwise every row says 'not stated by the module'.",
         ],
     }
+
+
+def _supplied_party(exc: ast.AST) -> str | None:
+    """The party a raise site supplies, when the refusal type asks for one.
+
+    A refusal type that cannot be constructed without a party makes the raiser
+    say which party refused. That is read here from the keyword itself, and the
+    constant's name is lowercased to the value it carries (`PROGRAM_SCOPE` is
+    `program_scope`). A value that is not a plain constant name is reported as
+    supplied but unnamed, rather than guessed at.
+    """
+
+    if not isinstance(exc, ast.Call):
+        return None
+    for keyword in exc.keywords:
+        if keyword.arg != "party":
+            continue
+        value = keyword.value
+        if isinstance(value, ast.Name):
+            return value.id.lower()
+        if isinstance(value, ast.Attribute):
+            return value.attr.lower()
+        return "supplied, not a named constant"
+    return None
 
 
 def _party_for(

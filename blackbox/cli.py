@@ -1271,6 +1271,7 @@ def _run_refusals(argv: list[str]) -> int:
     print(f"Name no party: {stats['not_naming_a_party']}")
     print(f"Attributed by their module: {stats['attributed_by_module']}")
     print(f"Emitted by more than one module: {stats['sentences_emitted_by_more_than_one_module']}")
+    print(f"Party supplied by the raiser: {stats.get('party_supplied_by_the_raiser', 0)}")
     print("")
     for row in section["rows"]:
         if row["party"] == "not stated by the module":
