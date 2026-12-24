@@ -207,80 +207,87 @@
   },
   "compatibility": [],
   "coverage": {
-    "analysis_errors": 0,
-    "checks_not_run": [
-      "behavioural equivalence, no runtime was executed",
-      "accuracy measurement, no ground-truth corpus exists"
-    ],
-    "checks_run": [
-      "language and file inventory",
-      "symbols and dependency extraction where an adapter exists",
-      "compatibility signatures",
-      "risk assessment over the above"
-    ],
-    "compatibility_rules": {
-      "limited": [
-        {
-          "files": 1,
-          "language": "COBOL"
-        },
-        {
-          "files": 2,
-          "language": "Classic ASP"
-        },
-        {
-          "files": 1,
-          "language": "Delphi / Object Pascal"
-        },
-        {
-          "files": 1,
-          "language": "Delphi Project"
-        },
-        {
-          "files": 1,
-          "language": "JSON"
-        },
-        {
-          "files": 3,
-          "language": "Markdown"
-        },
-        {
-          "files": 1,
-          "language": "Visual FoxPro"
-        }
-      ],
-      "note": "Compatibility rules are written for Visual Basic 6 source, forms and project files. Every other language is only checked by the language-agnostic signatures (ADO/COM, 32-bit assumptions, legacy encodings, older .NET targets). A zero count for a language listed under limited or uncovered is a gap in the rule set, not evidence that the code is compatible.",
-      "targeted": [
-        {
-          "files": 1,
-          "language": "Visual Basic 6 Form"
-        },
-        {
-          "files": 1,
-          "language": "Visual Basic 6 Module"
-        }
-      ],
-      "uncovered": [
-        {
-          "files": 3,
-          "language": "Unknown"
-        }
-      ]
-    },
-    "coverage_percent": 75.0,
+    "files_total": 16,
     "files_analysed": 12,
     "files_discovery_only": 1,
+    "files_discovery_only_by_label": {
+      "Fortran": 1
+    },
+    "discovery_only_by_language": {
+      "Fortran": 1
+    },
+    "discovery_only_note": "Counted and not analysed: these files were read, identified and counted, and they sit outside the analysed total above. Nothing was checked in them, so a zero for one of these languages is a statement about the tool, not about the code.",
     "files_not_analysed": 3,
-    "files_total": 16,
+    "unknown_format": 3,
+    "coverage_percent": 75.0,
     "not_analysed_by_extension": {
       ".csv": 3
     },
     "not_analysed_reasons": {
       ".csv": "no analyser is registered for this extension"
     },
+    "unreadable": 0,
     "truncated": 0,
-    "unknown_format": 3,
-    "unreadable": 0
+    "analysis_errors": 0,
+    "compatibility_rules": {
+      "targeted": [
+        {
+          "language": "Visual Basic 6 Form",
+          "files": 1
+        },
+        {
+          "language": "Visual Basic 6 Module",
+          "files": 1
+        }
+      ],
+      "limited": [
+        {
+          "language": "COBOL",
+          "files": 1
+        },
+        {
+          "language": "Classic ASP",
+          "files": 2
+        },
+        {
+          "language": "Delphi / Object Pascal",
+          "files": 1
+        },
+        {
+          "language": "Delphi Project",
+          "files": 1
+        },
+        {
+          "language": "JSON",
+          "files": 1
+        },
+        {
+          "language": "Markdown",
+          "files": 3
+        },
+        {
+          "language": "Visual FoxPro",
+          "files": 1
+        }
+      ],
+      "uncovered": [
+        {
+          "language": "Unknown",
+          "files": 3
+        }
+      ],
+      "note": "Compatibility rules are written for Visual Basic 6 source, forms and project files. Every other language is only checked by the language-agnostic signatures (ADO/COM, 32-bit assumptions, legacy encodings, older .NET targets). A zero count for a language listed under limited or uncovered is a gap in the rule set, not evidence that the code is compatible."
+    },
+    "checks_run": [
+      "language and file inventory",
+      "symbols and dependency extraction where an adapter exists",
+      "compatibility signatures",
+      "risk assessment over the above"
+    ],
+    "checks_not_run": [
+      "behavioural equivalence, no runtime was executed",
+      "accuracy measurement, no ground-truth corpus exists"
+    ]
   },
   "criteria_status": [
     {

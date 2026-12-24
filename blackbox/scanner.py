@@ -303,10 +303,10 @@ def analyse_project(
                 analyse_compatibility(relative, record.language, text)
             )
             if record.maturity == "discovery-only":
-                # The file was read and its language identified, and no rule
-                # analyses it. Counting it as analysed would claim coverage that
-                # does not exist.
-                discovery_only_files += 1
+                # Counted by label at the end of the walk, not here: a
+                # discovery-only binary never reaches this line, and counting
+                # the label in two buckets made one number understate the other.
+                pass
             else:
                 analysed_files += 1
                 analysed_languages[record.language] += 1
@@ -640,6 +640,16 @@ def analyse_project(
     language_counts = Counter(item.language for item in files)
     maturity_counts = Counter(item.maturity for item in files)
 
+    # One count per label, whatever the bytes: a discovery-only language is
+    # counted and not analysed whether its files are text or binary, and the
+    # analysed total never includes it.
+    discovery_only_by_label = dict(
+        Counter(
+            item.language for item in files if item.maturity == "discovery-only"
+        ).most_common()
+    )
+    discovery_only_files = sum(discovery_only_by_label.values())
+
     report = {
         "product": {
             "name": "BLACKBOX",
@@ -725,6 +735,23 @@ def analyse_project(
             "files_total": len(files),
             "files_analysed": analysed_files,
             "files_discovery_only": discovery_only_files,
+            "files_discovery_only_by_label": discovery_only_by_label,
+            # Which labels were counted and not analysed, with their counts. A
+            # bare total leaves the reader to guess whether a language they care
+            # about is inside it; this names them, and says where they sit.
+            "discovery_only_by_language": dict(
+                Counter(
+                    item.language
+                    for item in files
+                    if item.maturity == "discovery-only"
+                ).most_common()
+            ),
+            "discovery_only_note": (
+                "Counted and not analysed: these files were read, identified "
+                "and counted, and they sit outside the analysed total above. "
+                "Nothing was checked in them, so a zero for one of these "
+                "languages is a statement about the tool, not about the code."
+            ),
             "files_not_analysed": len(files) - analysed_files - discovery_only_files,
             "unknown_format": sum(1 for item in files if item.language == "Unknown"),
             "coverage_percent": round(
@@ -785,7 +812,7 @@ def analyse_project(
         sniffed=sniffed,
         coverage=report["coverage"],
     )
-    report["adapter_limits"] = adapter_limits(files, analysed_languages)
+    report["adapter_limits"] = adapter_limits(files, analysed_languages, registry)
     report["pipeline"] = [
         {"stage": stage, "status": status, "what_it_produces": produces}
         for stage, status, produces in PIPELINE

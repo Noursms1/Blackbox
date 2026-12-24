@@ -13,6 +13,14 @@ class LanguageAdapter(ABC):
     id: str = "base"
     name: str = "Base Adapter"
     maturity: str = "heuristic"
+    # The parser that reads this language, when one does. Empty means the
+    # adapter answers from patterns, and the report says so beside the count.
+    parser: str = ""
+
+    def parser_for(self, language: str) -> str:
+        """The grammar that read this language, for the report to name."""
+
+        return self.parser
 
     @abstractmethod
     def supports(self, language: str) -> bool:
