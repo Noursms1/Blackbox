@@ -1,1 +1,153 @@
-{"first_run": true, "note": "no previous report was available, so nothing was compared"}
+{
+  "schema": "blackbox.compare.v1",
+  "findings": {
+    "before": 461,
+    "after": 463,
+    "added": [
+      "F-0462",
+      "F-0463"
+    ],
+    "removed": [],
+    "changed": [
+      {
+        "kind": "finding",
+        "key": "F-0387",
+        "file": "tests/test_offline_tool_controls.py",
+        "line": 18,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0388",
+        "file": "tests/test_receipt.py",
+        "line": 151,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0389",
+        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
+        "line": 862,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0390",
+        "file": "harness/intent/src/com/pct/intentharness/ResultsProvider.java",
+        "line": 34,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0392",
+        "file": "tests/fixtures/taint_flow/flow.py",
+        "line": 24,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0393",
+        "file": "tests/fixtures/taint_flow/safe.py",
+        "line": 16,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0394",
+        "file": "data/scripts/taint_flow.py",
+        "line": 4,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0395",
+        "file": "tests/test_build_audit_tools.py",
+        "line": 159,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      }
+    ]
+  },
+  "risks": {
+    "before": 26,
+    "after": 26,
+    "changed": []
+  },
+  "gate": {
+    "passed": true,
+    "unexplained": 0,
+    "explained": 8,
+    "note": "a movement with no evidence change fails the gate; a movement whose evidence changed is reported and passes"
+  }
+}
