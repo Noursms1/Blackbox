@@ -1,10 +1,10 @@
 # BLACKBOX analysis of Noursms1/curated-arsenal
 
 - commit: `2fac162344bc04e64f96c6f69847b44dced33f23`
-- analysed: 2026-12-24T19:19:50Z
-- engine: v0.8.6 at `2ac32ae`
+- analysed: 2026-12-24T19:29:59Z
+- engine: v0.8.6 at `9cf691d`
 - status: **ok** (analysis exit 0)
-- run: https://github.com/Noursms1/Blackbox/actions/runs/51651409844
+- run: https://github.com/Noursms1/Blackbox/actions/runs/51652835132
 
 ## What it found
 
