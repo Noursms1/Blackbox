@@ -1,0 +1,735 @@
+"""What changed between two baselines, and what this comparison refuses to claim.
+
+The product exists to answer what a change affects, so a delta that overstates
+what changed is worse than no delta. Two rules carry that:
+
+- a shape is grouped by ``identity_shape`` and never by id, because an id moves
+  when the number of copies of a shape changes and that movement is not a fix
+  (see ``docs/FINDING_IDENTITY.md``);
+- an entry may say a finding is new, or gone, only when the evidence supports it.
+  Every way that evidence can fail has its own label, so the reason sits on the
+  row rather than in a footnote.
+
+The labels, and what each one claims:
+
+- ``appeared``: this shape is here and was not;
+- ``gone``: the analyser looked, read the place whole, and did not find it;
+- ``changed``: it is in both, and a fact a reader acts on moved;
+- ``unverified``: it was there and is not now, and this comparison cannot say
+  why - the place was not read, was read in part, or the analysis is unstable;
+- ``unchanged``: in both, nothing moved;
+- ``newly_visible``: it is here now, and the baseline could not have seen it -
+  the file was not analysed, was read in part, or its language had no rule;
+- ``identity_rebased``: the shape was here before under another id, because the
+  number of copies of it changed.
+
+There is no vocabulary of fixed or resolved anywhere in this module. Presence is
+what a comparison can establish; correctness is not.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from typing import Any, Iterable, Mapping
+
+from blackbox.baseline import Baseline, BaselineItem
+from blackbox.fileoutcome import FileOutcome
+from blackbox.gaps import LIMIT_BY_MATURITY
+
+SCHEMA = "blackbox.delta.v1"
+
+APPEARED = "appeared"
+GONE = "gone"
+CHANGED = "changed"
+UNVERIFIED = "unverified"
+UNCHANGED = "unchanged"
+NEWLY_VISIBLE = "newly_visible"
+IDENTITY_REBASED = "identity_rebased"
+
+LABELS: tuple[str, ...] = (
+    APPEARED,
+    GONE,
+    CHANGED,
+    UNVERIFIED,
+    UNCHANGED,
+    NEWLY_VISIBLE,
+    IDENTITY_REBASED,
+)
+
+CAUSE_SOURCE_EDITED = "source_edited"
+CAUSE_FILE_ADDED = "file_added"
+CAUSE_FILE_REMOVED = "file_removed"
+CAUSE_FILE_RENAMED = "file_renamed"
+CAUSE_LINE_MOVED = "line_moved"
+CAUSE_FIELD_CHANGED = "field_changed"
+CAUSE_ANALYSER_CHANGED = "analyser_changed"
+CAUSE_COVERAGE_CHANGED = "coverage_changed"
+CAUSE_IDENTITY_REBASED = "identity_rebased"
+CAUSE_ANALYSIS_UNSTABLE = "analysis_unstable"
+CAUSE_EXCERPT_MISSING = "excerpt_missing"
+CAUSE_OUTSIDE_TREE = "outside_current_tree"
+CAUSE_UNCHANGED = "unchanged"
+
+CAUSES: tuple[str, ...] = (
+    CAUSE_SOURCE_EDITED,
+    CAUSE_FILE_ADDED,
+    CAUSE_FILE_REMOVED,
+    CAUSE_FILE_RENAMED,
+    CAUSE_LINE_MOVED,
+    CAUSE_FIELD_CHANGED,
+    CAUSE_ANALYSER_CHANGED,
+    CAUSE_COVERAGE_CHANGED,
+    CAUSE_IDENTITY_REBASED,
+    CAUSE_ANALYSIS_UNSTABLE,
+    CAUSE_EXCERPT_MISSING,
+    CAUSE_OUTSIDE_TREE,
+    CAUSE_UNCHANGED,
+)
+
+ATTRIBUTION_SOURCE = "source_changed"
+ATTRIBUTION_ANALYSIS = "analysis_changed"
+
+# The fields a reader acts on. A field one side did not record, or recorded in a
+# different form, is not compared and not reported as a change.
+COMPARED_FIELDS: tuple[str, ...] = (
+    "file",
+    "line",
+    "severity",
+    "identity_status",
+    "identity_occurrences",
+)
+
+# Labels that are a claim about the code rather than a refusal. Only these can
+# be attributed to a change in the source.
+CLAIM_LABELS: frozenset[str] = frozenset({APPEARED, GONE, CHANGED})
+
+EDIT_CANDIDATE_LINES = 3
+
+
+class DeltaRefused(ValueError):
+    """A comparison this tool will not make, with the reason and an exit code."""
+
+    def __init__(self, reason: str, message: str, *, code: int = 4):
+        super().__init__(message)
+        self.reason = reason
+        self.code = code
+
+
+def _canonical(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+
+
+def _digest(value: Any) -> str:
+    return hashlib.sha256(_canonical(value).encode("utf-8")).hexdigest()[:16]
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+@dataclass
+class Entry:
+    """One shape, and what this comparison can say about it."""
+
+    shape: str
+    label: str
+    cause: str
+    before: dict[str, Any] | None = None
+    after: dict[str, Any] | None = None
+    evidence: dict[str, Any] = field(default_factory=dict)
+    basis: str = ""
+
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "shape": self.shape,
+            "label": self.label,
+            "cause": self.cause,
+            "before": self.before,
+            "after": self.after,
+            "evidence": self.evidence,
+            "basis": self.basis,
+        }
+
+    def sort_key(self) -> tuple[Any, ...]:
+        row = self.after or self.before or {}
+        line = row.get("line")
+        return (
+            str(row.get("file") or ""),
+            line if isinstance(line, int) else -1,
+            self.shape,
+            self.label,
+        )
+
+
+def _item_row(item: BaselineItem) -> dict[str, Any]:
+    return {
+        "id": item.identifier,
+        "title": item.title,
+        "reason_code": item.reason_code,
+        "file": item.file,
+        "line": item.line,
+        "severity": item.severity,
+        "method": item.method,
+        "identity_status": item.identity_status,
+        "identity_occurrences": item.identity_occurrences,
+    }
+
+
+def _file_row(outcome: FileOutcome | None) -> dict[str, Any] | None:
+    if outcome is None:
+        return None
+    return {
+        "path": outcome.path,
+        "sha256": outcome.sha256,
+        "language": outcome.language,
+        "maturity": outcome.maturity,
+        "outcome": outcome.outcome,
+        "reason": outcome.reason,
+        "partial": outcome.partial,
+        "truncated": outcome.truncated,
+        "read_whole": outcome.read_whole,
+    }
+
+
+def _absence_reason(outcome: FileOutcome | None) -> str:
+    if outcome is None:
+        return "the file is not in this analysis"
+    if outcome.outcome != "analysed":
+        return f"the file was not analysed ({outcome.outcome}{': ' + outcome.reason if outcome.reason else ''})"
+    if outcome.partial:
+        return "the file was read and the analysis raised part way through it"
+    if outcome.truncated:
+        return "the file was read only up to the input budget"
+    return "the file was read whole"
+
+
+def _comparable_fields(baseline: Baseline, current: Baseline) -> tuple[str, ...]:
+    """The fields both sides recorded, in the same form."""
+
+    fields = list(COMPARED_FIELDS)
+    baseline_kind = baseline.limits.get("severity_kind")
+    current_kind = current.limits.get("severity_kind")
+    if baseline_kind != current_kind:
+        fields.remove("severity")
+    return tuple(fields)
+
+
+def _has_ancestor(path: str, paths: Iterable[str]) -> bool:
+    """Whether any directory above this path is present in the other tree."""
+
+    parts = path.split("/")
+    if len(parts) < 2:
+        return False
+    for index in range(len(parts) - 1, 0, -1):
+        prefix = "/".join(parts[:index]) + "/"
+        if any(candidate.startswith(prefix) for candidate in paths):
+            return True
+    return False
+
+
+class _Comparison:
+    def __init__(self, baseline: Baseline, current: Baseline):
+        self.baseline = baseline
+        self.current = current
+        self.analyser_same = baseline.analyser_digest == current.analyser_digest
+        self.identical_inputs = self.analyser_same and baseline.tree_digest == current.tree_digest
+        self.attribution = ATTRIBUTION_SOURCE if self.analyser_same else ATTRIBUTION_ANALYSIS
+        self.compared_fields = _comparable_fields(baseline, current)
+        self.entries: list[Entry] = []
+        self.refused: dict[str, int] = {}
+
+    # -- helpers ---------------------------------------------------------
+
+    def _refuse_entry(self, cause: str) -> None:
+        self.refused[cause] = self.refused.get(cause, 0) + 1
+
+    def _evidence(self, item: BaselineItem, other: BaselineItem | None = None) -> dict[str, Any]:
+        baseline_file = self.baseline.files.get(item.file)
+        current_file = self.current.files.get(item.file)
+        evidence = {
+            "analyser_same": self.analyser_same,
+            "baseline_analyser": self.baseline.analyser_digest,
+            "current_analyser": self.current.analyser_digest,
+            "file_before": _file_row(baseline_file),
+            "file_after": _file_row(current_file),
+            "tree_before": self.baseline.tree_digest,
+            "tree_after": self.current.tree_digest,
+            "identity_status": item.identity_status,
+            "identity_occurrences": item.identity_occurrences,
+        }
+        maturity = (current_file or baseline_file).maturity if (current_file or baseline_file) else ""
+        if maturity:
+            evidence["adapter_maturity"] = maturity
+            evidence["what_a_zero_means"] = LIMIT_BY_MATURITY.get(
+                maturity, LIMIT_BY_MATURITY["unsupported"]
+            )
+        if other is not None:
+            evidence["identity_before"] = item.identifier
+            evidence["identity_after"] = other.identifier
+        return evidence
+
+    # -- the five labels -------------------------------------------------
+
+    def _appeared(self, item: BaselineItem) -> Entry:
+        evidence = self._evidence(item)
+        if self.baseline.limits.get("excerpts", True) and not item.excerpt:
+            self._refuse_entry(CAUSE_EXCERPT_MISSING)
+            return Entry(
+                shape=item.shape,
+                label=UNVERIFIED,
+                cause=CAUSE_EXCERPT_MISSING,
+                after=_item_row(item),
+                evidence=evidence,
+                basis=(
+                    "the finding carries no excerpt, so its shape may be shared with "
+                    "findings whose text was not read; it cannot be called new"
+                ),
+            )
+        if not self.analyser_same:
+            self._refuse_entry(CAUSE_ANALYSER_CHANGED)
+            return Entry(
+                shape=item.shape,
+                label=APPEARED,
+                cause=CAUSE_ANALYSER_CHANGED,
+                after=_item_row(item),
+                evidence=evidence,
+                basis=(
+                    "this shape is present now and was not in the baseline, but the "
+                    "analyser changed between the two runs, so the difference is not "
+                    "evidence about the code"
+                ),
+            )
+        if self.identical_inputs:
+            self._refuse_entry(CAUSE_ANALYSIS_UNSTABLE)
+            return Entry(
+                shape=item.shape,
+                label=UNVERIFIED,
+                cause=CAUSE_ANALYSIS_UNSTABLE,
+                after=_item_row(item),
+                evidence=evidence,
+                basis=(
+                    "the analyser and the tree are identical on both sides and this "
+                    "shape is present only on one, which is an instability in the "
+                    "analysis rather than a change in the code"
+                ),
+            )
+        before_file = self.baseline.files.get(item.file)
+        if before_file is None:
+            return Entry(
+                shape=item.shape,
+                label=APPEARED,
+                cause=CAUSE_FILE_ADDED,
+                after=_item_row(item),
+                evidence=evidence,
+                basis=(
+                    f"{item.file} was not in the baseline's file list at all, so this "
+                    "shape could not have been reported before"
+                ),
+            )
+        if before_file.read_whole:
+            return Entry(
+                shape=item.shape,
+                label=APPEARED,
+                cause=CAUSE_SOURCE_EDITED,
+                after=_item_row(item),
+                evidence=evidence,
+                basis=(
+                    f"{item.file} was read whole in the baseline and this shape was not "
+                    "in it, so the shape is new to the tree"
+                ),
+            )
+        self._refuse_entry(CAUSE_COVERAGE_CHANGED)
+        return Entry(
+            shape=item.shape,
+            label=NEWLY_VISIBLE,
+            cause=CAUSE_COVERAGE_CHANGED,
+            after=_item_row(item),
+            evidence=evidence,
+            basis=(
+                "this shape is present now and could not have been reported in the "
+                f"baseline, because {_absence_reason(before_file)}"
+            ),
+        )
+
+    def _gone(self, item: BaselineItem) -> Entry:
+        evidence = self._evidence(item)
+        if not self.analyser_same:
+            self._refuse_entry(CAUSE_ANALYSER_CHANGED)
+            return Entry(
+                shape=item.shape,
+                label=GONE,
+                cause=CAUSE_ANALYSER_CHANGED,
+                before=_item_row(item),
+                evidence=evidence,
+                basis=(
+                    "this shape was in the baseline and is not now, but the analyser "
+                    "changed between the two runs, so its absence is not evidence "
+                    "about the code"
+                ),
+            )
+        after_file = self.current.files.get(item.file)
+        if after_file is None:
+            if not _has_ancestor(item.file, self.current.paths()):
+                self._refuse_entry(CAUSE_OUTSIDE_TREE)
+                return Entry(
+                    shape=item.shape,
+                    label=UNVERIFIED,
+                    cause=CAUSE_OUTSIDE_TREE,
+                    before=_item_row(item),
+                    evidence=evidence,
+                    basis=(
+                        f"{item.file} is not in this analysis and neither is any "
+                        "directory above it, so this is not a removal that can be read "
+                        "from here"
+                    ),
+                )
+            if self.identical_inputs:
+                self._refuse_entry(CAUSE_ANALYSIS_UNSTABLE)
+                return Entry(
+                    shape=item.shape,
+                    label=UNVERIFIED,
+                    cause=CAUSE_ANALYSIS_UNSTABLE,
+                    before=_item_row(item),
+                    evidence=evidence,
+                    basis=(
+                        "the analyser and the tree are identical on both sides and this "
+                        "shape is present only on one, which is an instability in the "
+                        "analysis rather than a change in the code"
+                    ),
+                )
+            return Entry(
+                shape=item.shape,
+                label=GONE,
+                cause=CAUSE_FILE_REMOVED,
+                before=_item_row(item),
+                evidence=evidence,
+                basis=(
+                    f"{item.file} is no longer in the tree, and the directory above it "
+                    "still is, so the file was removed"
+                ),
+            )
+        if self.identical_inputs:
+            self._refuse_entry(CAUSE_ANALYSIS_UNSTABLE)
+            return Entry(
+                shape=item.shape,
+                label=UNVERIFIED,
+                cause=CAUSE_ANALYSIS_UNSTABLE,
+                before=_item_row(item),
+                evidence=evidence,
+                basis=(
+                    "the analyser and the tree are identical on both sides and this "
+                    "shape is present only on one, which is an instability in the "
+                    "analysis rather than a change in the code"
+                ),
+            )
+        if not after_file.read_whole:
+            self._refuse_entry(CAUSE_COVERAGE_CHANGED)
+            return Entry(
+                shape=item.shape,
+                label=UNVERIFIED,
+                cause=CAUSE_COVERAGE_CHANGED,
+                before=_item_row(item),
+                evidence=evidence,
+                basis=(
+                    "this shape is not in this analysis, and the place it lived cannot "
+                    f"be read as evidence: {_absence_reason(after_file)}"
+                ),
+            )
+        return Entry(
+            shape=item.shape,
+            label=GONE,
+            cause=CAUSE_SOURCE_EDITED,
+            before=_item_row(item),
+            evidence=evidence,
+            basis=(
+                f"{item.file} was read whole in both runs and this shape is no longer "
+                "present in it; the shape is no longer present, and whether the problem "
+                "it named is addressed is not something this comparison can see"
+            ),
+        )
+
+    def _changed(self, before: BaselineItem, after: BaselineItem) -> Entry:
+        evidence = self._evidence(before, after)
+        if before.identifier != after.identifier:
+            self._refuse_entry(CAUSE_IDENTITY_REBASED)
+            return Entry(
+                shape=after.shape,
+                label=IDENTITY_REBASED,
+                cause=CAUSE_IDENTITY_REBASED,
+                before=_item_row(before),
+                after=_item_row(after),
+                evidence=evidence,
+                basis=(
+                    "the shape is the same on both sides and its id moved, which "
+                    "happens when the number of copies of the shape changes; this is "
+                    "not a fix and not a new finding"
+                ),
+            )
+        moved = [
+            field_name
+            for field_name in self.compared_fields
+            if _item_row(before).get(field_name) != _item_row(after).get(field_name)
+        ]
+        if not moved:
+            return Entry(
+                shape=after.shape,
+                label=UNCHANGED,
+                cause=CAUSE_UNCHANGED,
+                before=_item_row(before),
+                after=_item_row(after),
+                evidence=evidence,
+                basis="the shape is in both runs and nothing this comparison reads moved",
+            )
+        if self.identical_inputs:
+            self._refuse_entry(CAUSE_ANALYSIS_UNSTABLE)
+            return Entry(
+                shape=after.shape,
+                label=UNVERIFIED,
+                cause=CAUSE_ANALYSIS_UNSTABLE,
+                before=_item_row(before),
+                after=_item_row(after),
+                evidence=evidence,
+                basis=(
+                    "the analyser and the tree are identical on both sides and a field "
+                    "moved anyway, which is an instability in the analysis rather than "
+                    "a change in the code"
+                ),
+            )
+        if "file" in moved:
+            before_file = self.baseline.files.get(before.file)
+            after_file = self.current.files.get(after.file)
+            same_bytes = (
+                before_file is not None
+                and after_file is not None
+                and before_file.sha256 == after_file.sha256
+            )
+            cause = CAUSE_FILE_RENAMED if same_bytes else CAUSE_FIELD_CHANGED
+            basis = (
+                f"the same content is at {after.file} instead of {before.file}"
+                if same_bytes
+                else f"the finding moved from {before.file} to {after.file}"
+            )
+        elif moved == ["line"]:
+            cause = CAUSE_LINE_MOVED
+            basis = f"the finding moved from line {before.line} to line {after.line}"
+        else:
+            cause = CAUSE_FIELD_CHANGED
+            basis = "these fields moved: " + ", ".join(
+                f"{name} {_item_row(before).get(name)!r} -> {_item_row(after).get(name)!r}"
+                for name in moved
+            )
+        return Entry(
+            shape=after.shape,
+            label=CHANGED,
+            cause=cause,
+            before=_item_row(before),
+            after=_item_row(after),
+            evidence=evidence,
+            basis=basis,
+        )
+
+    # -- the comparison --------------------------------------------------
+
+    def run(self) -> list[Entry]:
+        before_index = self.baseline.by_shape()
+        after_index = self.current.by_shape()
+        for shape in sorted(set(before_index) | set(after_index)):
+            before = list(before_index.get(shape, []))
+            after = list(after_index.get(shape, []))
+            after_by_id = {item.identifier: item for item in after}
+            used: set[str] = set()
+            remaining_before: list[BaselineItem] = []
+            for item in before:
+                match = after_by_id.get(item.identifier)
+                if match is not None and match.identifier not in used:
+                    used.add(match.identifier)
+                    self.entries.append(self._changed(item, match))
+                else:
+                    remaining_before.append(item)
+            remaining_after = [item for item in after if item.identifier not in used]
+            # A shape present on both sides but under different ids: the copies
+            # changed in number. Report the pair as a rebased identity, never as
+            # one fix and one new finding.
+            paired = min(len(remaining_before), len(remaining_after))
+            for index in range(paired):
+                self.entries.append(self._changed(remaining_before[index], remaining_after[index]))
+            for item in remaining_before[paired:]:
+                self.entries.append(self._gone(item))
+            for item in remaining_after[paired:]:
+                self.entries.append(self._appeared(item))
+        self.entries.sort(key=lambda entry: entry.sort_key())
+        return self.entries
+
+
+def _edit_candidates(entries: Iterable[Entry]) -> list[dict[str, Any]]:
+    """Pair one gone and one appeared in one place, and say it is a guess.
+
+    This is a reading aid and nothing else: the two rows it points at stand on
+    their own, and the pair is never a verdict about intent.
+    """
+
+    gone = [
+        entry
+        for entry in entries
+        if entry.label == GONE and entry.before and entry.before.get("method")
+    ]
+    appeared = [
+        entry
+        for entry in entries
+        if entry.label == APPEARED and entry.after and entry.after.get("method")
+    ]
+    candidates: list[dict[str, Any]] = []
+    used: set[int] = set()
+    for old in gone:
+        best: tuple[int, Entry] | None = None
+        for new in appeared:
+            if id(new) in used:
+                continue
+            if (new.after or {}).get("file") != (old.before or {}).get("file"):
+                continue
+            if (new.after or {}).get("method") != (old.before or {}).get("method"):
+                continue
+            old_line = (old.before or {}).get("line")
+            new_line = (new.after or {}).get("line")
+            if not isinstance(old_line, int) or not isinstance(new_line, int):
+                continue
+            distance = abs(new_line - old_line)
+            if distance > EDIT_CANDIDATE_LINES:
+                continue
+            if best is None or distance < best[0]:
+                best = (distance, new)
+        if best is None:
+            continue
+        used.add(id(best[1]))
+        candidates.append(
+            {
+                "file": (old.before or {}).get("file"),
+                "method": (old.before or {}).get("method"),
+                "gone": {"shape": old.shape, "line": (old.before or {}).get("line")},
+                "appeared": {"shape": best[1].shape, "line": (best[1].after or {}).get("line")},
+                "distance_lines": best[0],
+                "note": (
+                    "candidate only: one shape left this place and another arrived "
+                    "near it. The two rows above stand as they are, and this pairing "
+                    "is a guess about an edit, not a finding about one."
+                ),
+            }
+        )
+    candidates.sort(key=lambda row: (str(row.get("file") or ""), row.get("gone", {}).get("line") or -1))
+    return candidates
+
+
+def _refuse_if_not_comparable(baseline: Baseline, current: Baseline) -> None:
+    if baseline.project and current.project and baseline.project != current.project:
+        raise DeltaRefused(
+            "different_project",
+            f"the baseline is of project {baseline.project!r} and this analysis is of "
+            f"{current.project!r}: a delta compares one project with itself",
+        )
+    for side, snapshot in (("baseline", baseline), ("current", current)):
+        if not snapshot.limits.get("run_complete", True):
+            raise DeltaRefused(
+                "incomplete_run",
+                f"the {side} run did not complete, so it cannot be one side of a "
+                "comparison: a failed or resumed run is not a snapshot of the tree",
+            )
+
+
+@dataclass
+class Delta:
+    baseline: dict[str, Any]
+    current: dict[str, Any]
+    attribution: str
+    compared_fields: tuple[str, ...]
+    entries: list[Entry]
+    groups: dict[str, Any]
+    counts: dict[str, Any]
+    coverage: dict[str, Any]
+    refusals: dict[str, Any]
+    headline: dict[str, Any]
+    schema: str = SCHEMA
+    created_at: str = ""
+
+    def body(self) -> dict[str, Any]:
+        return {
+            "schema": self.schema,
+            "baseline": self.baseline,
+            "current": self.current,
+            "attribution": self.attribution,
+            "compared_fields": list(self.compared_fields),
+            "counts": self.counts,
+            "coverage": self.coverage,
+            "refusals": self.refusals,
+            "headline": self.headline,
+            "entries": [entry.as_dict() for entry in self.entries],
+            "groups": self.groups,
+        }
+
+    @property
+    def id(self) -> str:
+        return _digest(self.body())
+
+    def document(self) -> dict[str, Any]:
+        document = self.body()
+        document["created_at"] = self.created_at or utc_now()
+        document["delta_id"] = self.id
+        return document
+
+
+def compare(baseline: Baseline, current: Baseline) -> Delta:
+    """Compare two baselines, refusing the comparisons this tool will not make."""
+
+    _refuse_if_not_comparable(baseline, current)
+    comparison = _Comparison(baseline, current)
+    entries = comparison.run()
+
+    label_counts = {label: 0 for label in LABELS}
+    cause_counts: dict[str, int] = {}
+    for entry in entries:
+        label_counts[entry.label] = label_counts.get(entry.label, 0) + 1
+        cause_counts[entry.cause] = cause_counts.get(entry.cause, 0) + 1
+
+    partial = not (baseline.complete and current.complete)
+    claims = sum(label_counts.get(label, 0) for label in CLAIM_LABELS)
+    headline = {
+        "partial": partial,
+        "attribution": comparison.attribution,
+        "shapes_compared": len(set(baseline.by_shape()) | set(current.by_shape())),
+        "claims_about_the_code": claims if comparison.attribution == ATTRIBUTION_SOURCE else 0,
+        "labels": dict(label_counts),
+        "note": (
+            "this comparison is partial: at least one side did not read every file it "
+            "listed, whole, so a shape that is missing may be missing because nothing "
+            "looked for it"
+            if partial
+            else "both sides read every file they listed, whole"
+        ),
+    }
+
+    return Delta(
+        baseline=baseline.summary(),
+        current=current.summary(),
+        attribution=comparison.attribution,
+        compared_fields=comparison.compared_fields,
+        entries=entries,
+        groups={"edit_candidates": _edit_candidates(entries)},
+        counts={"labels": label_counts, "causes": dict(sorted(cause_counts.items()))},
+        coverage={
+            "baseline": dict(baseline.coverage),
+            "current": dict(current.coverage),
+            "baseline_complete": baseline.complete,
+            "current_complete": current.complete,
+        },
+        refusals={
+            "fired": dict(sorted(comparison.refused.items())),
+            "total": sum(comparison.refused.values()),
+            "note": (
+                "each count is a shape this comparison declined to call new, gone or "
+                "changed, and the entry beside it carries the reason"
+            ),
+        },
+        headline=headline,
+    )
