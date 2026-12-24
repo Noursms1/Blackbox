@@ -21,6 +21,12 @@ from typing import Any, Mapping
 
 SCHEMA = "blackbox.execution_record.v2"
 
+# A record that predates the version field is not an incomplete record: it is a
+# v1 record, and the reader says so rather than failing it or inferring it.
+# Same rule as `legacy_unclassified`: state what it is instead of saying
+# nothing.
+SCHEMA_V1 = "blackbox.execution_record.v1"
+
 NOT_MEASURED = "not_measured"
 NOT_APPLIED = "not_applied"
 NOT_AVAILABLE = "not_available"
@@ -153,12 +159,31 @@ def build(**fields: Any) -> dict[str, Any]:
     return record
 
 
+def _resolve_schema(record: dict[str, Any]) -> str:
+    """The version this record is read under, resolved before anything else.
+
+    It runs first on purpose: the completeness check asks for a `schema` field,
+    and a record written before that field existed must not be reported as
+    incomplete when what it is, is old.
+    """
+
+    declared = record.get("schema")
+    if declared is None:
+        record["schema"] = SCHEMA_V1
+        record["schema_read_as"] = (
+            "blackbox.execution_record.v1 (the record carried no schema version)"
+        )
+        return SCHEMA_V1
+    if declared not in {SCHEMA, SCHEMA_V1}:
+        raise RecordRejected(f"schema is {declared!r}, which this reader does not know")
+    return str(declared)
+
+
 def validate(record: Mapping[str, Any]) -> None:
+    _resolve_schema(record)
     missing = [key for key in REQUIRED if key not in record]
     if missing:
         raise RecordIncomplete(missing)
-    if record["schema"] != SCHEMA:
-        raise RecordRejected(f"schema is {record['schema']!r}, expected {SCHEMA!r}")
     if record["status"] not in STATUSES:
         raise RecordRejected(f"status {record['status']!r} is not one of {STATUSES}")
 

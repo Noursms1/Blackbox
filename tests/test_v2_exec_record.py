@@ -376,3 +376,39 @@ def test_the_wall_cap_says_who_enforced_it_and_that_it_is_unverified(tmp_path, f
     assert result.record["limits_applied"]["wall_seconds"] == "not_applied"
     assert result.record["limits_applied"]["wall_enforced_by"] == "runner"
     assert result.record["limits_applied"]["wall_verified"] is False
+
+
+def test_a_record_with_no_schema_version_is_read_as_v1_and_says_so():
+    """A missing version is named, not inferred, and not failed as incomplete."""
+
+    old = {
+        "attempt_id": "a-0001",
+        "status": "queued",
+        "limits_applied": {},
+        "limits_mismatch": [],
+        "env_allowlist": [],
+    }
+    for key in REQUIRED:
+        old.setdefault(key, None)
+    old.pop("schema", None)
+    old["limits_applied"] = {key: "not_applied" for key in ("cpus", "memory_mb", "pids", "wall_seconds", "disk_mb", "nofile")}
+
+    validate(old)
+
+    assert old["schema"] == "blackbox.execution_record.v1"
+    assert "carried no schema version" in old["schema_read_as"]
+
+
+def test_an_unknown_schema_version_is_refused_rather_than_guessed():
+    record = {
+        "schema": "blackbox.execution_record.v9",
+        "status": "queued",
+        "limits_applied": {},
+        "limits_mismatch": [],
+        "env_allowlist": [],
+    }
+    for key in REQUIRED:
+        record.setdefault(key, None)
+
+    with pytest.raises(RecordRejected):
+        validate(record)
