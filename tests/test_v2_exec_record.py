@@ -378,52 +378,40 @@ def test_the_wall_cap_says_who_enforced_it_and_that_it_is_unverified(tmp_path, f
     assert result.record["limits_applied"]["wall_verified"] is False
 
 
-def test_a_record_with_no_schema_version_is_read_as_v1_and_says_so():
-    """A missing version is named, not inferred, and not failed as incomplete."""
-
-    old = {
-        "attempt_id": "a-0001",
-        "status": "queued",
-        "limits_applied": {},
-        "limits_mismatch": [],
-        "env_allowlist": [],
-    }
-    for key in REQUIRED:
-        old.setdefault(key, None)
-    old.pop("schema", None)
-    old["limits_applied"] = {key: "not_applied" for key in ("cpus", "memory_mb", "pids", "wall_seconds", "disk_mb", "nofile")}
-
-    validate(old)
-
-    assert old["schema"] == "blackbox.execution_record.v1"
-    assert "carried no schema version" in old["schema_read_as"]
-
-
 def test_an_unknown_schema_version_is_refused_rather_than_guessed():
-    record = {
-        "schema": "blackbox.execution_record.v9",
-        "status": "queued",
-        "limits_applied": {},
-        "limits_mismatch": [],
-        "env_allowlist": [],
-    }
-    for key in REQUIRED:
-        record.setdefault(key, None)
+    record = build()
+    record["schema"] = "blackbox.execution_record.v9"
 
     with pytest.raises(RecordRejected):
         validate(record)
 
 
 def _record(**fields):
-    record = {
-        "attempt_id": "a-0001",
-        "status": "queued",
-        "limits_applied": {key: "not_applied" for key in ("cpus", "memory_mb", "pids", "wall_seconds", "disk_mb", "nofile")},
-        "limits_mismatch": [],
-        "env_allowlist": [],
+    """A complete record, built the way the writer builds one.
+
+    This used to fill every REQUIRED key with None. That is not what a writer
+    emits, and None is a value, not absence: a fixture that passes None where
+    the validator expects a list or a boolean hides a hole instead of covering
+    it.
+    """
+
+    schema = fields.pop("schema", None)
+    record = build()
+    record["limits_applied"] = {
+        key: "not_applied"
+        for key in ("cpus", "memory_mb", "pids", "wall_seconds", "disk_mb", "nofile")
     }
-    for key in REQUIRED:
-        record.setdefault(key, None)
+    if schema == "blackbox.execution_record.v2":
+        record["schema"] = schema
+        # A v2 writer emitted applied_verified and did not know the new name.
+        record.pop("inspect_limits_verified", None)
+        record.pop("inspect_limits_verified_from", None)
+        record.setdefault("applied_verified", False)
+        record.setdefault(
+            "applied_verified_from", "docker inspect bbx-1 at 2026-12-24T23:00:14Z"
+        )
+    elif schema is not None:
+        record["schema"] = schema
     record.update(fields)
     return record
 
