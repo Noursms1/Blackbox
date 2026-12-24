@@ -40,6 +40,7 @@ Status words: **accepted** (the owner decided), **open** (waiting on the owner),
 | 30 | Java enters the call graph with three resolved shapes and every other call refused by name, and the baseline row moves in the same commit | `tests/test_v153_java_call_graph.py`; `docs/CAPABILITY-BASELINE.md` Ownership row; google/gson `e44a74a` (15.9% of 24,602 call sites) | accepted (the owner set Java first, 24 Dec) |
 | 31 | PHP enters the call graph with four resolved shapes, the grammar declared beside the layer that imports it, and the baseline row moved in the same commit | `tests/test_v154_php_call_graph.py`; `docs/CAPABILITY-BASELINE.md` Ownership row; symfony/console `eb4702f` (23.9% of 24,767 call sites) | accepted (the owner set the order, 24 Dec: Java, then PHP) |
 | 32 | The execution gate may spawn a process, and only from `blackbox/exec/runner.py`, because running a fixture inside a container is the gate's purpose; the analyser still never runs the tree it reads | `tests/test_v05_repo.py::test_t16_no_subprocess_outside_gitrunner` with its `ALLOWED_SUBPROCESS` set; `.github/workflows/exec-gate.yml` | accepted (the owner's P1 gate, 25 Dec 2026) |
+| 33 | ECC results are advisory and the merge gate is the project's own checks: a pending readiness check is an integration constraint, a neutral benchmark is not applicable here, and a security-evidence pass is not evidence that an artifact exists | `docs/REGRESSION_GATE.md`, section "Checks that are advisory, not gates" | accepted (owner, 25 Dec 2026) |
 
 ## What is not decided here
 

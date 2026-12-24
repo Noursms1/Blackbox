@@ -74,6 +74,34 @@ change. Each one is a defect that was found once:
 `tests/test_v125_calibration.py` holds the calibration harness: the arithmetic,
 determinism, the hashed inputs, and that the corpus states what its traces are.
 
+## Checks that are advisory, not gates
+
+Merges go on the project's own checks: the suite on Python 3.11 and 3.12, and the
+execution gate workflow. The ECC results that appear on a pull request are
+advisory. The owner ruled on this on 25 December 2026, and the four results mean
+what is written here, so the next pull request does not re-litigate them:
+
+- **`hosted promotion readiness: pending`** is an integration constraint, not a
+  result on the code. The app cannot publish a check because Checks read and
+  write is not enabled, or not approved by the installation owner. Do not request
+  that permission in order to clear a pending result.
+- **`benchmark readiness: neutral at 0/7`** is `not_applicable` here. The seven
+  areas are a generic list and not all of them mean anything for Blackbox, and
+  manufacturing files to satisfy the bot would be the tool agreeing with itself,
+  which is the failure this repository exists to avoid. Do not chase 7/7.
+- **`security evidence: pass`** means the scanner found no missing
+  security-evidence signal in the changed files. It does not mean the change is
+  safe, and it does not mean an evidence artifact exists.
+- **The apparent contradiction between the last two is expected.** The
+  security-evidence gate passes because it looks for a missing signal in the diff
+  and finds none; the benchmark table reports evidence missing because it looks
+  for an added artifact in the diff and finds none. Both are right about
+  different scopes. A pass does not imply an artifact.
+
+If ECC ever becomes a gate, the write permission is the prerequisite and the
+neutral result then needs either explicit acceptance or genuinely relevant
+evidence. That is the owner's decision, and it has not been made.
+
 ## Re-measurements of the report goldens
 
 A golden is re-taken only with the reason written here, and the reason names
