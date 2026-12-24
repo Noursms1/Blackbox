@@ -1050,6 +1050,154 @@ def _run_export(argv: list[str]) -> int:
     return 0
 
 
+def _run_android(argv: list[str]) -> int:
+    """What a decompiled Android tree shows: intent reads and stores/sinks, side by side."""
+
+    import json as _json
+
+    from blackbox.android_sources import AndroidSourcesError, scan_archive, scan_tree
+
+    parser = argparse.ArgumentParser(
+        prog="blackbox android",
+        description=(
+            "Read decompiled Java source and report, per class and per line, the calls that "
+            "take a value out of an Intent and the calls that store or send a value. The join "
+            "between the two lists is a dataflow question this layer does not answer."
+        ),
+    )
+    parser.add_argument("path", type=Path, help="A directory of .java files, or a .zip of them.")
+    parser.add_argument("--json", action="store_true", help="Print the whole report as JSON.")
+    parser.add_argument("--class", dest="klass", help="Only classes whose name contains this.")
+    parser.add_argument("--limit", type=int, default=None, help="Read at most this many files.")
+    args = parser.parse_args(argv)
+
+    target = args.path.resolve()
+    try:
+        report = scan_archive(target) if target.suffix.lower() == ".zip" else scan_tree(target, limit=args.limit)
+    except AndroidSourcesError as exc:
+        print(f"Input error: {exc}", file=sys.stderr)
+        return 2
+    if args.klass:
+        report.classes = {k: v for k, v in report.classes.items() if args.klass.lower() in k.lower()}
+    if args.json:
+        print(_json.dumps(report.to_dict(), indent=2, ensure_ascii=False))
+        return 0
+    summary = report.summary()
+    print(f"{report.tree}")
+    print(f"{summary['files_read']} files read, {summary['files_not_read']} not read")
+    print(
+        f"{summary['classes']} classes, {summary['intent_reads']} intent reads, {summary['uri_reads']} uri reads, "
+        f"{summary['stores']} stores, {summary['sinks']} sinks"
+    )
+    for report_class in report.classes.values():
+        if not (report_class.intent_reads or report_class.uri_reads or report_class.stores or report_class.sinks):
+            continue
+        print(f"\n  {report_class.klass}  ({report_class.file})")
+        for row in report_class.intent_reads:
+            key = f" key={row.key!r}" if row.key else ""
+            print(f"    read   {row.api}{key}  line {row.line}")
+        for row in report_class.uri_reads:
+            key = f" key={row.key!r}" if row.key else ""
+            print(f"    uri    {row.api}{key}  line {row.line}")
+        for row in report_class.stores:
+            key = f" key={row.key!r}" if row.key else ""
+            print(f"    store  {row.api}{key}  {row.kind}  line {row.line}")
+        for row in report_class.sinks:
+            print(f"    sink   {row.api}  {row.kind}  line {row.line}")
+    print("\nThe join between a read and a store or sink is a dataflow question this layer does not answer.")
+    return 0
+
+
+def _run_manifest(argv: list[str]) -> int:
+    """The exported surface of an Android build, read from its manifest."""
+
+    import json as _json
+
+    from blackbox.android_manifest import ManifestError, read_apk, read_manifest
+
+    parser = argparse.ArgumentParser(
+        prog="blackbox manifest",
+        description=(
+            "Read an Android manifest, or an APK, into the component model: every "
+            "component, whether it is exported and why, its permission, and the "
+            "intent filters with the URIs that reach it."
+        ),
+    )
+    parser.add_argument("path", type=Path, help="An .apk, an AndroidManifest.xml, or a decompiled tree.")
+    parser.add_argument("--json", action="store_true", help="Print the whole model as JSON.")
+    parser.add_argument(
+        "--exported-only",
+        action="store_true",
+        help="Print only the components reachable from outside the app.",
+    )
+    args = parser.parse_args(argv)
+
+    target = args.path.resolve()
+    try:
+        if target.is_dir():
+            candidate = target / "AndroidManifest.xml"
+            if not candidate.is_file():
+                print(f"Input error: {target} holds no AndroidManifest.xml.", file=sys.stderr)
+                return 2
+            manifest = read_manifest(candidate.read_bytes(), source=str(candidate))
+        elif target.suffix.lower() == ".apk":
+            manifest = read_apk(target)
+        elif target.is_file():
+            manifest = read_manifest(target.read_bytes(), source=str(target))
+        else:
+            print(f"Input error: {target} does not exist.", file=sys.stderr)
+            return 2
+    except ManifestError as exc:
+        print(f"Input error: {exc}", file=sys.stderr)
+        return 2
+
+    components = manifest.exported() if args.exported_only else manifest.components
+    if args.json:
+        model = manifest.to_dict()
+        if args.exported_only:
+            model["components"] = [c.to_dict() for c in components]
+        print(_json.dumps(model, indent=2, ensure_ascii=False))
+        return 0
+
+    print(f"{manifest.package}  versionCode={manifest.version_code}  versionName={manifest.version_name}")
+    print(f"minSdk={manifest.min_sdk}  targetSdk={manifest.target_sdk}  read from {manifest.source}")
+    print(
+        f"{len(manifest.components)} components, {len(manifest.exported())} exported "
+        f"(activity {len(manifest.by_kind('activity'))}, service {len(manifest.by_kind('service'))}, "
+        f"receiver {len(manifest.by_kind('receiver'))}, provider {len(manifest.by_kind('provider'))})"
+    )
+    for component in components:
+        state = "EXPORTED" if component.exported else "not exported"
+        print("")
+        print(f"  {component.kind}  {component.name}")
+        print(f"    {state}  ({component.exported_source})")
+        if component.permission:
+            print(f"    permission: {component.permission}")
+        if component.read_permission or component.write_permission:
+            print(
+                f"    read: {component.read_permission or '-'}  write: {component.write_permission or '-'}"
+            )
+        if component.authorities:
+            print(f"    authorities: {', '.join(component.authorities)}")
+        if component.grant_uri_permissions:
+            print("    grantUriPermissions: true")
+        for index, intent_filter in enumerate(component.intent_filters, start=1):
+            print(f"    filter {index}: actions={intent_filter.actions} categories={intent_filter.categories}")
+            if intent_filter.auto_verify:
+                print("      autoVerify: true")
+            for pattern in intent_filter.uri_patterns():
+                uri = f"{pattern.get('scheme', '')}://{pattern.get('host', '')}"
+                if pattern.get("port"):
+                    uri += f":{pattern['port']}"
+                for key in ("path", "pathPrefix", "pathPattern"):
+                    if key in pattern:
+                        uri += f"  {key}={pattern[key]}"
+                print(f"      {uri}")
+            if intent_filter.mime_types:
+                print(f"      mimeTypes={intent_filter.mime_types}")
+    return 0
+
+
 def _run_keys(argv: list[str]) -> int:
     """Which data files a tree holds, which keys they define, and what reads them."""
 
@@ -1467,6 +1615,12 @@ def main(argv: list[str] | None = None) -> int:
             print("Guard coverage:")
             print("  blackbox guard <path> [--install <dotted name>] [--json]")
             print("")
+            print("Decompiled Android source:")
+            print("  blackbox android <dir|zip> [--class <substr>] [--limit N] [--json]")
+            print("")
+            print("Android build surface:")
+            print("  blackbox manifest <apk|AndroidManifest.xml|tree> [--exported-only] [--json]")
+            print("")
             print("Data files and their keys:")
             print("  blackbox keys <path> [--file <data file>] [--json]")
             print("")
@@ -1496,6 +1650,10 @@ def main(argv: list[str] | None = None) -> int:
             return _run_routes(argv[1:])
         if argv and argv[0] == "keys":
             return _run_keys(argv[1:])
+        if argv and argv[0] == "manifest":
+            return _run_manifest(argv[1:])
+        if argv and argv[0] == "android":
+            return _run_android(argv[1:])
         if argv and argv[0] == "facts":
             return _run_facts(argv[1:])
         if argv and argv[0] == "calibrate":
