@@ -319,6 +319,49 @@ def _save_job(token: str, job: dict) -> None:
     os.replace(tmp, path)
 
 
+def _reconcile_interrupted_jobs() -> int:
+    """Close every record a dead container left open, before anything is served.
+
+    A scan runs in a thread of this process. If the process stops, the thread
+    stops with it and nothing writes the final record, so the file on disk says
+    "queued" or "running" forever and the demo reports a job that no longer
+    exists as if it were still working. This runs once at startup: any record
+    still in a non-final state belongs to a process that is not this one, and it
+    is closed with the reason, not left to look alive.
+
+    It is safe to run again: a record already closed is not in a non-final
+    state, so a second pass finds nothing to do.
+    """
+    closed = 0
+    for job_dir in _job_dirs():
+        path = job_dir / "job.json"
+        try:
+            job = json.loads(path.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+        was = job.get("status")
+        if was not in ("queued", "running"):
+            continue
+        job.update(
+            status="failed",
+            interrupted=True,
+            exit_code=None,
+            finished=time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
+            stderr=(
+                f"the container restarted while this scan was {was}, so the scan did not "
+                "finish: no report was written and this job will not resume"
+            ),
+        )
+        _save_job(job_dir.name, job)
+        closed += 1
+    if closed:
+        _log(f"startup: closed {closed} job(s) a previous process left unfinished")
+    return closed
+
+
+_reconcile_interrupted_jobs()
+
+
 @app.get("/", response_class=HTMLResponse)
 def index() -> HTMLResponse:
     rows = []
@@ -434,6 +477,7 @@ def _run_scan(token: str, job_dir: Path, source_dir: Path, out_dir: Path) -> Non
                 duration_seconds=duration,
                 peak_rss_mb=peak_rss_mb,
                 exit_code=completed.returncode,
+                finished=time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
                 stdout=completed.stdout[-4000:],
                 stderr=completed.stderr[-4000:],
             )
@@ -446,6 +490,12 @@ def _run_scan(token: str, job_dir: Path, source_dir: Path, out_dir: Path) -> Non
                 app_version=APP_VERSION,
                 duration_seconds=duration,
                 peak_rss_mb=peak_rss_mb,
+                # The exit code is recorded on the success path too. Without it
+                # the record of a completed run says a report exists and never
+                # says the process that wrote it exited zero, which is the
+                # difference between "a file is there" and "the run finished".
+                exit_code=completed.returncode,
+                finished=time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()),
                 report_bytes=report_path.stat().st_size,
                 summary=report.get("summary", {}),
                 coverage=report.get("coverage", {}),
