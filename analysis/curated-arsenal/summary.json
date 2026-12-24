@@ -1,0 +1,41 @@
+{
+  "target": "Noursms1/curated-arsenal",
+  "commit": "2fac162344bc04e64f96c6f69847b44dced33f23",
+  "analysed_at": "2026-12-24T19:19:50Z",
+  "engine_commit": "2ac32aeb87f5430c187fe4befa62f4d6ba869578",
+  "run": "https://github.com/Noursms1/Blackbox/actions/runs/51651409844",
+  "status": "ok",
+  "analysis_exit": "0",
+  "compare_exit": "skipped",
+  "engine_version": "0.8.6",
+  "counts": {
+    "total_files": 1187,
+    "legacy_files": 1,
+    "dependencies": 5076,
+    "symbols": 9147,
+    "compatibility_findings": 27,
+    "risks": 26,
+    "graph_edges": 5085,
+    "evidence_items": 5076,
+    "priority_items": 461,
+    "call_edges": 13199,
+    "unresolved_calls": 45083
+  },
+  "coverage": {
+    "files_analysed": 1139,
+    "files_total": 1187,
+    "files_not_analysed": 48
+  },
+  "criteria": {
+    "the problem": "met",
+    "the evidence and its location": "met",
+    "the probability and what it rests on": "partial",
+    "the business impact": "partial",
+    "the severity and priority": "partial",
+    "the justification for that priority": "partial"
+  },
+  "capability_gaps": 11,
+  "compare": {
+    "first_run": true
+  }
+}
