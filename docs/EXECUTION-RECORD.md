@@ -16,7 +16,7 @@ the requested value standing in for the applied one, and never an absent key.
 | Tree | `base_sha`, `tree_sha_before`, `tree_sha_after` |
 | Image | `image_ref`, `image_digest` |
 | Invocation | `argv`, `cwd`, `container_user`, `mounts`, `network_mode`, `env_allowlist` (names only) |
-| Caps | `limits_requested`, `limits_applied`, `limits_mismatch`, `inspect_verified` (true only when the applied caps were read back from `docker inspect`, so it covers the limits the runtime reports and not the wall cap the runner enforces), `inspect_verified_from` |
+| Caps | `limits_requested`, `limits_applied`, `limits_mismatch`, `inspect_limits_verified` (true only when the applied caps were read back from `docker inspect`, so it covers the limits the runtime reports and not the wall cap the runner enforces), `inspect_limits_verified_from` |
 | Time | `started_at`, `finished_at`, `duration_seconds` |
 | Outcome | `exit_code`, `exit_code_source`, `signal`, `oom_killed`, `status`, `interrupted`, `reason` |
 | Output | `stdout_sha256`, `stderr_sha256`, `stdout_bytes`, `stderr_bytes`, `output_limit_bytes`, `output_truncated`, `stdout_tail`, `stderr_tail` |
@@ -29,7 +29,7 @@ the requested value standing in for the applied one, and never an absent key.
 - `env_allowlist` holds bare names. A name containing `=` or whitespace is a
   value in disguise and the record is rejected.
 - `status: ok` requires `exit_code == 0`, an empty `limits_mismatch`, and
-  `inspect_verified` true. A run that was not read back from the runtime cannot
+  `inspect_limits_verified` true. A run that was not read back from the runtime cannot
   be a success.
 - `limits_applied` comes from the runtime (`docker inspect`), not from the flags
   the runner passed. `limits_mismatch` lists every cap where the two differ, and
