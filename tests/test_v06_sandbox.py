@@ -48,8 +48,6 @@ def test_sandbox_cleanup_on_exception(tmp_path: Path) -> None:
             assert sb.path is not None
             sandbox_path = sb.path
             raise RuntimeError("boom")
-    except NotImplementedError:
-        pytest.skip("v0.6 sandbox not implemented yet")
     except RuntimeError:
         pass
     assert sandbox_path is not None
