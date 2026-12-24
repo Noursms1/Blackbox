@@ -349,11 +349,21 @@ def test_t15_git_timeout_exit_5(monkeypatch, tmp_path: Path) -> None:
     assert "timed out" in str(e.value).lower()
 
 
+# The only modules allowed to spawn a process, and why each one is here.
+# `gitrunner` runs git. `exec.runner` runs the P1 gate's fixtures inside a
+# container, which is the gate's entire purpose: it never runs the tree it
+# analyses, and the container is what makes that true rather than a promise.
+ALLOWED_SUBPROCESS = {
+    "blackbox/repo/gitrunner.py",
+    "blackbox/exec/runner.py",
+}
+
+
 def test_t16_no_subprocess_outside_gitrunner() -> None:
     # production code only (exclude tests/)
     for path in (ROOT / "blackbox").rglob("*.py"):
         rel = path.relative_to(ROOT).as_posix()
-        if rel == "blackbox/repo/gitrunner.py":
+        if rel in ALLOWED_SUBPROCESS:
             continue
         text = path.read_text(encoding="utf-8")
         # The guard is against spawning a process outside the git runner, not
