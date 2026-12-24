@@ -35,10 +35,33 @@ try:
 except Exception:  # the image installs the engine; this is a fallback, not a default
     APP_VERSION = "unknown"
 
+# What this process is actually running, and where the answer came from.
+#
+# `build_commit.txt` is a manual convention: it names the last commit that
+# changed the engine, and a human updates it. That is a useful fact and it is
+# not the deployed commit - the image can be built from a later master whose
+# engine did not change, and the file would still name the older commit, so a
+# service reporting it as its build cannot answer "which code am I running".
+#
+# Railway stamps every build with the commit it built in
+# RAILWAY_GIT_COMMIT_SHA. That value is the deployment, not a convention, so it
+# is read first and named as the source. The file stays as the fallback for a
+# local run, and both are reported with the field they came from so a reader is
+# never left guessing which kind of fact they are looking at.
+DEPLOY_COMMIT = os.environ.get("RAILWAY_GIT_COMMIT_SHA", "").strip()
 try:
-    ENGINE_BUILD = Path(__file__).with_name("build_commit.txt").read_text(encoding="utf-8").strip()
+    STAMPED_BUILD = Path(__file__).with_name("build_commit.txt").read_text(encoding="utf-8").strip()
 except Exception:
+    STAMPED_BUILD = ""
+if DEPLOY_COMMIT:
+    ENGINE_BUILD = DEPLOY_COMMIT
+    ENGINE_BUILD_SOURCE = "railway_git_commit_sha"
+elif STAMPED_BUILD:
+    ENGINE_BUILD = STAMPED_BUILD
+    ENGINE_BUILD_SOURCE = "build_commit.txt (the last commit that changed the engine, not the deployed commit)"
+else:
     ENGINE_BUILD = "unknown"
+    ENGINE_BUILD_SOURCE = "unknown"
 AUTH_TOKEN = os.environ.get("AUTH_TOKEN", "").strip()
 DATA_DIR = Path(os.environ.get("DATA_DIR", "/data")).resolve()
 JOBS_DIR = DATA_DIR / "jobs"
@@ -473,6 +496,7 @@ def _run_scan(token: str, job_dir: Path, source_dir: Path, out_dir: Path) -> Non
             job.update(
                 status="failed",
                 engine_build=ENGINE_BUILD,
+                engine_build_source=ENGINE_BUILD_SOURCE,
                 app_version=APP_VERSION,
                 duration_seconds=duration,
                 peak_rss_mb=peak_rss_mb,
@@ -487,6 +511,7 @@ def _run_scan(token: str, job_dir: Path, source_dir: Path, out_dir: Path) -> Non
             job.update(
                 status="ok",
                 engine_build=ENGINE_BUILD,
+                engine_build_source=ENGINE_BUILD_SOURCE,
                 app_version=APP_VERSION,
                 duration_seconds=duration,
                 peak_rss_mb=peak_rss_mb,
@@ -683,6 +708,7 @@ def job_file(token: str, name: str):
 
 @app.get("/healthz")
 def healthz():
-    return {"ok": True, "engine": APP_VERSION, "build": ENGINE_BUILD, "data_dir": str(DATA_DIR),
+    return {"ok": True, "engine": APP_VERSION, "build": ENGINE_BUILD,
+            "build_source": ENGINE_BUILD_SOURCE, "data_dir": str(DATA_DIR),
             "limits": {"zip_bytes": MAX_ZIP_BYTES, "uncompressed_bytes": MAX_UNCOMPRESSED,
                        "files": MAX_FILES, "timeout_seconds": SCAN_TIMEOUT}}
