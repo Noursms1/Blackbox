@@ -83,3 +83,79 @@ def test_a_missing_source_directory_is_recorded_rather_than_skipped(tmp_path: Pa
     assert without_data.rule_files + 1 == with_data.rule_files
 
 
+# ==== SECTION P2:
+
+from blackbox.fileoutcome import (
+    ANALYSED,
+    NOT_ANALYSED,
+    REASON_ANALYSIS_ERROR,
+    REASON_UNREADABLE,
+)
+
+
+def test_a_file_that_cannot_be_read_is_recorded_and_does_not_stop_the_run(tmp_path: Path):
+    from blackbox.ledger import engine
+
+    root = tmp_path / "tree"
+    root.mkdir()
+    (root / "good.py").write_text("def main():\n    return 1\n", encoding="utf-8")
+    unreadable = root / "bad.py"
+    unreadable.write_text("def main():\n    return 2\n", encoding="utf-8")
+    unreadable.chmod(0o000)
+    try:
+        collection = engine.collect_with_outcomes(root)
+    finally:
+        unreadable.chmod(0o644)
+    assert collection.outcomes["good.py"].outcome == ANALYSED
+    assert collection.outcomes["bad.py"].outcome == NOT_ANALYSED
+    assert collection.outcomes["bad.py"].reason == REASON_UNREADABLE
+    assert collection.outcomes["bad.py"].read_whole is False
+    # The good file is still read: one unreadable file is not a tree that cannot
+    # be analysed.
+    assert collection.file_meta["good.py"]["language"] == "Python"
+
+
+def test_an_adapter_that_raises_leaves_a_partial_outcome(tmp_path: Path, monkeypatch):
+    from blackbox.ledger import engine
+
+    class Exploding:
+        id = "exploding"
+        maturity = "heuristic"
+
+        def supports(self, language: str) -> bool:
+            return True
+
+        def extract_dependencies(self, *args, **kwargs):
+            raise RuntimeError("adapter blew up")
+
+        def extract_symbols(self, *args, **kwargs):
+            return []
+
+        def extract_business_rules(self, *args, **kwargs):
+            return []
+
+        def extract_findings(self, *args, **kwargs):
+            return []
+
+    class Registry:
+        adapters = (Exploding(),)
+
+        def resolve(self, language: str):
+            return self.adapters[0]
+
+        def finding_adapters(self, language: str):
+            return []
+
+    root = tmp_path / "tree"
+    root.mkdir()
+    (root / "app.py").write_text("def main():\n    return 1\n", encoding="utf-8")
+    monkeypatch.setattr(engine, "default_registry", lambda: Registry())
+    collection = engine.collect_with_outcomes(root)
+    outcome = collection.outcomes["app.py"]
+    assert outcome.outcome == ANALYSED
+    assert outcome.partial is True
+    assert outcome.reason == REASON_ANALYSIS_ERROR
+    assert "RuntimeError" in outcome.note
+    assert outcome.read_whole is False
+
+
