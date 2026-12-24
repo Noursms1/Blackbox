@@ -61,6 +61,7 @@ def inspect_doc(
     read_only: bool = True,
     cap_drop: tuple[str, ...] = ("ALL",),
     user: str = "10001:10001",
+    tmpfs: str = "/tmp:rw,noexec,nosuid,size=64m",
 ) -> list[dict]:
     return [
         {
@@ -73,6 +74,9 @@ def inspect_doc(
                 "NetworkMode": network,
                 "CapDrop": list(cap_drop),
                 "Ulimits": [{"Name": "nofile", "Soft": nofile, "Hard": nofile}],
+                # The only writable path beside a read-only root filesystem, and
+                # therefore the disk cap. A real inspect carries this map.
+                "Tmpfs": {"/tmp": tmpfs},
             },
             "State": {"ExitCode": exit_code, "OOMKilled": oom},
         }
@@ -340,3 +344,35 @@ def test_the_gate_does_not_trust_the_fixture_when_it_reports_a_connection():
 
     problems = check(_case("egress"), _gate_record(), "tcp 1.1.1.1:443 CONNECTED\negress fixture finished\n")
     assert any("CONNECTED" in problem for problem in problems)
+
+
+def test_the_disk_cap_is_the_tmpfs_and_is_read_back_from_the_runtime(tmp_path, fake_runtime):
+    """The only writable path beside a read-only rootfs is the disk cap."""
+
+    runtime = fake_runtime(inspect_doc())
+    result = _run(tmp_path, runtime)
+
+    assert result.record["limits_applied"]["disk_mb"] == 64
+    assert result.record["limits_mismatch"] == []
+    assert result.record["applied_verified"] is True
+
+
+def test_a_tmpfs_smaller_than_asked_is_a_policy_mismatch(tmp_path, fake_runtime):
+    """A disk cap the runtime did not apply is caught, not assumed."""
+
+    runtime = fake_runtime(inspect_doc(tmpfs="/tmp:rw,noexec,nosuid,size=8m"))
+    result = _run(tmp_path, runtime)
+
+    assert result.status == "policy_mismatch"
+    assert any("disk_mb" in item for item in result.record["limits_mismatch"])
+
+
+def test_the_wall_cap_says_who_enforced_it_and_that_it_is_unverified(tmp_path, fake_runtime):
+    """A limit the runtime does not enforce is named, not left reading not_applied."""
+
+    runtime = fake_runtime(inspect_doc())
+    result = _run(tmp_path, runtime)
+
+    assert result.record["limits_applied"]["wall_seconds"] == "not_applied"
+    assert result.record["limits_applied"]["wall_enforced_by"] == "runner"
+    assert result.record["limits_applied"]["wall_verified"] is False
