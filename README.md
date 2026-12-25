@@ -351,6 +351,15 @@ line above names the layer; these name the steps that put it there.
   Leaves open: the stored replacement kind and the keyed digest are still not wired, so
   a SEC-SECRET proposal cannot be applied.
 
+- 2026-12-26 - gate. `89bb290`. the merge gate's own exit status is what a push acts on: scripts/merge_gate.sh returns it and says do not push on a refusal, and the test runs it against a failing gate, a passing gate and through a pipe - the shape that let a red tree reach the remote on 26 December
+  Leaves open: nothing; this closes the mechanism, and the incident stays recorded in
+  the changelog.
+
+- 2026-12-26 - intent. `f8f0772`. a proposal stores the replacement kind and the reference from the closed enum, and the link is an HMAC-SHA-256 digest computed by propose, verify, apply and governance with digest_alg beside every digest - legacy plain-sha256 rows refused by name at both verify and apply rather than accepted down a second path, an approval recorded under another algorithm refused, and a secret proposal with no kind refused instead of defaulted
+  Leaves open: the patch a secret proposal emits still cannot be applied, so a
+  propose-verify-apply run for SEC-SECRET is not green; the ordering refusal and the
+  parser cells wait behind it.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
