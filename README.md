@@ -327,6 +327,12 @@ line above names the layer; these name the steps that put it there.
   real proposer's patch cannot be applied for SEC-SECRET until the intent contract
   lands.
 
+- 2026-12-26 - render. `e6892f1`. the replacement a remediation writes is a kind from a closed enum with no field for replacement text, rendered per language and context only where a fixture runs that language's parser over the edited file - four cells expressible, fourteen refused by name, eighteen in the matrix - so a Python secret becomes a quoted placeholder that still parses and a JavaScript one is refused at proposal time; a proposal records the renderer that wrote it and an apply of a SEC-SECRET proposal from an older renderer refuses proposal_predates_the_renderer; and the apply gates select a verification by proposal and patch digest rather than by recency, with a disagreement between two rows about one patch refused as verification_conflict
+  Leaves open: env_reference and config_reference have no rendering yet, so asking for
+  one is a refusal; five languages and YAML are frozen until a parser for each is
+  available here; and the proposal's own patch still cannot be applied for SEC-SECRET,
+  because the emitted before-side is redacted and the intent contract is not built.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
