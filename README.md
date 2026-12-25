@@ -78,6 +78,27 @@ finished.
   that a parse is not a compile, and anything about behaviour. The share is a
   property of those two trees, not of C#.
 
+### The C# series, commit by commit
+
+The series that made C# measurable, and what each commit in it establishes. The
+line above names the layer; these name the steps that put it there.
+
+- `a8ff090` - the fixture, red before the layer exists. Six tests that cannot
+  pass until the layer is written, so the layer's arrival is a change of state
+  rather than a claim.
+- `a8150b6` - the layer. Five call shapes answered, every other call counted by
+  its own reason, and the grammar declared beside the module that imports it.
+  Proves the shape of the answer on two real trees. Leaves open ownership, the
+  running-program graph, BCL resolution, overload sets, and that a parse is not a
+  compile.
+- `5deaf2c` - the changelog entry naming `a8150b6`, because the repository's rule
+  is that a product commit is named in the changelog and the check reads the sha
+  the branch actually carries.
+- `5af8e22` - the exit proof, naming the series, the refusals by reason on both
+  trees, and the limits in its own words.
+- `f9e3f69` - the merge with the licence, which landed first; the two Progress
+  lines sit beside each other rather than one replacing the other.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
