@@ -296,6 +296,12 @@ line above names the layer; these name the steps that put it there.
   read, since proving a write would need a write; and a deploy key would remove the
   question entirely.
 
+- 2026-12-26 - the approval record and the apply gate. `1733a8b`. blackbox/governance.py is the governance engine and migration 8 creates approvals append-only; require() answers presence, project, patch digest, base revision, decision and expiry in that order with a reason code per failure, and repo/apply.py refuses before writing anything when no row matches - proved by two tests that fail with DID NOT RAISE on the previous apply.py and pass now, with the source HEAD asserted unchanged after each refusal
+  Leaves open: approved_by is an identity the caller supplies and there is no directory
+  of governed identities yet, so the governed-source rule is enforced only negatively;
+  Validate still compares one fingerprint rather than the product's own delta, and
+  Rollback still re-verifies nothing.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
