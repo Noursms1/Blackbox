@@ -347,6 +347,10 @@ line above names the layer; these name the steps that put it there.
   Leaves open: nothing product-facing; this commit only records the reason a reader is
   given for four cells that stay refused.
 
+- 2026-12-26 - governance. `ac465f7`. governance.latest is deleted so removed means absent from the tree, and the no-recency rule is held by a source scan of the apply path that fails on a descending order, a MAX(id) or an ordered single-row read of a verification, approval or applied record - tested in both directions, including that the scan actually finds the queries it judges
+  Leaves open: the stored replacement kind and the keyed digest are still not wired, so
+  a SEC-SECRET proposal cannot be applied.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
