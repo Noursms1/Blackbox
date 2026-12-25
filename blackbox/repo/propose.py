@@ -370,7 +370,10 @@ def propose_fix(
         patch_text = _make_patch(rel_path, redacted_original, updated)
         # Keyed, because a digest over a patch that carries a real secret is an offline
         # guessing oracle for a weak secret. The algorithm is stored beside it.
-        sha = linkdigest.digest(patch_text.encode("utf-8"))
+        # The algorithm names the key generation that made the digest, so a rotation later
+        # is visible in this row rather than only in a mismatch.
+        digest_alg = linkdigest.current_alg()
+        sha = linkdigest.digest(patch_text.encode("utf-8"), alg=digest_alg)
 
         proposals_dir = ws / "proposals"
         proposals_dir.mkdir(parents=True, exist_ok=True)
@@ -412,7 +415,7 @@ def propose_fix(
                 render_mod.RENDERER_VERSION,
                 render_mod.REDACT_PLACEHOLDER,
                 render_mod.PLACEHOLDER,
-                linkdigest.ALG,
+                digest_alg,
             ),
         )
         conn.commit()

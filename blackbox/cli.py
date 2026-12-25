@@ -14,6 +14,7 @@ from blackbox.compatibility import coverage_summary
 from blackbox.ledger import store as ledger_store
 from blackbox.ledger.export import export_csv, export_json, export_sarif
 from blackbox.ledger.state import TransitionError
+from blackbox import linkdigest
 from blackbox.repo.apply import ApplyError, apply_proposal, rollback_proposal
 from blackbox.repo.gitrunner import GitError
 from blackbox.repo.propose import ProposeError, propose_fix
@@ -531,6 +532,11 @@ def _run_repo(argv: list[str]) -> int:
     verify_p.add_argument("--proposal", type=int, default=None, help="Proposal ID this patch belongs to; the verification is recorded against it.")
     _add_db_arg(verify_p)
 
+    key_p = sub.add_parser("key", help="The link key: its generation, or rotate it.")
+    key_p.add_argument("--rotate", action="store_true", help="Retire the current key and create the next one. Every row made under the retired key refuses by name.")
+    key_p.add_argument("--yes", action="store_true", help="Non-interactive confirmation for --rotate.")
+    _add_db_arg(key_p)
+
     args = parser.parse_args(argv)
     cmd = args.repo_command
     try:
@@ -557,6 +563,25 @@ def _run_repo(argv: list[str]) -> int:
                 print("Prechecks: none")
             if res.get('read_only_warning'):
                 print(f"Warning: {res['read_only_warning']}")
+            return 0
+
+        if cmd == "key":
+            if not args.rotate:
+                try:
+                    print(f"algorithm: {linkdigest.current_alg(create=False)}")
+                except linkdigest.LinkKeyMissing as missing:
+                    print(str(missing))
+                    return 2
+                print(f"key file: {linkdigest.key_path()}")
+                return 0
+            if not args.yes and not sys.stdin.isatty():
+                print("Refusing to rotate the link key without --yes in non-interactive mode")
+                return 2
+            res = linkdigest.rotate()
+            print(f"retired: {res['retired']}")
+            print(f"current: {res['current']}")
+            print(f"retired key kept at: {res['retired_path']}")
+            print("Verifications made under the retired key refuse by name from now on.")
             return 0
 
         if cmd == "list":

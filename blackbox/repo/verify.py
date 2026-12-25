@@ -226,7 +226,12 @@ def verify_patch(
             if int(proposal["project_id"]) != int(project["id"]):
                 raise VerifyError("Proposal does not belong to this project", exit_code=2)
             digest_alg = str(proposal["digest_alg"] or linkdigest.LEGACY_ALG)
-            patch_sha256 = linkdigest.digest(patch_path.read_bytes(), alg=digest_alg)
+            try:
+                patch_sha256 = linkdigest.digest(patch_path.read_bytes(), alg=digest_alg)
+            except linkdigest.LinkKeyRotated as rotated:
+                # Named, because the alternative reads as a patch that changed when the key
+                # did: the row records which generation made its digest.
+                raise VerifyError(str(rotated), exit_code=2) from rotated
             item_row = conn.execute(
                 "SELECT reason_code FROM update_items WHERE id = ?", (int(proposal["item_id"]),)
             ).fetchone()

@@ -59,7 +59,9 @@ def test_a_proposal_stores_its_kind_and_a_keyed_digest(tmp_path: Path) -> None:
         row = conn.execute("SELECT * FROM proposals WHERE id = ?", (proposal_id,)).fetchone()
         assert row["replacement_kind"] == "redact_placeholder"
         assert row["replacement_ref"] == "REDACTED_SECRET"
-        assert row["digest_alg"] == linkdigest.ALG
+        # The recorded algorithm names the key generation that made the digest, so a
+        # rotation is visible in the row itself (see test_v179).
+        assert row["digest_alg"].startswith(linkdigest.ALG + ":")
         patch_bytes = Path(row["patch_path"]).read_bytes()
         assert row["patch_sha256"] == linkdigest.digest(patch_bytes)
         assert row["patch_sha256"] != __import__("hashlib").sha256(patch_bytes).hexdigest()

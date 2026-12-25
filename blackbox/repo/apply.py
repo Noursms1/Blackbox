@@ -178,7 +178,12 @@ def apply_proposal(
         # comparison between digests made by different functions is refused rather than
         # made: that is why the algorithm travels with the digest.
         proposal_alg = str(proposal["digest_alg"] or linkdigest.LEGACY_ALG) if "digest_alg" in proposal.keys() else linkdigest.LEGACY_ALG
-        actual_sha = linkdigest.digest(patch_text.encode("utf-8"), alg=proposal_alg)
+        try:
+            actual_sha = linkdigest.digest(patch_text.encode("utf-8"), alg=proposal_alg)
+        except linkdigest.LinkKeyRotated as rotated:
+            # The proposal records the key generation that made its digest. When that is no
+            # longer the current key the refusal says rotation, not a patch that changed.
+            raise ApplyError(str(rotated), exit_code=2) from rotated
         expected_sha = str(proposal["patch_sha256"] or "")
         if actual_sha != expected_sha:
             raise ApplyError("Patch SHA-256 mismatch (patch file changed)", exit_code=2)
