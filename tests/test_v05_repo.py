@@ -59,7 +59,7 @@ def test_t2_migration_v3_idempotent(tmp_path: Path) -> None:
         # v0.8.7 adds migration v6 (the shape identity on update_items) and v7
         # (the workspace layer above the engine); the assertion names the highest
         # version the tree has, so a new migration has to change it on purpose.
-        assert version == 7
+        assert version == 8
     finally:
         conn2.close()
 
