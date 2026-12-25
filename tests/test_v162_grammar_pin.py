@@ -27,6 +27,9 @@ from __future__ import annotations
 import base64
 import hashlib
 import importlib.metadata
+import sys
+
+import pytest
 import re
 import tomllib
 from pathlib import Path
@@ -72,8 +75,21 @@ def test_the_requirements_file_carries_a_hash_per_artifact():
 
 
 def test_the_installed_package_is_the_one_the_wheel_installed():
+    """The distribution on disk is the one the pin names, checked against its RECORD.
+
+    This needs the distribution installed, and `pyproject.toml` requires Python 3.11
+    or later: an older interpreter cannot install it, so there is nothing to check
+    rather than something wrong. Named the same way `test_version_consistency` names
+    it, and listed in `docs/SKIP_INVENTORY.md` with the same reason, so the skip is a
+    fact about the interpreter rather than a hole in the pin.
+    """
     version, _ = _pinned_in_requirements()
-    distribution = importlib.metadata.distribution(DISTRIBUTION)
+    try:
+        distribution = importlib.metadata.distribution(DISTRIBUTION)
+    except importlib.metadata.PackageNotFoundError:
+        if sys.version_info < (3, 11):
+            pytest.skip("the distribution is not installed and this interpreter is below 3.11")
+        raise
     assert distribution.version == version, (
         f"the pin says {version} and the installed distribution is {distribution.version}"
     )
@@ -100,13 +116,20 @@ def test_the_installed_package_is_the_one_the_wheel_installed():
 def test_one_module_imports_the_grammar_and_the_layer_does_not():
     """A rename in the package or in the grammar lands in the adapter only."""
 
+    # Every tracked Python file, not only blackbox/: a boundary that is checked
+    # inside one directory is only as good as what lives outside it, and a script
+    # is as able to import the grammar as a module is. The archived export is
+    # excluded because it is a record of another tree, not code this one runs.
     importers = []
-    for path in sorted((ROOT / "blackbox").rglob("*.py")):
-        text = path.read_text(encoding="utf-8")
+    for path in sorted(ROOT.rglob("*.py")):
+        relative = path.relative_to(ROOT).as_posix()
+        if relative.startswith(("archive/", ".git/")):
+            continue
+        text = path.read_text(encoding="utf-8", errors="replace")
         if re.search(r"^\s*(?:import|from)\s+tree_sitter_plsql", text, re.MULTILINE):
-            importers.append(path.relative_to(ROOT).as_posix())
+            importers.append(relative)
     assert importers == ["blackbox/plsql_grammar.py"], (
-        "these modules import the grammar directly: " + ", ".join(importers)
+        "these files import the grammar directly: " + ", ".join(importers)
     )
     layer = (ROOT / "blackbox" / "callgraph_plsql.py").read_text(encoding="utf-8")
     assert "tree_sitter" not in layer, "the call layer reaches the parser itself"

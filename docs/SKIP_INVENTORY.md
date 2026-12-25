@@ -30,6 +30,7 @@ classification is not one of the three words above.
 | `tests/test_v115_mcp_client.py` | `pytest.importorskip` | `the official MCP client is a test extra` | no: `mcp>=2` is the `mcp` extra and the suite job installs `.[dev,demo]` | belongs in another job |
 | `tests/test_input_contract_matrix.py` | `pytest.skip` | `root can read anything; run this case as a normal user` | yes: the suite job runs as a non-root user, so the test runs there | legitimate |
 | `tests/test_version_consistency.py` | `pytest.skip` | `the distribution is not installed and this interpreter is below 3.11` - `pyproject.toml` requires 3.11 or later, so an older interpreter cannot install the project and has no metadata to compare the package version with | yes: CI and the product run 3.11 or later and install the project, so the assertion runs there; it skips only on an interpreter the project declares unsupported | legitimate |
+| `tests/test_v162_grammar_pin.py` | `pytest.skip` | `the distribution is not installed and this interpreter is below 3.11` - the pin is checked against the installed distribution's RECORD, which needs the project installed, and `pyproject.toml` requires 3.11 or later | yes: CI runs 3.11 and later with the project installed, so the pin is checked there; it skips only on an interpreter the project declares unsupported | legitimate |
 
 Four tests skip in the suite job today, and they are all the MCP client tests
 behind the single `importorskip` above. That is the count CI prints as
