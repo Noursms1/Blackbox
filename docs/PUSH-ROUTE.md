@@ -97,9 +97,19 @@ one shim existed.
   document does not claim either way.
 - **26 December 00:20 to 01:30** - sixteen commits, `2c8819d` through `4509b35`, went out
   through `/tmp/askpass-narrow.sh`, which reads `GitHub write access: Noursms1/Blackbox only
-  (token or deploy key)`. **Whether that entry carried administration on the repository is
-  reported by another agent and is not yet verified**; until it is, the record says the pushes
-  happened and the admin claim is unverified rather than established.
+  (token or deploy key)`.
+- **That entry is admin-capable, and the limit of that statement matters.** Measured by another
+  agent with the same entry: `GET https://api.github.com/repos/Noursms1/Blackbox` returned 200
+  with `"permissions": {"admin": true, "maintain": true, "push": true, "triage": true,
+  "pull": true}`, and `GET /user` returned `"login": "Noursms1"`. Read it exactly: that field
+  reports **the authenticated account's permission on the repository**, not an enumeration of
+  the token's own granted scopes. So what is established is that **the credential authenticates
+  as an account that holds admin on `Noursms1/Blackbox`**; the token's own scope set was not
+  enumerated, and **no admin action was exercised** - no settings write was attempted with it.
+- What is provable about those sixteen commits is therefore bounded: the vault entry name, the
+  identity the credential authenticates as, the permission the API reports for that account on
+  this repository, and that the push made with it succeeded. The token value itself cannot be
+  compared with the one that pushed them, so the record does not claim a byte-for-byte match.
 - **Settings changes: none.** No GitHub API write of any kind was made from this sandbox. The
   only API calls were reads (`GET /user`, `GET /repos/...`), `git ls-remote`, and two
   `push --dry-run` probes, each verified to have created no ref.
