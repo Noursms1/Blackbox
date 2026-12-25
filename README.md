@@ -257,6 +257,11 @@ line above names the layer; these name the steps that put it there.
   git directory - and a subtree that holds a large ignored directory is read in full
   unless a declared rule excludes it.
 
+- 2026-12-25 - the three third-party gaps. `b1b04fd`. tomli is declared in pyproject.toml where it is imported (tomli>=2.5.0 with a python_version marker, quoted in the notice), flask's identifier is established from the distribution's own License-Expression (BSD-3-Clause at 3.1.3) with its text reproduced at T-59 and the sha256 recomputed by the test, and both container base images are named by digest with Dockerfile pinning its own, so no row is missing and no image is named by a tag alone
+  Leaves open: the Debian package sets inside those images are still not read, which the
+  notice names as the remaining gap; and flask stays undeclared because the fixture that
+  imports it is read as text and never executed.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
