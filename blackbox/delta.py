@@ -215,6 +215,7 @@ def _file_row(outcome: FileOutcome | None) -> dict[str, Any] | None:
         "maturity": outcome.maturity,
         "outcome": outcome.outcome,
         "reason": outcome.reason,
+        "read_as": outcome.read_as,
         "partial": outcome.partial,
         "truncated": outcome.truncated,
         "read_whole": outcome.read_whole,
@@ -685,8 +686,119 @@ class _Comparison:
                 self.entries.append(self._gone(item))
             for item in remaining_after[paired:]:
                 self.entries.append(self._appeared(item))
+        self._added_files()
+        self._changed_pruned_areas()
         self.entries.sort(key=lambda entry: entry.sort_key())
         return self.entries
+
+    # -- what the shape comparison cannot see ------------------------------
+
+    def _added_files(self) -> None:
+        """A file the tree gained is a change, even when it produced no shape.
+
+        The comparison above walks shapes, so a file that produced none is invisible
+        to it. That silence has two causes and only one of them is honest: a file the
+        run read whole and found nothing in is a real "nothing here", and a file
+        nothing read is not. Measured on the declared corpus, a literal secret added
+        to a file no analyser knows left the delta at the same item count with no
+        entry and no refusal, and the only signal was that the tree digest had moved,
+        which names nothing.
+
+        So every added file that produced no shape of its own gets a row: `appeared`
+        when the run read it whole, and an `unverified` refusal naming the outcome and
+        the reason when it did not.
+        """
+
+        with_shapes = {item.file for item in self.current.items}
+        known_content = {
+            outcome.sha256 for outcome in self.baseline.files.values() if outcome.sha256
+        }
+        for path in sorted(self.current.files):
+            if path in self.baseline.files or path in with_shapes:
+                continue
+            after = self.current.files[path]
+            if after.sha256 and after.sha256 in known_content:
+                # A copy of content the baseline already holds is an occurrence of it,
+                # not something new: the owner's rule is that one content is one
+                # finding however many places hold it. `tests/test_v162_baseline_occurrences.py`
+                # holds this, and it is why the entry below is for content the
+                # baseline has never seen.
+                continue
+            evidence = {"file": _file_row(after)}
+            if after.read_whole:
+                self.entries.append(
+                    Entry(
+                        shape=f"file:{path}",
+                        label=APPEARED,
+                        cause=CAUSE_FILE_ADDED,
+                        after={"file": path, "outcome": after.outcome, "read_as": after.read_as},
+                        evidence=evidence,
+                        basis=(
+                            f"{path} is new in this tree and the run read it whole; it "
+                            "carries no shape this comparison reports"
+                        ),
+                    )
+                )
+                continue
+            self._refuse_entry(CAUSE_COVERAGE_CHANGED)
+            self.entries.append(
+                Entry(
+                    shape=f"file:{path}",
+                    label=UNVERIFIED,
+                    cause=CAUSE_COVERAGE_CHANGED,
+                    after={"file": path, "outcome": after.outcome, "reason": after.reason},
+                    evidence=evidence,
+                    basis=(
+                        f"{path} is new in this tree and this run did not read it: "
+                        f"{_absence_reason(after)}, so nothing can say what it holds"
+                    ),
+                )
+            )
+
+    def _changed_pruned_areas(self) -> None:
+        """A directory the walk did not enter changed, and nothing read it.
+
+        A pruned directory is outside the file list and outside the tree digest, so a
+        file added inside one leaves no trace in either side of the comparison. The
+        walk records what each pruned directory held, stat only, and that record is
+        the only thing that can see the change. When it moved, the delta says so and
+        names the rule that kept the walk out, instead of reporting nothing.
+        """
+
+        before = {entry.get("path", ""): entry for entry in self.baseline.pruned_directories()}
+        after = {entry.get("path", ""): entry for entry in self.current.pruned_directories()}
+        for path in sorted(after):
+            now = after[path]
+            then = before.get(path)
+            if then is not None and (
+                then.get("files") == now.get("files") and then.get("digest") == now.get("digest")
+            ):
+                continue
+            if then is None:
+                basis = (
+                    f"{path} is a directory this walk did not enter ({now.get('reason', '')}), "
+                    "and the baseline recorded no such directory: nothing in it was read "
+                    "on either side"
+                )
+            else:
+                basis = (
+                    f"{path} is a directory neither walk entered ({now.get('reason', '')}), "
+                    f"and what it holds changed: {then.get('files')} files then, "
+                    f"{now.get('files')} now, so this comparison cannot say what changed "
+                    "inside it"
+                )
+            self._refuse_entry(CAUSE_COVERAGE_CHANGED)
+            self.entries.append(
+                Entry(
+                    shape=f"pruned:{path}",
+                    label=UNVERIFIED,
+                    cause=CAUSE_COVERAGE_CHANGED,
+                    before=dict(then) if then is not None else None,
+                    after=dict(now),
+                    evidence={"pruned": dict(now)},
+                    basis=basis,
+                )
+            )
 
 
 def _edit_candidates(entries: Iterable[Entry]) -> list[dict[str, Any]]:

@@ -38,6 +38,7 @@ from typing import Any, Iterable, Mapping
 
 from blackbox.analysis_identity import AnalyserIdentity, describe
 from blackbox.fileoutcome import (
+    READ_AS_TEXT,
     ANALYSED,
     classify,
     DISCOVERY_ONLY,
@@ -268,12 +269,15 @@ class Baseline:
 
 def _coverage_of(files: Mapping[str, FileOutcome], items: Iterable[BaselineItem]) -> dict[str, Any]:
     reasons: dict[str, int] = {}
+    read_as: dict[str, int] = {}
     counts = {ANALYSED: 0, DISCOVERY_ONLY: 0, NOT_ANALYSED: 0}
     partial = truncated = 0
     for outcome in files.values():
         counts[outcome.outcome] = counts.get(outcome.outcome, 0) + 1
         if outcome.reason:
             reasons[outcome.reason] = reasons.get(outcome.reason, 0) + 1
+        if outcome.read_as:
+            read_as[outcome.read_as] = read_as.get(outcome.read_as, 0) + 1
         partial += 1 if outcome.partial else 0
         truncated += 1 if outcome.truncated else 0
     return {
@@ -284,6 +288,9 @@ def _coverage_of(files: Mapping[str, FileOutcome], items: Iterable[BaselineItem]
         "partial": partial,
         "truncated": truncated,
         "reasons": dict(sorted(reasons.items())),
+        # What read the files no language analyser reads, so a reader can see that
+        # `not_analysed` is not the same as `nothing read it`.
+        "read_as": dict(sorted(read_as.items())),
         "items": len(list(items)),
     }
 
@@ -466,6 +473,11 @@ def from_report(
     for item in items:
         if item.file in files:
             files[item.file].findings += 1
+            if files[item.file].outcome == NOT_ANALYSED:
+                # The report holds a finding in this file, so something read it. What
+                # the detector called the language is a separate fact from what was
+                # read, and the row's own finding is the evidence for the read.
+                files[item.file].read_as = READ_AS_TEXT
 
     product = str((document.get("product") or {}).get("version") or "")
     identity = analyser or describe()

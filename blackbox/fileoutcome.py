@@ -30,11 +30,16 @@ NOT_ANALYSED = "not_analysed"
 
 OUTCOMES: tuple[str, ...] = (ANALYSED, DISCOVERY_ONLY, NOT_ANALYSED)
 
+READ_AS_TEXT = "text"
+
 REASON_BINARY = "binary"
 REASON_UNKNOWN_LANGUAGE = "unknown_language"
 REASON_UNREADABLE = "unreadable"
 REASON_ANALYSIS_ERROR = "analysis_error"
 REASON_OUTSIDE_ROOT = "outside_root"
+#: The file was text, no analyser reads its language, and it was over the budget the
+#: text rules work within, so nothing read it at all.
+REASON_OVER_BUDGET = "over_budget"
 
 REASONS: tuple[str, ...] = (
     REASON_BINARY,
@@ -42,6 +47,7 @@ REASONS: tuple[str, ...] = (
     REASON_UNREADABLE,
     REASON_ANALYSIS_ERROR,
     REASON_OUTSIDE_ROOT,
+    REASON_OVER_BUDGET,
 )
 
 
@@ -58,6 +64,11 @@ class FileOutcome:
     maturity: str = ""
     outcome: str = NOT_ANALYSED
     reason: str = ""
+    #: What read this file, when that is not a language analyser. The secret scan
+    #: reads any text inside the budget whatever the detector called the file, so a
+    #: file no analyser knows can still have been read whole. Empty when nothing
+    #: read it beyond the language analyser the outcome already describes.
+    read_as: str = ""
     partial: bool = False
     truncated: bool = False
     findings: int = 0
@@ -75,7 +86,8 @@ class FileOutcome:
         what it does not contain.
         """
 
-        return self.outcome == ANALYSED and not self.partial and not self.truncated
+        read = self.outcome == ANALYSED or self.read_as == READ_AS_TEXT
+        return read and not self.partial and not self.truncated
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -86,6 +98,7 @@ class FileOutcome:
             "maturity": self.maturity,
             "outcome": self.outcome,
             "reason": self.reason,
+            "read_as": self.read_as,
             "partial": self.partial,
             "truncated": self.truncated,
             "findings": self.findings,
@@ -102,6 +115,7 @@ class FileOutcome:
             maturity=str(row.get("maturity") or ""),
             outcome=str(row.get("outcome") or NOT_ANALYSED),
             reason=str(row.get("reason") or ""),
+            read_as=str(row.get("read_as") or ""),
             partial=bool(row.get("partial")),
             truncated=bool(row.get("truncated")),
             findings=int(row.get("findings") or 0),
@@ -116,6 +130,7 @@ def classify(
     maturity: str = "",
     unreadable: bool = False,
     errored: bool = False,
+    read: bool = False,
 ) -> tuple[str, str]:
     """The outcome and reason for a file, from what the analysis saw.
 

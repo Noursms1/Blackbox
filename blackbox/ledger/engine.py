@@ -17,7 +17,9 @@ from blackbox.fileoutcome import (
     DISCOVERY_ONLY,
     NOT_ANALYSED,
     REASON_ANALYSIS_ERROR,
+    READ_AS_TEXT,
     REASON_BINARY,
+    REASON_OVER_BUDGET,
     REASON_UNKNOWN_LANGUAGE,
     REASON_UNREADABLE,
     FileOutcome,
@@ -36,6 +38,10 @@ from blackbox.ledger.state import UpdateStatus, can_auto_reopen
 from blackbox.models import FileRecord, serialise
 from blackbox.reader import read_text
 from blackbox.symbols import extract_symbols
+
+#: The largest text the text rules read. A file over it was read by nothing, so its
+#: record says so rather than leaving the reason empty.
+TEXT_BUDGET_BYTES = 1024 * 1024
 from blackbox.scoring import (
     centrality_for as _centrality_for,
     exposure_for as _exposure_for,
@@ -232,13 +238,18 @@ def collect_with_outcomes(project_path: Path) -> Collection:
             outcome.reason = REASON_UNREADABLE
             continue
         before = len(findings)
+        # The budget the text rules work within, computed once: the secret scan reads
+        # any text inside it, and a file outside it was read by nothing.
+        within_text_budget = (
+            len(text.encode("utf-8", errors="replace")) <= TEXT_BUDGET_BYTES
+        )
         try:
 
             for symbol in extract_symbols(relative, record.language, text):
                 symbols.append({"file": relative, "name": symbol.name, "line": symbol.line})
 
             # SEC-SECRET in text files (precheck + v0.4 mapping; same pattern).
-            if len(text.encode("utf-8", errors="replace")) <= 1024 * 1024:
+            if within_text_budget:
                 for sec in iter_secret_findings(text):
                     findings.append(
                         Finding(
@@ -253,10 +264,21 @@ def collect_with_outcomes(project_path: Path) -> Collection:
                     )
 
             if record.language == "Unknown":
-                continue
+                # No language analyser knows this file, so nothing here speaks for the
+                # shapes a language rule would produce - that is the reason, and it is
+                # recorded. But the text rules did read it, and the secret scan reads
+                # any text inside the budget whatever the detector called the file. The
+                # record therefore says both: the language nothing analysed, and the
+                # text that was read whole. Before this, the branch `continue`d before
+                # assigning anything, so every such file was left not_analysed with an
+                # empty reason and `read_whole` false for a file the tool had read.
                 outcome.outcome = NOT_ANALYSED
-                outcome.reason = REASON_UNKNOWN_LANGUAGE
+                outcome.reason = (
+                    REASON_UNKNOWN_LANGUAGE if within_text_budget else REASON_OVER_BUDGET
+                )
+                outcome.read_as = READ_AS_TEXT if within_text_budget else ""
                 outcome.findings = len(findings) - before
+                continue
 
             # Compatibility findings -> mapped reason codes.
             for comp in analyse_compatibility(relative, record.language, text):

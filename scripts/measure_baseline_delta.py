@@ -14,14 +14,28 @@ and the subject the two edits are made to. The subject is the first file the
 baseline reports a finding in, because a move of a file with no finding changes
 no entry and would prove nothing.
 
-Two edits are applied to a fresh copy of the same export, one at a time:
+Four edits are applied to a fresh copy of the same export, one at a time:
 
 - ``move-into-ignored-directory``: the subject is moved into ``bin/`` beside it,
   which the walk does not enter. Nothing is deleted.
 - ``delete``: the subject is deleted. This one is a removal.
+- ``add-text-file-nothing-reads``: a file is added in an ordinary directory. Its
+  language is one no analyser knows, so the only thing that reads it is the text
+  pass, and the delta has to say what happened to it rather than stay silent.
+- ``add-file-in-ignored-directory``: the same file is added under ``bin/``, which
+  the walk does not enter at all. The file is in neither side's file list and the
+  tree digest does not move, so the only thing that can see it is the record of
+  what the pruned directory held.
 
-The run fails when the two produce the same entries, which is the regression:
-a move reported as a removal is a confident false claim about the past.
+The run fails when the move and the deletion produce the same entries (a move
+reported as a removal is a confident false claim about the past), and when either
+addition produces no entry and no refusal (silence about a change is the other
+false claim: that nothing happened).
+
+The baseline also reports what it recorded about the files no analyser read, so the
+two defects that were about the record rather than the comparison are visible in
+the same output: every not-analysed file carries a reason, and a file the text pass
+read says so.
 """
 
 from __future__ import annotations
@@ -34,7 +48,18 @@ import tempfile
 import time
 from pathlib import Path
 
-EDITS = ("move-into-ignored-directory", "delete")
+EDITS = (
+    "move-into-ignored-directory",
+    "delete",
+    "add-text-file-nothing-reads",
+    "add-file-in-ignored-directory",
+)
+
+#: A file whose extension no analyser knows, carrying a literal secret. The text pass
+#: reads it; no language rule does.
+ADDED_FILE = "Module1.vb"
+ADDED_TEXT = 'password = "Sup3rS3cretValue!"\n'
+IGNORED_ADDED_FILE = "bin/Module1.vb"
 
 
 def _subject(baseline) -> str:
@@ -48,6 +73,15 @@ def _subject(baseline) -> str:
 
 def _apply(edit: str, tree: Path, subject: str) -> str:
     source = tree / subject
+    if edit == "add-text-file-nothing-reads":
+        target = tree / ADDED_FILE
+        target.write_text(ADDED_TEXT, encoding="utf-8")
+        return f"added {ADDED_FILE}"
+    if edit == "add-file-in-ignored-directory":
+        target = tree / IGNORED_ADDED_FILE
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(ADDED_TEXT, encoding="utf-8")
+        return f"added {IGNORED_ADDED_FILE}"
     if edit == "delete":
         source.unlink()
         return f"deleted {subject}"
@@ -116,6 +150,14 @@ def main(argv: list[str] | None = None) -> int:
             "pruned_directories": baseline.pruned_directories(),
             "baseline_seconds": round(baseline_seconds, 1),
             "subject": subject,
+            "coverage": dict(baseline.coverage),
+            "items_in_files_not_read_whole": sorted(
+                {
+                    entry.file
+                    for entry in baseline.items
+                    if not (baseline.files.get(entry.file) and baseline.files[entry.file].read_whole)
+                }
+            ),
         },
         "edits": [],
     }
@@ -143,17 +185,34 @@ def main(argv: list[str] | None = None) -> int:
         finally:
             shutil.rmtree(work.parent, ignore_errors=True)
 
-    move, delete = result["edits"]
-    result["verdict"] = {
+    move, delete, added, added_ignored = result["edits"]
+    verdict = {
         "entries_differ": move["entries"] != delete["entries"],
         "delta_ids_differ": move["delta_id"] != delete["delta_id"],
         "move_is_a_removal": any(row["cause"] == "file_removed" for row in move["entries"]),
+        # An addition the analysis read: an entry naming the file.
+        "added_file_has_an_entry": any(
+            (row.get("file") or "") == ADDED_FILE for row in added["entries"]
+        ),
+        # An addition inside a directory the walk never enters: the file is in neither
+        # file list, so only the pruned directory's recorded state can report it.
+        "added_file_in_ignored_directory_has_an_entry": bool(added_ignored["entries"]),
+        "baseline_reasons_cover_not_analysed": (
+            sum((result["corpus"]["coverage"].get("reasons") or {}).values())
+            == result["corpus"]["coverage"].get("not_analysed")
+        ),
+        "items_in_files_not_read_whole": result["corpus"]["items_in_files_not_read_whole"],
     }
-    result["verdict"]["passed"] = bool(
-        result["verdict"]["entries_differ"]
-        and result["verdict"]["delta_ids_differ"]
-        and not result["verdict"]["move_is_a_removal"]
+    verdict["passed"] = bool(
+        verdict["entries_differ"]
+        and verdict["delta_ids_differ"]
+        and not verdict["move_is_a_removal"]
+        and verdict["added_file_has_an_entry"]
+        and verdict["added_file_in_ignored_directory_has_an_entry"]
+        and verdict["baseline_reasons_cover_not_analysed"]
+        and not verdict["items_in_files_not_read_whole"]
     )
+    result["verdict"] = verdict
 
     text = json.dumps(result, indent=1, sort_keys=True)
     if args.out:

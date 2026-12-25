@@ -22,6 +22,16 @@ the code only when the other two are known:
 | The tree | `tree_digest`, a digest of sorted (path, sha256) over the files the analysis listed | If it changed, "a new finding" may be a different tree |
 | The items and the files | Every finding's shape and id beside its place; every file's outcome beside whether it was read whole | This is what a later run is compared against |
 
+Each file's record says two separate things: the language the detector named, and
+what was read. A file whose language no analyser knows is still read as text by the
+secret pass, so its record carries `read_as: text` and `read_whole` is true for it,
+while `outcome` stays `not_analysed` with the reason `unknown_language` - no language
+rule looked at it, and the denominator must not pretend otherwise. A file over the
+text budget was read by nothing, and its reason says `over_budget`. Every
+`not_analysed` file carries one of those reasons, and `coverage.reasons` counts them:
+a file counted as not read with no reason beside it is the defect this record exists
+to prevent.
+
 The id of a baseline is the digest of its own body, timestamps excluded, and
 `Baseline.load` refuses a document whose id does not match the body it carries.
 There is no update path: a wrong baseline is replaced by a new one under a new
@@ -124,6 +134,27 @@ establish; correctness is not.
 Fields are compared only where both sides recorded them in the same form, and
 `compared_fields` says which those were. A field one side did not record, or
 recorded as an index where the other recorded a label, is not a change.
+
+### What the shape comparison cannot see
+
+The labels above are about shapes, so a change that produced no shape is invisible
+to them, and silence reads as "nothing happened". Two kinds of change land there:
+
+- a file the tree gained that produced no shape. When the run read it whole, the row
+  is `appeared` with cause `file_added` and shape `file:<path>`, and it says the file
+  carries nothing this comparison reports. When the run did not read it, the row is
+  `unverified` with cause `coverage_changed` and names the outcome and the reason -
+  a file nothing read is not a file with nothing in it. A file whose content the
+  baseline already holds at another path is not a row at all: that is an occurrence
+  of a known content, not something new.
+- a directory the walk did not enter whose recorded content changed. Such a directory
+  is outside the file list and outside `tree_digest`, so a file added inside one
+  leaves no trace in either. The walk records what it held - a count and a stat-only
+  digest - and a row with shape `pruned:<path>` says the record moved, names the rule
+  that kept the walk out, and states that this comparison cannot say what changed
+  inside it.
+
+Both rows are refusals or file-level facts; neither is a claim about a finding.
 
 ### The group layer
 
