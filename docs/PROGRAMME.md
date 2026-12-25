@@ -1,6 +1,6 @@
 # The programme: five sections, and what an item must carry
 
-Status: written 25 December 2026 against master `8bca9d5`, from the owner's
+Status: written 25 December 2026 against master `034cdfe`, from the owner's
 message `ingressevent-01MAQ9GH0NCNGMNZBAAKYFKPE1` (25 December 2026, 21:05).
 
 This is the governing document for the work after it. It is not a wish list and
@@ -90,7 +90,7 @@ Each item has five lines, and none of them is optional:
 | **Accepted by** | The evidence that accepts it: numerator, denominator, tree, commit, and the test. Where the owner set a number, his number is used and no other |
 | **Named refusal** | The refusal the item must produce, by name, when it cannot answer - not a silent zero, not a crash |
 | **Depends on** | What has to be true first, from the binding order in section 11 |
-| **State at `8bca9d5`** | Done, partial, in flight or not started, with the commit that shows it, or with what is missing |
+| **State at `034cdfe`** | Done, partial, in flight or not started, with the commit that shows it, or with what is missing |
 
 Two rules keep this honest:
 
@@ -104,11 +104,13 @@ Two rules keep this honest:
 ## 2. Where the tree stands at `034cdfe`
 
 This is the section-one ledger, read from the tree and the log at `034cdfe`, not
-from recollection. It was written against `8bca9d5` and re-read against the tree it
-lands on: five rows changed, and each says which commit changed it. The sections
-after it carry the same field set for every item.
+from recollection. It was written against `8bca9d5` and re-read against `034cdfe`,
+the tree it lands on: five rows changed, and each says which commit changed it. The
+per-item states in the sections after it are read at the same tree, `034cdfe`, so the
+ledger and the items cannot name two different trees. The sections carry the same
+field set for every item.
 
-| # | Item | State | Evidence at `8bca9d5` | What is missing |
+| # | Item | State | Evidence at `034cdfe` | What is missing |
 | --- | --- | --- | --- | --- |
 | 1 | Gate 1 count narration | done | `README.md` reads "51 not analysed" and "46 not analysed", names the discovery-only bucket in both triples, and attributes the percentage rise to the denominator shrinking; `66a5584` | nothing; the sentence is the one the tree publishes |
 | 2 | One gate count from `GATES.md` | done | `tests/test_v160_page_references.py` counts GATES.md's prose from its tables, and the README's own count from the same table; `5eed193`, `80920aa` | nothing; both counts are counted rather than typed |
@@ -118,7 +120,7 @@ after it carry the same field set for every item.
 | 6 | D1 comparison purity | done | pruned directories recorded with the reason that stopped the walk, `content_not_read` when the snapshot cannot say what it pruned (`2c87d8b`, `ecc1b2c`), and `content_read` with `read_at`, `pruned_at_walk`, `pruned_at_read` and `same_tree`, refusing `content_changed_since_the_walk` (`dbdda10`, `d5d01e1`) | nothing in the comparison; an edit in place that keeps path and length is still invisible, which is stated in the specification |
 | 7 | Directory mode as its own item | not started | `blackbox/input_manifest.py:222-246` refuses a non-root source with `unsupported_source_kind` | the whole contract |
 | 8 | PL/SQL: pinned, isolated, gaps named | done | `1ee43fe`, `56d506e`, `44dedc0`, merge `5d0691a`, `8bca9d5` | nothing in the slice; the fork question stays with the owner |
-| 9 | The three third-party gaps | not started | `README.md:142-147` states all three | tomli's declaration, flask's licence proof, the container images by hash |
+| 9 | The three third-party gaps | not started | `README.md:152-155` states all three | tomli's declaration, flask's licence proof, the container images by hash |
 | 10 | One platform sentence in three places | not started, and blocked | the repository description is still "Security scanner with external repo workspace" (checked 25 December 2026, 21:07 UTC) | a write path to repository settings, and the sentence in the capability register |
 
 Seven of the ten are done at `034cdfe` and three are open, counted from the table
@@ -148,9 +150,12 @@ does.
   number is the defect.
 - **Depends on.** Nothing. It is first because a wrong number under the gate that
   says what was read makes every number after it suspect.
-- **State at `8bca9d5`.** Open. `README.md:156-157` still reads "48 not analysed"
-  and "43", which counts two of three groups and stops; no test in `tests/` names
-  those figures.
+- **State at `034cdfe`.** Partial. The sentence was corrected at `66a5584`: it now
+  names the discovery-only bucket and prints 51 and 46 of 809 and 804, with the
+  percentage rise stated as the denominator shrinking. What is still open is the
+  test: the figures in the README are typed, `tests/test_v161_report_reads_rollup.py`
+  holds the report's own counts against the collection and does not read the README
+  sentence, so a README figure that drifts from the rollup is still unnoticed.
 
 ### 2. One gate count, produced from `GATES.md`
 
@@ -162,10 +167,12 @@ does.
 - **Named refusal.** A number typed rather than counted fails a test. That refusal
   exists inside `GATES.md` and does not exist for `README.md`.
 - **Depends on.** Item 1: the same defect, one sentence apart.
-- **State at `8bca9d5`.** Partial, and the README is wrong today: `README.md:5`
-  says "Six of the ten have no evidence yet" and `GATES.md:50` says "Seven of the
-  ten gates have no evidence at all". The gate page is right and the README is
-  stale, which is the exact failure the item names.
+- **State at `034cdfe`.** Done at `5eed193`. The README said six while `GATES.md`'s
+  table showed seven, and that is fixed: `README.md` now states seven, and
+  `tests/test_v160_page_references.py::test_the_readme_count_is_the_gates_count`
+  reads the README's sentence and the gate page's table and fails when they differ,
+  so the number cannot be typed back into drift. What it does not cover: the
+  README's other figures, which item 1 names.
 
 ### 3. A README line tool for any step, and no hand-written line
 
@@ -178,7 +185,7 @@ does.
   `scripts/premerge.py`'s `_readme_line`, and it asks that some line names a commit
   in the series; a hand-typed line that names a real commit passes it.
 - **Depends on.** Nothing; it is the mechanism every later delivery's line uses.
-- **State at `8bca9d5`.** Partial: the tool is general (`079ee9c`, and its own
+- **State at `034cdfe`.** Partial: the tool is general (`079ee9c`, and its own
   docstring says the first version carried one step's sentence), the check is not.
 
 ### 4. `test_version_consistency` is not an open red
@@ -192,7 +199,7 @@ does.
 - **Named refusal.** The skip's own text, and the inventory row that has to carry
   it. A skip that is not in the inventory is the failure mode this item closes.
 - **Depends on.** Nothing.
-- **State at `8bca9d5`.** Done at `079ee9c`. What remains is the interpreter the
+- **State at `034cdfe`.** Done at `079ee9c`. What remains is the interpreter the
   suite is run under, which is an environment fact and is stated, not hidden.
 
 ### 5. The occurrence named: one finding, one content identity, several locations
@@ -208,7 +215,7 @@ does.
   that says a comparison would otherwise compare one content with itself.
 - **Depends on.** Nothing, but it shares its rule with item 6: the same content
   identity is what makes a delta honest.
-- **State at `8bca9d5`.** Partial. The identity scheme exists (`identity_shape`,
+- **State at `034cdfe`.** Partial. The identity scheme exists (`identity_shape`,
   `identity_occurrences`, `docs/FINDING_IDENTITY.md`), and the baseline carries the
   count per item (`blackbox/baseline.py:74`). What does not exist: the report still
   reads a symlinked source under its own path (`blackbox/scanner.py:307-316`), so
@@ -225,18 +232,20 @@ does.
 - **Accepted by.** The owner's two alternatives, either one. The measurable form:
   a tree that changes between the walk and the comparison refuses, and the refusal
   is named; a row that read the tree carries the two readings.
-- **Named refusal.** `content_not_read` exists today for a pruned directory the
-  snapshot cannot read (`2c87d8b`). The refusal this item still owes is the one for
-  an area that changed between the two readings - `content_changed_since_the_walk`
-  in the patch that is not on master.
+- **Named refusal.** `content_not_read` for a pruned directory the snapshot cannot
+  read (`2c87d8b`), and `content_changed_since_the_walk` for a tree that changed
+  between the two readings (`d5d01e1`).
 - **Depends on.** Item 5, for the identity a delta groups by.
-- **State at `8bca9d5`.** Partial. `blackbox/paths.py` records every pruned
-  directory with the rule that stopped the walk, the baseline carries that list in
-  its limits, and `blackbox/delta.py` reads the pruned directories for the content of a
-  file it would call removed, refusing with `content_not_read` when the snapshot cannot
-  say what it pruned (`docs/BASELINE_AND_DELTA.md`). The second half
-  is absent from the tree: there is no `content_read` field and no
-  `content_changed_since_the_walk` cause at `8bca9d5`.
+- **State at `034cdfe`.** Done. `blackbox/paths.py` records every pruned directory
+  with the rule that stopped the walk, the baseline carries that list in its limits,
+  and `blackbox/delta.py` reads the pruned directories for the content of a file it
+  would call removed, refusing with `content_not_read` when the snapshot cannot say
+  what it pruned (`2c87d8b`). The second half landed at `dbdda10` and `d5d01e1`:
+  every row that read the tree carries `content_read` with `read_at`,
+  `pruned_at_walk`, `pruned_at_read` and `same_tree`, and a tree that changed under
+  the comparison is refused with `content_changed_since_the_walk` rather than used.
+  The limit stays as the specification states it: an edit in place that keeps the
+  path and the length is still invisible to the walk.
 
 ### 7. Directory mode, as its own item
 
@@ -254,7 +263,7 @@ does.
   name the new one; a mode that silently reuses the working-tree denominator is
   the failure it exists to prevent.
 - **Depends on.** Item 2's inventory work, which it shares, and nothing else.
-- **State at `8bca9d5`.** Not started. The report keeps its old directory walk for
+- **State at `034cdfe`.** Not started. The report keeps its old directory walk for
   such a source and labels the boundary `directory_walk` with the refusal beside it
   (`docs/GATE1-ROLLUP.md` section 8) - a second count, declared, not a mode.
 
@@ -277,7 +286,7 @@ does.
   `attribute_call` for a qualified name that may be a record member - and
   `unparsed` for a file the grammar cannot read.
 - **Depends on.** Nothing. It is the second slice of eleven and it landed alone.
-- **State at `8bca9d5`.** Done: `1ee43fe` (call layer), `56d506e` (pin, adapter,
+- **State at `034cdfe`.** Done: `1ee43fe` (call layer), `56d506e` (pin, adapter,
   share), `44dedc0` (the boundary reaches the whole tree), merge `5d0691a`,
   progress line `8bca9d5`. Open within it, and recorded as gaps rather than
   claimed: the grammar constructs the slice cannot read (`@dblink`,
@@ -300,8 +309,8 @@ does.
   still open.
 - **Depends on.** Nothing; it is the last of the foundation items because it is
   the least likely to break a build and the most likely to be forgotten.
-- **State at `8bca9d5`.** Not started, and stated as open in the tree:
-  `README.md:142-147` names all three - `tomli` imported by
+- **State at `034cdfe`.** Not started, and stated as open in the tree:
+  `README.md:152-155` names all three - `tomli` imported by
   `blackbox/datafiles.py` and undeclared, `flask` imported by a test fixture with
   its licence unestablished, and the two container base images and their OS
   packages named but not identified.
@@ -320,7 +329,7 @@ does.
 - **Depends on.** A write path to repository settings. The connected GitHub surface
   reads the repository and cannot change its description, so the change is the
   owner's to make or to grant a token for.
-- **State at `8bca9d5`.** Not started, and blocked on that write path. Checked
+- **State at `034cdfe`.** Not started, and blocked on that write path. Checked
   live on 25 December 2026: the description is still "Security scanner with
   external repo workspace".
 
@@ -340,7 +349,7 @@ and it is open with no evidence.
   refuses a comparison across two systems whose denominators differ, by name.
 - **Depends on.** Section one, items 2 and 7: the inventory is what a system's
   denominator is.
-- **State at `8bca9d5`.** Not started.
+- **State at `034cdfe`.** Not started.
 
 ### 2. Identity and permissions
 
@@ -352,7 +361,7 @@ and it is open with no evidence.
 - **Named refusal.** Not defined. An action without an identity must be refused by
   name, not allowed as the default user.
 - **Depends on.** Item 1.
-- **State at `8bca9d5`.** Not started.
+- **State at `034cdfe`.** Not started.
 
 ### 3. An audit log that cannot be edited
 
@@ -365,7 +374,7 @@ and it is open with no evidence.
   rather than logged with an empty actor.
 - **Depends on.** Item 2, for the identity the record is bound to; and section one
   item 6, for the tree identity the record names.
-- **State at `8bca9d5`.** Not started.
+- **State at `034cdfe`.** Not started.
 
 ### 4. Scheduled rescan, and a delta between any two runs
 
@@ -378,7 +387,7 @@ and it is open with no evidence.
   side drifted - target, engine or rules - instead of reporting the difference as
   one number.
 - **Depends on.** Item 1 and section one item 6.
-- **State at `8bca9d5`.** Not started at the product level; the engine's delta and
+- **State at `034cdfe`.** Not started at the product level; the engine's delta and
   baseline exist as a command and a contract (`docs/BASELINE_AND_DELTA.md`).
 
 ### 5. An evidence exploration surface
@@ -391,7 +400,7 @@ and it is open with no evidence.
   be refused or shown as unresolved, not printed plain.
 - **Depends on.** Item 1, and the evidence core the engine already carries
   (`docs/EXPORT_SCHEMA.md`, `docs/REPORT_CONTRACT.md`).
-- **State at `8bca9d5`.** Not started. `docs/CLAIMS-VIEW.md` is a written view, not
+- **State at `034cdfe`.** Not started. `docs/CLAIMS-VIEW.md` is a written view, not
   a surface.
 
 ### 6. Arabic and English reports, and four export formats
@@ -405,7 +414,7 @@ and it is open with no evidence.
   contract; that refusal exists for the export and not for the templates.
 - **Depends on.** Section four item 6 for full RTL, which is the harder half of
   Arabic and is specified there.
-- **State at `8bca9d5`.** Partial on the engine side: four formats and a schema
+- **State at `034cdfe`.** Partial on the engine side: four formats and a schema
   contract exist; no Arabic template exists.
 
 ### 7. A documented API, and Git provider integration without write access
@@ -417,7 +426,7 @@ and it is open with no evidence.
 - **Named refusal.** Not defined. A provider credential with write scope must be
   refused by name.
 - **Depends on.** Item 2, for the identity that calls the API.
-- **State at `8bca9d5`.** Not started.
+- **State at `034cdfe`.** Not started.
 
 ### 8. Data lifecycle
 
@@ -428,7 +437,7 @@ and it is open with no evidence.
 - **Named refusal.** Not defined. A deletion that cannot be completed must be
   refused by name rather than reported as done.
 - **Depends on.** Item 1, because retention is per project.
-- **State at `8bca9d5`.** Not started.
+- **State at `034cdfe`.** Not started.
 
 ### 9. Enterprise operation
 
@@ -442,7 +451,7 @@ and it is open with no evidence.
   build rather than be cleaned by hand.
 - **Depends on.** Section four item 1, which is the offline half of the same
   installer work.
-- **State at `8bca9d5`.** Not started. The root `Dockerfile` builds the demo
+- **State at `034cdfe`.** Not started. The root `Dockerfile` builds the demo
   service, not an enterprise install.
 
 ### 10. Performance with a denominator
@@ -456,7 +465,7 @@ and it is open with no evidence.
 - **Named refusal.** Not defined. The refusal must name the limit that was
   exceeded; today a large tree either finishes or fails on the runtime's terms.
 - **Depends on.** Nothing in this section; it can land before the layer it serves.
-- **State at `8bca9d5`.** Partial: the measurement exists, the limit and the
+- **State at `034cdfe`.** Partial: the measurement exists, the limit and the
   refusal do not.
 
 ## 5. Section three: language and technology slices
@@ -474,7 +483,7 @@ and it is open with no evidence.
   `docs/EXIT-PROOF-PLSQL.md` do.
 - **Depends on.** Section one items 2 and 7 for the denominator each slice is
   measured over.
-- **State at `8bca9d5`.** Two of eleven, and the inventory of the other nine exists
+- **State at `034cdfe`.** Two of eleven, and the inventory of the other nine exists
   (`docs/GATE4-DISCOVERY.md`, `d994690`). The table is `GATES.md`'s gate 4, rows
   `G4-001` to `G4-011`.
 
@@ -487,7 +496,7 @@ and it is open with no evidence.
   word supported. Neither exists.
 - **Named refusal.** Not defined.
 - **Depends on.** Item 1.
-- **State at `8bca9d5`.** Not started. `docs/GATE4-DISCOVERY.md` records the
+- **State at `034cdfe`.** Not started. `docs/GATE4-DISCOVERY.md` records the
   discovery only.
 
 ### 3. COBOL, VB6, VB.NET, T-SQL: from parse to calls and dependencies
@@ -498,7 +507,7 @@ and it is open with no evidence.
   numerator, a denominator, a named refusal.
 - **Named refusal.** Per slice, by reason.
 - **Depends on.** Item 1, and each slice's grammar decision.
-- **State at `8bca9d5`.** Not started. `docs/GATE4-DISCOVERY.md` records which of
+- **State at `034cdfe`.** Not started. `docs/GATE4-DISCOVERY.md` records which of
   them has a grammar and which does not.
 
 ### 4. Delphi: the owner decides before any code
@@ -511,7 +520,7 @@ and it is open with no evidence.
 - **Named refusal.** Not applicable until the decision; a slice closed by decision
   is declared, not left silently unsupported.
 - **Depends on.** Section 10, the reserved decision.
-- **State at `8bca9d5`.** Not started, and blocked on the decision.
+- **State at `034cdfe`.** Not started, and blocked on the decision.
 
 ### 5. Database analysis: the input contract first
 
@@ -522,7 +531,7 @@ and it is open with no evidence.
 - **Named refusal.** Not defined.
 - **Depends on.** Item 1 and section one item 7, whose contract is the closest
   thing the tree has to a non-working-tree source.
-- **State at `8bca9d5`.** Not started.
+- **State at `034cdfe`.** Not started.
 
 ### 6. A JavaScript and TypeScript call layer, and a wider resolution where the refusals are largest
 
@@ -535,7 +544,7 @@ and it is open with no evidence.
   `docs/CAPABILITY-BASELINE.md`.
 - **Named refusal.** Per reason, as the existing layers do.
 - **Depends on.** Item 1.
-- **State at `8bca9d5`.** Not started for the call layer; the resolution figures
+- **State at `034cdfe`.** Not started for the call layer; the resolution figures
   that set the order exist for seven languages.
 
 ### 7. Dependency maps between systems
@@ -548,7 +557,7 @@ and it is open with no evidence.
 - **Named refusal.** UNKNOWN itself is the named state here, and constitution rule
   3 governs it: an edge with no evidence is UNKNOWN, never absent.
 - **Depends on.** Section two item 1, because a map between systems needs systems.
-- **State at `8bca9d5`.** Not started.
+- **State at `034cdfe`.** Not started.
 
 ## 6. Section four: the isolated government product
 
@@ -567,7 +576,7 @@ measure of the whole.
   refused by name before anything is installed.
 - **Depends on.** Section two item 9, whose install work this is the offline half
   of.
-- **State at `8bca9d5`.** Not started.
+- **State at `034cdfe`.** Not started.
 
 ### 2. Proof that nothing connects
 
@@ -579,7 +588,7 @@ measure of the whole.
 - **Named refusal.** Not defined. A run that would need the network must fail by
   name rather than hang or degrade quietly.
 - **Depends on.** Item 1, and constitution rule 5.
-- **State at `8bca9d5`.** Not started. The contained-execution row states that host
+- **State at `034cdfe`.** Not started. The contained-execution row states that host
   egress on the hosted runner is not proven, which is the honest limit of the
   current position and not this proof.
 
@@ -592,7 +601,7 @@ measure of the whole.
   acceptance has to show does not happen.
 - **Named refusal.** The licence failure itself, by name.
 - **Depends on.** Item 1.
-- **State at `8bca9d5`.** Not started. The current licence is evaluation-only and
+- **State at `034cdfe`.** Not started. The current licence is evaluation-only and
   carries no mechanism.
 
 ### 4. Supply chain
@@ -607,7 +616,7 @@ measure of the whole.
 - **Named refusal.** Not defined. A component with no settled licence must refuse
   the build rather than appear in a list with a blank.
 - **Depends on.** Section one item 9, which is the same list at the other end.
-- **State at `8bca9d5`.** Not started.
+- **State at `034cdfe`.** Not started.
 
 ### 5. Data protection
 
@@ -617,7 +626,7 @@ measure of the whole.
   standard that would supply one is not named.
 - **Named refusal.** Not defined.
 - **Depends on.** Section two item 8.
-- **State at `8bca9d5`.** Not started.
+- **State at `034cdfe`.** Not started.
 
 ### 6. Arabic, in full
 
@@ -628,7 +637,7 @@ measure of the whole.
   written here. The RTL and terminology halves have no measure either.
 - **Named refusal.** Not defined.
 - **Depends on.** Section two item 6, the report templates.
-- **State at `8bca9d5`.** Not started.
+- **State at `034cdfe`.** Not started.
 
 ### 7. The procurement package
 
@@ -639,7 +648,7 @@ measure of the whole.
   acceptance is that they exist and say what they claim.
 - **Named refusal.** Not applicable.
 - **Depends on.** Items 1 to 5, which are what the documents describe.
-- **State at `8bca9d5`.** Not started. `docs/ADVISORIES.md` exists and is not a
+- **State at `034cdfe`.** Not started. `docs/ADVISORIES.md` exists and is not a
   disclosure policy.
 
 ### 8. No claim of certification, sovereignty or compliance without a certificate
@@ -652,7 +661,7 @@ measure of the whole.
 - **Named refusal.** The claims view refuses a sentence without a row; that refusal
   exists as a document (`docs/CLAIMS-VIEW.md`) and is written rather than generated.
 - **Depends on.** Nothing; it binds every other item.
-- **State at `8bca9d5`.** Partly held: `LICENSE` and `docs/CLAIMS-VIEW.md` state it,
+- **State at `034cdfe`.** Partly held: `LICENSE` and `docs/CLAIMS-VIEW.md` state it,
   and `GATES.md` records that no sovereignty claim is to be made before gate 7.
 
 ## 7. Section five: public release
@@ -669,7 +678,7 @@ decision, which is the owner's (section 10).
 - **Named refusal.** Not applicable; this is the decision every other public item
   depends on.
 - **Depends on.** The owner, and nothing else.
-- **State at `8bca9d5`.** Open. `LICENSE` at `e6b2e26` declares
+- **State at `034cdfe`.** Open. `LICENSE` at `e6b2e26` declares
   `LicenseRef-Proprietary` with evaluation-only permitted use.
 
 ### 2. Numbered releases, changelog, hashes, and a declared policy
@@ -682,7 +691,7 @@ decision, which is the owner's (section 10).
 - **Named refusal.** `tests/test_v110_changelog.py` refuses a product commit that
   the changelog does not name; that is the closest existing refusal.
 - **Depends on.** Item 1.
-- **State at `8bca9d5`.** Partial: releases and the changelog exist, the install
+- **State at `034cdfe`.** Partial: releases and the changelog exist, the install
   files and the deprecation policy do not.
 
 ### 3. Install for a stranger
@@ -693,7 +702,7 @@ decision, which is the owner's (section 10).
   produces a report without asking, on every declared install channel.
 - **Named refusal.** Not defined.
 - **Depends on.** Item 2 and section four item 1.
-- **State at `8bca9d5`.** Not started. `pyproject.toml` builds a package; nothing
+- **State at `034cdfe`.** Not started. `pyproject.toml` builds a package; nothing
   is tested on a clean machine.
 
 ### 4. Public documentation
@@ -705,7 +714,7 @@ decision, which is the owner's (section 10).
   the worked example and the FAQ do not.
 - **Named refusal.** Not applicable.
 - **Depends on.** Item 3, so the quick start is true of a real install.
-- **State at `8bca9d5`.** Partial.
+- **State at `034cdfe`.** Partial.
 
 ### 5. Public channels
 
@@ -714,7 +723,7 @@ decision, which is the owner's (section 10).
 - **Accepted by.** The owner's list, and the licence decision for the last part.
 - **Named refusal.** Not applicable.
 - **Depends on.** Item 1.
-- **State at `8bca9d5`.** Not started.
+- **State at `034cdfe`.** Not started.
 
 ### 6. No usage data by default, and consent shown before sending
 
@@ -725,7 +734,7 @@ decision, which is the owner's (section 10).
 - **Named refusal.** Not defined; the refusal is that the sending does not exist.
 - **Depends on.** Section four item 2, which is the same proof in the harder
   environment.
-- **State at `8bca9d5`.** Not started.
+- **State at `034cdfe`.** Not started.
 
 ### 7. A product page that matches the register
 
@@ -736,7 +745,7 @@ decision, which is the owner's (section 10).
 - **Named refusal.** The claims view's rule: a sentence without a supporting row is
   deleted.
 - **Depends on.** Section one item 10.
-- **State at `8bca9d5`.** Not started.
+- **State at `034cdfe`.** Not started.
 
 ## 8. The acceptance gates, quoted
 
@@ -874,9 +883,10 @@ item whose dependency is open.
 
 - It does not restate the ten gates or their criteria; `GATES.md` owns those, and
   where an item here touches a gate, the gate's own criteria govern.
-- It does not close anything. No item here is marked done without a commit, and
-  seven of the ten section-one items are open or partial at `8bca9d5`; two of them,
-  5 and 6, have code written and not on master, which is why they are open.
+- It does not close anything. No item here is marked done without a commit, and the
+  ledger in section 2 states which of the ten section-one items are open at
+  `034cdfe`, counted from its own state column rather than typed here. Every one of
+  them is waiting on work that is not in the tree, not on a patch that exists.
 - It does not set a date, an effort estimate, or an order of work within a section.
   The owner's order is a dependency order, and the evidence of progress is a commit,
   not a plan.

@@ -76,8 +76,9 @@ finished.
   schemas, templates and method stay with the owner, government conditions in the
   agreement with no claim of sovereignty or certification, and Egypt with Cairo's
   courts as the governing law. Leaves open: the complete third-party notice the
-  text refers to is a separate document and is still outstanding, so the file says
-  the list is declared rather than complete.
+  text referred to was outstanding when this landed and is `THIRD_PARTY-NOTICES.md`
+  at `d60a61c`, so what the licence still leaves open is the legal review of both
+  texts, not the notice itself.
 - 2026-12-25 - C# call layer. `a8150b6`. The call layer reads C# through the
   `tree-sitter-c-sharp` parse tree and answers five call shapes, counting every
   call it cannot answer by its own reason. Measured on JamesNK/Newtonsoft.Json at

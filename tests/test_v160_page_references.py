@@ -183,3 +183,28 @@ def test_the_programme_sentence_is_counted_from_its_ledger():
         "the sentence says %s done and the ledger has %d" % (said.group(1), len(done)))
     assert words.get(said.group(2).lower()) == len(open_items), (
         "the sentence says %s open and the ledger has %d" % (said.group(2), len(open_items)))
+
+
+PROGRAMME = ROOT / "docs" / "PROGRAMME.md"
+
+
+def test_the_programme_names_one_tree() -> None:
+    """Every item's state names the tree the ledger's heading names, and it is a commit.
+
+    The document was written against one tree and landed against a later one, and the
+    per-item states kept the older sha while the ledger named the newer. Three of them
+    were then false of the tree the document said it stood at: the README's count was
+    corrected, the count narration was corrected, and the D1 second half was in the
+    tree while the item said it was absent. One tree, named once, is what stops that.
+    """
+    text = PROGRAMME.read_text(encoding="utf-8")
+    heading = re.search(r"Where the tree stands at `([0-9a-f]{7,40})`", text)
+    assert heading, "the ledger heading no longer names the tree it was read at"
+    named = heading.group(1)
+    states = set(re.findall(r"State at `([0-9a-f]{7,40})`", text))
+    assert states == {named}, (
+        "the per-item states name %s and the ledger names %s" % (sorted(states), named)
+    )
+    assert _git("cat-file", "-e", named + "^{commit}").returncode == 0, (
+        "%s is not a commit in this repository" % named
+    )
