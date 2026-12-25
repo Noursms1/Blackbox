@@ -210,3 +210,55 @@ def test_the_programme_names_one_tree() -> None:
     assert _git("cat-file", "-e", named + "^{commit}").returncode == 0, (
         "%s is not a commit in this repository" % named
     )
+
+
+def test_every_done_ledger_row_cites_a_commit_that_shows_its_evidence() -> None:
+    """A row may say done only with a commit that exists and shows the work it names.
+
+    The ledger said seven done while two of its rows had been finished for hours, and
+    nothing noticed because a state word is not checked against anything. So each done
+    row is read here: it must cite a commit, every commit it cites must exist, and when
+    the row names a file as its evidence at least one of its commits must touch that
+    file. That is the check that would have caught the lag before a reader did.
+    """
+    programme = (ROOT / "docs" / "PROGRAMME.md").read_text(encoding="utf-8")
+    start = programme.index("## 2. Where the tree stands")
+    ledger = programme[start:programme.index("\n## ", start + 1)]
+    rows = [line for line in ledger.splitlines() if re.match(r"^\| \d+ \|", line)]
+    assert len(rows) == 10, "the ledger is not ten rows: %d" % len(rows)
+
+    problems: list[str] = []
+    for line in rows:
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        number, state, evidence = cells[0], cells[2], cells[3]
+        if state != "done":
+            continue
+        cited = re.findall(r"\b[0-9a-f]{7,40}\b", evidence)
+        if not cited:
+            problems.append(f"row {number}: done with no commit in its evidence")
+            continue
+        # A path the row names as its evidence, with any :line suffix removed. A bare
+        # module name or a phrase in backticks is not a path and is not checked.
+        suffix = (".py", ".md", ".toml", ".json", ".yml", ".yaml", ".txt", ".cfg", ".sql")
+        named = [
+            token.split(":")[0]
+            for token in re.findall(r"`([^`]+)`", evidence)
+            if not token.startswith("-")
+            and (
+                "/" in token.split(":")[0]
+                or token.split(":")[0].lower().endswith(suffix)
+            )
+        ]
+        touches = False
+        for sha in cited:
+            if _git("cat-file", "-e", f"{sha}^{{commit}}").returncode != 0:
+                problems.append(f"row {number}: {sha} is not a commit in this repository")
+                continue
+            changed = _git("show", "--name-only", "--format=", sha).stdout
+            if not named or any(path in changed for path in named):
+                touches = True
+        if named and not touches:
+            problems.append(
+                "row %s: no cited commit touches %s" % (number, ", ".join(sorted(set(named))))
+            )
+    assert not problems, "; ".join(problems)
