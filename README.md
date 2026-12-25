@@ -386,6 +386,11 @@ line above names the layer; these name the steps that put it there.
   Leaves open: the token's own granted scope set is not enumerated, and the token value
   cannot be compared with the one that pushed the sixteen commits.
 
+- 2026-12-26 - pipeline. `56119eb`. the link key has a contract: a rotation is recorded in the row as the key generation, so an old verification refuses digest_key_rotated at verify and at apply instead of reading as a changed patch; rotation retires the old key under its own name and never writes over a key; a platform that cannot set 0600 refuses by name. tests/test_v179 (7), five of them red before the change
+  Leaves open: the key file mode is a POSIX property with a named refusal elsewhere and
+  no ACL written; a retired key stays on disk and nothing claims it is unusable; the
+  generation is a 32-bit fingerprint.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
