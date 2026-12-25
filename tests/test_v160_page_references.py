@@ -1,0 +1,137 @@
+# -*- coding: utf-8 -*-
+"""A page that cites evidence has to cite evidence that exists.
+
+Three levels of check on `GATES.md` and the README's progress log, in the order
+they catch things:
+
+1. no landing marker was published instead of a sha - `test_v159_no_landing_tokens.py`;
+2. every sha the page cites exists in this repository's history;
+3. where the page says `path @ sha`, that path exists in that commit.
+
+Level 2 catches a typed sha that was never a commit. Level 3 catches the subtler
+failure: a real sha that does not contain the file it is cited for, which reads as
+evidence and is not.
+
+The fourth check here is the one the owner asked for after finding two counts that
+were off by one in the same direction: every count in the prose is counted from the
+table it describes, so the page cannot disagree with itself. A number typed by hand
+is the defect; a number derived from the rows is the fix.
+"""
+
+from __future__ import annotations
+
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+PAGE = ROOT / "GATES.md"
+README = ROOT / "README.md"
+
+#: Commits of other repositories, cited as corpus identities. They are not in this
+#: repository's history and never will be; each is named with what it identifies so
+#: an addition here is a deliberate act rather than a widening of the rule.
+EXTERNAL_CORPUS = {
+    "52fa3ae": "JamesNK/Newtonsoft.Json, the C# measurement tree",
+    "2f2627d": "App-vNext/Polly, the second C# measurement tree",
+    "ada4875": "alexandria-plsql-utils, the PL/SQL discovery tree",
+    "f46e2ad": "PhotoDemon, the VB6 discovery tree",
+    "2283bfd": "staxrip, the VB.NET discovery tree",
+    "59cc6c2": "AWS CardDemo, the COBOL discovery tree",
+    "8da890e": "Inno Setup, the Delphi discovery tree",
+}
+
+SHA = re.compile(r"\b([0-9a-f]{7,40})\b")
+
+
+def _git(*args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+
+
+def _cites() -> list[tuple[str, str]]:
+    """Every (file, sha) the two documents cite."""
+    found = []
+    for path in (PAGE, README):
+        text = path.read_text(encoding="utf-8")
+        for sha in SHA.findall(text):
+            if sha in EXTERNAL_CORPUS:
+                continue
+            found.append((path.name, sha))
+    return found
+
+
+def test_every_cited_sha_exists_in_this_repository():
+    missing = []
+    for name, sha in _cites():
+        completed = _git("cat-file", "-e", "%s^{commit}" % sha)
+        if completed.returncode != 0:
+            missing.append("%s: %s" % (name, sha))
+    assert not missing, "shas cited that are not commits here: " + "; ".join(sorted(set(missing)))
+
+
+def test_every_path_cited_at_a_sha_exists_in_that_commit():
+    """`path @ sha` has to be true of that commit, not only of HEAD."""
+    pattern = re.compile(r"`([A-Za-z0-9_./-]+\.[A-Za-z0-9]+)`\s*@\s*`([0-9a-f]{7,40})`")
+    broken = []
+    for path in (PAGE, README):
+        for target, sha in pattern.findall(path.read_text(encoding="utf-8")):
+            completed = _git("cat-file", "-e", "%s:%s" % (sha, target))
+            if completed.returncode != 0:
+                broken.append("%s: %s @ %s" % (path.name, target, sha))
+    assert not broken, (
+        "a path is cited at a commit that does not contain it: " + "; ".join(broken)
+    )
+
+
+def _rows(text: str, heading: str) -> list[list[str]]:
+    """The rows of the first table under a heading, as cell lists."""
+    start = text.index(heading)
+    lines = text[start:].splitlines()
+    rows = []
+    started = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("|"):
+            started = True
+            cells = [cell.strip() for cell in stripped.strip("|").split("|")]
+            if set("".join(cells)) <= set("-: "):
+                continue
+            rows.append(cells)
+        elif started:
+            break
+    return rows[1:]  # drop the header row
+
+
+def test_the_gate_count_in_the_prose_is_counted_from_the_table():
+    text = PAGE.read_text(encoding="utf-8")
+    rows = _rows(text, "## The page")
+    assert len(rows) == 10, "the gate table is not ten rows: %d" % len(rows)
+    without_evidence = [row for row in rows if row[2].strip().lower() == "none"]
+    said = re.search(r"(\w+) of the ten gates have no evidence at all", text)
+    assert said, "the prose no longer states the count this test holds"
+    words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+             "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+    claimed = words.get(said.group(1).lower())
+    assert claimed == len(without_evidence), (
+        "the prose says %s gates have no evidence and the table has %d"
+        % (said.group(1), len(without_evidence))
+    )
+
+
+def test_the_slice_count_in_the_prose_is_counted_from_the_table():
+    text = PAGE.read_text(encoding="utf-8")
+    rows = _rows(text, "## Gate 4 — Egyptian market legacy")
+    slices = [row for row in rows if row[0].startswith("`G4-")]
+    assert slices, "the slice table was not found"
+    unmeasured = [row for row in slices if "measured" not in row[2].lower()]
+    said = re.search(r"(\w+) of eleven slices have no exit proof", text)
+    assert said, "the prose no longer states the count this test holds"
+    words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+             "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+    claimed = words.get(said.group(1).lower())
+    assert claimed == len(unmeasured), (
+        "the prose says %s slices have no exit proof and the table has %d unmeasured"
+        % (said.group(1), len(unmeasured))
+    )

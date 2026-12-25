@@ -83,7 +83,7 @@ finished.
   property of those two trees, not of C#.
 
 - 2026-12-25 - Gate 4 discovery: eleven slices, a parse path or a stated gap.
-  `<sha-of-this-commit>`. For each of the eleven slices the owner registered,
+  `c16f4bc`. For each of the eleven slices the owner registered,
   whether a parse path exists today, the grammar and its version, that grammar's
   licence read from its own bytes rather than its metadata, what it would take,
   and what a parse tree cannot give. Measured on public trees at named commits:
