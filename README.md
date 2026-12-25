@@ -99,6 +99,24 @@ line above names the layer; these name the steps that put it there.
 - `f9e3f69` - the merge with the licence, which landed first; the two Progress
   lines sit beside each other rather than one replacing the other.
 
+### The gate 1 series, commit by commit
+
+- `710f624` - the input contract: `blackbox/input_manifest.py`, manifest identity,
+  per-file dispositions and the final state of every path, with its 41 tests. What
+  it proves: the manifest says what was read, what was not, and why, per path.
+  Leaves open: the rollup that presents it, which is the next commit.
+- `0f13424` - the six-state rollup map, a projection over the manifest that stores
+  nothing. Proves the mapping is declared rather than implied; leaves open the
+  code and the fixture that would hold it.
+- `3c03000` - the rollup fixture, red before the implementation: nine tests that
+  fail with `ModuleNotFoundError: No module named 'blackbox.gate1_rollup'`. The red
+  run is recorded as evidence, not carried in the tree.
+- `3d53c10` - the rollup itself, turning those nine red into nine passed. Proves
+  the six states sum to the subject denominator, that no path sits in two states,
+  and that an unmapped reason fails the rollup instead of dropping the row.
+- `d6e8988` - the claims view over the capability register, with status derived
+  from evidence rather than typed.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
