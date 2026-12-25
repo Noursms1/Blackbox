@@ -272,6 +272,11 @@ line above names the layer; these name the steps that put it there.
   names would still pass if it said it was not declared; and the ledger rows' commits
   are checked for existence and the file they name only from the next series.
 
+- 2026-12-25 - the workspace layer, and adoption that moves no evidence. `7aef291`. migration 7 adds the container and alters nothing above it; adopting a project row, a baseline and an artefact leaves every pre-existing row and both baseline ids where they were, and the delta between two adopted baselines is unchanged entry for entry; 17 cases, four of them the assertions the item owes
+  Leaves open: narrowing decision 20 so a system binding decides comparability, which is
+  why a rename still produces a false refusal; SSO against rule 5; and every surface
+  above this layer.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
