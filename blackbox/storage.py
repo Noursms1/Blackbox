@@ -271,6 +271,101 @@ MIGRATIONS: list[tuple[int, str]] = [
         ALTER TABLE update_items ADD COLUMN identity_occurrences INTEGER NOT NULL DEFAULT 1;
         """,
     ),
+    (
+        7,
+        """
+        -- The workspace layer, additive and above the engine: not one column of a
+        -- table above is altered, and no existing row changes meaning. A project
+        -- the layer has not adopted keeps its row exactly as it was.
+        CREATE TABLE IF NOT EXISTS principals (
+            id TEXT PRIMARY KEY,
+            kind TEXT NOT NULL CHECK (kind IN ('user', 'service')),
+            display_name TEXT NOT NULL,
+            -- The identity provider's own subject, when one exists. Null today:
+            -- no provider is chosen, and an empty string would read as one.
+            external_ref TEXT,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS workspaces (
+            id TEXT PRIMARY KEY,
+            label TEXT NOT NULL,
+            edition TEXT NOT NULL DEFAULT 'enterprise',
+            created_at TEXT NOT NULL,
+            created_by TEXT NOT NULL REFERENCES principals(id),
+            removed_at TEXT
+        );
+
+        CREATE TABLE IF NOT EXISTS workspace_aliases (
+            id INTEGER PRIMARY KEY,
+            workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+            label TEXT NOT NULL,
+            recorded_at TEXT NOT NULL,
+            recorded_by TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS memberships (
+            workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+            principal_id TEXT NOT NULL REFERENCES principals(id),
+            permission TEXT NOT NULL CHECK (permission IN ('read', 'run', 'administer')),
+            granted_at TEXT NOT NULL,
+            granted_by TEXT NOT NULL,
+            revoked_at TEXT,
+            PRIMARY KEY (workspace_id, principal_id, permission)
+        );
+
+        -- A system belongs to exactly one workspace, and the column is the
+        -- invariant: there is no second table that could put it in two.
+        CREATE TABLE IF NOT EXISTS systems (
+            id TEXT PRIMARY KEY,
+            workspace_id TEXT NOT NULL REFERENCES workspaces(id),
+            label TEXT NOT NULL,
+            owner_principal_id TEXT REFERENCES principals(id),
+            created_at TEXT NOT NULL,
+            created_by TEXT NOT NULL REFERENCES principals(id),
+            -- The engine's own project row this system was adopted from. One
+            -- project, one system; a project with no row here is unadopted.
+            legacy_project_id INTEGER UNIQUE REFERENCES projects(id)
+        );
+
+        CREATE TABLE IF NOT EXISTS system_aliases (
+            id INTEGER PRIMARY KEY,
+            system_id TEXT NOT NULL REFERENCES systems(id),
+            label TEXT NOT NULL,
+            recorded_at TEXT NOT NULL,
+            recorded_by TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS system_sources (
+            id INTEGER PRIMARY KEY,
+            system_id TEXT NOT NULL REFERENCES systems(id),
+            source_kind TEXT NOT NULL CHECK (source_kind IN ('working_tree', 'directory')),
+            location TEXT NOT NULL,
+            active_from TEXT NOT NULL,
+            active_to TEXT,
+            recorded_by TEXT NOT NULL
+        );
+
+        -- Evidence is bound, never rewritten: the id a baseline was frozen with
+        -- is the id it keeps, and a second binding of one id is refused.
+        CREATE TABLE IF NOT EXISTS evidence_bindings (
+            id INTEGER PRIMARY KEY,
+            system_id TEXT NOT NULL REFERENCES systems(id),
+            kind TEXT NOT NULL CHECK (kind IN ('project', 'baseline', 'report', 'export', 'sbom')),
+            evidence_id TEXT NOT NULL,
+            evidence_sha256 TEXT,
+            location TEXT,
+            bound_at TEXT NOT NULL,
+            bound_by TEXT NOT NULL REFERENCES principals(id)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_systems_workspace ON systems(workspace_id);
+        CREATE INDEX IF NOT EXISTS idx_system_sources_system ON system_sources(system_id);
+        CREATE INDEX IF NOT EXISTS idx_evidence_system ON evidence_bindings(system_id);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_evidence_one_system
+            ON evidence_bindings(kind, evidence_id);
+        """
+    ),
 ]
 
 
