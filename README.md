@@ -322,6 +322,11 @@ line above names the layer; these name the steps that put it there.
   real proposer's patch cannot be applied for SEC-SECRET until the owner's intent
   contract lands.
 
+- 2026-12-26 - apply. `c838acd`. an unverified apply now gets one of three refusals by name - verification_missing, verification_unlinked, verification_patch_mismatch - each with a test through the real path, and the helper that writes a verification row by hand is gone from the apply tests: the ready-apply seed produces its fixed row through verify_patch, and what is left is seed_verification_state, named for seeding a state the real path cannot produce, refusing fixed
+  Leaves open: the apply tests still start from a hand-written proposal row, because the
+  real proposer's patch cannot be applied for SEC-SECRET until the intent contract
+  lands.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
