@@ -155,6 +155,20 @@ class Entry:
     evidence: dict[str, Any] = field(default_factory=dict)
     basis: str = ""
 
+    def __post_init__(self) -> None:
+        """A cause nobody enumerated is a row nobody can classify.
+
+        The rollup raises rather than dropping a state and reason it does not know;
+        this is the same rule one layer down. A cause added in a hurry fails here, at
+        the row that carries it, instead of reaching a reader as an unrecognised word
+        in a field that looks like the others.
+        """
+        if self.cause not in CAUSES:
+            raise ValueError(
+                "cause %r is not one of the enumerated causes (%s)"
+                % (self.cause, ", ".join(CAUSES))
+            )
+
     def as_dict(self) -> dict[str, Any]:
         return {
             "shape": self.shape,

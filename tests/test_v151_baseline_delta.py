@@ -817,3 +817,21 @@ def test_a_reading_of_the_tree_is_never_absorbed_without_its_time(tmp_path: Path
     # carrying none rather than by carrying an empty one.
     deleted_entry = entry_for(compare(before, deleted), shape)
     assert "content_read" not in deleted_entry.evidence
+
+
+def test_a_cause_nobody_enumerated_fails_at_the_row_that_carries_it():
+    """The vocabulary is enforced where the row is built, not only documented.
+
+    The rollup raises on a state and reason it does not know rather than dropping the
+    row; this is the same rule for the delta's causes. A cause added in a hurry must
+    fail here, not reach a reader as an unrecognised word in a field that looks like
+    the others.
+    """
+    from blackbox.delta import CAUSES, Entry
+
+    with pytest.raises(ValueError) as refused:
+        Entry(shape="file", label="moved", cause="a_cause_nobody_enumerated")
+    assert "not one of the enumerated causes" in str(refused.value)
+
+    # And the cause this work added is in the vocabulary rather than beside it.
+    assert "content_changed_since_the_walk" in CAUSES
