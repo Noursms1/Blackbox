@@ -82,6 +82,22 @@ finished.
   that a parse is not a compile, and anything about behaviour. The share is a
   property of those two trees, not of C#.
 
+- 2026-12-25 - Gate 4 discovery: eleven slices, a parse path or a stated gap.
+  `<sha-of-this-commit>`. For each of the eleven slices the owner registered,
+  whether a parse path exists today, the grammar and its version, that grammar's
+  licence read from its own bytes rather than its metadata, what it would take,
+  and what a parse tree cannot give. Measured on public trees at named commits:
+  C# 951 of 951 files with no error node on Newtonsoft.Json at `52fa3ae`, PL/SQL
+  111 of 114 package files on alexandria-plsql-utils at `ada4875`, VB6 220 of
+  257 on PhotoDemon at `f46e2ad`, VB.NET 91 of 145 on staxrip at `2283bfd`,
+  COBOL 9 of 106 on the AWS CardDemo at `59cc6c2`, Delphi 169 of 257 on Inno
+  Setup at `8da890e` under a grammar whose licence is AGPL-3.0, and T-SQL
+  through sqlglot at 392 of 433 and 125 of 129 statements. Leaves open: Oracle
+  Forms has no grammar and nothing was measured for it, Database Analysis is not
+  a language and needs its input contract defined, both integration slices are
+  blocked behind their sides, no measurement ran on Windows, and a clean parse
+  is not evidence that a slice is understood.
+
 ### The C# series, commit by commit
 
 The series that made C# measurable, and what each commit in it establishes. The
