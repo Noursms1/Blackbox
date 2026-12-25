@@ -282,6 +282,11 @@ line above names the layer; these name the steps that put it there.
   existing; and the check reads the ledger in docs/PROGRAMME.md only, not the gate table
   in GATES.md.
 
+- 2026-12-26 - the push route, written down. `4eb14e4`. docs/PUSH-ROUTE.md states how a fresh agent obtains write access to this repository - the vault entry name, the slug path the vault materialises it at, and the GIT_ASKPASS shim - with no credential value in it, and records what the credential is from reads only: a fine-grained token acting as the user Noursms1 with push on 20 repositories, and a narrow entry that holds no usable token or key
+  Leaves open: the route in use is not repo-scoped, so it is broader than the one
+  repository it is used for; and the narrow entry stays unusable until it holds a real
+  deploy key or a repo-scoped token.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
