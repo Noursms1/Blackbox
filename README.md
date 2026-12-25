@@ -333,6 +333,10 @@ line above names the layer; these name the steps that put it there.
   available here; and the proposal's own patch still cannot be applied for SEC-SECRET,
   because the emitted before-side is redacted and the intent contract is not built.
 
+- 2026-12-26 - selection. `755f636`. no recency read is left on the apply path: the dead verification read is deleted, governance.require selects an approval by project, patch digest and base and only then lets the newest decision on that identity supersede, propose reads its new row with last_insert_rowid instead of MAX(id), and the one ordering left returns every row rather than picking one
+  Leaves open: the intent contract is not built, so a SEC-SECRET proposal still cannot
+  be applied.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
