@@ -5,14 +5,14 @@ hold it. No value of any credential appears here, and none may be added.
 
 ## What a fresh agent does
 
-1. `tools vault list` and find the entry named **`GitHub token (Noursms1/Blackbox,
-   read-write)`**. It is a login whose only populated subfield is `password`, and it
-   carries `sandbox_access: true`.
+1. `tools vault list` and find the entry named **`GitHub write access:
+   Noursms1/Blackbox only (token or deploy key)`**. It is a login whose only populated
+   subfield is `password`, and it carries `sandbox_access: true`.
 2. Materialise it into the sandbox without printing it:
 
    ```
    tools vault write-file --key password \
-     --name "GitHub token (Noursms1/Blackbox, read-write)" \
+     --name "GitHub write access: Noursms1/Blackbox only (token or deploy key)" \
      --return-channel app_chat --json
    ```
 
@@ -39,21 +39,38 @@ hold it. No value of any credential appears here, and none may be added.
 
 ## What the credential is, and what it is not
 
-Checked on 26 December 2026 with reads only, against the GitHub API:
+**The route is the vault entry `GitHub write access: Noursms1/Blackbox only (token or
+deploy key)`.** It holds a fine-grained personal access token. The owner created it
+with Repository access set to *Only select repositories* and `Noursms1/Blackbox`
+selected - one repository - and that token page is the authority on the selection.
 
-- it authenticates as the **user `Noursms1`** - `GET /user` returns the account, there
-  is no `x-oauth-scopes` header, and `GET /installation/repositories` returns 403 - so
-  it is a fine-grained personal access token, not a deploy key and not an app
-  installation token;
-- it carries `admin`, `maintain`, `push`, `triage` and `pull` on **20 repositories**,
-  including `Noursms1/Blackbox` and `Noursms1/curated-arsenal`. It is **not scoped to
-  this repository**, so it is not the narrow route it is often assumed to be.
+**The route this document used to name is gone.** `GitHub token (Noursms1/Blackbox,
+read-write)` held a fine-grained token that reached twenty repositories; it was revoked
+on 26 December 2026. Its vault file still holds 93 bytes and `GET /user` with it returns
+**401 `Bad credentials`**. Do not use it, and do not read a 401 as "the network".
 
-The vault also holds an entry named **`GitHub write access: Noursms1/Blackbox only
-(token or deploy key)`**, which is named for the narrow route. As of 26 December 2026
-it holds a ten-character password and no username, which cannot be a GitHub token (40
-characters at the shortest, 93 for the one above) or an SSH private key. It is not a
-usable route until it holds one.
+### How to check a credential's scope with reads, and the reading that fooled us
+
+Reads only. A permission is never tested with a write: a `POST` is a change even when it
+fails.
+
+- **`GET /repos/<owner>/<repo>` on two public repositories proves nothing.** Both
+  `Noursms1/Blackbox` and `Noursms1/curated-arsenal` are public, and a public
+  repository's metadata is readable with any valid token. The `permissions` block on a
+  public repository reports the **user's** role, not the token's grant. Reading those
+  two returned 200 and 200 with `admin` and `push` on both, and `GET /user/repos`
+  returned eleven repositories - all of them public - and from that this document
+  briefly concluded that a one-repository token was broad. It is the wrong reading, and
+  it will look convincing to the next agent too.
+- **The read that means something is on a private repository.** With the narrow token,
+  `GET /repos/Noursms1/RUSTFORGE` - private, same account - returns **404**, identical
+  to the unauthenticated control. A token that cannot see a private repository outside
+  its selection is not account-wide.
+- `GET /user` returns `Noursms1` and `GET /installation/repositories` returns 403, so
+  these are fine-grained personal access tokens and not app installation tokens.
+- For an **SSH deploy key** none of the REST reads apply - a key is not an API
+  credential. The equivalent read is `git ls-remote` against this repository and
+  against another: the second one failing is the proof of scope.
 
 ## Rules this document exists to keep
 
