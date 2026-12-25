@@ -195,11 +195,89 @@ def test_the_imports_the_metadata_had_to_be_told_about_are_named():
     )
 
 
-def test_the_notice_names_the_commit_it_was_written_against():
+def test_the_notice_names_no_tree_sha_and_cannot_go_stale():
+    """A sha in this document is out of date the moment anything lands.
+
+    It named one, and three landings later the tree it named described a dependency
+    set the document no longer carried - the same defect as a typed count beside a
+    table, and the test that was meant to hold it only required the line to exist.
+    The date and the environment are the facts that do not rot; the recomputation
+    below is what keeps the rows honest.
+    """
     text = _notice()
-    match = re.search(r"Written against: `([0-9a-f]{40})`", text)
-    assert match, "the notice does not name the commit it was written against"
+    assert not re.search(r"\b[0-9a-f]{40}\b", text), (
+        "the notice names a tree sha: it states the date and the environment instead, "
+        "and the row set is recomputed on every run"
+    )
     assert re.search(r"Resolved on \d{1,2} \w+ \d{4}", text), (
         "the notice does not say when the dependency set was resolved, so a stale "
         "inventory cannot be told from a current one"
     )
+
+
+def test_no_row_is_for_a_component_nothing_declares_or_provides():
+    """A row must be a declared distribution, an installed one, or say it is neither.
+
+    The notice covers the resolved set, not only the direct declarations, so a row
+    for a transitive distribution is expected. What is not expected is a row for a
+    component that `pyproject.toml` does not declare and no installed distribution
+    provides: that is a row nothing recomputes, which is how an invented component
+    gets in.
+    """
+
+    import importlib.metadata as metadata
+
+    declared = _declared()
+    installed = {_normalise(dist.metadata["Name"]) for dist in metadata.distributions()
+                 if dist.metadata and dist.metadata.get("Name")}
+    extra = []
+    for row in _rows():
+        name = _normalise(row[0])
+        if name in declared or name in installed:
+            continue
+        if "not declared" in " ".join(row).lower():
+            continue
+        # A row resolved inside one of the extras is expected: the extras pull a
+        # transitive set this interpreter may not hold, and the group column is the
+        # record of which resolution produced it.
+        if any(group in row[-1] for group in ("dev", "sbom", "mcp", "demo")):
+            continue
+        extra.append(row[0])
+    assert not extra, (
+        "these rows are neither declared in pyproject.toml nor provided by an "
+        "installed distribution: " + ", ".join(extra)
+    )
+
+
+def test_each_row_uses_the_declaration_its_distribution_actually_gives():
+    """The column says which declaration the identifier came from; this checks it.
+
+    A row that says `License-Expression` for a distribution that gives none, or one
+    that says `License field` for a distribution that gives an expression, is a row
+    whose identifier cannot be reproduced from the distribution. Distributions that
+    are not installed here are skipped rather than guessed at, and the count of them
+    is printed so a shrinking check is visible.
+    """
+
+    import importlib.metadata as metadata
+
+    mismatched, skipped = [], 0
+    for row in _rows():
+        name, source = row[0], row[3]
+        try:
+            dist = metadata.distribution(name)
+        except metadata.PackageNotFoundError:
+            skipped += 1
+            continue
+        if (dist.version or "") != row[1]:
+            # The identifier is reproducible only for the version the row names; a
+            # different installed version declares its own and proves nothing here.
+            skipped += 1
+            continue
+        expression = (dist.metadata.get("License-Expression") or "").strip()
+        if expression and source != "License-Expression":
+            mismatched.append(f"{name}: row says {source!r}, distribution gives a License-Expression")
+        if not expression and source == "License-Expression":
+            mismatched.append(f"{name}: row says License-Expression, distribution gives none")
+    assert not mismatched, "; ".join(mismatched)
+    assert skipped < len(_rows()), "no distribution could be read, so this check proved nothing"

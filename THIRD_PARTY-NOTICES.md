@@ -2,8 +2,14 @@
 
 Project: blackbox-engineering
 Repository: Noursms1/Blackbox
-Written against: `e2cc6403a389fec6173307ea5169d17d3a8985c0`
-Notice version: 1.0, 25 December 2026
+Notice version: 1.1, 25 December 2026
+
+This document names no tree sha. It states the date and the environment the
+dependency set was resolved in (section 1.2), and the test that holds it recomputes
+that set from `pyproject.toml` on every run, so a row cannot drift from the
+declaration and a stale sha cannot read as current: a sha in this document would be
+out of date the moment anything landed, and refreshing it by hand is the same defect
+as a typed count beside a table.
 
 This document is the third-party half of the project's licensing. The repository's
 own code is proprietary and carries `LicenseRef-Proprietary`; the text behind that

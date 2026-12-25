@@ -175,7 +175,9 @@ def test_the_programme_sentence_is_counted_from_its_ledger():
     done = [state for state in states if state == "done"]
     open_items = [state for state in states if state != "done"]
 
-    said = re.search(r"(\w+) of the ten are done at `[0-9a-f]{7,40}` and (\w+) are open", programme)
+    said = re.search(
+        r"(\w+) of the ten are done at `[0-9a-f]{7,40}` and (\w+) (?:are|is) open", programme
+    )
     assert said, "the programme no longer states the count this test holds"
     words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
              "seven": 7, "eight": 8, "nine": 9, "ten": 10}
