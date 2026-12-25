@@ -187,6 +187,11 @@ line above names the layer; these name the steps that put it there.
   line can still be written with the tool and say something the code does not do, which
   only a reader catches.
 
+- 2026-12-25 - The gate reads the line's parts. `8d68a63`. premerge splits the Progress section into entries and fails any entry that names a commit in the series without a date, the step, the sha, what it proves and what it leaves open, proven by planting a hand-written line and watching it refuse
+  Leaves open: the check proves the parts are present, not that they are true; a line
+  written with the tool can still claim something the code does not do, and only a
+  reader catches that.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
