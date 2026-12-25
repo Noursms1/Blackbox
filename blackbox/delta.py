@@ -866,6 +866,16 @@ def _refuse_if_not_comparable(baseline: Baseline, current: Baseline) -> None:
             f"the baseline is of project {baseline.project!r} and this analysis is of "
             f"{current.project!r}: a delta compares one project with itself",
         )
+    baseline_digest = str((baseline.analyser or {}).get("digest") or "")
+    current_digest = str((current.analyser or {}).get("digest") or "")
+    if baseline_digest and current_digest and baseline_digest != current_digest:
+        raise DeltaRefused(
+            "analyser_changed",
+            f"the baseline was produced by analyser {baseline_digest!r} and this run by "
+            f"{current_digest!r}: a comparison may attribute a difference to the code "
+            "only when the code that produced both records is the same, and the digest "
+            "covers the rules, the adapters and the collector that writes each record",
+        )
     kinds = {baseline.source_kind, current.source_kind} - {""}
     if len(kinds) > 1:
         raise DeltaRefused(

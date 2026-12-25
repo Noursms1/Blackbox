@@ -12,7 +12,12 @@ What is in the description, and why each part can change what is found:
   language from discovery-only to analysed, adds findings with no code change;
 - a digest of the rule and adapter sources, because a changed pattern changes
   what fires even when no id and no version moved;
-- the input budget, because it decides how much of a large file was read.
+- the input budget, because it decides how much of a large file was read;
+- a digest of the collector's own sources - the engine that decides each file's
+  outcome, the record type, and the walk - because a change there changes what a
+  baseline says about a file without touching a rule. It did: the D2/D3 series
+  changed the record for 178 files while this digest stood still, which is the
+  one thing the digest exists to prevent.
 
 The cost, stated rather than hidden: a comment edited in a rule module changes
 the digest, and a delta across that edit reports ``analysis_changed`` even
@@ -39,6 +44,18 @@ ANALYSER_SCHEME = "blackbox-analyser-1"
 # reads is under one of these, and nothing else is.
 SOURCE_DIRS: tuple[str, ...] = ("blackbox/rules", "blackbox/adapters", "data/languages")
 SOURCE_SUFFIXES: tuple[str, ...] = (".py", ".json")
+
+# The code that produces the record a comparison reads: the collector that decides
+# each file's outcome, the record type itself, and the walk that decides what is in
+# the tree at all. A change here changes what a baseline says about a file without
+# touching a rule - which is exactly what happened in the D2/D3 series, where the
+# file records of 178 files changed while this digest stayed the same. A digest that
+# does not cover this cannot promise like-for-like.
+COLLECTOR_FILES: tuple[str, ...] = (
+    "blackbox/ledger/engine.py",
+    "blackbox/fileoutcome.py",
+    "blackbox/paths.py",
+)
 
 
 def _canonical(value: Any) -> str:
@@ -90,6 +107,8 @@ class AnalyserIdentity:
     rule_sources: str
     input_budget: int
     digest: str
+    collector_files: int = 0
+    collector_sources: str = ""
 
     def body(self) -> dict[str, Any]:
         return {
@@ -100,6 +119,8 @@ class AnalyserIdentity:
             "rule_files": self.rule_files,
             "rule_sources": self.rule_sources,
             "input_budget": self.input_budget,
+            "collector_files": self.collector_files,
+            "collector_sources": self.collector_sources,
         }
 
     def as_dict(self) -> dict[str, Any]:
@@ -117,7 +138,28 @@ class AnalyserIdentity:
             rule_sources=str(row.get("rule_sources") or ""),
             input_budget=int(row.get("input_budget") or 0),
             digest=str(row.get("digest") or ""),
+            collector_files=int(row.get("collector_files") or 0),
+            collector_sources=str(row.get("collector_sources") or ""),
         )
+
+
+def _collector_sources(root: Path) -> list[tuple[str, str]]:
+    """The collector's own sources, hashed the same way a rule file is.
+
+    A file that is absent is recorded as absent rather than skipped: an installation
+    without the collector is not the same analyser as a checkout with it, and the
+    digest has to say so rather than quietly covering less.
+    """
+
+    rows: list[tuple[str, str]] = []
+    for relative in COLLECTOR_FILES:
+        path = root / relative
+        if not path.is_file():
+            rows.append((relative, "absent"))
+            continue
+        rows.append((relative, hashlib.sha256(path.read_bytes()).hexdigest()))
+    rows.sort()
+    return rows
 
 
 def describe(*, registry: Any | None = None, root: Path | str | None = None) -> AnalyserIdentity:
@@ -134,9 +176,13 @@ def describe(*, registry: Any | None = None, root: Path | str | None = None) -> 
         registry = default_registry()
 
     adapters = tuple(sorted((str(getattr(a, "id", "")), str(getattr(a, "maturity", ""))) for a in registry.adapters))
-    sources = _source_files(Path(root) if root is not None else _package_root())
+    package_root = Path(root) if root is not None else _package_root()
+    sources = _source_files(package_root)
     rule_sources = _digest(sources)
     rule_files = sum(1 for _, value in sources if value != "absent")
+    collector = _collector_sources(package_root)
+    collector_sources = _digest(collector)
+    collector_files = sum(1 for _, value in collector if value != "absent")
     from blackbox import __version__
 
     body = {
@@ -147,6 +193,8 @@ def describe(*, registry: Any | None = None, root: Path | str | None = None) -> 
         "rule_files": rule_files,
         "rule_sources": rule_sources,
         "input_budget": MAX_TEXT_FILE_SIZE,
+        "collector_files": collector_files,
+        "collector_sources": collector_sources,
     }
     return AnalyserIdentity(
         product=body["product"],
@@ -156,4 +204,6 @@ def describe(*, registry: Any | None = None, root: Path | str | None = None) -> 
         rule_sources=rule_sources,
         input_budget=MAX_TEXT_FILE_SIZE,
         digest=_digest(body),
+        collector_files=collector_files,
+        collector_sources=collector_sources,
     )

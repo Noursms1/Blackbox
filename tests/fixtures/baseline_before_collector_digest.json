@@ -1,0 +1,264 @@
+{
+ "analyser": {
+  "adapters": [
+   [
+    "css",
+    "understood, nothing to analyse"
+   ],
+   [
+    "generic",
+    "heuristic"
+   ],
+   [
+    "html",
+    "heuristic"
+   ],
+   [
+    "java",
+    "experimental"
+   ],
+   [
+    "javascript",
+    "heuristic"
+   ],
+   [
+    "language-rule-packs",
+    "heuristic"
+   ],
+   [
+    "python-taint-ast",
+    "behavioural"
+   ]
+  ],
+  "digest": "9f5c85f4597cc51e",
+  "identity_scheme": "blackbox-shape-1",
+  "input_budget": 10485760,
+  "product": "0.8.6",
+  "rule_files": 25,
+  "rule_sources": "05d33f9a3183485e",
+  "scheme": "blackbox-analyser-1"
+ },
+ "baseline_id": "5a7b5496e6467c4e",
+ "coverage": {
+  "analysed": 7,
+  "discovery_only": 0,
+  "files_total": 7,
+  "items": 7,
+  "not_analysed": 0,
+  "partial": 0,
+  "read_as": {},
+  "reasons": {},
+  "truncated": 0
+ },
+ "created_at": "2026-12-25T21:44:48+00:00",
+ "files": [
+  {
+   "findings": 0,
+   "language": "Delphi / Object Pascal",
+   "maturity": "heuristic",
+   "note": "",
+   "outcome": "analysed",
+   "partial": false,
+   "path": "Customer.pas",
+   "read_as": "",
+   "reason": "",
+   "sha256": "51a80b4dea615b2f802eb3c984700a3b0bcfd4e96032a91946edb01373b1b072",
+   "size_bytes": 365,
+   "truncated": false
+  },
+  {
+   "findings": 2,
+   "language": "Visual Basic 6 Form",
+   "maturity": "heuristic",
+   "note": "",
+   "outcome": "analysed",
+   "partial": false,
+   "path": "Main.frm",
+   "read_as": "",
+   "reason": "",
+   "sha256": "d95e555e35967e562638889366a5171a0b184bf71cb5b44df6301579d7faf6a9",
+   "size_bytes": 286,
+   "truncated": false
+  },
+  {
+   "findings": 3,
+   "language": "Classic ASP",
+   "maturity": "heuristic",
+   "note": "",
+   "outcome": "analysed",
+   "partial": false,
+   "path": "customer.asp",
+   "read_as": "",
+   "reason": "",
+   "sha256": "4142b296e91519a44e8bb0e3c777691d448785e71d709e3226dc6ca51b02b097",
+   "size_bytes": 233,
+   "truncated": false
+  },
+  {
+   "findings": 0,
+   "language": "Visual Basic 6 Project",
+   "maturity": "heuristic",
+   "note": "",
+   "outcome": "analysed",
+   "partial": false,
+   "path": "legacy.vbp",
+   "read_as": "",
+   "reason": "",
+   "sha256": "bd5adcee24db84d6bf666b9dd018409046dd296bc8ac7a5cee9e45f3c033d8fd",
+   "size_bytes": 190,
+   "truncated": false
+  },
+  {
+   "findings": 0,
+   "language": "Oracle PL/SQL Package Body",
+   "maturity": "heuristic",
+   "note": "",
+   "outcome": "analysed",
+   "partial": false,
+   "path": "package_body.pkb",
+   "read_as": "",
+   "reason": "",
+   "sha256": "728b4e470136381dad49e09aee93b00e4af8a822380a3ce684bcd4a71935c27b",
+   "size_bytes": 438,
+   "truncated": false
+  },
+  {
+   "findings": 0,
+   "language": "COBOL",
+   "maturity": "heuristic",
+   "note": "",
+   "outcome": "analysed",
+   "partial": false,
+   "path": "payroll.cbl",
+   "read_as": "",
+   "reason": "",
+   "sha256": "5161f93d4dd7a6e0867797d9dbc26b0bfbf92126c99bdd34de6e9275490a7d91",
+   "size_bytes": 312,
+   "truncated": false
+  },
+  {
+   "findings": 2,
+   "language": "INI Configuration",
+   "maturity": "heuristic",
+   "note": "",
+   "outcome": "analysed",
+   "partial": false,
+   "path": "settings.ini",
+   "read_as": "",
+   "reason": "",
+   "sha256": "4c33c30bfcae778695d8fb7887d935c8b45d2c84c3ccc97a130fc37a1baeb8b9",
+   "size_bytes": 106,
+   "truncated": false
+  }
+ ],
+ "items": [
+  {
+   "excerpt": "Set Connection = CreateObject(\"ADODB.Connection\")",
+   "file": "Main.frm",
+   "id": "2eb9299ffecf03f3",
+   "identity_occurrences": 1,
+   "identity_status": "unique",
+   "line": 13,
+   "method": "cmdCalculate_Click",
+   "reason_code": "COM-ACTIVEX",
+   "severity": "3",
+   "shape": "2eb9299ffecf03f3",
+   "title": "COM or ActiveX dependency"
+  },
+  {
+   "excerpt": "Set Connection = CreateObject(\"ADODB.Connection\")",
+   "file": "Main.frm",
+   "id": "4239c7873535e08c",
+   "identity_occurrences": 1,
+   "identity_status": "unique",
+   "line": 13,
+   "method": "cmdCalculate_Click",
+   "reason_code": "COM-ACTIVEX",
+   "severity": "3",
+   "shape": "4239c7873535e08c",
+   "title": "Classic ADO database access"
+  },
+  {
+   "excerpt": "Set Connection = Server.CreateObject(\"ADODB.Connection\")",
+   "file": "customer.asp",
+   "id": "bbe4291c960dfa25",
+   "identity_occurrences": 1,
+   "identity_status": "unique",
+   "line": 3,
+   "method": "<module>",
+   "reason_code": "COM-ACTIVEX",
+   "severity": "3",
+   "shape": "bbe4291c960dfa25",
+   "title": "COM or ActiveX dependency"
+  },
+  {
+   "excerpt": "Set Connection = Server.CreateObject(\"ADODB.Connection\")",
+   "file": "customer.asp",
+   "id": "df56c5c265ce498f",
+   "identity_occurrences": 1,
+   "identity_status": "unique",
+   "line": 3,
+   "method": "<module>",
+   "reason_code": "COM-ACTIVEX",
+   "severity": "3",
+   "shape": "df56c5c265ce498f",
+   "title": "Classic ADO database access"
+  },
+  {
+   "excerpt": "If Request.QueryString(\"id\") <> \"\" Then",
+   "file": "customer.asp",
+   "id": "68449373c8b10947",
+   "identity_occurrences": 1,
+   "identity_status": "unique",
+   "line": 5,
+   "method": "<module>",
+   "reason_code": "SEC-INJECT",
+   "severity": "5",
+   "shape": "68449373c8b10947",
+   "title": "Potential injection risk"
+  },
+  {
+   "excerpt": "Platform=Win32",
+   "file": "settings.ini",
+   "id": "0b353018c0f4f8a3",
+   "identity_occurrences": 1,
+   "identity_status": "unique",
+   "line": 3,
+   "method": "<module>",
+   "reason_code": "BIT-32",
+   "severity": "2",
+   "shape": "0b353018c0f4f8a3",
+   "title": "Explicit 32-bit assumption"
+  },
+  {
+   "excerpt": "Encoding=CP1256",
+   "file": "settings.ini",
+   "id": "3dafa0955a1c9165",
+   "identity_occurrences": 1,
+   "identity_status": "unique",
+   "line": 4,
+   "method": "<module>",
+   "reason_code": "ENC-LEGACY",
+   "severity": "3",
+   "shape": "3dafa0955a1c9165",
+   "title": "Legacy character encoding"
+  }
+ ],
+ "limits": {
+  "excerpts": true,
+  "items_at_a_second_location": 0,
+  "items_without_shape": 0,
+  "run_complete": true,
+  "severity_kind": "index",
+  "unmapped_findings": 6,
+  "walk": {
+   "pruned": []
+  }
+ },
+ "name": "before-collector-digest",
+ "project": "legacy_sample",
+ "schema": "blackbox.baseline.v1",
+ "source": "tree",
+ "source_kind": "directory",
+ "tree_digest": "8b334130f9585dbb"
+}
