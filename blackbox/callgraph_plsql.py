@@ -1,6 +1,10 @@
 """The call layer for Oracle PL/SQL: definitions and call sites from a parse tree.
 
-PL/SQL is read with the `tree-sitter-plsql` grammar. The rules are the other
+PL/SQL is read with the `tree-sitter-plsql` grammar, which is reached through
+`blackbox/plsql_grammar.py` - the only module that imports it - and pinned by
+version and by hash in `requirements-plsql.txt`. The product does not own that
+grammar: it is a 0.1.0 release with a chain of title that is not clean, so it is
+pinned and isolated rather than maintained here. The rules are the other
 layers' rules in PL/SQL's own terms: a call gets an edge only where this tree
 proves the callee, and every other call is counted with a reason that names what
 was missing.
@@ -43,12 +47,9 @@ defines (`unknown_name`), and a file that did not parse (`unparsed`).
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from functools import lru_cache
 from typing import Any, Mapping
 
-import tree_sitter
-import tree_sitter_plsql
-
+from blackbox import plsql_grammar as grammar
 from blackbox.callgraph import (
     REASON_ATTRIBUTE,
     REASON_BUILTIN,
@@ -137,9 +138,18 @@ BUILTIN_FUNCTIONS = frozenset(
     }
 )
 
-SUBPROGRAM_DEFINITIONS = {"procedure_definition", "function_definition"}
-SUBPROGRAM_DECLARATIONS = {"procedure_declaration", "function_declaration"}
-SUBPROGRAM_SPECS = {"element_spec_function_spec", "element_spec_procedure_spec"}
+SUBPROGRAM_DEFINITIONS = {
+    grammar.NODE["procedure_definition"],
+    grammar.NODE["function_definition"],
+}
+SUBPROGRAM_DECLARATIONS = {
+    grammar.NODE["procedure_declaration"],
+    grammar.NODE["function_declaration"],
+}
+SUBPROGRAM_SPECS = {
+    grammar.NODE["member_function_spec"],
+    grammar.NODE["member_procedure_spec"],
+}
 
 
 @dataclass
@@ -155,16 +165,11 @@ class PlsqlFile:
 
 
 def _text(node: Any, source: bytes) -> str:
-    return source[node.start_byte : node.end_byte].decode("utf-8", "replace")
+    return node.text(source)
 
 
 def _upper(written: str) -> str:
     return written.strip().strip('"').upper()
-
-
-@lru_cache(maxsize=1)
-def _parser() -> tree_sitter.Parser:
-    return tree_sitter.Parser(tree_sitter.Language(tree_sitter_plsql.language()))
 
 
 def _walk(node: Any):
@@ -172,15 +177,12 @@ def _walk(node: Any):
     while stack:
         current = stack.pop()
         yield current
-        for index in range(current.named_child_count - 1, -1, -1):
-            child = current.named_child(index)
-            if child is not None:
-                stack.append(child)
+        stack.extend(reversed(current.named_children))
 
 
 def _field(node: Any, name: str, source: bytes) -> str:
-    child = node.child_by_field_name(name)
-    return _text(child, source) if child is not None else ""
+    child = node.field(name)
+    return child.text(source) if child is not None else ""
 
 
 def _identifiers(node: Any, source: bytes) -> list[tuple[str, Any]]:
@@ -188,9 +190,9 @@ def _identifiers(node: Any, source: bytes) -> list[tuple[str, Any]]:
 
     found = []
     for child in node.children:
-        if child.type == "identifier":
+        if child.type == grammar.NODE["identifier"]:
             found.append((_text(child, source), child))
-        elif child.type in {"referenced_element", "qualified_name"}:
+        elif child.type in {grammar.NODE["reference"], grammar.NODE["qualified_name"]}:
             found.extend(_identifiers(child, source))
     return found
 
@@ -216,7 +218,7 @@ class _Walker:
                 qname=qname,
                 name=_upper(written) or qname,
                 file=self.path,
-                line=node.start_point[0] + 1,
+                line=node.line,
                 kind=kind,
                 language=LANGUAGE,
             )
@@ -224,34 +226,38 @@ class _Walker:
 
     def _top(self, node: Any, source: bytes) -> None:
         kind = node.type
-        if kind in {"create_package", "create_package_body"}:
-            written = _field(node, "package_name", source)
+        if kind in {grammar.NODE["package"], grammar.NODE["package_body"]}:
+            written = _field(node, grammar.FIELD["package_name"], source)
             self._unit(node, source, _upper(written), written)
             return
-        if kind in {"create_type", "create_type_body"}:
-            written = _field(node, "type_name", source)
+        if kind in {grammar.NODE["type"], grammar.NODE["type_body"]}:
+            written = _field(node, grammar.FIELD["type_name"], source)
             if not written:  # the name sits on the `plsql_type_source` child
                 for child in node.named_children:
-                    if child.type == "plsql_type_source":
-                        written = _field(child, "type_name", source)
+                    if child.type == grammar.NODE["type_source"]:
+                        written = _field(child, grammar.FIELD["type_name"], source)
                         break
             self._unit(node, source, _upper(written), written)
             return
-        if kind in {"create_procedure", "create_function"}:
-            field_name = "prc_name" if kind == "create_procedure" else "fnc_name"
+        if kind in {grammar.NODE["procedure"], grammar.NODE["function"]}:
+            field_name = (
+                grammar.FIELD["procedure_name"]
+                if kind == grammar.NODE["procedure"]
+                else grammar.FIELD["function_name"]
+            )
             written = _field(node, field_name, source)
             qname = _upper(written)
             self._define(qname, written, node, "function")
             self._body_of(node, source, qname, owner="", unit="")
             return
-        if kind == "create_trigger":
-            written = _field(node, "trigger_name", source)
+        if kind == grammar.NODE["trigger"]:
+            written = _field(node, grammar.FIELD["trigger_name"], source)
             qname = _upper(written)
             self._define(qname, written, node, "trigger")
             for child in node.named_children:
                 self._visit(child, source, unit="", caller=qname, owner="")
             return
-        if kind == "plsql_block":
+        if kind == grammar.NODE["block"]:
             for child in node.named_children:
                 self._visit(child, source, unit="", caller=ANONYMOUS, owner="")
             return
@@ -267,7 +273,7 @@ class _Walker:
         for child in node.named_children:
             if child.type in SUBPROGRAM_DEFINITIONS or child.type in SUBPROGRAM_DECLARATIONS:
                 self._member(child, source, qname)
-            elif child.type == "element_spec_subprogram_spec":
+            elif child.type == grammar.NODE["member_spec"]:
                 self._member_spec(child, source, qname)
             else:
                 self._visit(child, source, unit=qname, caller=qname, owner=qname)
@@ -300,7 +306,7 @@ class _Walker:
             CallSite(
                 caller=caller or ANONYMOUS,
                 file=self.path,
-                line=kwargs.pop("line", node.start_point[0] + 1),
+                line=kwargs.pop("line", node.line),
                 language=LANGUAGE,
                 owner=owner,
                 owner_kind="type" if owner and owner == caller else ("method" if owner else "top"),
@@ -324,14 +330,14 @@ class _Walker:
                 self._visit(child, source, unit=unit, caller=caller, owner=owner)
             return
 
-        if kind == "item_declaration":
+        if kind == grammar.NODE["item"]:
             names = self.info.variables.setdefault(caller, set())
             for child in node.named_children:
-                if child.type == "identifier":
+                if child.type == grammar.NODE["identifier"]:
                     names.add(_upper(_text(child, source)))
                     break
 
-        elif kind == "parameter_declaration_element":
+        elif kind == grammar.NODE["parameter"]:
             for child in node.named_children:
                 if child.type == "identifier":
                     self.info.variables.setdefault(caller, set()).add(
@@ -339,7 +345,7 @@ class _Walker:
                     )
                     break
 
-        elif kind == "cursor_definition":
+        elif kind == grammar.NODE["cursor"]:
             for child in node.named_children:
                 if child.type == "identifier":
                     self.info.cursors.setdefault(caller, set()).add(
@@ -347,7 +353,7 @@ class _Walker:
                     )
                     break
 
-        elif kind == "iterator":
+        elif kind == grammar.NODE["iterator"]:
             for child in node.named_children:
                 if child.type == "identifier":
                     self.info.variables.setdefault(caller, set()).add(
@@ -355,38 +361,34 @@ class _Walker:
                     )
                     break
 
-        elif kind.startswith("type_definition_"):
+        elif kind.startswith(grammar.TYPE_DECLARATION_PREFIX):
             # `t_str_array()` is a constructor of a type this tree declares, not
             # a call to code the tree is missing. The grammar names each kind of
             # type declaration with its own node and its own name field.
             written = ""
             for field_name in (
-                "type_collection_name",
-                "type_rec_name",
-                "subtype_name",
-                "ref_cursor_name",
-                "type_name",
+                grammar.FIELD[name] for name in grammar.TYPE_NAME_FIELDS
             ):
                 written = _field(node, field_name, source)
                 if written:
                     break
             if not written:
                 for child in node.named_children:
-                    if child.type == "identifier":
+                    if child.type == grammar.NODE["identifier"]:
                         written = _text(child, source)
                         break
             if written:
                 self.info.types.setdefault(caller, set()).add(_upper(written))
 
-        elif kind == "ref_call":
+        elif kind == grammar.NODE["call"]:
             self._ref_call(node, source, caller, owner)
 
-        elif kind == "statement":
+        elif kind == grammar.NODE["statement"]:
             children = [child for child in node.named_children]
-            if len(children) == 1 and children[0].type == "referenced_element":
+            if len(children) == 1 and children[0].type == grammar.NODE["reference"]:
                 self._reference_call(children[0], source, caller, owner)
 
-        elif kind == "aggregate_function_call":
+        elif kind == grammar.NODE["aggregate"]:
             written = ""
             for child in node.children:
                 if child.type.startswith("kw_"):
@@ -400,7 +402,7 @@ class _Walker:
                 target_path="",
             )
 
-        elif kind == "execute_immediate":
+        elif kind == grammar.NODE["execute_immediate"]:
             self._record(node, source, caller, owner, callee_name="", dynamic=True)
 
         for child in node.named_children:
@@ -409,7 +411,7 @@ class _Walker:
     def _ref_call(self, node: Any, source: bytes, caller: str, owner: str) -> None:
         reference = None
         for child in node.named_children:
-            if child.type == "referenced_element":
+            if child.type == grammar.NODE["reference"]:
                 reference = child
                 break
         if reference is None:
@@ -421,7 +423,7 @@ class _Walker:
             return
 
         written, name_node = identifiers[-1]
-        line = name_node.start_point[0] + 1
+        line = name_node.line
         parent = ".".join(_upper(name) for name, _ in identifiers[:-1])
         if len(identifiers) == 1:
             shape = SHAPE_BARE
@@ -454,12 +456,12 @@ class _Walker:
             attribute=bool(parent),
             shape=SHAPE_STATEMENT,
             target_path=parent,
-            line=name_node.start_point[0] + 1,
+            line=name_node.line,
         )
 
 
 def _first_error(node: Any) -> Any:
-    if node.type == "ERROR" or node.is_missing:
+    if node.type == grammar.NODE["error"] or node.is_missing:
         return node
     for child in node.children:
         found = _first_error(child)
@@ -480,20 +482,20 @@ def extract(
 
     for path in sorted(texts):
         source = texts[path].encode("utf-8")
-        tree = _parser().parse(source)
-        if tree.root_node.has_error:
-            first = _first_error(tree.root_node)
+        tree = grammar.parse(source)
+        if tree.root.has_error:
+            first = _first_error(tree.root)
             unparsed.append(
                 {
                     "file": path,
-                    "line": first.start_point[0] + 1 if first is not None else 0,
+                    "line": first.line if first is not None else 0,
                     "error": "SyntaxError: the PL/SQL grammar could not parse this file",
                     "reason": REASON_UNPARSED,
                 }
             )
             continue
         walker = _Walker(path)
-        walker.walk(tree.root_node, source)
+        walker.walk(tree.root, source)
         definitions.extend(walker.definitions)
         calls.extend(walker.calls)
         files[path] = walker.info

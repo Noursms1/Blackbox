@@ -1,0 +1,32 @@
+# The PL/SQL grammar, pinned by version and by hash.
+#
+# This file exists because the grammar is a dependency the product does not own.
+# It is 0.1.0, one release, first published 2026-12-16, and the licence its wheel
+# carries names a 2022 copyright held by the author of the grammar it was forked
+# from. Owning it would mean maintenance, releases and licence responsibility, so
+# it is pinned instead: one version, one hash per artifact, and the layer reaches
+# it only through `blackbox/plsql_grammar.py`.
+#
+# Install with the hashes enforced:
+#
+#     pip install --require-hashes -r requirements-plsql.txt
+#
+# The hashes are the ones the index publishes for 0.1.0, read from
+# https://pypi.org/pypi/tree-sitter-plsql/json on 25 December 2026.
+#
+# What this pin does not establish: that the artifact pip resolved came from the
+# index. `--require-hashes` checks the bytes against the hashes below, and the
+# hashes are only as good as the moment they were read; `tests/test_v162_grammar_pin.py`
+# checks that this file and `pyproject.toml` agree and that the installed
+# distribution's own RECORD matches its files, and it does not reach the network.
+
+tree-sitter-plsql==0.1.0 \
+    --hash=sha256:422c7a73f30a0dd2e3075f6c39098d67393a9a136eb1a9c7a741957b47cbb27e \
+    --hash=sha256:43d5b44c49261035913cf463db500469b3f80d81bb878da0f07ed5b43a0a8d44 \
+    --hash=sha256:7db0da1b1ed426b593a63c7fb3b8f0fafbc8d36197b7067c14e7f48a04207fe1 \
+    --hash=sha256:76cceadae238d847fd510b418d191ab1c54af3d2981f09906e05e563a26f3dec \
+    --hash=sha256:11f140eaf84ab57062de21beeeee982e6dd9b30657f335232fc48d4fb9077ae3 \
+    --hash=sha256:e31502f2c6f6e7909f8dbb5c53a8b747dc3479e7cba1949d6bce297c474b06e8 \
+    --hash=sha256:28087d3b552faeff8786b9851e07db75a2f7fc975fe8c91723aecab7eb1e6fdf \
+    --hash=sha256:a1379ac4b91e92074b0565b51de04cab8f15f4d4dc7e7071aa0b20a9c352ac2f \
+    --hash=sha256:09b385329e310051bbe3520e274b9dce506e1a8ad04ac14c06763344054071ce

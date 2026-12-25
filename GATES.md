@@ -184,7 +184,9 @@ call sites, 12,959 resolved, 27.05 per cent; Polly at `2f2627d`, 803 files,
 measured on two trees the same way: alexandria-plsql-utils at `ada4875`, 114
 package files, 7,188 call sites, 1,368 resolved, 19.03 per cent; utPLSQL at
 `11b81f1`, 190 package files, 6,727 call sites, 2,650 resolved, 39.39 per cent,
-with 26 of those 190 files unparsed and named. Every unresolved call is counted
+with 26 of those 190 files unparsed and named. Each share is over the calls in the
+files that parsed; the unparsed files are a file count (111 of 114, 164 of 190) and
+are not folded into it. Every unresolved call is counted
 by reason, and the shares are published per tree rather than averaged, because a
 share belongs to a tree. The PL/SQL figures carry one number the C# figures do
 not: a subscript and a call are the same characters, so 1,504 and 276 of those

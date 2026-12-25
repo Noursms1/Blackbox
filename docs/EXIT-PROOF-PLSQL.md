@@ -23,6 +23,9 @@ widely than that row does.
 | `blackbox/scanner.py` | The three PL/SQL labels the detector writes (package specification, package body, standalone unit) reach the call layer as one language |
 | `pyproject.toml` | `tree-sitter-plsql==0.1.0`, declared beside the module that imports it |
 | `scripts/measure_call_graph.py` | `--lang plsql` for the package population and `--lang plsql-scripts` for the SQL*Plus population, and the reader the product uses rather than a UTF-8 read with replacement |
+| `blackbox/plsql_grammar.py` | The one module that imports the grammar, owns its node and field vocabulary, and hands the layer a node with a type, children, a field, its text and its line |
+| `requirements-plsql.txt` | The grammar pinned by version and by a sha256 per published artifact |
+| `tests/test_v162_grammar_pin.py` | Four tests: the two declarations agree on a version, every artifact carries a hash, the installed package still matches the `RECORD` the wheel wrote, and one module imports it |
 | `tests/test_v161_plsql_call_graph.py` | Nine tests: the shapes, every refusal, the spec/body scope, a subscript against a call, an unparsed file, the declared grammar, and the scanner path |
 | `THIRD_PARTY-NOTICES.md` | The grammar's own licence text, with the sha256 the test recomputes, and the row that names it |
 
@@ -77,6 +80,15 @@ Refusals on alexandria-plsql-utils, by reason: 1,938 `builtin`, 1,626
 Refusals on utPLSQL, by reason: 1,987 `unknown_package`, 639 `dynamic_callee`,
 600 `builtin`, 417 `attribute_call`, 276 `variable_binding`, 123 `unknown_name`,
 30 `local_subprogram`, 5 `type_constructor`, 4,077 in total.
+
+**What the denominator is, and what it is not.** The denominator is the call
+sites recorded in the files that parsed. Three of alexandria's 114 package files
+and 26 of utPLSQL's 190 did not parse, so they contribute no call sites at all: a
+call in one of them is neither resolved nor refused, it is absent. Their rate is
+a rate over files — 111 of 114, 97.37%, and 164 of 190, 86.32% — and it is stated
+as a file count wherever it appears, never folded into the share of calls. The
+share answers "of the calls this layer saw, how many did it answer", and a reader
+who wants "how much of this tree did it see" has the two file counts for that.
 
 The two shares are not one figure and are not averaged: a share depends on the
 tree. utPLSQL is a test framework, and 639 of its refusals are `EXECUTE IMMEDIATE`
@@ -182,18 +194,35 @@ the C# one:
   analysis, no name resolution against the data dictionary, and no check that the
   subprogram's signature matches the call's arguments.
 - **The grammar is young and it shows.** 3 of 114 package files on alexandria and
-  26 of 190 on utPLSQL do not parse at all. The constructs its own README names as
-  deliberate gaps fail in isolation here too: `@dblink` references and
-  `LISTAGG(DISTINCT ...)` both produce an error node. In utPLSQL the parse stops
-  at, among others, `treat(x as y).m()` (`source/api/ut.pkb`), `dbms_tf.table_t`
-  parameters (`ut_suite_cache_macros`), `PRAGMA INLINE` (`ut_suite_manager`), and
-  `q'[...]'` literals in several reporter tests. Version 0.1.0, one release, first
-  published 2026-12-16, and the wheel's own licence names a 2022 copyright held by
-  the earlier grammar's author: this is a fork the product would have to own.
+  26 of 190 on utPLSQL do not parse at all. Its gaps are recorded by name rather
+  than summarised: `@dblink` references and `LISTAGG(DISTINCT ...)`, which its own
+  README calls deliberate gaps, fail in isolation here too; and in utPLSQL the
+  parse stops at `treat(x as y).m()` (`source/api/ut.pkb`), `dbms_tf.table_t`
+  parameters (`ut_suite_cache_macros`), `PRAGMA INLINE` (`ut_suite_manager`),
+  `q'[...]'` literals in the reporter tests, `NONEDITIONABLE` in
+  `ut_suite_cache_manager`, and `XMLELEMENT(NAME "ROW", ...)` in
+  `ut_compound_data_helper`.
 - **The share is a property of the tree.** 19.03% on alexandria and 39.39% on
   utPLSQL are two statements about two trees. Neither predicts a third tree.
 - **It says nothing about behaviour.** No code was executed, no equivalence is
   claimed, and a resolved edge is not evidence that the call runs.
+
+## The grammar is pinned, not owned
+
+`tree-sitter-plsql` is 0.1.0, one release, first published 2026-12-16, and the
+licence its wheel carries names a 2022 copyright held by the author of the
+grammar it was forked from. Ownership would mean maintenance, releases and
+licence responsibility for a chain of title that is not clean, so the product
+does not take it: the grammar is pinned by version and by a sha256 per published
+artifact (`requirements-plsql.txt`, checked by `tests/test_v162_grammar_pin.py`),
+and it is reached through one adapter (`blackbox/plsql_grammar.py`) that owns the
+package import and the node and field names the layer uses, so a change in the
+grammar lands in one file.
+
+The trigger for owning it is a real client corpus stopping on a grammar gap, and
+even then a licence audit comes first. This is also gate 7's condition: a
+component list whose ownership is not settled does not pass it, and this entry is
+what that list will carry for this component.
 
 ## Rollback
 
