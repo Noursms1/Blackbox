@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from blackbox import storage
+from blackbox import linkdigest, storage
 from blackbox.repo import render as render_mod
 from blackbox.repo.sandbox import _parse_patch_paths
 from blackbox.repo.workspace import (
@@ -232,6 +232,11 @@ def _evidence(
             "commit": str(meta.get("commit_sha") or ""),
             "source_kind": source_kind_of(source_root),
         },
+        "replacement": {
+            "kind": render_mod.REDACT_PLACEHOLDER,
+            "ref": render_mod.PLACEHOLDER,
+            "renderer_version": render_mod.RENDERER_VERSION,
+        },
         "files": files,
         "dependents": _edges(
             conn,
@@ -363,7 +368,9 @@ def propose_fix(
             red_lines[line_no - 1] = _sanitize_replacement(red_lines[line_no - 1])
             redacted_original = "\n".join(red_lines) + ("\n" if original.endswith("\n") or not original else "")
         patch_text = _make_patch(rel_path, redacted_original, updated)
-        sha = _sha256_text(patch_text)
+        # Keyed, because a digest over a patch that carries a real secret is an offline
+        # guessing oracle for a weak secret. The algorithm is stored beside it.
+        sha = linkdigest.digest(patch_text.encode("utf-8"))
 
         proposals_dir = ws / "proposals"
         proposals_dir.mkdir(parents=True, exist_ok=True)
@@ -388,8 +395,8 @@ def propose_fix(
 
         conn.execute(
             """
-            INSERT INTO proposals(project_id, item_id, scan_id, created_at, status, patch_path, patch_sha256, summary, risk_note, actor, evidence_json, renderer_version)
-            VALUES (?, ?, ?, ?, 'proposed', ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO proposals(project_id, item_id, scan_id, created_at, status, patch_path, patch_sha256, summary, risk_note, actor, evidence_json, renderer_version, replacement_kind, replacement_ref, digest_alg)
+            VALUES (?, ?, ?, ?, 'proposed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 int(project["id"]),
@@ -403,6 +410,9 @@ def propose_fix(
                 "local-user",
                 json.dumps(evidence, sort_keys=True, ensure_ascii=False),
                 render_mod.RENDERER_VERSION,
+                render_mod.REDACT_PLACEHOLDER,
+                render_mod.PLACEHOLDER,
+                linkdigest.ALG,
             ),
         )
         conn.commit()

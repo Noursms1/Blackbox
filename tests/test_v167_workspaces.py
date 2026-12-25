@@ -168,7 +168,7 @@ def test_the_new_tables_exist_and_a_system_has_one_workspace_column(tmp_path: Pa
                 "system_aliases", "system_sources", "evidence_bindings"} <= tables
         columns = [row[1] for row in conn.execute("PRAGMA table_info(systems)").fetchall()]
         assert columns.count("workspace_id") == 1
-        assert conn.execute("SELECT MAX(version) FROM schema_version").fetchone()[0] == 11
+        assert conn.execute("SELECT MAX(version) FROM schema_version").fetchone()[0] == 12
     finally:
         conn.close()
 

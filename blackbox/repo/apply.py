@@ -11,7 +11,9 @@ from blackbox import governance, storage
 from blackbox.redact import redact_text
 from blackbox.repo.gitrunner import GitError
 from blackbox.repo import gitrunner as _gitrunner
+from blackbox.repo import render as render_mod
 from blackbox.repo.sandbox import SandboxError, _parse_patch_paths, _validate_patch_paths
+from blackbox import linkdigest
 from blackbox.repo.render import RENDERER_VERSION
 from blackbox.repo.verify import verify_patch
 from blackbox.repo.workspace import make_readonly_best_effort, make_writable_best_effort, read_meta, resolve_home, validate_name, workspace_dir
@@ -172,7 +174,11 @@ def apply_proposal(
         if not patch_path.exists() or not patch_path.is_file():
             raise ApplyError(f"Patch not found: {patch_path}", exit_code=2)
         patch_text = patch_path.read_text(encoding="utf-8", errors="replace")
-        actual_sha = _sha256_text(patch_text)
+        # The digest is computed under the algorithm the proposal recorded, and a
+        # comparison between digests made by different functions is refused rather than
+        # made: that is why the algorithm travels with the digest.
+        proposal_alg = str(proposal["digest_alg"] or linkdigest.LEGACY_ALG) if "digest_alg" in proposal.keys() else linkdigest.LEGACY_ALG
+        actual_sha = linkdigest.digest(patch_text.encode("utf-8"), alg=proposal_alg)
         expected_sha = str(proposal["patch_sha256"] or "")
         if actual_sha != expected_sha:
             raise ApplyError("Patch SHA-256 mismatch (patch file changed)", exit_code=2)
@@ -180,6 +186,33 @@ def apply_proposal(
         # A rendering is part of a proposal's identity. A proposal written before the
         # renderer was versioned may carry a replacement that breaks the file, so it is not
         # applicable - not silently, and not "after the fix it is fine".
+        item_for_kind = conn.execute(
+            "SELECT reason_code FROM update_items WHERE id = ?", (int(proposal["item_id"]),)
+        ).fetchone()
+        is_secret = item_for_kind is not None and str(item_for_kind["reason_code"]) == "SEC-SECRET"
+        if is_secret:
+            kind = str(proposal["replacement_kind"] or "") if "replacement_kind" in proposal.keys() else ""
+            if not kind:
+                raise ApplyError(
+                    f"proposal_kind_missing: proposal {int(proposal['id'])} records no"
+                    " replacement kind, so it is not an intent this build can read. A row"
+                    " without a kind is refused rather than defaulted to one: propose the"
+                    " item again",
+                    exit_code=2,
+                )
+            if kind not in render_mod.KINDS:
+                raise ApplyError(
+                    f"proposal_kind_unknown: proposal {int(proposal['id'])} records kind"
+                    f" {kind!r}, which is not one of {', '.join(render_mod.KINDS)}",
+                    exit_code=2,
+                )
+            if proposal_alg == linkdigest.LEGACY_ALG:
+                raise ApplyError(
+                    f"proposal_digest_legacy: proposal {int(proposal['id'])} records a plain"
+                    " sha256 digest, and a digest over a patch that carries a secret is a"
+                    " guessing oracle for it. Propose the item again so the link is keyed",
+                    exit_code=2,
+                )
         written_by = str(proposal["renderer_version"] or "") if "renderer_version" in proposal.keys() else ""
         if not written_by or written_by != _renderer_version():
             item_row = conn.execute(
@@ -219,6 +252,15 @@ def apply_proposal(
             raise ApplyError(
                 f"Apply refused: {refused.reason} - {refused.detail}", exit_code=2
             ) from refused
+
+        if str(approval.get("digest_alg") or linkdigest.LEGACY_ALG) != proposal_alg:
+            raise ApplyError(
+                f"approval_digest_alg_mismatch: approval {int(approval['id'])} was recorded"
+                f" under {approval.get('digest_alg') or linkdigest.LEGACY_ALG} and this"
+                f" proposal's patch digest is {proposal_alg}. Two digests made by different"
+                " functions are not the same value, so the approval does not cover this patch",
+                exit_code=2,
+            )
 
         # branch collision
         patch_sha8 = actual_sha[:8]

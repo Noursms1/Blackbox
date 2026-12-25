@@ -433,6 +433,23 @@ MIGRATIONS: list[tuple[int, str]] = [
         ALTER TABLE proposals ADD COLUMN renderer_version TEXT NOT NULL DEFAULT '';
         """,
     ),
+    (
+        12,
+        """
+        -- What a proposal's replacement is, and which function made each digest.
+        -- replacement_kind is a member of the closed enum in blackbox/repo/render.py and
+        -- replacement_ref names the reference where the kind needs one; a row with no kind
+        -- is not an intent and is refused rather than defaulted to one. digest_alg defaults
+        -- to sha256 because that is what every row written before this migration actually
+        -- used - the default records the truth rather than inventing a stronger claim - and
+        -- a comparison between digests made by different functions is refused, not made.
+        ALTER TABLE proposals ADD COLUMN replacement_kind TEXT NOT NULL DEFAULT '';
+        ALTER TABLE proposals ADD COLUMN replacement_ref TEXT NOT NULL DEFAULT '';
+        ALTER TABLE proposals ADD COLUMN digest_alg TEXT NOT NULL DEFAULT 'sha256';
+        ALTER TABLE verifications ADD COLUMN digest_alg TEXT NOT NULL DEFAULT 'sha256';
+        ALTER TABLE approvals ADD COLUMN digest_alg TEXT NOT NULL DEFAULT 'sha256';
+        """,
+    ),
 ]
 
 

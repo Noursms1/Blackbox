@@ -27,6 +27,7 @@ from pathlib import Path
 from typing import Any
 
 from blackbox import baseline as baseline_mod
+from blackbox import linkdigest
 from blackbox import delta as delta_mod
 from blackbox import storage
 from blackbox.delta import (
@@ -155,6 +156,7 @@ def _record(
     item_id: int | None,
     proposal_id: int | None,
     patch_sha256: str,
+    digest_alg: str,
     result: str,
     exit_code: int,
     summary: str,
@@ -162,14 +164,15 @@ def _record(
 ) -> int:
     conn.execute(
         """
-        INSERT INTO verifications(project_id, item_id, proposal_id, patch_sha256, scan_id_before, scan_id_after, created_at, result, exit_code, summary, details_json, actor)
-        VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)
+        INSERT INTO verifications(project_id, item_id, proposal_id, patch_sha256, digest_alg, scan_id_before, scan_id_after, created_at, result, exit_code, summary, details_json, actor)
+        VALUES (?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)
         """,
         (
             int(project_id),
             int(item_id) if item_id is not None else None,
             int(proposal_id) if proposal_id is not None else None,
             patch_sha256,
+            digest_alg,
             None,
             storage.utc_now(),
             result,
@@ -208,7 +211,8 @@ def verify_patch(
         if project is None:
             raise VerifyError(f"Project not found in DB: {name}", exit_code=2)
 
-        patch_sha256 = hashlib.sha256(patch_path.read_bytes()).hexdigest()
+        digest_alg = linkdigest.LEGACY_ALG
+        patch_sha256 = linkdigest.digest(patch_path.read_bytes(), alg=digest_alg)
 
         if proposal_id is not None:
             # The verification is of one proposal's patch. Without this link the row it
@@ -221,6 +225,22 @@ def verify_patch(
                 raise VerifyError(f"Proposal not found: {proposal_id}", exit_code=2)
             if int(proposal["project_id"]) != int(project["id"]):
                 raise VerifyError("Proposal does not belong to this project", exit_code=2)
+            digest_alg = str(proposal["digest_alg"] or linkdigest.LEGACY_ALG)
+            patch_sha256 = linkdigest.digest(patch_path.read_bytes(), alg=digest_alg)
+            item_row = conn.execute(
+                "SELECT reason_code FROM update_items WHERE id = ?", (int(proposal["item_id"]),)
+            ).fetchone()
+            if (
+                digest_alg == linkdigest.LEGACY_ALG
+                and item_row is not None
+                and str(item_row["reason_code"]) == "SEC-SECRET"
+            ):
+                raise VerifyError(
+                    f"proposal_digest_legacy: proposal {proposal_id} records a plain sha256"
+                    " digest, and a digest over a patch that carries a secret is a guessing"
+                    " oracle for it. Propose the item again so the link is keyed",
+                    exit_code=2,
+                )
             if str(proposal["patch_sha256"] or "") != patch_sha256:
                 raise VerifyError(
                     f"Proposal {proposal_id} names patch {str(proposal['patch_sha256'] or '')[:12]}"
@@ -305,6 +325,7 @@ def verify_patch(
                 item_id=against_item_id,
                 proposal_id=proposal_id,
                 patch_sha256=patch_sha256,
+                digest_alg=digest_alg,
                 result=result,
                 exit_code=exit_code,
                 summary=summary,
@@ -353,6 +374,7 @@ def verify_patch(
             item_id=against_item_id,
             proposal_id=proposal_id,
             patch_sha256=patch_sha256,
+            digest_alg=digest_alg,
             result=result,
             exit_code=exit_code,
             summary=summary,
@@ -365,6 +387,7 @@ def verify_patch(
             "exit_code": exit_code,
             "proposal_id": proposal_id,
             "patch_sha256": patch_sha256,
+            "digest_alg": digest_alg,
             "verification_id": verification_id,
             "new_findings": new_findings,
             "removed_findings": removed_findings,

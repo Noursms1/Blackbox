@@ -217,7 +217,10 @@ def test_apply_refuses_branch_collision(tmp_path: Path, monkeypatch) -> None:
     # pre-create a branch with the deterministic name pattern by running a dry-ish? easier: create any blackbox/apply/* collision
     # compute expected branch name is internal; create a branch that would collide by making apply once in a copied context? 
     # Instead: create the branch after computing via a known pattern.
-    patch_sha8 = sha256_text(ctx["patch_text"])[:8]
+    # The branch name carries the digest the proposal records, which is keyed now.
+    from blackbox import linkdigest
+
+    patch_sha8 = linkdigest.digest(ctx["patch_text"].encode("utf-8"))[:8]
     branch = f"blackbox/apply/p{ctx['proposal_id']}-i{ctx['item_id']}-{patch_sha8}"
     subprocess.run(["git", "branch", branch], cwd=ctx["src"], check=True, capture_output=True)
     with pytest.raises(ApplyError) as e:

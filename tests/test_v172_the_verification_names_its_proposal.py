@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
 import pytest
@@ -40,6 +41,7 @@ def _seed(tmp_path: Path, *, patch_text: str | None = None, approve: bool = Fals
     """
 
     home, db, src = seed_workspace(tmp_path)
+    os.environ["BLACKBOX_HOME"] = str(home)
     project_id, item_id = seed_project_and_item(home, db, "demo", src)
     text = patch_text or fixed_patch()
     patch_path = tmp_path / "fix.patch"
@@ -61,11 +63,14 @@ def _seed(tmp_path: Path, *, patch_text: str | None = None, approve: bool = Fals
                 action="apply",
                 target_type="proposal",
                 target_id=proposal_id,
-                patch_sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                patch_sha256=__import__("blackbox.linkdigest", fromlist=["digest"]).digest(
+                    text.encode("utf-8")
+                ),
                 base_sha=head,
                 approved_by="Nour Omar",
                 requested_by="blackbox",
                 scope={"item_ids": [item_id]},
+                digest_alg="hmac-sha256",
             )
     finally:
         conn.close()
@@ -119,7 +124,10 @@ def test_the_verification_records_the_proposal_and_the_patch(tmp_path: Path, mon
     assert len(rows) == 1, rows
     row = rows[0]
     assert row["proposal_id"] == proposal_id
-    assert row["patch_sha256"] == hashlib.sha256(patch_path.read_bytes()).hexdigest()
+    from blackbox import linkdigest
+
+    assert row["patch_sha256"] == linkdigest.digest(patch_path.read_bytes())
+    assert row["digest_alg"] == linkdigest.ALG
     assert row["result"] == "fixed"
     assert res["proposal_id"] == proposal_id
     assert res["patch_sha256"] == row["patch_sha256"]
@@ -149,7 +157,9 @@ def test_the_refusal_names_what_is_missing(tmp_path: Path, monkeypatch) -> None:
         apply_proposal(name="demo", proposal_id=proposal_id, yes=True, db=db)
 
     message = str(refused.value)
-    digest = hashlib.sha256(patch_path.read_bytes()).hexdigest()
+    from blackbox import linkdigest
+
+    digest = linkdigest.digest(patch_path.read_bytes())
     assert str(proposal_id) in message
     assert digest[:12] in message
     assert "run repo verify first" not in message
@@ -223,7 +233,9 @@ def test_a_verification_of_a_different_patch_is_its_own_refusal(tmp_path: Path, 
     second.write_text(fixed_patch() + "\n", encoding="utf-8")
     import subprocess
 
-    second_sha = hashlib.sha256(second.read_bytes()).hexdigest()
+    from blackbox import linkdigest
+
+    second_sha = linkdigest.digest(second.read_bytes())
     head = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=src, capture_output=True, text=True, check=True
     ).stdout.strip()
@@ -246,6 +258,7 @@ def test_a_verification_of_a_different_patch_is_its_own_refusal(tmp_path: Path, 
             base_sha=head,
             approved_by="Nour Omar",
             requested_by="blackbox",
+            digest_alg=linkdigest.ALG,
         )
     finally:
         conn.close()

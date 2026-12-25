@@ -14,7 +14,7 @@ from pathlib import Path
 
 import pytest
 
-from blackbox import governance, storage
+from blackbox import governance, linkdigest, storage
 from blackbox.repo.apply import ApplyError, apply_proposal
 from tests.test_v08_helpers import seed_ready_apply
 
@@ -36,6 +36,7 @@ def _record(ctx, *, patch_sha: str, decision: str) -> None:
             approved_by="Nour Omar",
             requested_by="blackbox",
             decision=decision,
+            digest_alg=linkdigest.ALG,
         )
     finally:
         conn.close()
@@ -59,7 +60,7 @@ def test_a_later_decision_on_the_same_patch_supersedes_the_earlier_one(
 ) -> None:
     ctx = seed_ready_apply(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
-    patch_sha = hashlib.sha256(Path(ctx["patch_path"]).read_bytes()).hexdigest()
+    patch_sha = linkdigest.digest(Path(ctx["patch_path"]).read_bytes())
 
     _record(ctx, patch_sha=patch_sha, decision="rejected")
 

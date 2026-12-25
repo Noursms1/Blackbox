@@ -96,6 +96,7 @@ def record(
     note: str = "",
     supersedes_id: int | None = None,
     now: str | None = None,
+    digest_alg: str = "sha256",
 ) -> dict[str, Any]:
     """Write one decision. The row is the record; nothing here updates an old one."""
 
@@ -120,8 +121,8 @@ def record(
     cur = conn.execute(
         "INSERT INTO approvals(created_at, project_id, action, target_type, target_id,"
         " patch_sha256, base_sha, scope_json, requested_by, approved_by, decision,"
-        " decided_at, expires_at, note, supersedes_id)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        " decided_at, expires_at, note, supersedes_id, digest_alg)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             created,
             int(project_id),
@@ -138,6 +139,7 @@ def record(
             expires_at,
             note,
             supersedes_id,
+            digest_alg,
         ),
     )
     approval_id = int(cur.lastrowid)

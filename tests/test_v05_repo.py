@@ -61,7 +61,7 @@ def test_t2_migration_v3_idempotent(tmp_path: Path) -> None:
         # a proposal carries), v10 (the patch a verification was of) and v11 (the renderer
         # that wrote a proposal's replacement); the assertion names the highest version the
         # tree has, so a new migration has to change it on purpose.
-        assert version == 11
+        assert version == 12
     finally:
         conn2.close()
 

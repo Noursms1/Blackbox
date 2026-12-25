@@ -124,8 +124,10 @@ def test_the_evidence_is_stored_with_the_proposal(tmp_path: Path, monkeypatch) -
         conn.close()
 
     # The digest the approval will name is the digest of the file that was written.
+    from blackbox import linkdigest
+
     on_disk = Path(res["patch_path"]).read_bytes()
-    assert hashlib.sha256(on_disk).hexdigest() == res["sha256"]
+    assert linkdigest.digest(on_disk) == res["sha256"]
     assert stored["patch"]["sha256"] == res["sha256"]
 
 

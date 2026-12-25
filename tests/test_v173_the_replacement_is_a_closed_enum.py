@@ -23,6 +23,9 @@ from blackbox.scan import scan_project
 
 
 def _seed(home: Path, *, filename: str, line: str) -> tuple[Path, Path, int]:
+    import os
+
+    os.environ["BLACKBOX_HOME"] = str(home)
     db = home / "blackbox.db"
     ws = home / "workspaces" / "demo"
     src = ws / "source"
@@ -197,10 +200,15 @@ def test_selection_is_by_identity_not_recency(tmp_path: Path, monkeypatch) -> No
         # Newer, and about a different patch: it must not be read as this patch's answer.
         conn.execute(
             "INSERT INTO verifications(proposal_id, project_id, item_id, patch_sha256,"
-            " created_at, result, exit_code, summary, details_json, actor)"
-            " VALUES (?, ?, ?, 'ffffffffffffffff', '2026-02-01T00:00:00Z', 'not_fixed', 0,"
+            " digest_alg, created_at, result, exit_code, summary, details_json, actor)"
+            " VALUES (?, ?, ?, ?, 'hmac-sha256', '2026-02-01T00:00:00Z', 'not_fixed', 0,"
             " 'later row, other patch', '{}', 'test')",
-            (ctx["proposal_id"], ctx["project_id"], ctx["item_id"]),
+            (
+                ctx["proposal_id"],
+                ctx["project_id"],
+                ctx["item_id"],
+                __import__("blackbox.linkdigest", fromlist=["digest"]).digest(b"another patch"),
+            ),
         )
         conn.commit()
     finally:
@@ -223,9 +231,9 @@ def test_two_answers_for_one_patch_is_a_conflict(tmp_path: Path, monkeypatch) ->
         ).fetchone()
         conn.execute(
             "INSERT INTO verifications(proposal_id, project_id, item_id, patch_sha256,"
-            " created_at, result, exit_code, summary, details_json, actor)"
-            " VALUES (?, ?, ?, ?, '2026-02-01T00:00:00Z', 'not_fixed', 0, 'same patch,"
-            " other answer', '{}', 'test')",
+            " digest_alg, created_at, result, exit_code, summary, details_json, actor)"
+            " VALUES (?, ?, ?, ?, 'hmac-sha256', '2026-02-01T00:00:00Z', 'not_fixed', 0,"
+            " 'same patch, other answer', '{}', 'test')",
             (ctx["proposal_id"], ctx["project_id"], ctx["item_id"], row["patch_sha256"]),
         )
         conn.commit()

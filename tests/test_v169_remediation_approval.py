@@ -173,9 +173,12 @@ def test_an_apply_whose_approval_covers_another_base_refuses(tmp_path: Path, mon
         action="apply",
         target_type="proposal",
         target_id=ctx["proposal_id"],
-        patch_sha256=__import__("hashlib").sha256(ctx["patch_text"].encode()).hexdigest(),
+        patch_sha256=__import__("blackbox.linkdigest", fromlist=["digest"]).digest(
+            ctx["patch_text"].encode()
+        ),
         base_sha="0" * 40,
         approved_by="Nour Omar",
+        digest_alg="hmac-sha256",
     )
     conn.close()
     head_before = _head(ctx["src"])

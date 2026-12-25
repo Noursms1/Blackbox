@@ -6,7 +6,8 @@ import subprocess
 from pathlib import Path
 
 from blackbox import storage
-from blackbox.repo.render import RENDERER_VERSION
+from blackbox import linkdigest
+from blackbox.repo.render import PLACEHOLDER, REDACT_PLACEHOLDER, RENDERER_VERSION
 
 
 def git(args: list[str], cwd: Path, env: dict | None = None) -> str:
@@ -129,14 +130,33 @@ def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def insert_proposal(conn, *, project_id: int, item_id: int, patch_path: Path, patch_text: str, status: str = "proposed") -> int:
-    sha = sha256_text(patch_text)
+def insert_proposal(
+    conn,
+    *,
+    project_id: int,
+    item_id: int,
+    patch_path: Path,
+    patch_text: str,
+    status: str = "proposed",
+    digest_alg: str = linkdigest.ALG,
+) -> int:
+    """A proposal row as this build writes one: a keyed digest and a replacement kind.
+
+    The caller must have BLACKBOX_HOME pointing at the test home before calling, because the
+    keyed digest reads the key from there.
+    """
+
+    sha = linkdigest.digest(patch_text.encode("utf-8"), alg=digest_alg)
     cur = conn.execute(
         """
-        INSERT INTO proposals(project_id, item_id, scan_id, created_at, status, patch_path, patch_sha256, summary, risk_note, actor, renderer_version)
-        VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO proposals(project_id, item_id, scan_id, created_at, status, patch_path, patch_sha256, summary, risk_note, actor, renderer_version, replacement_kind, replacement_ref, digest_alg)
+        VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
-        (project_id, item_id, "2026-01-01T00:00:00Z", status, str(patch_path), sha, "test proposal", "test", "tester", RENDERER_VERSION),
+        (
+            project_id, item_id, "2026-01-01T00:00:00Z", status, str(patch_path), sha,
+            "test proposal", "test", "tester", RENDERER_VERSION,
+            REDACT_PLACEHOLDER, PLACEHOLDER, digest_alg,
+        ),
     )
     conn.commit()
     return int(cur.lastrowid)
@@ -173,6 +193,9 @@ def seed_ready_apply(tmp_path: Path, *, name: str = "demo", patch_text: str | No
     """Seed git workspace + project + item + proposal + fixed verification. Returns dict."""
     home, db, src = seed_workspace(tmp_path, name=name)
     project_id, item_id = seed_project_and_item(home, db, name, src)
+    # The keyed digest reads the key from BLACKBOX_HOME, so it is set before any row is
+    # written rather than only around the verify call.
+    os.environ["BLACKBOX_HOME"] = str(home)
     patch_text = patch_text or fixed_patch()
     patch_path = tmp_path / "fix.patch"
     patch_path.write_text(patch_text, encoding="utf-8")
@@ -222,11 +245,12 @@ def seed_ready_apply(tmp_path: Path, *, name: str = "demo", patch_text: str | No
             action="apply",
             target_type="proposal",
             target_id=proposal_id,
-            patch_sha256=sha256_text(patch_text),
+            patch_sha256=linkdigest.digest(patch_text.encode("utf-8"), alg=linkdigest.ALG),
             base_sha=head,
             approved_by="Nour Omar",
             requested_by="blackbox",
             scope={"item_ids": [item_id]},
+            digest_alg=linkdigest.ALG,
         )["id"]
     finally:
         conn.close()
