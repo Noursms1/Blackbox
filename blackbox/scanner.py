@@ -168,8 +168,10 @@ def _inventory_inputs(project_path: Path):
     decides eligibility by extension, so handing it the engine's own list is
     what keeps the two from disagreeing about what a parser is.
 
-    A source the manifest refuses - a plain directory, a subdirectory of a
-    working tree - has no manifest and therefore no six-state inventory. The
+    A source the manifest refuses - a subdirectory of a working tree, a bare
+    repository, a git directory - has no manifest and therefore no six-state
+    inventory. A plain directory is not refused: it is read under its own contract
+    and has a manifest of its own. The
     report says which boundary it used rather than passing one off as the other.
     """
     try:
@@ -1007,8 +1009,10 @@ def analyse_project(
             ) if files_total else 0.0,
             # The six states gate 1 states, with the denominator they close on
             # and the files this run did not settle. Null when the source has no
-            # manifest, because a plain directory has no six-state inventory and
-            # inventing one would be the second count this block replaced.
+            # manifest - a subdirectory of a working tree, a bare repository or a
+            # git directory - because such a source has no six-state inventory and
+            # inventing one would be the second count this block replaced. A plain
+            # directory now has a manifest of its own and is not this branch.
             "six_state": six_state,
             # Which boundary the numbers above came from, and the identity of the
             # tree when it was a working tree. A reader can check the number

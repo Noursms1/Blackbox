@@ -687,15 +687,20 @@ def test_denominator_layers_move_independently(tmp_path: Path):
 
 # --- 26-30. what are we standing on ----------------------------------------
 
-def test_plain_directory_is_a_named_refusal(tmp_path: Path):
+def test_plain_directory_is_read_under_the_directory_contract(tmp_path: Path):
+    """This was a refusal, and the owner ruled that the refusal removes the tool.
+
+    A plain directory is not a small working tree - it has no tracked, ignored or
+    deleted state - so it is read under a second contract rather than as an exception
+    to this one. `tests/test_v165_directory_source.py` holds that contract.
+    """
     plain = tmp_path / "plain"
     plain.mkdir()
     (plain / "a.py").write_text("x = 1\n", encoding="utf-8")
-    with pytest.raises(InputContractError) as err:
-        build_manifest(plain)
-    assert err.value.code == "unsupported_source_kind"
-    assert err.value.path == str(plain)
-    assert "plain directory" in err.value.detail
+    manifest = build_manifest(plain)
+    assert manifest.source_kind == "directory"
+    assert manifest.counts["source_kind"] == "directory"
+    assert manifest.counts["subject"]["denominator"] == 1
 
 
 def test_bare_repository_is_a_named_refusal(tmp_path: Path):
