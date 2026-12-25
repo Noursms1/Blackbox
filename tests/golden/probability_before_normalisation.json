@@ -1,1032 +1,962 @@
 {
-  "method": "Each finding keeps the score it has today (severity x exposure x centrality x the detector's confidence). The proposed score applies the same severity, exposure and centrality with an estimated probability in place of the detector's confidence. Severity is never changed here, probability never enters a priority band, and a finding whose evidence is not available gets no estimate at all rather than a low one.",
-  "summary": {
-    "findings": 7,
-    "unchanged": 0,
-    "rose": 2,
-    "fell": 5,
-    "could_not_estimate": 0,
-    "severity_changed": 0,
-    "bands_changed": 0,
-    "evidence_nodes": 5,
-    "findings_on_shared_evidence": 2,
-    "total_proposed_score": 37.26,
-    "total_if_each_finding_counted_separately": 61.02
+ "evidence_nodes": [
+  {
+   "claim": "execution",
+   "confidence": 0.85,
+   "evidence_id": "E-0001",
+   "execution": 0.92,
+   "execution_kind": "startup",
+   "file": "Main.frm",
+   "finding_ids": [
+    "F-0001",
+    "F-0002"
+   ],
+   "line": 13,
+   "node_marginal_contribution": 16.56,
+   "node_score": 16.56,
+   "probability": 0.92,
+   "reachability": 0.92,
+   "rules": [
+    "Classic ADO database access",
+    "COM or ActiveX dependency"
+   ],
+   "statement": "line 13"
   },
-  "items": [
-    {
-      "finding_id": "F-0001",
-      "title": "Classic ADO database access",
-      "file": "customer.asp",
-      "line": 3,
-      "severity": "high",
-      "severity_value": 3,
-      "exposure": 3,
-      "centrality": 1,
-      "current_score": 7.38,
-      "probability": 0.8,
-      "claim": "none",
-      "structure": {
-        "path_exists": false,
-        "linked_from": [],
-        "entry_path": [],
-        "entry_kind": ""
-      },
-      "reachability_established": false,
-      "reachability": 0.8,
-      "execution": 0.8,
-      "occurrence": {
-        "count": 2,
-        "contexts": 2,
-        "independent": 1,
-        "systemic": true,
-        "weight": 0.05
-      },
-      "evidence_classes": [
-        "statement",
-        "occurrence"
-      ],
-      "execution_kind": "",
-      "observation": {
-        "observed": false,
-        "state": "NOT_OBSERVED",
-        "line": null,
-        "source": ""
-      },
-      "execution_weight": 0.0,
-      "confidence": 0.71,
-      "status": "estimated",
-      "proposed_score": 7.2,
-      "change": "fell",
-      "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved, so the detector's confidence (0.82) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
-      "contexts": [
-        {
-          "screen": "",
-          "procedure": "",
-          "shape": "Set Connection = Server.CreateObject(\"<str>\")",
-          "occurrences": [
-            "customer.asp:3"
-          ]
-        },
-        {
-          "screen": "Main.frm",
-          "procedure": "cmdCalculate_Click",
-          "shape": "Set Connection = CreateObject(\"<str>\")",
-          "occurrences": [
-            "Main.frm:13"
-          ]
-        }
-      ],
-      "contexts_ref": "O-c94577a70b8979b5",
-      "context_count": 2,
-      "further_contexts": 1,
-      "context_partition": [
-        1,
-        1
-      ],
-      "independence_score": 0.05,
-      "support_factors": [
-        "the statement was read",
-        "1 further independent context(s) carry the same construct",
-        "the cited value does not read as a placeholder"
-      ],
-      "basis": [
-        "prior floor 0.45 (no evidence either way)",
-        "cited line customer.asp:3: 'Set Connection = Server.CreateObject(\"ADODB.Connection\")'",
-        "statement at customer.asp line 3: 'Set Connection = Server.CreateObject(\"ADODB.Connection\")' - the call into the old runtime or COM object is visible; the construct is visible in the statement +0.30",
-        "structure: no path to the file was found in the analysed graph",
-        "reachability: not established: nothing from a screen or the startup screen reaches the file",
-        "execution evidence (+0.00): unproven: no path to customer.asp was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
-        "recurrence: 2 occurrences in 2 distinct context(s), of which 1 are independent of the cited occurrence. Independence by dimension: 2 screen or startup path(s), 2 procedure(s), 2 construct shape(s). Differs: execution path and screen (2), procedure (2), construct shape (2). Occurrence weight +0.05 (independent contexts, so the construct is systemic)",
-        "working: +0.45 +0.30 +0.00 +0.05 = 0.80 (probability of execution; classes: statement, occurrence); reachability 0.80",
-        "detector: the compatibility rule that matched this line, confidence in the match 0.82",
-        "confidence: 3 independent support factor(s) - the statement was read; 1 further independent context(s) carry the same construct; the cited value does not read as a placeholder (no execution evidence, so this confidence is about reachability, not about the code running)"
-      ],
-      "evidence_id": "E-0001",
-      "evidence_role": "primary",
-      "derived_from": "",
-      "evidence_rules": [
-        "Classic ADO database access",
-        "COM or ActiveX dependency"
-      ],
-      "node_score": 7.2,
-      "marginal_contribution": 0.0
-    },
-    {
-      "finding_id": "F-0002",
-      "title": "COM or ActiveX dependency",
-      "file": "customer.asp",
-      "line": 3,
-      "severity": "high",
-      "severity_value": 3,
-      "exposure": 3,
-      "centrality": 1,
-      "current_score": 7.38,
-      "probability": 0.8,
-      "claim": "none",
-      "structure": {
-        "path_exists": false,
-        "linked_from": [],
-        "entry_path": [],
-        "entry_kind": ""
-      },
-      "reachability_established": false,
-      "reachability": 0.8,
-      "execution": 0.8,
-      "occurrence": {
-        "count": 2,
-        "contexts": 2,
-        "independent": 1,
-        "systemic": true,
-        "weight": 0.05
-      },
-      "evidence_classes": [
-        "statement",
-        "occurrence"
-      ],
-      "execution_kind": "",
-      "observation": {
-        "observed": false,
-        "state": "NOT_OBSERVED",
-        "line": null,
-        "source": ""
-      },
-      "execution_weight": 0.0,
-      "confidence": 0.71,
-      "status": "estimated",
-      "proposed_score": 7.2,
-      "change": "fell",
-      "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved, so the detector's confidence (0.82) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
-      "contexts": [
-        {
-          "screen": "",
-          "procedure": "",
-          "shape": "Set Connection = Server.CreateObject(\"<str>\")",
-          "occurrences": [
-            "customer.asp:3"
-          ]
-        },
-        {
-          "screen": "Main.frm",
-          "procedure": "cmdCalculate_Click",
-          "shape": "Set Connection = CreateObject(\"<str>\")",
-          "occurrences": [
-            "Main.frm:13"
-          ]
-        }
-      ],
-      "contexts_ref": "O-c94577a70b8979b5",
-      "context_count": 2,
-      "further_contexts": 1,
-      "context_partition": [
-        1,
-        1
-      ],
-      "independence_score": 0.05,
-      "support_factors": [
-        "the statement was read",
-        "1 further independent context(s) carry the same construct",
-        "the cited value does not read as a placeholder"
-      ],
-      "basis": [
-        "prior floor 0.45 (no evidence either way)",
-        "cited line customer.asp:3: 'Set Connection = Server.CreateObject(\"ADODB.Connection\")'",
-        "statement at customer.asp line 3: 'Set Connection = Server.CreateObject(\"ADODB.Connection\")' - the call into the old runtime or COM object is visible; the construct is visible in the statement +0.30",
-        "structure: no path to the file was found in the analysed graph",
-        "reachability: not established: nothing from a screen or the startup screen reaches the file",
-        "execution evidence (+0.00): unproven: no path to customer.asp was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
-        "recurrence: 2 occurrences in 2 distinct context(s), of which 1 are independent of the cited occurrence. Independence by dimension: 2 screen or startup path(s), 2 procedure(s), 2 construct shape(s). Differs: execution path and screen (2), procedure (2), construct shape (2). Occurrence weight +0.05 (independent contexts, so the construct is systemic)",
-        "working: +0.45 +0.30 +0.00 +0.05 = 0.80 (probability of execution; classes: statement, occurrence); reachability 0.80",
-        "detector: the compatibility rule that matched this line, confidence in the match 0.82",
-        "confidence: 3 independent support factor(s) - the statement was read; 1 further independent context(s) carry the same construct; the cited value does not read as a placeholder (no execution evidence, so this confidence is about reachability, not about the code running)"
-      ],
-      "evidence_id": "E-0001",
-      "evidence_role": "derived",
-      "derived_from": "F-0001",
-      "evidence_rules": [
-        "Classic ADO database access",
-        "COM or ActiveX dependency"
-      ],
-      "node_score": 7.2,
-      "marginal_contribution": 0.0
-    },
-    {
-      "finding_id": "F-0003",
-      "title": "Classic ADO database access",
-      "file": "Main.frm",
-      "line": 13,
-      "severity": "high",
-      "severity_value": 3,
-      "exposure": 2,
-      "centrality": 3,
-      "current_score": 14.76,
-      "probability": 0.92,
-      "claim": "execution",
-      "structure": {
-        "path_exists": true,
-        "linked_from": [
-          "legacy.vbp"
-        ],
-        "entry_path": [
-          "Main.frm"
-        ],
-        "entry_kind": "startup"
-      },
-      "reachability_established": true,
-      "reachability": 0.92,
-      "execution": 0.92,
-      "occurrence": {
-        "count": 2,
-        "contexts": 2,
-        "independent": 1,
-        "systemic": true,
-        "weight": 0.05
-      },
-      "evidence_classes": [
-        "statement",
-        "reachability",
-        "execution",
-        "occurrence"
-      ],
-      "execution_kind": "startup",
-      "observation": {
-        "observed": false,
-        "state": "NOT_OBSERVED",
-        "line": null,
-        "source": ""
-      },
-      "execution_weight": 0.12,
-      "confidence": 0.85,
-      "status": "estimated",
-      "proposed_score": 16.56,
-      "change": "rose",
-      "change_reason": "The score rose because the cited line shows the problem itself; the execution path starts at the startup screen (Main.frm), which is evidence the path is taken; the same construction appears in 1 independent context(s), which the detector's flat confidence (0.82) did not account for. It would rise further with a runtime trace or a log showing the call actually happening, and fall with a guard, a flag or a validation step between the entry point and this line that the analysis did not read.",
-      "contexts": [
-        {
-          "screen": "",
-          "procedure": "",
-          "shape": "Set Connection = Server.CreateObject(\"<str>\")",
-          "occurrences": [
-            "customer.asp:3"
-          ]
-        },
-        {
-          "screen": "Main.frm",
-          "procedure": "cmdCalculate_Click",
-          "shape": "Set Connection = CreateObject(\"<str>\")",
-          "occurrences": [
-            "Main.frm:13"
-          ]
-        }
-      ],
-      "contexts_ref": "O-c94577a70b8979b5",
-      "context_count": 2,
-      "further_contexts": 1,
-      "context_partition": [
-        1,
-        1
-      ],
-      "independence_score": 0.05,
-      "support_factors": [
-        "the statement was read",
-        "a path from a screen or the startup path reaches the file",
-        "execution evidence: the startup screen runs it on launch",
-        "1 further independent context(s) carry the same construct",
-        "the cited value does not read as a placeholder"
-      ],
-      "basis": [
-        "prior floor 0.45 (no evidence either way)",
-        "cited line Main.frm:13: 'Set Connection = CreateObject(\"ADODB.Connection\")'",
-        "statement at Main.frm line 13: 'Set Connection = CreateObject(\"ADODB.Connection\")' - the call into the old runtime or COM object is visible; the construct is visible in the statement +0.30",
-        "structure: a path exists in the graph: Main.frm",
-        "reachability: a path from an entry point reaches the file (Main.frm)",
-        "execution evidence (+0.12): the path starts at the startup screen Main.frm, so it is taken when the system starts",
-        "recurrence: 2 occurrences in 2 distinct context(s), of which 1 are independent of the cited occurrence. Independence by dimension: 2 screen or startup path(s), 2 procedure(s), 2 construct shape(s). Differs: execution path and screen (2), procedure (2), construct shape (2). Occurrence weight +0.05 (independent contexts, so the construct is systemic)",
-        "working: +0.45 +0.30 +0.12 +0.05 = 0.92 (probability of execution; classes: statement, reachability, execution, occurrence); reachability 0.92",
-        "detector: the compatibility rule that matched this line, confidence in the match 0.82",
-        "confidence: 5 independent support factor(s) - the statement was read; a path from a screen or the startup path reaches the file; execution evidence: the startup screen runs it on launch; 1 further independent context(s) carry the same construct; the cited value does not read as a placeholder"
-      ],
-      "evidence_id": "E-0002",
-      "evidence_role": "primary",
-      "derived_from": "",
-      "evidence_rules": [
-        "Classic ADO database access",
-        "COM or ActiveX dependency"
-      ],
-      "node_score": 16.56,
-      "marginal_contribution": 0.0
-    },
-    {
-      "finding_id": "F-0004",
-      "title": "COM or ActiveX dependency",
-      "file": "Main.frm",
-      "line": 13,
-      "severity": "high",
-      "severity_value": 3,
-      "exposure": 2,
-      "centrality": 3,
-      "current_score": 14.76,
-      "probability": 0.92,
-      "claim": "execution",
-      "structure": {
-        "path_exists": true,
-        "linked_from": [
-          "legacy.vbp"
-        ],
-        "entry_path": [
-          "Main.frm"
-        ],
-        "entry_kind": "startup"
-      },
-      "reachability_established": true,
-      "reachability": 0.92,
-      "execution": 0.92,
-      "occurrence": {
-        "count": 2,
-        "contexts": 2,
-        "independent": 1,
-        "systemic": true,
-        "weight": 0.05
-      },
-      "evidence_classes": [
-        "statement",
-        "reachability",
-        "execution",
-        "occurrence"
-      ],
-      "execution_kind": "startup",
-      "observation": {
-        "observed": false,
-        "state": "NOT_OBSERVED",
-        "line": null,
-        "source": ""
-      },
-      "execution_weight": 0.12,
-      "confidence": 0.85,
-      "status": "estimated",
-      "proposed_score": 16.56,
-      "change": "rose",
-      "change_reason": "The score rose because the cited line shows the problem itself; the execution path starts at the startup screen (Main.frm), which is evidence the path is taken; the same construction appears in 1 independent context(s), which the detector's flat confidence (0.82) did not account for. It would rise further with a runtime trace or a log showing the call actually happening, and fall with a guard, a flag or a validation step between the entry point and this line that the analysis did not read.",
-      "contexts": [
-        {
-          "screen": "",
-          "procedure": "",
-          "shape": "Set Connection = Server.CreateObject(\"<str>\")",
-          "occurrences": [
-            "customer.asp:3"
-          ]
-        },
-        {
-          "screen": "Main.frm",
-          "procedure": "cmdCalculate_Click",
-          "shape": "Set Connection = CreateObject(\"<str>\")",
-          "occurrences": [
-            "Main.frm:13"
-          ]
-        }
-      ],
-      "contexts_ref": "O-c94577a70b8979b5",
-      "context_count": 2,
-      "further_contexts": 1,
-      "context_partition": [
-        1,
-        1
-      ],
-      "independence_score": 0.05,
-      "support_factors": [
-        "the statement was read",
-        "a path from a screen or the startup path reaches the file",
-        "execution evidence: the startup screen runs it on launch",
-        "1 further independent context(s) carry the same construct",
-        "the cited value does not read as a placeholder"
-      ],
-      "basis": [
-        "prior floor 0.45 (no evidence either way)",
-        "cited line Main.frm:13: 'Set Connection = CreateObject(\"ADODB.Connection\")'",
-        "statement at Main.frm line 13: 'Set Connection = CreateObject(\"ADODB.Connection\")' - the call into the old runtime or COM object is visible; the construct is visible in the statement +0.30",
-        "structure: a path exists in the graph: Main.frm",
-        "reachability: a path from an entry point reaches the file (Main.frm)",
-        "execution evidence (+0.12): the path starts at the startup screen Main.frm, so it is taken when the system starts",
-        "recurrence: 2 occurrences in 2 distinct context(s), of which 1 are independent of the cited occurrence. Independence by dimension: 2 screen or startup path(s), 2 procedure(s), 2 construct shape(s). Differs: execution path and screen (2), procedure (2), construct shape (2). Occurrence weight +0.05 (independent contexts, so the construct is systemic)",
-        "working: +0.45 +0.30 +0.12 +0.05 = 0.92 (probability of execution; classes: statement, reachability, execution, occurrence); reachability 0.92",
-        "detector: the compatibility rule that matched this line, confidence in the match 0.82",
-        "confidence: 5 independent support factor(s) - the statement was read; a path from a screen or the startup path reaches the file; execution evidence: the startup screen runs it on launch; 1 further independent context(s) carry the same construct; the cited value does not read as a placeholder"
-      ],
-      "evidence_id": "E-0002",
-      "evidence_role": "derived",
-      "derived_from": "F-0003",
-      "evidence_rules": [
-        "Classic ADO database access",
-        "COM or ActiveX dependency"
-      ],
-      "node_score": 16.56,
-      "marginal_contribution": 0.0
-    },
-    {
-      "finding_id": "F-0005",
-      "title": "Explicit 32-bit assumption",
-      "file": "settings.ini",
-      "line": 3,
-      "severity": "medium",
-      "severity_value": 2,
-      "exposure": 1,
-      "centrality": 1,
-      "current_score": 1.64,
-      "probability": 0.45,
-      "claim": "none",
-      "structure": {
-        "path_exists": false,
-        "linked_from": [],
-        "entry_path": [],
-        "entry_kind": ""
-      },
-      "reachability_established": false,
-      "reachability": 0.45,
-      "execution": 0.45,
-      "occurrence": {
-        "count": 1,
-        "contexts": 1,
-        "independent": 0,
-        "systemic": false,
-        "weight": 0.0
-      },
-      "evidence_classes": [
-        "statement"
-      ],
-      "execution_kind": "",
-      "observation": {
-        "observed": false,
-        "state": "NOT_OBSERVED",
-        "line": null,
-        "source": ""
-      },
-      "execution_weight": 0.0,
-      "confidence": 0.59,
-      "status": "estimated",
-      "proposed_score": 0.9,
-      "change": "fell",
-      "change_reason": "The score fell because the cited line does not show the problem itself; no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (0.82) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
-      "contexts": [
-        {
-          "screen": "",
-          "procedure": "",
-          "shape": "Platform=Win32",
-          "occurrences": [
-            "settings.ini:3"
-          ]
-        }
-      ],
-      "contexts_ref": "O-0686f145629123e8",
-      "context_count": 1,
-      "further_contexts": 0,
-      "context_partition": [
-        1
-      ],
-      "independence_score": 0.0,
-      "support_factors": [
-        "the statement was read",
-        "the cited value does not read as a placeholder"
-      ],
-      "basis": [
-        "prior floor 0.45 (no evidence either way)",
-        "cited line settings.ini:3: 'Platform=Win32'",
-        "statement at settings.ini line 3: 'Platform=Win32' - the cited line is visible but shows no construct by itself; the statement shows no construct that proves the problem +0.00",
-        "joining: INI Configuration has no continuation rule in the extractor, so the statement is the cited line and is not claimed to be more",
-        "structure: no path to the file was found in the analysed graph",
-        "reachability: not established: nothing from a screen or the startup screen reaches the file",
-        "execution evidence (+0.00): unproven: no path to settings.ini was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
-        "recurrence: this is the only occurrence in the project, so nothing recurs",
-        "working: +0.45 +0.00 +0.00 +0.00 = 0.45 (probability of execution; classes: statement); reachability 0.45",
-        "detector: the compatibility rule that matched this line, confidence in the match 0.82",
-        "confidence: 2 independent support factor(s) - the statement was read; the cited value does not read as a placeholder (no execution evidence, so this confidence is about reachability, not about the code running)"
-      ],
-      "evidence_id": "E-0003",
-      "evidence_role": "primary",
-      "derived_from": "",
-      "evidence_rules": [
-        "Explicit 32-bit assumption"
-      ],
-      "node_score": 0.9,
-      "marginal_contribution": 0.9
-    },
-    {
-      "finding_id": "F-0006",
-      "title": "Legacy character encoding",
-      "file": "settings.ini",
-      "line": 4,
-      "severity": "medium",
-      "severity_value": 3,
-      "exposure": 1,
-      "centrality": 1,
-      "current_score": 2.46,
-      "probability": 0.45,
-      "claim": "none",
-      "structure": {
-        "path_exists": false,
-        "linked_from": [],
-        "entry_path": [],
-        "entry_kind": ""
-      },
-      "reachability_established": false,
-      "reachability": 0.45,
-      "execution": 0.45,
-      "occurrence": {
-        "count": 1,
-        "contexts": 1,
-        "independent": 0,
-        "systemic": false,
-        "weight": 0.0
-      },
-      "evidence_classes": [
-        "statement"
-      ],
-      "execution_kind": "",
-      "observation": {
-        "observed": false,
-        "state": "NOT_OBSERVED",
-        "line": null,
-        "source": ""
-      },
-      "execution_weight": 0.0,
-      "confidence": 0.59,
-      "status": "estimated",
-      "proposed_score": 1.35,
-      "change": "fell",
-      "change_reason": "The score fell because the cited line does not show the problem itself; no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (0.82) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
-      "contexts": [
-        {
-          "screen": "",
-          "procedure": "",
-          "shape": "Encoding=CP1256",
-          "occurrences": [
-            "settings.ini:4"
-          ]
-        }
-      ],
-      "contexts_ref": "O-f32a9b50747d8f92",
-      "context_count": 1,
-      "further_contexts": 0,
-      "context_partition": [
-        1
-      ],
-      "independence_score": 0.0,
-      "support_factors": [
-        "the statement was read",
-        "the cited value does not read as a placeholder"
-      ],
-      "basis": [
-        "prior floor 0.45 (no evidence either way)",
-        "cited line settings.ini:4: 'Encoding=CP1256'",
-        "statement at settings.ini line 4: 'Encoding=CP1256' - the cited line is visible but shows no construct by itself; the statement shows no construct that proves the problem +0.00",
-        "joining: INI Configuration has no continuation rule in the extractor, so the statement is the cited line and is not claimed to be more",
-        "structure: no path to the file was found in the analysed graph",
-        "reachability: not established: nothing from a screen or the startup screen reaches the file",
-        "execution evidence (+0.00): unproven: no path to settings.ini was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
-        "recurrence: this is the only occurrence in the project, so nothing recurs",
-        "working: +0.45 +0.00 +0.00 +0.00 = 0.45 (probability of execution; classes: statement); reachability 0.45",
-        "detector: the compatibility rule that matched this line, confidence in the match 0.82",
-        "confidence: 2 independent support factor(s) - the statement was read; the cited value does not read as a placeholder (no execution evidence, so this confidence is about reachability, not about the code running)"
-      ],
-      "evidence_id": "E-0004",
-      "evidence_role": "primary",
-      "derived_from": "",
-      "evidence_rules": [
-        "Legacy character encoding"
-      ],
-      "node_score": 1.35,
-      "marginal_contribution": 1.35
-    },
-    {
-      "finding_id": "F-0007",
-      "title": "SQL built from a value and used as a statement",
-      "file": "customer.asp",
-      "line": 6,
-      "severity": "high",
-      "severity_value": 5,
-      "exposure": 3,
-      "centrality": 1,
-      "current_score": 12.75,
-      "probability": 0.75,
-      "claim": "none",
-      "structure": {
-        "path_exists": false,
-        "linked_from": [],
-        "entry_path": [],
-        "entry_kind": ""
-      },
-      "reachability_established": false,
-      "reachability": 0.75,
-      "execution": 0.75,
-      "occurrence": {
-        "count": 1,
-        "contexts": 1,
-        "independent": 0,
-        "systemic": false,
-        "weight": 0.0
-      },
-      "evidence_classes": [
-        "statement"
-      ],
-      "execution_kind": "",
-      "observation": {
-        "observed": false,
-        "state": "NOT_OBSERVED",
-        "line": null,
-        "source": ""
-      },
-      "execution_weight": 0.0,
-      "confidence": 0.59,
-      "status": "estimated",
-      "proposed_score": 11.25,
-      "change": "fell",
-      "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (0.85) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
-      "contexts": [
-        {
-          "screen": "",
-          "procedure": "",
-          "shape": "Sql = \"<str>\" & Request.QueryString(\"<str>\")",
-          "occurrences": [
-            "customer.asp:6"
-          ]
-        }
-      ],
-      "contexts_ref": "O-9b03de2b816af9f7",
-      "context_count": 1,
-      "further_contexts": 0,
-      "context_partition": [
-        1
-      ],
-      "independence_score": 0.0,
-      "support_factors": [
-        "the statement was read",
-        "the cited value does not read as a placeholder"
-      ],
-      "basis": [
-        "prior floor 0.45 (no evidence either way)",
-        "cited line customer.asp:6: 'Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")'",
-        "statement at customer.asp line 6: 'Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")' - a value the user controls is concatenated into the statement; the construct is visible in the statement +0.30",
-        "structure: no path to the file was found in the analysed graph",
-        "reachability: not established: nothing from a screen or the startup screen reaches the file",
-        "execution evidence (+0.00): unproven: no path to customer.asp was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
-        "recurrence: this is the only occurrence in the project, so nothing recurs",
-        "working: +0.45 +0.30 +0.00 +0.00 = 0.75 (probability of execution; classes: statement); reachability 0.75",
-        "detector: the risk rule that raised this evidence, confidence in the match 0.85",
-        "confidence: 2 independent support factor(s) - the statement was read; the cited value does not read as a placeholder (no execution evidence, so this confidence is about reachability, not about the code running)"
-      ],
-      "evidence_id": "E-0005",
-      "evidence_role": "primary",
-      "derived_from": "",
-      "evidence_rules": [
-        "SQL built from a value and used as a statement"
-      ],
-      "node_score": 11.25,
-      "marginal_contribution": 11.25
-    }
-  ],
-  "occurrence_table": [
-    {
-      "id": "O-c94577a70b8979b5",
-      "count": 2,
-      "occurrences": 2,
-      "items": [
-        {
-          "screen": "",
-          "procedure": "",
-          "shape": "Set Connection = Server.CreateObject(\"<str>\")",
-          "occurrences": [
-            "customer.asp:3"
-          ]
-        },
-        {
-          "screen": "Main.frm",
-          "procedure": "cmdCalculate_Click",
-          "shape": "Set Connection = CreateObject(\"<str>\")",
-          "occurrences": [
-            "Main.frm:13"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "O-0686f145629123e8",
-      "count": 1,
-      "occurrences": 1,
-      "items": [
-        {
-          "screen": "",
-          "procedure": "",
-          "shape": "Platform=Win32",
-          "occurrences": [
-            "settings.ini:3"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "O-f32a9b50747d8f92",
-      "count": 1,
-      "occurrences": 1,
-      "items": [
-        {
-          "screen": "",
-          "procedure": "",
-          "shape": "Encoding=CP1256",
-          "occurrences": [
-            "settings.ini:4"
-          ]
-        }
-      ]
-    },
-    {
-      "id": "O-9b03de2b816af9f7",
-      "count": 1,
-      "occurrences": 1,
-      "items": [
-        {
-          "screen": "",
-          "procedure": "",
-          "shape": "Sql = \"<str>\" & Request.QueryString(\"<str>\")",
-          "occurrences": [
-            "customer.asp:6"
-          ]
-        }
-      ]
-    }
-  ],
-  "evidence_nodes": [
-    {
-      "evidence_id": "E-0001",
-      "file": "customer.asp",
-      "line": 3,
-      "statement": "line 3",
-      "probability": 0.8,
-      "claim": "none",
-      "execution_kind": "",
-      "reachability": 0.8,
-      "execution": 0.8,
-      "confidence": 0.71,
-      "finding_ids": [
-        "F-0001",
-        "F-0002"
-      ],
-      "rules": [
-        "Classic ADO database access",
-        "COM or ActiveX dependency"
-      ],
-      "node_score": 7.2,
-      "node_marginal_contribution": 7.2
-    },
-    {
-      "evidence_id": "E-0002",
-      "file": "Main.frm",
-      "line": 13,
-      "statement": "line 13",
-      "probability": 0.92,
-      "claim": "execution",
-      "execution_kind": "startup",
-      "reachability": 0.92,
-      "execution": 0.92,
-      "confidence": 0.85,
-      "finding_ids": [
-        "F-0003",
-        "F-0004"
-      ],
-      "rules": [
-        "Classic ADO database access",
-        "COM or ActiveX dependency"
-      ],
-      "node_score": 16.56,
-      "node_marginal_contribution": 16.56
-    },
-    {
-      "evidence_id": "E-0003",
-      "file": "settings.ini",
-      "line": 3,
-      "statement": "line 3",
-      "probability": 0.45,
-      "claim": "none",
-      "execution_kind": "",
-      "reachability": 0.45,
-      "execution": 0.45,
-      "confidence": 0.59,
-      "finding_ids": [
-        "F-0005"
-      ],
-      "rules": [
-        "Explicit 32-bit assumption"
-      ],
-      "node_score": 0.9,
-      "node_marginal_contribution": 0.9
-    },
-    {
-      "evidence_id": "E-0004",
-      "file": "settings.ini",
-      "line": 4,
-      "statement": "line 4",
-      "probability": 0.45,
-      "claim": "none",
-      "execution_kind": "",
-      "reachability": 0.45,
-      "execution": 0.45,
-      "confidence": 0.59,
-      "finding_ids": [
-        "F-0006"
-      ],
-      "rules": [
-        "Legacy character encoding"
-      ],
-      "node_score": 1.35,
-      "node_marginal_contribution": 1.35
-    },
-    {
-      "evidence_id": "E-0005",
-      "file": "customer.asp",
-      "line": 6,
-      "statement": "line 6",
-      "probability": 0.75,
-      "claim": "none",
-      "execution_kind": "",
-      "reachability": 0.75,
-      "execution": 0.75,
-      "confidence": 0.59,
-      "finding_ids": [
-        "F-0007"
-      ],
-      "rules": [
-        "SQL built from a value and used as a statement"
-      ],
-      "node_score": 11.25,
-      "node_marginal_contribution": 11.25
-    }
-  ],
-  "examples": {
-    "rose": {
-      "finding_id": "F-0003",
-      "title": "Classic ADO database access",
-      "file": "Main.frm",
-      "line": 13,
-      "severity": "high",
-      "severity_value": 3,
-      "exposure": 2,
-      "centrality": 3,
-      "current_score": 14.76,
-      "probability": 0.92,
-      "claim": "execution",
-      "structure": {
-        "path_exists": true,
-        "linked_from": [
-          "legacy.vbp"
-        ],
-        "entry_path": [
-          "Main.frm"
-        ],
-        "entry_kind": "startup"
-      },
-      "reachability_established": true,
-      "reachability": 0.92,
-      "execution": 0.92,
-      "occurrence": {
-        "count": 2,
-        "contexts": 2,
-        "independent": 1,
-        "systemic": true,
-        "weight": 0.05
-      },
-      "evidence_classes": [
-        "statement",
-        "reachability",
-        "execution",
-        "occurrence"
-      ],
-      "execution_kind": "startup",
-      "observation": {
-        "observed": false,
-        "state": "NOT_OBSERVED",
-        "line": null,
-        "source": ""
-      },
-      "execution_weight": 0.12,
-      "confidence": 0.85,
-      "status": "estimated",
-      "proposed_score": 16.56,
-      "change": "rose",
-      "change_reason": "The score rose because the cited line shows the problem itself; the execution path starts at the startup screen (Main.frm), which is evidence the path is taken; the same construction appears in 1 independent context(s), which the detector's flat confidence (0.82) did not account for. It would rise further with a runtime trace or a log showing the call actually happening, and fall with a guard, a flag or a validation step between the entry point and this line that the analysis did not read.",
-      "contexts": [],
-      "contexts_ref": "O-c94577a70b8979b5",
-      "context_count": 2,
-      "further_contexts": 1,
-      "context_partition": [
-        1,
-        1
-      ],
-      "independence_score": 0.05,
-      "support_factors": [
-        "the statement was read",
-        "a path from a screen or the startup path reaches the file",
-        "execution evidence: the startup screen runs it on launch",
-        "1 further independent context(s) carry the same construct",
-        "the cited value does not read as a placeholder"
-      ],
-      "basis": [
-        "prior floor 0.45 (no evidence either way)",
-        "cited line Main.frm:13: 'Set Connection = CreateObject(\"ADODB.Connection\")'",
-        "statement at Main.frm line 13: 'Set Connection = CreateObject(\"ADODB.Connection\")' - the call into the old runtime or COM object is visible; the construct is visible in the statement +0.30",
-        "structure: a path exists in the graph: Main.frm",
-        "reachability: a path from an entry point reaches the file (Main.frm)",
-        "execution evidence (+0.12): the path starts at the startup screen Main.frm, so it is taken when the system starts",
-        "recurrence: 2 occurrences in 2 distinct context(s), of which 1 are independent of the cited occurrence. Independence by dimension: 2 screen or startup path(s), 2 procedure(s), 2 construct shape(s). Differs: execution path and screen (2), procedure (2), construct shape (2). Occurrence weight +0.05 (independent contexts, so the construct is systemic)",
-        "working: +0.45 +0.30 +0.12 +0.05 = 0.92 (probability of execution; classes: statement, reachability, execution, occurrence); reachability 0.92",
-        "detector: the compatibility rule that matched this line, confidence in the match 0.82",
-        "confidence: 5 independent support factor(s) - the statement was read; a path from a screen or the startup path reaches the file; execution evidence: the startup screen runs it on launch; 1 further independent context(s) carry the same construct; the cited value does not read as a placeholder"
-      ],
-      "evidence_id": "E-0002",
-      "evidence_role": "primary",
-      "derived_from": "",
-      "evidence_rules": [
-        "Classic ADO database access",
-        "COM or ActiveX dependency"
-      ],
-      "node_score": 16.56,
-      "marginal_contribution": 0.0
-    },
-    "fell": {
-      "finding_id": "F-0007",
-      "title": "SQL built from a value and used as a statement",
-      "file": "customer.asp",
-      "line": 6,
-      "severity": "high",
-      "severity_value": 5,
-      "exposure": 3,
-      "centrality": 1,
-      "current_score": 12.75,
-      "probability": 0.75,
-      "claim": "none",
-      "structure": {
-        "path_exists": false,
-        "linked_from": [],
-        "entry_path": [],
-        "entry_kind": ""
-      },
-      "reachability_established": false,
-      "reachability": 0.75,
-      "execution": 0.75,
-      "occurrence": {
-        "count": 1,
-        "contexts": 1,
-        "independent": 0,
-        "systemic": false,
-        "weight": 0.0
-      },
-      "evidence_classes": [
-        "statement"
-      ],
-      "execution_kind": "",
-      "observation": {
-        "observed": false,
-        "state": "NOT_OBSERVED",
-        "line": null,
-        "source": ""
-      },
-      "execution_weight": 0.0,
-      "confidence": 0.59,
-      "status": "estimated",
-      "proposed_score": 11.25,
-      "change": "fell",
-      "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (0.85) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
-      "contexts": [],
-      "contexts_ref": "O-9b03de2b816af9f7",
-      "context_count": 1,
-      "further_contexts": 0,
-      "context_partition": [
-        1
-      ],
-      "independence_score": 0.0,
-      "support_factors": [
-        "the statement was read",
-        "the cited value does not read as a placeholder"
-      ],
-      "basis": [
-        "prior floor 0.45 (no evidence either way)",
-        "cited line customer.asp:6: 'Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")'",
-        "statement at customer.asp line 6: 'Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")' - a value the user controls is concatenated into the statement; the construct is visible in the statement +0.30",
-        "structure: no path to the file was found in the analysed graph",
-        "reachability: not established: nothing from a screen or the startup screen reaches the file",
-        "execution evidence (+0.00): unproven: no path to customer.asp was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
-        "recurrence: this is the only occurrence in the project, so nothing recurs",
-        "working: +0.45 +0.30 +0.00 +0.00 = 0.75 (probability of execution; classes: statement); reachability 0.75",
-        "detector: the risk rule that raised this evidence, confidence in the match 0.85",
-        "confidence: 2 independent support factor(s) - the statement was read; the cited value does not read as a placeholder (no execution evidence, so this confidence is about reachability, not about the code running)"
-      ],
-      "evidence_id": "E-0005",
-      "evidence_role": "primary",
-      "derived_from": "",
-      "evidence_rules": [
-        "SQL built from a value and used as a statement"
-      ],
-      "node_score": 11.25,
-      "marginal_contribution": 11.25
-    },
-    "unknown": null,
-    "unchanged": null
+  {
+   "claim": "none",
+   "confidence": 0.71,
+   "evidence_id": "E-0002",
+   "execution": 0.8,
+   "execution_kind": "",
+   "file": "customer.asp",
+   "finding_ids": [
+    "F-0003",
+    "F-0004"
+   ],
+   "line": 3,
+   "node_marginal_contribution": 7.2,
+   "node_score": 7.2,
+   "probability": 0.8,
+   "reachability": 0.8,
+   "rules": [
+    "Classic ADO database access",
+    "COM or ActiveX dependency"
+   ],
+   "statement": "line 3"
+  },
+  {
+   "claim": "none",
+   "confidence": 0.59,
+   "evidence_id": "E-0003",
+   "execution": 0.45,
+   "execution_kind": "",
+   "file": "settings.ini",
+   "finding_ids": [
+    "F-0005"
+   ],
+   "line": 3,
+   "node_marginal_contribution": 0.9,
+   "node_score": 0.9,
+   "probability": 0.45,
+   "reachability": 0.45,
+   "rules": [
+    "Explicit 32-bit assumption"
+   ],
+   "statement": "line 3"
+  },
+  {
+   "claim": "none",
+   "confidence": 0.59,
+   "evidence_id": "E-0004",
+   "execution": 0.45,
+   "execution_kind": "",
+   "file": "settings.ini",
+   "finding_ids": [
+    "F-0006"
+   ],
+   "line": 4,
+   "node_marginal_contribution": 1.35,
+   "node_score": 1.35,
+   "probability": 0.45,
+   "reachability": 0.45,
+   "rules": [
+    "Legacy character encoding"
+   ],
+   "statement": "line 4"
+  },
+  {
+   "claim": "none",
+   "confidence": 0.59,
+   "evidence_id": "E-0005",
+   "execution": 0.75,
+   "execution_kind": "",
+   "file": "customer.asp",
+   "finding_ids": [
+    "F-0007"
+   ],
+   "line": 6,
+   "node_marginal_contribution": 11.25,
+   "node_score": 11.25,
+   "probability": 0.75,
+   "reachability": 0.75,
+   "rules": [
+    "SQL built from a value and used as a statement"
+   ],
+   "statement": "line 6"
   }
+ ],
+ "examples": {
+  "fell": {
+   "basis": [
+    "prior floor 0.45 (no evidence either way)",
+    "cited line customer.asp:6: 'Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")'",
+    "statement at customer.asp line 6: 'Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")' - a value the user controls is concatenated into the statement; the construct is visible in the statement +0.30",
+    "structure: no path to the file was found in the analysed graph",
+    "reachability: not established: nothing from a screen or the startup screen reaches the file",
+    "execution evidence (+0.00): unproven: no path to customer.asp was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
+    "recurrence: this is the only occurrence in the project, so nothing recurs",
+    "working: +0.45 +0.30 +0.00 +0.00 = 0.75 (probability of execution; classes: statement); reachability 0.75",
+    "detector: the risk rule that raised this evidence, confidence in the match 0.85",
+    "confidence: 2 independent support factor(s) - the statement was read; the cited value does not read as a placeholder (no execution evidence, so this confidence is about reachability, not about the code running)"
+   ],
+   "centrality": 1,
+   "change": "fell",
+   "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (0.85) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
+   "claim": "none",
+   "confidence": 0.59,
+   "context_count": 1,
+   "context_partition": [
+    1
+   ],
+   "contexts": [],
+   "contexts_ref": "O-9b03de2b816af9f7",
+   "current_score": 12.75,
+   "derived_from": "",
+   "evidence_classes": [
+    "statement"
+   ],
+   "evidence_id": "E-0005",
+   "evidence_role": "primary",
+   "evidence_rules": [
+    "SQL built from a value and used as a statement"
+   ],
+   "execution": 0.75,
+   "execution_kind": "",
+   "execution_weight": 0.0,
+   "exposure": 3,
+   "file": "customer.asp",
+   "finding_id": "F-0007",
+   "further_contexts": 0,
+   "independence_score": 0.0,
+   "line": 6,
+   "marginal_contribution": 11.25,
+   "node_score": 11.25,
+   "observation": {
+    "line": null,
+    "observed": false,
+    "source": "",
+    "state": "NOT_OBSERVED"
+   },
+   "occurrence": {
+    "contexts": 1,
+    "count": 1,
+    "independent": 0,
+    "systemic": false,
+    "weight": 0.0
+   },
+   "probability": 0.75,
+   "proposed_score": 11.25,
+   "reachability": 0.75,
+   "reachability_established": false,
+   "severity": "high",
+   "severity_value": 5,
+   "status": "estimated",
+   "structure": {
+    "entry_kind": "",
+    "entry_path": [],
+    "linked_from": [],
+    "path_exists": false
+   },
+   "support_factors": [
+    "the statement was read",
+    "the cited value does not read as a placeholder"
+   ],
+   "title": "SQL built from a value and used as a statement"
+  },
+  "rose": {
+   "basis": [
+    "prior floor 0.45 (no evidence either way)",
+    "cited line Main.frm:13: 'Set Connection = CreateObject(\"ADODB.Connection\")'",
+    "statement at Main.frm line 13: 'Set Connection = CreateObject(\"ADODB.Connection\")' - the call into the old runtime or COM object is visible; the construct is visible in the statement +0.30",
+    "structure: a path exists in the graph: Main.frm",
+    "reachability: a path from an entry point reaches the file (Main.frm)",
+    "execution evidence (+0.12): the path starts at the startup screen Main.frm, so it is taken when the system starts",
+    "recurrence: 2 occurrences in 2 distinct context(s), of which 1 are independent of the cited occurrence. Independence by dimension: 2 screen or startup path(s), 2 procedure(s), 2 construct shape(s). Differs: execution path and screen (2), procedure (2), construct shape (2). Occurrence weight +0.05 (independent contexts, so the construct is systemic)",
+    "working: +0.45 +0.30 +0.12 +0.05 = 0.92 (probability of execution; classes: statement, reachability, execution, occurrence); reachability 0.92",
+    "detector: the compatibility rule that matched this line, confidence in the match 0.82",
+    "confidence: 5 independent support factor(s) - the statement was read; a path from a screen or the startup path reaches the file; execution evidence: the startup screen runs it on launch; 1 further independent context(s) carry the same construct; the cited value does not read as a placeholder"
+   ],
+   "centrality": 3,
+   "change": "rose",
+   "change_reason": "The score rose because the cited line shows the problem itself; the execution path starts at the startup screen (Main.frm), which is evidence the path is taken; the same construction appears in 1 independent context(s), which the detector's flat confidence (0.82) did not account for. It would rise further with a runtime trace or a log showing the call actually happening, and fall with a guard, a flag or a validation step between the entry point and this line that the analysis did not read.",
+   "claim": "execution",
+   "confidence": 0.85,
+   "context_count": 2,
+   "context_partition": [
+    1,
+    1
+   ],
+   "contexts": [],
+   "contexts_ref": "O-6d907dc8f74ab4c7",
+   "current_score": 14.76,
+   "derived_from": "",
+   "evidence_classes": [
+    "statement",
+    "reachability",
+    "execution",
+    "occurrence"
+   ],
+   "evidence_id": "E-0001",
+   "evidence_role": "primary",
+   "evidence_rules": [
+    "Classic ADO database access",
+    "COM or ActiveX dependency"
+   ],
+   "execution": 0.92,
+   "execution_kind": "startup",
+   "execution_weight": 0.12,
+   "exposure": 2,
+   "file": "Main.frm",
+   "finding_id": "F-0001",
+   "further_contexts": 1,
+   "independence_score": 0.05,
+   "line": 13,
+   "marginal_contribution": 0.0,
+   "node_score": 16.56,
+   "observation": {
+    "line": null,
+    "observed": false,
+    "source": "",
+    "state": "NOT_OBSERVED"
+   },
+   "occurrence": {
+    "contexts": 2,
+    "count": 2,
+    "independent": 1,
+    "systemic": true,
+    "weight": 0.05
+   },
+   "probability": 0.92,
+   "proposed_score": 16.56,
+   "reachability": 0.92,
+   "reachability_established": true,
+   "severity": "high",
+   "severity_value": 3,
+   "status": "estimated",
+   "structure": {
+    "entry_kind": "startup",
+    "entry_path": [
+     "Main.frm"
+    ],
+    "linked_from": [
+     "legacy.vbp"
+    ],
+    "path_exists": true
+   },
+   "support_factors": [
+    "the statement was read",
+    "a path from a screen or the startup path reaches the file",
+    "execution evidence: the startup screen runs it on launch",
+    "1 further independent context(s) carry the same construct",
+    "the cited value does not read as a placeholder"
+   ],
+   "title": "Classic ADO database access"
+  },
+  "unchanged": null,
+  "unknown": null
+ },
+ "items": [
+  {
+   "basis": [
+    "prior floor 0.45 (no evidence either way)",
+    "cited line Main.frm:13: 'Set Connection = CreateObject(\"ADODB.Connection\")'",
+    "statement at Main.frm line 13: 'Set Connection = CreateObject(\"ADODB.Connection\")' - the call into the old runtime or COM object is visible; the construct is visible in the statement +0.30",
+    "structure: a path exists in the graph: Main.frm",
+    "reachability: a path from an entry point reaches the file (Main.frm)",
+    "execution evidence (+0.12): the path starts at the startup screen Main.frm, so it is taken when the system starts",
+    "recurrence: 2 occurrences in 2 distinct context(s), of which 1 are independent of the cited occurrence. Independence by dimension: 2 screen or startup path(s), 2 procedure(s), 2 construct shape(s). Differs: execution path and screen (2), procedure (2), construct shape (2). Occurrence weight +0.05 (independent contexts, so the construct is systemic)",
+    "working: +0.45 +0.30 +0.12 +0.05 = 0.92 (probability of execution; classes: statement, reachability, execution, occurrence); reachability 0.92",
+    "detector: the compatibility rule that matched this line, confidence in the match 0.82",
+    "confidence: 5 independent support factor(s) - the statement was read; a path from a screen or the startup path reaches the file; execution evidence: the startup screen runs it on launch; 1 further independent context(s) carry the same construct; the cited value does not read as a placeholder"
+   ],
+   "centrality": 3,
+   "change": "rose",
+   "change_reason": "The score rose because the cited line shows the problem itself; the execution path starts at the startup screen (Main.frm), which is evidence the path is taken; the same construction appears in 1 independent context(s), which the detector's flat confidence (0.82) did not account for. It would rise further with a runtime trace or a log showing the call actually happening, and fall with a guard, a flag or a validation step between the entry point and this line that the analysis did not read.",
+   "claim": "execution",
+   "confidence": 0.85,
+   "context_count": 2,
+   "context_partition": [
+    1,
+    1
+   ],
+   "contexts": [
+    {
+     "occurrences": [
+      "Main.frm:13"
+     ],
+     "procedure": "cmdCalculate_Click",
+     "screen": "Main.frm",
+     "shape": "Set Connection = CreateObject(\"<str>\")"
+    },
+    {
+     "occurrences": [
+      "customer.asp:3"
+     ],
+     "procedure": "",
+     "screen": "",
+     "shape": "Set Connection = Server.CreateObject(\"<str>\")"
+    }
+   ],
+   "contexts_ref": "O-6d907dc8f74ab4c7",
+   "current_score": 14.76,
+   "derived_from": "",
+   "evidence_classes": [
+    "statement",
+    "reachability",
+    "execution",
+    "occurrence"
+   ],
+   "evidence_id": "E-0001",
+   "evidence_role": "primary",
+   "evidence_rules": [
+    "Classic ADO database access",
+    "COM or ActiveX dependency"
+   ],
+   "execution": 0.92,
+   "execution_kind": "startup",
+   "execution_weight": 0.12,
+   "exposure": 2,
+   "file": "Main.frm",
+   "finding_id": "F-0001",
+   "further_contexts": 1,
+   "independence_score": 0.05,
+   "line": 13,
+   "marginal_contribution": 0.0,
+   "node_score": 16.56,
+   "observation": {
+    "line": null,
+    "observed": false,
+    "source": "",
+    "state": "NOT_OBSERVED"
+   },
+   "occurrence": {
+    "contexts": 2,
+    "count": 2,
+    "independent": 1,
+    "systemic": true,
+    "weight": 0.05
+   },
+   "probability": 0.92,
+   "proposed_score": 16.56,
+   "reachability": 0.92,
+   "reachability_established": true,
+   "severity": "high",
+   "severity_value": 3,
+   "status": "estimated",
+   "structure": {
+    "entry_kind": "startup",
+    "entry_path": [
+     "Main.frm"
+    ],
+    "linked_from": [
+     "legacy.vbp"
+    ],
+    "path_exists": true
+   },
+   "support_factors": [
+    "the statement was read",
+    "a path from a screen or the startup path reaches the file",
+    "execution evidence: the startup screen runs it on launch",
+    "1 further independent context(s) carry the same construct",
+    "the cited value does not read as a placeholder"
+   ],
+   "title": "Classic ADO database access"
+  },
+  {
+   "basis": [
+    "prior floor 0.45 (no evidence either way)",
+    "cited line Main.frm:13: 'Set Connection = CreateObject(\"ADODB.Connection\")'",
+    "statement at Main.frm line 13: 'Set Connection = CreateObject(\"ADODB.Connection\")' - the call into the old runtime or COM object is visible; the construct is visible in the statement +0.30",
+    "structure: a path exists in the graph: Main.frm",
+    "reachability: a path from an entry point reaches the file (Main.frm)",
+    "execution evidence (+0.12): the path starts at the startup screen Main.frm, so it is taken when the system starts",
+    "recurrence: 2 occurrences in 2 distinct context(s), of which 1 are independent of the cited occurrence. Independence by dimension: 2 screen or startup path(s), 2 procedure(s), 2 construct shape(s). Differs: execution path and screen (2), procedure (2), construct shape (2). Occurrence weight +0.05 (independent contexts, so the construct is systemic)",
+    "working: +0.45 +0.30 +0.12 +0.05 = 0.92 (probability of execution; classes: statement, reachability, execution, occurrence); reachability 0.92",
+    "detector: the compatibility rule that matched this line, confidence in the match 0.82",
+    "confidence: 5 independent support factor(s) - the statement was read; a path from a screen or the startup path reaches the file; execution evidence: the startup screen runs it on launch; 1 further independent context(s) carry the same construct; the cited value does not read as a placeholder"
+   ],
+   "centrality": 3,
+   "change": "rose",
+   "change_reason": "The score rose because the cited line shows the problem itself; the execution path starts at the startup screen (Main.frm), which is evidence the path is taken; the same construction appears in 1 independent context(s), which the detector's flat confidence (0.82) did not account for. It would rise further with a runtime trace or a log showing the call actually happening, and fall with a guard, a flag or a validation step between the entry point and this line that the analysis did not read.",
+   "claim": "execution",
+   "confidence": 0.85,
+   "context_count": 2,
+   "context_partition": [
+    1,
+    1
+   ],
+   "contexts": [
+    {
+     "occurrences": [
+      "Main.frm:13"
+     ],
+     "procedure": "cmdCalculate_Click",
+     "screen": "Main.frm",
+     "shape": "Set Connection = CreateObject(\"<str>\")"
+    },
+    {
+     "occurrences": [
+      "customer.asp:3"
+     ],
+     "procedure": "",
+     "screen": "",
+     "shape": "Set Connection = Server.CreateObject(\"<str>\")"
+    }
+   ],
+   "contexts_ref": "O-6d907dc8f74ab4c7",
+   "current_score": 14.76,
+   "derived_from": "F-0001",
+   "evidence_classes": [
+    "statement",
+    "reachability",
+    "execution",
+    "occurrence"
+   ],
+   "evidence_id": "E-0001",
+   "evidence_role": "derived",
+   "evidence_rules": [
+    "Classic ADO database access",
+    "COM or ActiveX dependency"
+   ],
+   "execution": 0.92,
+   "execution_kind": "startup",
+   "execution_weight": 0.12,
+   "exposure": 2,
+   "file": "Main.frm",
+   "finding_id": "F-0002",
+   "further_contexts": 1,
+   "independence_score": 0.05,
+   "line": 13,
+   "marginal_contribution": 0.0,
+   "node_score": 16.56,
+   "observation": {
+    "line": null,
+    "observed": false,
+    "source": "",
+    "state": "NOT_OBSERVED"
+   },
+   "occurrence": {
+    "contexts": 2,
+    "count": 2,
+    "independent": 1,
+    "systemic": true,
+    "weight": 0.05
+   },
+   "probability": 0.92,
+   "proposed_score": 16.56,
+   "reachability": 0.92,
+   "reachability_established": true,
+   "severity": "high",
+   "severity_value": 3,
+   "status": "estimated",
+   "structure": {
+    "entry_kind": "startup",
+    "entry_path": [
+     "Main.frm"
+    ],
+    "linked_from": [
+     "legacy.vbp"
+    ],
+    "path_exists": true
+   },
+   "support_factors": [
+    "the statement was read",
+    "a path from a screen or the startup path reaches the file",
+    "execution evidence: the startup screen runs it on launch",
+    "1 further independent context(s) carry the same construct",
+    "the cited value does not read as a placeholder"
+   ],
+   "title": "COM or ActiveX dependency"
+  },
+  {
+   "basis": [
+    "prior floor 0.45 (no evidence either way)",
+    "cited line customer.asp:3: 'Set Connection = Server.CreateObject(\"ADODB.Connection\")'",
+    "statement at customer.asp line 3: 'Set Connection = Server.CreateObject(\"ADODB.Connection\")' - the call into the old runtime or COM object is visible; the construct is visible in the statement +0.30",
+    "structure: no path to the file was found in the analysed graph",
+    "reachability: not established: nothing from a screen or the startup screen reaches the file",
+    "execution evidence (+0.00): unproven: no path to customer.asp was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
+    "recurrence: 2 occurrences in 2 distinct context(s), of which 1 are independent of the cited occurrence. Independence by dimension: 2 screen or startup path(s), 2 procedure(s), 2 construct shape(s). Differs: execution path and screen (2), procedure (2), construct shape (2). Occurrence weight +0.05 (independent contexts, so the construct is systemic)",
+    "working: +0.45 +0.30 +0.00 +0.05 = 0.80 (probability of execution; classes: statement, occurrence); reachability 0.80",
+    "detector: the compatibility rule that matched this line, confidence in the match 0.82",
+    "confidence: 3 independent support factor(s) - the statement was read; 1 further independent context(s) carry the same construct; the cited value does not read as a placeholder (no execution evidence, so this confidence is about reachability, not about the code running)"
+   ],
+   "centrality": 1,
+   "change": "fell",
+   "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved, so the detector's confidence (0.82) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
+   "claim": "none",
+   "confidence": 0.71,
+   "context_count": 2,
+   "context_partition": [
+    1,
+    1
+   ],
+   "contexts": [
+    {
+     "occurrences": [
+      "Main.frm:13"
+     ],
+     "procedure": "cmdCalculate_Click",
+     "screen": "Main.frm",
+     "shape": "Set Connection = CreateObject(\"<str>\")"
+    },
+    {
+     "occurrences": [
+      "customer.asp:3"
+     ],
+     "procedure": "",
+     "screen": "",
+     "shape": "Set Connection = Server.CreateObject(\"<str>\")"
+    }
+   ],
+   "contexts_ref": "O-6d907dc8f74ab4c7",
+   "current_score": 7.38,
+   "derived_from": "",
+   "evidence_classes": [
+    "statement",
+    "occurrence"
+   ],
+   "evidence_id": "E-0002",
+   "evidence_role": "primary",
+   "evidence_rules": [
+    "Classic ADO database access",
+    "COM or ActiveX dependency"
+   ],
+   "execution": 0.8,
+   "execution_kind": "",
+   "execution_weight": 0.0,
+   "exposure": 3,
+   "file": "customer.asp",
+   "finding_id": "F-0003",
+   "further_contexts": 1,
+   "independence_score": 0.05,
+   "line": 3,
+   "marginal_contribution": 0.0,
+   "node_score": 7.2,
+   "observation": {
+    "line": null,
+    "observed": false,
+    "source": "",
+    "state": "NOT_OBSERVED"
+   },
+   "occurrence": {
+    "contexts": 2,
+    "count": 2,
+    "independent": 1,
+    "systemic": true,
+    "weight": 0.05
+   },
+   "probability": 0.8,
+   "proposed_score": 7.2,
+   "reachability": 0.8,
+   "reachability_established": false,
+   "severity": "high",
+   "severity_value": 3,
+   "status": "estimated",
+   "structure": {
+    "entry_kind": "",
+    "entry_path": [],
+    "linked_from": [],
+    "path_exists": false
+   },
+   "support_factors": [
+    "the statement was read",
+    "1 further independent context(s) carry the same construct",
+    "the cited value does not read as a placeholder"
+   ],
+   "title": "Classic ADO database access"
+  },
+  {
+   "basis": [
+    "prior floor 0.45 (no evidence either way)",
+    "cited line customer.asp:3: 'Set Connection = Server.CreateObject(\"ADODB.Connection\")'",
+    "statement at customer.asp line 3: 'Set Connection = Server.CreateObject(\"ADODB.Connection\")' - the call into the old runtime or COM object is visible; the construct is visible in the statement +0.30",
+    "structure: no path to the file was found in the analysed graph",
+    "reachability: not established: nothing from a screen or the startup screen reaches the file",
+    "execution evidence (+0.00): unproven: no path to customer.asp was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
+    "recurrence: 2 occurrences in 2 distinct context(s), of which 1 are independent of the cited occurrence. Independence by dimension: 2 screen or startup path(s), 2 procedure(s), 2 construct shape(s). Differs: execution path and screen (2), procedure (2), construct shape (2). Occurrence weight +0.05 (independent contexts, so the construct is systemic)",
+    "working: +0.45 +0.30 +0.00 +0.05 = 0.80 (probability of execution; classes: statement, occurrence); reachability 0.80",
+    "detector: the compatibility rule that matched this line, confidence in the match 0.82",
+    "confidence: 3 independent support factor(s) - the statement was read; 1 further independent context(s) carry the same construct; the cited value does not read as a placeholder (no execution evidence, so this confidence is about reachability, not about the code running)"
+   ],
+   "centrality": 1,
+   "change": "fell",
+   "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved, so the detector's confidence (0.82) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
+   "claim": "none",
+   "confidence": 0.71,
+   "context_count": 2,
+   "context_partition": [
+    1,
+    1
+   ],
+   "contexts": [
+    {
+     "occurrences": [
+      "Main.frm:13"
+     ],
+     "procedure": "cmdCalculate_Click",
+     "screen": "Main.frm",
+     "shape": "Set Connection = CreateObject(\"<str>\")"
+    },
+    {
+     "occurrences": [
+      "customer.asp:3"
+     ],
+     "procedure": "",
+     "screen": "",
+     "shape": "Set Connection = Server.CreateObject(\"<str>\")"
+    }
+   ],
+   "contexts_ref": "O-6d907dc8f74ab4c7",
+   "current_score": 7.38,
+   "derived_from": "F-0003",
+   "evidence_classes": [
+    "statement",
+    "occurrence"
+   ],
+   "evidence_id": "E-0002",
+   "evidence_role": "derived",
+   "evidence_rules": [
+    "Classic ADO database access",
+    "COM or ActiveX dependency"
+   ],
+   "execution": 0.8,
+   "execution_kind": "",
+   "execution_weight": 0.0,
+   "exposure": 3,
+   "file": "customer.asp",
+   "finding_id": "F-0004",
+   "further_contexts": 1,
+   "independence_score": 0.05,
+   "line": 3,
+   "marginal_contribution": 0.0,
+   "node_score": 7.2,
+   "observation": {
+    "line": null,
+    "observed": false,
+    "source": "",
+    "state": "NOT_OBSERVED"
+   },
+   "occurrence": {
+    "contexts": 2,
+    "count": 2,
+    "independent": 1,
+    "systemic": true,
+    "weight": 0.05
+   },
+   "probability": 0.8,
+   "proposed_score": 7.2,
+   "reachability": 0.8,
+   "reachability_established": false,
+   "severity": "high",
+   "severity_value": 3,
+   "status": "estimated",
+   "structure": {
+    "entry_kind": "",
+    "entry_path": [],
+    "linked_from": [],
+    "path_exists": false
+   },
+   "support_factors": [
+    "the statement was read",
+    "1 further independent context(s) carry the same construct",
+    "the cited value does not read as a placeholder"
+   ],
+   "title": "COM or ActiveX dependency"
+  },
+  {
+   "basis": [
+    "prior floor 0.45 (no evidence either way)",
+    "cited line settings.ini:3: 'Platform=Win32'",
+    "statement at settings.ini line 3: 'Platform=Win32' - the cited line is visible but shows no construct by itself; the statement shows no construct that proves the problem +0.00",
+    "joining: INI Configuration has no continuation rule in the extractor, so the statement is the cited line and is not claimed to be more",
+    "structure: no path to the file was found in the analysed graph",
+    "reachability: not established: nothing from a screen or the startup screen reaches the file",
+    "execution evidence (+0.00): unproven: no path to settings.ini was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
+    "recurrence: this is the only occurrence in the project, so nothing recurs",
+    "working: +0.45 +0.00 +0.00 +0.00 = 0.45 (probability of execution; classes: statement); reachability 0.45",
+    "detector: the compatibility rule that matched this line, confidence in the match 0.82",
+    "confidence: 2 independent support factor(s) - the statement was read; the cited value does not read as a placeholder (no execution evidence, so this confidence is about reachability, not about the code running)"
+   ],
+   "centrality": 1,
+   "change": "fell",
+   "change_reason": "The score fell because the cited line does not show the problem itself; no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (0.82) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
+   "claim": "none",
+   "confidence": 0.59,
+   "context_count": 1,
+   "context_partition": [
+    1
+   ],
+   "contexts": [
+    {
+     "occurrences": [
+      "settings.ini:3"
+     ],
+     "procedure": "",
+     "screen": "",
+     "shape": "Platform=Win32"
+    }
+   ],
+   "contexts_ref": "O-0686f145629123e8",
+   "current_score": 1.64,
+   "derived_from": "",
+   "evidence_classes": [
+    "statement"
+   ],
+   "evidence_id": "E-0003",
+   "evidence_role": "primary",
+   "evidence_rules": [
+    "Explicit 32-bit assumption"
+   ],
+   "execution": 0.45,
+   "execution_kind": "",
+   "execution_weight": 0.0,
+   "exposure": 1,
+   "file": "settings.ini",
+   "finding_id": "F-0005",
+   "further_contexts": 0,
+   "independence_score": 0.0,
+   "line": 3,
+   "marginal_contribution": 0.9,
+   "node_score": 0.9,
+   "observation": {
+    "line": null,
+    "observed": false,
+    "source": "",
+    "state": "NOT_OBSERVED"
+   },
+   "occurrence": {
+    "contexts": 1,
+    "count": 1,
+    "independent": 0,
+    "systemic": false,
+    "weight": 0.0
+   },
+   "probability": 0.45,
+   "proposed_score": 0.9,
+   "reachability": 0.45,
+   "reachability_established": false,
+   "severity": "medium",
+   "severity_value": 2,
+   "status": "estimated",
+   "structure": {
+    "entry_kind": "",
+    "entry_path": [],
+    "linked_from": [],
+    "path_exists": false
+   },
+   "support_factors": [
+    "the statement was read",
+    "the cited value does not read as a placeholder"
+   ],
+   "title": "Explicit 32-bit assumption"
+  },
+  {
+   "basis": [
+    "prior floor 0.45 (no evidence either way)",
+    "cited line settings.ini:4: 'Encoding=CP1256'",
+    "statement at settings.ini line 4: 'Encoding=CP1256' - the cited line is visible but shows no construct by itself; the statement shows no construct that proves the problem +0.00",
+    "joining: INI Configuration has no continuation rule in the extractor, so the statement is the cited line and is not claimed to be more",
+    "structure: no path to the file was found in the analysed graph",
+    "reachability: not established: nothing from a screen or the startup screen reaches the file",
+    "execution evidence (+0.00): unproven: no path to settings.ini was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
+    "recurrence: this is the only occurrence in the project, so nothing recurs",
+    "working: +0.45 +0.00 +0.00 +0.00 = 0.45 (probability of execution; classes: statement); reachability 0.45",
+    "detector: the compatibility rule that matched this line, confidence in the match 0.82",
+    "confidence: 2 independent support factor(s) - the statement was read; the cited value does not read as a placeholder (no execution evidence, so this confidence is about reachability, not about the code running)"
+   ],
+   "centrality": 1,
+   "change": "fell",
+   "change_reason": "The score fell because the cited line does not show the problem itself; no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (0.82) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
+   "claim": "none",
+   "confidence": 0.59,
+   "context_count": 1,
+   "context_partition": [
+    1
+   ],
+   "contexts": [
+    {
+     "occurrences": [
+      "settings.ini:4"
+     ],
+     "procedure": "",
+     "screen": "",
+     "shape": "Encoding=CP1256"
+    }
+   ],
+   "contexts_ref": "O-f32a9b50747d8f92",
+   "current_score": 2.46,
+   "derived_from": "",
+   "evidence_classes": [
+    "statement"
+   ],
+   "evidence_id": "E-0004",
+   "evidence_role": "primary",
+   "evidence_rules": [
+    "Legacy character encoding"
+   ],
+   "execution": 0.45,
+   "execution_kind": "",
+   "execution_weight": 0.0,
+   "exposure": 1,
+   "file": "settings.ini",
+   "finding_id": "F-0006",
+   "further_contexts": 0,
+   "independence_score": 0.0,
+   "line": 4,
+   "marginal_contribution": 1.35,
+   "node_score": 1.35,
+   "observation": {
+    "line": null,
+    "observed": false,
+    "source": "",
+    "state": "NOT_OBSERVED"
+   },
+   "occurrence": {
+    "contexts": 1,
+    "count": 1,
+    "independent": 0,
+    "systemic": false,
+    "weight": 0.0
+   },
+   "probability": 0.45,
+   "proposed_score": 1.35,
+   "reachability": 0.45,
+   "reachability_established": false,
+   "severity": "medium",
+   "severity_value": 3,
+   "status": "estimated",
+   "structure": {
+    "entry_kind": "",
+    "entry_path": [],
+    "linked_from": [],
+    "path_exists": false
+   },
+   "support_factors": [
+    "the statement was read",
+    "the cited value does not read as a placeholder"
+   ],
+   "title": "Legacy character encoding"
+  },
+  {
+   "basis": [
+    "prior floor 0.45 (no evidence either way)",
+    "cited line customer.asp:6: 'Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")'",
+    "statement at customer.asp line 6: 'Sql = \"SELECT * FROM Customers WHERE CustomerId = \" & Request.QueryString(\"id\")' - a value the user controls is concatenated into the statement; the construct is visible in the statement +0.30",
+    "structure: no path to the file was found in the analysed graph",
+    "reachability: not established: nothing from a screen or the startup screen reaches the file",
+    "execution evidence (+0.00): unproven: no path to customer.asp was found in the analysed dependency graph (7 files, 12 edges, built from project-file entries, symbol references to declared procedures, variables, types and forms, and .Show calls). That graph does not represent CreateObject and COM instantiation, CallByName, menu items and event handlers wired at run time, forms loaded by name, calls built from strings, and any caller outside this project. Reachability is unproven, not disproved",
+    "recurrence: this is the only occurrence in the project, so nothing recurs",
+    "working: +0.45 +0.30 +0.00 +0.00 = 0.75 (probability of execution; classes: statement); reachability 0.75",
+    "detector: the risk rule that raised this evidence, confidence in the match 0.85",
+    "confidence: 2 independent support factor(s) - the statement was read; the cited value does not read as a placeholder (no execution evidence, so this confidence is about reachability, not about the code running)"
+   ],
+   "centrality": 1,
+   "change": "fell",
+   "change_reason": "The score fell because no path to the file was found in the analysed graph, which makes reachability unproven rather than disproved; the pattern appears only once, so the detector's confidence (0.85) assumed more than the cited evidence supports. It would rise with a call from a screen, a startup path, or a runtime observation showing the file is reached, and fall further with evidence that the file is not deployed or not called at all.",
+   "claim": "none",
+   "confidence": 0.59,
+   "context_count": 1,
+   "context_partition": [
+    1
+   ],
+   "contexts": [
+    {
+     "occurrences": [
+      "customer.asp:6"
+     ],
+     "procedure": "",
+     "screen": "",
+     "shape": "Sql = \"<str>\" & Request.QueryString(\"<str>\")"
+    }
+   ],
+   "contexts_ref": "O-9b03de2b816af9f7",
+   "current_score": 12.75,
+   "derived_from": "",
+   "evidence_classes": [
+    "statement"
+   ],
+   "evidence_id": "E-0005",
+   "evidence_role": "primary",
+   "evidence_rules": [
+    "SQL built from a value and used as a statement"
+   ],
+   "execution": 0.75,
+   "execution_kind": "",
+   "execution_weight": 0.0,
+   "exposure": 3,
+   "file": "customer.asp",
+   "finding_id": "F-0007",
+   "further_contexts": 0,
+   "independence_score": 0.0,
+   "line": 6,
+   "marginal_contribution": 11.25,
+   "node_score": 11.25,
+   "observation": {
+    "line": null,
+    "observed": false,
+    "source": "",
+    "state": "NOT_OBSERVED"
+   },
+   "occurrence": {
+    "contexts": 1,
+    "count": 1,
+    "independent": 0,
+    "systemic": false,
+    "weight": 0.0
+   },
+   "probability": 0.75,
+   "proposed_score": 11.25,
+   "reachability": 0.75,
+   "reachability_established": false,
+   "severity": "high",
+   "severity_value": 5,
+   "status": "estimated",
+   "structure": {
+    "entry_kind": "",
+    "entry_path": [],
+    "linked_from": [],
+    "path_exists": false
+   },
+   "support_factors": [
+    "the statement was read",
+    "the cited value does not read as a placeholder"
+   ],
+   "title": "SQL built from a value and used as a statement"
+  }
+ ],
+ "method": "Each finding keeps the score it has today (severity x exposure x centrality x the detector's confidence). The proposed score applies the same severity, exposure and centrality with an estimated probability in place of the detector's confidence. Severity is never changed here, probability never enters a priority band, and a finding whose evidence is not available gets no estimate at all rather than a low one.",
+ "summary": {
+  "bands_changed": 0,
+  "could_not_estimate": 0,
+  "evidence_nodes": 5,
+  "fell": 5,
+  "findings": 7,
+  "findings_on_shared_evidence": 2,
+  "rose": 2,
+  "severity_changed": 0,
+  "total_if_each_finding_counted_separately": 61.02,
+  "total_proposed_score": 37.26,
+  "unchanged": 0
+ }
 }

@@ -8,6 +8,16 @@ occurrence now carries the shape it always had in its text, which is a change in
 meaning the model was missing, not a change in storage. Every re-measurement
 states its reason here.
 
+Re-measured again when a subdirectory became a source under the directory contract:
+its catalogue is sorted, where the old walk yielded files in whatever order the
+filesystem gave them, so a shape that occurs in two files cites the first in sorted
+path order. On this fixture that swaps the citations of four items - F-0001 and
+F-0002 cite `Main.frm:13` and F-0003 and F-0004 cite `customer.asp:3`, where before
+the pairs were reversed - and their scores with them, because the cited occurrence
+is the one whose reachability the model scores. The set of (title, score,
+confidence) triples is identical on both sides: this is an ordering change, not a
+change in what the model says about any shape.
+
 These tests resolve the references in today's view and compare the result with
 that file, field by field, so a change in storage cannot pass as a change in
 meaning.
