@@ -28,10 +28,20 @@ classification is not one of the three words above.
 | `tests/test_v113_phase0.py` | `pytest.importorskip` | `the CycloneDX validator is an extra` | yes: `cyclonedx-python-lib>=11` is in the `dev` extra, which the suite job installs | legitimate |
 | `tests/test_v113_phase0.py` | `pytest.importorskip` | `the CycloneDX validator is an extra` | yes, same extra | legitimate |
 | `tests/test_v115_mcp_client.py` | `pytest.importorskip` | `the official MCP client is a test extra` | no: `mcp>=2` is the `mcp` extra and the suite job installs `.[dev,demo]` | belongs in another job |
+| `tests/test_input_contract_matrix.py` | `pytest.skip` | `root can read anything; run this case as a normal user` | yes: the suite job runs as a non-root user, so the test runs there | legitimate |
 
 Four tests skip in the suite job today, and they are all the MCP client tests
 behind the single `importorskip` above. That is the count CI prints as
 `4 skipped`.
+
+The `test_input_contract_matrix.py` skip guards the permission-denied case, which
+cannot be exercised as root: root reads a mode-000 file, so the assertion would
+fail for a reason that says nothing about the manifest. It is classified
+legitimate because the condition it depends on holds in the suite job, which runs
+as a normal user and therefore runs the test rather than skipping it. It fires
+only for a developer running the suite as root locally, and it stays visible here
+so that a root run reports a declared skip instead of a silent gap. It does not
+change the count CI prints: four skips in the suite job, as above.
 
 ## What each classification means for the four skips
 
