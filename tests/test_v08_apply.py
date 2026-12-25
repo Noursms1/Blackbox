@@ -16,7 +16,7 @@ from tests.test_v08_helpers import (
     git,
     init_git_repo,
     insert_proposal,
-    insert_verification,
+    insert_verification_fixture,
     patch_touching_dotgit,
     patch_touching_gitattributes,
     patch_touching_gitignore,
@@ -151,7 +151,7 @@ def test_apply_refuses_not_fixed_verification(tmp_path: Path, monkeypatch) -> No
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     conn = storage.open_db(ctx["db"])
     try:
-        insert_verification(conn, project_id=ctx["project_id"], proposal_id=ctx["proposal_id"], item_id=ctx["item_id"], result="not_fixed")
+        insert_verification_fixture(conn, project_id=ctx["project_id"], proposal_id=ctx["proposal_id"], item_id=ctx["item_id"], result="not_fixed")
     finally:
         conn.close()
     # latest is not_fixed
@@ -166,7 +166,7 @@ def test_apply_refuses_regressed_verification(tmp_path: Path, monkeypatch) -> No
     conn = storage.open_db(ctx["db"])
     try:
         # mark latest as regressed
-        insert_verification(conn, project_id=ctx["project_id"], proposal_id=ctx["proposal_id"], item_id=ctx["item_id"], result="regressed")
+        insert_verification_fixture(conn, project_id=ctx["project_id"], proposal_id=ctx["proposal_id"], item_id=ctx["item_id"], result="regressed")
     finally:
         conn.close()
     with pytest.raises(ApplyError) as e:
@@ -257,7 +257,8 @@ def _seed_with_patch(tmp_path: Path, patch_text: str) -> dict:
     conn = storage.open_db(db)
     try:
         proposal_id = insert_proposal(conn, project_id=project_id, item_id=item_id, patch_path=patch_path, patch_text=patch_text)
-        insert_verification(conn, project_id=project_id, proposal_id=proposal_id, item_id=item_id, result="fixed")
+        # No verification row: `_validate_patch_for_apply` runs before the approval and
+        # verification gates, which is the guard these tests are about.
     finally:
         conn.close()
     return {"home": home, "db": db, "src": src, "name": "demo", "proposal_id": proposal_id}

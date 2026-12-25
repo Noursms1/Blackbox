@@ -154,3 +154,52 @@ def test_the_refusal_names_what_is_missing(tmp_path: Path, monkeypatch) -> None:
     assert digest[:12] in message
     assert "run repo verify first" not in message
     assert "run repo verify first" not in json.dumps({"m": message})
+
+
+def test_an_unlinked_verification_is_a_different_refusal(tmp_path: Path, monkeypatch) -> None:
+    """A verification that exists but names no proposal is not "no verification".
+
+    One message for both facts is how a caller who had just run verify was told to run it.
+    """
+
+    home, db, src, project_id, item_id, proposal_id, patch_path = _seed(tmp_path, approve=True)
+    monkeypatch.setenv("BLACKBOX_HOME", str(home))
+
+    conn = storage.open_db(db)
+    try:
+        conn.execute(
+            "INSERT INTO verifications(proposal_id, project_id, item_id, patch_sha256,"
+            " created_at, result, exit_code, summary, details_json, actor)"
+            " VALUES (NULL, ?, ?, '', '2026-01-01T00:00:00Z', 'fixed', 0, 'unlinked', '{}', 'test')",
+            (project_id, item_id),
+        )
+        conn.commit()
+        unlinked_id = int(conn.execute("SELECT MAX(id) FROM verifications").fetchone()[0])
+    finally:
+        conn.close()
+
+    with pytest.raises(ApplyError) as refused:
+        apply_proposal(name="demo", proposal_id=proposal_id, yes=True, db=db)
+
+    message = str(refused.value)
+    assert "verification_not_linked" in message, message
+    assert str(unlinked_id) in message
+    assert "no verification of this proposal is recorded" not in message
+    assert "run repo verify first" not in message
+
+
+def test_a_fixture_verification_cannot_be_fixed() -> None:
+    """The helper that writes a row by hand refuses the one result that must be earned."""
+
+    import sqlite3
+
+    from tests.test_v08_helpers import insert_verification_fixture
+
+    conn = sqlite3.connect(":memory:")
+    try:
+        with pytest.raises(AssertionError):
+            insert_verification_fixture(
+                conn, project_id=1, proposal_id=1, item_id=1, result="fixed"
+            )
+    finally:
+        conn.close()

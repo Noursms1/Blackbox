@@ -234,9 +234,32 @@ def apply_proposal(
         # verification gate: must have existing fixed verification matching proposal/patch
         latest_any = _get_latest_verification_any(conn, project_id=int(project["id"]), proposal_id=int(proposal["id"]))
         if latest_any is None:
-            # Name the thing that is missing. "run repo verify first" was wrong twice over:
-            # a caller who had just run it got this message, because the row it wrote named
-            # no proposal, and the message told them to repeat work they had done.
+            # Two different facts, two different refusals. "Nothing was verified" and "a
+            # verification of this item exists but does not name this proposal" are not the
+            # same thing, and one message for both is how a caller who had just run verify
+            # was told to run verify.
+            unlinked = conn.execute(
+                "SELECT id, result, proposal_id FROM verifications"
+                " WHERE project_id = ? AND item_id = ?"
+                " AND (proposal_id IS NULL OR proposal_id != ?)"
+                " ORDER BY id DESC LIMIT 1",
+                (int(project["id"]), int(proposal["item_id"]), int(proposal["id"])),
+            ).fetchone()
+            if unlinked is not None:
+                owner = (
+                    "no proposal"
+                    if unlinked["proposal_id"] is None
+                    else f"proposal {int(unlinked['proposal_id'])}"
+                )
+                raise ApplyError(
+                    f"verification_not_linked: verification {int(unlinked['id'])} exists for"
+                    f" this item and says {unlinked['result']!r}, but it names {owner} rather"
+                    f" than proposal {int(proposal['id'])}. A verification of one proposal is"
+                    " not evidence about another; record one that names this proposal with"
+                    f" `blackbox repo verify --name {name} --proposal {int(proposal['id'])}"
+                    " --patch <the proposal's patch>`",
+                    exit_code=2,
+                )
             raise ApplyError(
                 f"no verification of this proposal is recorded: proposal {int(proposal['id'])}"
                 f" needs a verification row naming it and patch {actual_sha[:12]}, and there"

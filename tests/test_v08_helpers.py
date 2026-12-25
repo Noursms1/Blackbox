@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import subprocess
 from pathlib import Path
 
@@ -140,7 +141,21 @@ def insert_proposal(conn, *, project_id: int, item_id: int, patch_path: Path, pa
     return int(cur.lastrowid)
 
 
-def insert_verification(conn, *, project_id: int, proposal_id: int | None, item_id: int, result: str) -> int:
+def insert_verification_fixture(conn, *, project_id: int, proposal_id: int | None, item_id: int, result: str) -> int:
+    """A verification row written by hand. Fixture-only, and never for a `fixed` result.
+
+    The real writer is `blackbox.repo.verify.verify_patch`, which records the proposal it
+    verified and the patch digest; `tests/test_v172_the_verification_names_its_proposal.py`
+    walks that path end to end. This helper exists only for the states a real run cannot be
+    made to produce cheaply - a `not_fixed` or `regressed` row on an otherwise ready
+    proposal - and it refuses `fixed` so that no test can pass on a hand-written fix.
+    """
+
+    if result == "fixed":
+        raise AssertionError(
+            "a fixed verification must come from verify_patch, not from a fixture: see "
+            "tests/test_v172_the_verification_names_its_proposal.py"
+        )
     cur = conn.execute(
         """
         INSERT INTO verifications(proposal_id, project_id, item_id, scan_id_before, scan_id_after, created_at, result, exit_code, summary, details_json, actor)
@@ -162,7 +177,35 @@ def seed_ready_apply(tmp_path: Path, *, name: str = "demo", patch_text: str | No
     conn = storage.open_db(db)
     try:
         proposal_id = insert_proposal(conn, project_id=project_id, item_id=item_id, patch_path=patch_path, patch_text=patch_text)
-        verification_id = insert_verification(conn, project_id=project_id, proposal_id=proposal_id, item_id=item_id, result="fixed")
+    finally:
+        conn.close()
+    # The fixed verification comes from the real verifier, so every test that starts from a
+    # ready apply starts from a row the product wrote and linked.
+    from blackbox.repo.verify import verify_patch
+
+    previous_home = os.environ.get("BLACKBOX_HOME")
+    os.environ["BLACKBOX_HOME"] = str(home)
+    try:
+        verified = verify_patch(
+            name=name, patch_path=patch_path, proposal_id=proposal_id, db=db
+        )
+    finally:
+        if previous_home is None:
+            os.environ.pop("BLACKBOX_HOME", None)
+        else:
+            os.environ["BLACKBOX_HOME"] = previous_home
+    if verified["result"] != "fixed":
+        raise AssertionError(
+            f"the seeded fix did not verify as fixed: {verified['result']}"
+        )
+    conn = storage.open_db(db)
+    try:
+        verification_id = int(
+            conn.execute(
+                "SELECT id FROM verifications WHERE proposal_id = ? ORDER BY id DESC LIMIT 1",
+                (proposal_id,),
+            ).fetchone()[0]
+        )
         # An apply needs an approval row naming a person, this patch and this base
         # (docs/REMEDIATION_POLICY.md). The seed records one so a test about apply
         # tests apply; a test about the gate records none, or records the wrong one.
