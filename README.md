@@ -54,6 +54,22 @@ capability, with the limit of each one beside it. It is the baseline any later
 claim is measured against, and `tests/test_v129_capability_baseline.py` fails
 when a claim in it drifts beyond what is proven.
 
+## Progress
+
+Each line is a step that landed, the commit that carries it, what it made
+certain, and what it still leaves open. A line is not a claim that the step is
+finished.
+
+- 2026-12-25 - Licence. `e6b2e26`. The repository declares `LicenseRef-Proprietary`
+  in `pyproject.toml` and now carries the notice at the root that the declaration
+  points at, exactly as the owner approved it: evaluation-only permitted use,
+  reports from a client's code owned by the client while the software, rules,
+  schemas, templates and method stay with the owner, government conditions in the
+  agreement with no claim of sovereignty or certification, and Egypt with Cairo's
+  courts as the governing law. Leaves open: the complete third-party notice the
+  text refers to is a separate document and is still outstanding, so the file says
+  the list is declared rather than complete.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
