@@ -51,11 +51,11 @@ The Python standard library is used under its own licence and is not covered by
 this notice.
 
 What this list is, and what it is not. It is the dependency set the project
-declares. It is not yet a complete third-party inventory: code copied or vendored
-into the repository has not been inventoried, and the licence text of each
-component is not reproduced here. Both belong to the third-party notice, which does
-not exist yet. Until it does, this section names the declared components and their
-scope, and claims nothing more.
+declares. The complete third-party inventory — every component, the licence text
+of each, and any code copied or vendored into the repository — is
+`THIRD_PARTY-NOTICES.md` at the repository root, and is part of this notice for
+that purpose. Where this section and that document disagree about a component,
+that document's per-component entry governs.
 
 
 3. WHAT THIS NOTICE PERMITS
@@ -157,4 +157,5 @@ boundary; they are expected to stay as they are, so that a change of terms does 
 rewrite the ownership statement.
 
 A complete third-party notice — every component, its licence text, and any code
-vendored into the repository — is a separate document and is still outstanding.
+vendored into the repository — is `THIRD_PARTY-NOTICES.md` at the repository root,
+and is part of this notice for that purpose.
