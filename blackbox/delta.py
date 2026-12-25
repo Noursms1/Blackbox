@@ -39,7 +39,12 @@ from typing import Any, Iterable, Mapping
 from blackbox.baseline import Baseline, BaselineItem
 from blackbox.fileoutcome import FileOutcome
 from blackbox.gaps import LIMIT_BY_MATURITY
-from blackbox.paths import PrunedDirectory, paths_with_content
+from blackbox.paths import (
+    PrunedDirectory,
+    paths_with_content,
+    read_pruned_state,
+    recorded_pruned_state,
+)
 
 SCHEMA = "blackbox.delta.v1"
 
@@ -75,6 +80,7 @@ CAUSE_EXCERPT_MISSING = "excerpt_missing"
 CAUSE_OUTSIDE_TREE = "outside_current_tree"
 CAUSE_CONTENT_ELSEWHERE = "content_present_elsewhere"
 CAUSE_CONTENT_UNREAD = "content_not_read"
+CAUSE_CONTENT_CHANGED = "content_changed_since_the_walk"
 CAUSE_UNCHANGED = "unchanged"
 
 CAUSES: tuple[str, ...] = (
@@ -92,6 +98,7 @@ CAUSES: tuple[str, ...] = (
     CAUSE_OUTSIDE_TREE,
     CAUSE_CONTENT_ELSEWHERE,
     CAUSE_CONTENT_UNREAD,
+    CAUSE_CONTENT_CHANGED,
     CAUSE_UNCHANGED,
 )
 
@@ -252,38 +259,61 @@ class _Comparison:
     def _refuse_entry(self, cause: str) -> None:
         self.refused[cause] = self.refused.get(cause, 0) + 1
 
-    def _content_elsewhere(self, item: BaselineItem) -> list[str]:
-        """Paths in this tree that hold the file's content and did not hold it before.
+    def _content_read(self, item: BaselineItem) -> dict[str, Any]:
+        """Where this file's content is, when that was read, and whether the tree is the same.
 
         A file that is absent from the analysis is either gone or somewhere the
-        walk did not look. Its sha256 answers which, and only a path the baseline
-        did not already have the content at counts: a copy that was always there
-        says nothing about where this file went.
+        walk did not look, and only the tree can say which. Reading the tree is
+        not free of consequences: it is a second reading of a second moment, so
+        the read carries its time and the identity of what it saw. When the
+        pruned area has changed since the walk, the reading is about a tree this
+        snapshot never saw, and it is refused rather than used.
+
+        Only a path the baseline did not already hold the content at counts: a
+        copy that was always there says nothing about where this file went.
         """
 
         before = self.baseline.files.get(item.file)
         digest = before.sha256 if before is not None else ""
         if not digest:
-            return []
+            return {"paths": [], "usable": True}
         here = {path for path, outcome in self.current.files.items() if outcome.sha256 == digest}
-        pruned = self.current.pruned_directories()
+        there = {path for path, outcome in self.baseline.files.items() if outcome.sha256 == digest}
+
+        def new_paths() -> list[str]:
+            return sorted(path for path in here if path not in there)
+
+        pruned_entries = self.current.pruned_directories()
+        if not pruned_entries:
+            # Nothing was pruned, so the walk covered the tree and there is
+            # nothing outside the analysis to read.
+            return {"paths": new_paths(), "usable": True}
+        read: dict[str, Any] = {
+            "read_at": utc_now(),
+            "pruned_at_walk": recorded_pruned_state(pruned_entries),
+            "pruned_at_read": None,
+            "same_tree": None,
+            "usable": False,
+        }
         root = self.current.root_path
-        if root is not None and pruned:
+        if root is None:
+            read["why"] = "this snapshot carries no tree to read"
+            return {**read, "paths": new_paths()}
+        pruned = [PrunedDirectory(entry["path"], entry["reason"]) for entry in pruned_entries]
+        state = read_pruned_state(root, pruned_entries)
+        read["pruned_at_read"] = state
+        read["same_tree"] = state == read["pruned_at_walk"]
+        read["usable"] = bool(read["same_tree"])
+        if read["same_tree"]:
             here.update(
                 paths_with_content(
                     root,
                     digest,
                     size=before.size_bytes if before is not None else 0,
-                    pruned=[PrunedDirectory(entry["path"], entry["reason"]) for entry in pruned],
+                    pruned=pruned,
                 )
             )
-        there = {path for path, outcome in self.baseline.files.items() if outcome.sha256 == digest}
-        return sorted(path for path in here if path not in there)
-
-    def _tree_covers_what_it_pruned(self) -> bool:
-        """Whether this snapshot can say what is inside the directories it pruned."""
-
-        return not self.current.pruned_directories() or self.current.root_path is not None
+        return {**read, "paths": new_paths()}
 
     def _evidence(self, item: BaselineItem, other: BaselineItem | None = None) -> dict[str, Any]:
         baseline_file = self.baseline.files.get(item.file)
@@ -411,35 +441,45 @@ class _Comparison:
             )
         after_file = self.current.files.get(item.file)
         if after_file is None:
-            elsewhere = self._content_elsewhere(item)
-            if elsewhere:
+            read = self._content_read(item)
+            if read["paths"]:
                 self._refuse_entry(CAUSE_CONTENT_ELSEWHERE)
                 return Entry(
                     shape=item.shape,
                     label=UNVERIFIED,
                     cause=CAUSE_CONTENT_ELSEWHERE,
                     before=_item_row(item),
-                    evidence={**evidence, "content_at": elsewhere},
+                    evidence={**evidence, "content_at": read["paths"], "content_read": read},
                     basis=(
                         f"the content of {item.file} is in this tree at "
-                        f"{', '.join(elsewhere)}, a path it was not at in the baseline, so "
+                        f"{', '.join(read['paths'])}, a path it was not at in the baseline, so "
                         "the file was not removed from the tree; whether it was moved or "
                         "copied there is not something this comparison can see"
                     ),
                 )
-            if not self._tree_covers_what_it_pruned():
-                self._refuse_entry(CAUSE_CONTENT_UNREAD)
+            if not read.get("usable"):
+                cause = (
+                    CAUSE_CONTENT_CHANGED
+                    if read.get("same_tree") is False
+                    else CAUSE_CONTENT_UNREAD
+                )
+                self._refuse_entry(cause)
                 return Entry(
                     shape=item.shape,
                     label=UNVERIFIED,
-                    cause=CAUSE_CONTENT_UNREAD,
+                    cause=cause,
                     before=_item_row(item),
-                    evidence={**evidence, "pruned": self.current.pruned_directories()},
+                    evidence={
+                        **evidence,
+                        "pruned": self.current.pruned_directories(),
+                        "content_read": read,
+                    },
                     basis=(
-                        f"{item.file} is not in this analysis, and this snapshot cannot say "
-                        "what is inside the directories its walk did not enter, so the file "
-                        "may be in one of them: a removal is not a claim this comparison "
-                        "can make"
+                        f"{item.file} is not in this analysis, and this comparison could not "
+                        "read the directories its walk did not enter on the tree the snapshot "
+                        f"was taken from ({read.get('why') or 'the tree changed between the walk and the comparison'}), "
+                        "so the file may be in one of them: a removal is not a claim this "
+                        "comparison can make"
                     ),
                 )
             if not _has_ancestor(item.file, self.current.paths()):
@@ -475,7 +515,7 @@ class _Comparison:
                 label=GONE,
                 cause=CAUSE_FILE_REMOVED,
                 before=_item_row(item),
-                evidence=evidence,
+                evidence={**evidence, **({"content_read": read} if "read_at" in read else {})},
                 basis=(
                     f"{item.file} is no longer in the tree: the directory above it is still "
                     "there, and no file in the tree carries its content, so the file was "

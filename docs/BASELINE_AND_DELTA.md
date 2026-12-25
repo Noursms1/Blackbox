@@ -52,6 +52,28 @@ only the files whose size matches. That is the difference between a deletion and
 a move into a build directory, and it is read from the tree rather than guessed
 from the path.
 
+That reading is a second reading of a second moment, so it is recorded as one.
+Each pruned directory's record carries what it held when the walk ran - a file
+count and a stat-only digest over its files' paths and sizes, no contents - and
+the comparison recomputes both before it reads anything. The row carries
+`content_read`: `read_at`, `pruned_at_walk`, `pruned_at_read` and `same_tree`. A
+tree that changed between the walk and the comparison is a tree the snapshot
+never saw, and the row refuses with cause `content_changed_since_the_walk`
+rather than using the reading - including when the reading found nothing, which
+would otherwise become a removal of a file that was in the tree when the
+snapshot was made. A row that read the tree always carries the record; a row
+that read nothing carries none.
+
+The alternative was to freeze the content of the pruned directories into the
+snapshot, hashes included, so both sides are documents read the same way. It is
+not taken, because it does not remove the skew it looks like it removes: an
+inventory is also a reading of one moment, and comparing two inventories from two
+moments has exactly the same gap. What it adds is a full hash of every file in
+`node_modules`, `.venv` or `.git` at every baseline, and either a much larger
+document or a cap that turns ordinary removals into refusals. Recording when the
+second reading happened, and refusing when the tree under it moved, answers the
+same question at the cost of a walk.
+
 ### One id space
 
 `from_tree` takes the ledger's collected findings, where `unique_or_raise`
@@ -130,7 +152,7 @@ The mirror for `gone`:
 | --- | --- | --- |
 | G1 | The current run completed | Refused (exit 4) |
 | G2 | The analyser digest is identical | Cause `analyser_changed`; the row is not a claim about the code |
-| G3 | The file is in the current list and was analysed, read whole, with no error. A file absent from the list is `file_removed` only when the deepest existing ancestor of its path is still in the tree, the walk covered every directory that could hold it, and no file in the tree carries its content at a path it was not at before | Present but not analysed, partial or truncated: `unverified` with the reason. No ancestor present: `unverified`, cause `outside_current_tree`. Its content at a new path: `unverified`, cause `content_present_elsewhere`. A pruned directory this snapshot cannot read: `unverified`, cause `content_not_read` |
+| G3 | The file is in the current list and was analysed, read whole, with no error. A file absent from the list is `file_removed` only when the deepest existing ancestor of its path is still in the tree, the walk covered every directory that could hold it, and no file in the tree carries its content at a path it was not at before | Present but not analysed, partial or truncated: `unverified` with the reason. No ancestor present: `unverified`, cause `outside_current_tree`. Its content at a new path: `unverified`, cause `content_present_elsewhere`. A pruned directory this snapshot cannot read: `unverified`, cause `content_not_read`. A pruned area that changed between the walk and the comparison: `unverified`, cause `content_changed_since_the_walk` |
 | G4 | The shape is absent from the current items grouped by shape | `identity_rebased` |
 | G5 | The adapter's maturity and what a zero means travel with the row, in the wording `LIMIT_BY_MATURITY` already holds | The row cannot be read as clean, so it is not emitted |
 
@@ -189,7 +211,10 @@ pruned directory and then deleted from its old path is refused rather than
 reported as removed, which is the conservative direction but not the true one. A
 delta whose current snapshot was read from a document has no tree to read, so it
 refuses every removal in a tree that pruned anything, and says so with
-`content_not_read` rather than claiming the removal.
+`content_not_read` rather than claiming the removal. The digest that detects a
+tree changing under the comparison is paths and sizes, so a change that keeps a
+path and its size - an edit in place, a file replaced by one of the same length -
+is not detected; that is the moved-and-edited limit again, one step earlier.
 
 ## Artifacts and commands
 

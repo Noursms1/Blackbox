@@ -4,7 +4,7 @@ import hashlib
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Sequence
+from typing import Any, Mapping, Sequence
 
 # Keep in sync with scanner.IGNORED_DIRECTORIES (shared constant).
 IGNORED_DIRECTORIES = {
@@ -42,9 +42,20 @@ class PrunedDirectory:
 
     path: str
     reason: str
+    # What the directory held when the walk ran: a count and a digest over its
+    # files' paths and sizes, stat only. A comparison recomputes both before it
+    # reads the directory, so a tree that changed between the walk and the
+    # comparison is reported instead of used.
+    files: int = 0
+    digest: str = ""
 
-    def as_dict(self) -> dict[str, str]:
-        return {"path": self.path, "reason": self.reason}
+    def as_dict(self) -> dict[str, Any]:
+        return {
+            "path": self.path,
+            "reason": self.reason,
+            "files": self.files,
+            "digest": self.digest,
+        }
 
 
 @dataclass
@@ -83,12 +94,12 @@ def walk_source_files(project_path: Path) -> Walk:
             entries = sorted(current.iterdir(), key=lambda p: p.name.lower())
         except OSError:
             if current != root:
-                walk.pruned.append(PrunedDirectory(_rel(current, root), PRUNED_UNREADABLE))
+                walk.pruned.append(_pruned(root, current, PRUNED_UNREADABLE))
             continue
         for entry in entries:
             # Skip ignored directory names
             if entry.name in IGNORED_DIRECTORIES:
-                walk.pruned.append(PrunedDirectory(_rel(entry, root), PRUNED_IGNORED))
+                walk.pruned.append(_pruned(root, entry, PRUNED_IGNORED))
                 continue
             try:
                 is_link = entry.is_symlink()
@@ -109,7 +120,7 @@ def walk_source_files(project_path: Path) -> Walk:
                 # but easier to skip symlinked dirs and allow symlinked files inside root.
                 if resolved.is_dir():
                     # skip symlinked dirs to avoid loops/duplication
-                    walk.pruned.append(PrunedDirectory(_rel(entry, root), PRUNED_SYMLINK))
+                    walk.pruned.append(_pruned(root, entry, PRUNED_SYMLINK))
                     continue
                 if resolved.is_file():
                     walk.files.append(entry)
@@ -136,6 +147,68 @@ def collect_source_files(project_path: Path) -> tuple[list[Path], list[str]]:
 
     walk = walk_source_files(project_path)
     return walk.files, walk.skipped
+
+
+def _pruned(root: Path, directory: Path, reason: str) -> PrunedDirectory:
+    relative = _rel(directory, root)
+    state = directory_state(root, relative)
+    return PrunedDirectory(relative, reason, state["files"], state["digest"])
+
+
+def directory_state(root: Path, relative: str) -> dict[str, Any]:
+    """What one directory holds now: a file count and a path-and-size digest.
+
+    It stats and never reads. The question is only whether the area a comparison
+    is about to read is the same one the walk left, and paths plus sizes answer
+    that at the cost of a walk rather than a hash of every file in `node_modules`.
+    """
+
+    base = root / relative
+    lines: list[str] = []
+    files = 0
+    if base.is_dir():
+        for directory, _directories, filenames in os.walk(base, followlinks=False):
+            for name in sorted(filenames):
+                candidate = Path(directory) / name
+                try:
+                    if candidate.is_symlink() or not candidate.is_file():
+                        continue
+                    if not is_within_root(candidate, root):
+                        continue
+                    size = candidate.stat().st_size
+                    under = candidate.resolve().relative_to(root).as_posix()
+                except (OSError, ValueError):
+                    continue
+                files += 1
+                lines.append(f"{under}\0{size}")
+    digest = hashlib.sha256("\n".join(sorted(lines)).encode("utf-8")).hexdigest()[:16]
+    return {"files": files, "digest": digest}
+
+
+def recorded_pruned_state(entries: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
+    """The pruned area as a snapshot recorded it, from its own per-directory records."""
+
+    lines = [
+        f"{entry.get('path', '')}\0{int(entry.get('files') or 0)}\0{entry.get('digest', '')}"
+        for entry in entries
+    ]
+    return {
+        "files": sum(int(entry.get("files") or 0) for entry in entries),
+        "digest": hashlib.sha256("\n".join(sorted(lines)).encode("utf-8")).hexdigest()[:16],
+    }
+
+
+def read_pruned_state(
+    project_path: Path, entries: Sequence[Mapping[str, Any]]
+) -> dict[str, Any]:
+    """The pruned area as it is now, read from the tree the snapshot named."""
+
+    root = project_path.resolve()
+    now = [
+        {"path": entry.get("path", ""), **directory_state(root, str(entry.get("path", "")))}
+        for entry in entries
+    ]
+    return recorded_pruned_state(now)
 
 
 def paths_with_content(

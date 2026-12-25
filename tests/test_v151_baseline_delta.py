@@ -706,7 +706,11 @@ def test_a_file_moved_into_an_ignored_directory_is_not_a_removal(tmp_path: Path)
     moved_entry = entry_for(moved_delta, shape)
     deleted_entry = entry_for(deleted_delta, shape)
 
-    assert moved.pruned_directories() == [{"path": "pkg/bin", "reason": PRUNED_IGNORED}]
+    pruned = moved.pruned_directories()
+    assert [(entry["path"], entry["reason"]) for entry in pruned] == [
+        ("pkg/bin", PRUNED_IGNORED)
+    ]
+    assert pruned[0]["files"] == 1 and pruned[0]["digest"]
     assert deleted.pruned_directories() == []
     assert (moved_entry.label, moved_entry.cause) == (UNVERIFIED, "content_present_elsewhere")
     assert moved_entry.evidence["content_at"] == ["pkg/bin/app.py"]
@@ -748,3 +752,68 @@ def test_a_copy_that_was_always_there_does_not_make_a_deletion_a_move():
     )
     entry = entry_for(compare(before, after), "shape-a")
     assert (entry.label, entry.cause) == (GONE, "file_removed")
+
+
+def test_a_change_between_the_walk_and_the_comparison_is_recorded_not_absorbed(tmp_path: Path):
+    """The second reading of the tree carries its time and what it saw.
+
+    The comparison reads the pruned directories to find out where a file's
+    content went, and that is a reading of a second moment. Here the moved file
+    is deleted after the snapshot was taken and before anything compares: a
+    comparison that read the tree and said nothing about when would report a
+    removal of a file that was in the tree when the snapshot was made.
+    """
+
+    from blackbox.baseline import from_tree
+
+    before_tree = _tree_with_a_finding(tmp_path / "before")
+    before = from_tree(before_tree, project="corpus", name="before")
+
+    moved_tree = tmp_path / "moved"
+    shutil.copytree(before_tree, moved_tree)
+    (moved_tree / "pkg/bin").mkdir()
+    (moved_tree / "pkg/app.py").rename(moved_tree / "pkg/bin/app.py")
+    moved = from_tree(moved_tree, project="corpus", name="after-move")
+
+    (moved_tree / "pkg/bin/app.py").unlink()
+
+    shape = before.items[0].shape
+    entry = entry_for(compare(before, moved), shape)
+    assert (entry.label, entry.cause) == (UNVERIFIED, "content_changed_since_the_walk")
+    read = entry.evidence["content_read"]
+    assert read["same_tree"] is False
+    assert read["read_at"]
+    assert read["pruned_at_walk"] != read["pruned_at_read"]
+    assert read["pruned_at_walk"]["files"] == 1
+
+
+def test_a_reading_of_the_tree_is_never_absorbed_without_its_time(tmp_path: Path):
+    """Every row that read the tree carries when it read it and whether it was the same tree."""
+
+    from blackbox.baseline import from_tree
+
+    before_tree = _tree_with_a_finding(tmp_path / "before")
+    before = from_tree(before_tree, project="corpus", name="before")
+
+    moved_tree = tmp_path / "moved"
+    shutil.copytree(before_tree, moved_tree)
+    (moved_tree / "pkg/bin").mkdir()
+    (moved_tree / "pkg/app.py").rename(moved_tree / "pkg/bin/app.py")
+    moved = from_tree(moved_tree, project="corpus", name="after-move")
+
+    deleted_tree = tmp_path / "deleted"
+    shutil.copytree(before_tree, deleted_tree)
+    (deleted_tree / "pkg/app.py").unlink()
+    deleted = from_tree(deleted_tree, project="corpus", name="after-delete")
+
+    shape = before.items[0].shape
+    moved_entry = entry_for(compare(before, moved), shape)
+    read = moved_entry.evidence["content_read"]
+    assert moved_entry.evidence["content_at"] == ["pkg/bin/app.py"]
+    assert read["read_at"] and read["same_tree"] is True
+    assert read["pruned_at_walk"] == read["pruned_at_read"]
+
+    # A tree with nothing pruned needs no second reading, and the row says so by
+    # carrying none rather than by carrying an empty one.
+    deleted_entry = entry_for(compare(before, deleted), shape)
+    assert "content_read" not in deleted_entry.evidence
