@@ -528,6 +528,7 @@ def _run_repo(argv: list[str]) -> int:
     verify_p.add_argument("name")
     verify_p.add_argument("--patch", type=Path, required=True, help="Patch file to verify.")
     verify_p.add_argument("--item", type=int, default=None, help="Ledger item ID to verify against.")
+    verify_p.add_argument("--proposal", type=int, default=None, help="Proposal ID this patch belongs to; the verification is recorded against it.")
     _add_db_arg(verify_p)
 
     args = parser.parse_args(argv)
@@ -718,6 +719,7 @@ def _run_repo(argv: list[str]) -> int:
                     name=args.name,
                     patch_path=args.patch,
                     against_item_id=args.item,
+                    proposal_id=getattr(args, "proposal", None),
                     db=args.db,
                 )
             except VerifyError as exc:
@@ -725,6 +727,8 @@ def _run_repo(argv: list[str]) -> int:
                 return exc.exit_code
             result = res.get("result", "not_fixed")
             print(f"Result: {result}")
+            if res.get("proposal_id") is not None:
+                print(f"Proposal: {res['proposal_id']}")
             refusal = res.get("refusal")
             if refusal:
                 print(f"Refusal: {refusal['reason']} - {refusal['message']}")

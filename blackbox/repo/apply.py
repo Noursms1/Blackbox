@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 import stat
 import sys
 from pathlib import Path
@@ -117,14 +118,18 @@ def _validate_patch_for_apply(patch_path: Path, source_root: Path) -> str:
 
 
 def _get_latest_fixed_verification(conn, *, project_id: int, proposal_id: int, patch_sha256: str) -> dict[str, Any] | None:
+    # The row must name the proposal and carry the patch digest. A row whose digest is
+    # empty was written before migration 10, which added the column: it counts only while
+    # the proposal it names still carries the patch being applied, which the join checks.
     row = conn.execute(
         """
         SELECT v.* FROM verifications v
         JOIN proposals p ON p.id = v.proposal_id
-        WHERE v.project_id = ? AND v.proposal_id = ? AND p.patch_sha256 = ? AND v.result = 'fixed'
+        WHERE v.project_id = ? AND v.proposal_id = ? AND p.patch_sha256 = ?
+          AND v.result = 'fixed' AND (v.patch_sha256 = '' OR v.patch_sha256 = ?)
         ORDER BY v.id DESC LIMIT 1
         """,
-        (project_id, proposal_id, patch_sha256),
+        (project_id, proposal_id, patch_sha256, patch_sha256),
     ).fetchone()
     return dict(row) if row else None
 
@@ -229,15 +234,45 @@ def apply_proposal(
         # verification gate: must have existing fixed verification matching proposal/patch
         latest_any = _get_latest_verification_any(conn, project_id=int(project["id"]), proposal_id=int(proposal["id"]))
         if latest_any is None:
-            raise ApplyError("No verification found for proposal (run repo verify first)", exit_code=2)
+            # Name the thing that is missing. "run repo verify first" was wrong twice over:
+            # a caller who had just run it got this message, because the row it wrote named
+            # no proposal, and the message told them to repeat work they had done.
+            raise ApplyError(
+                f"no verification of this proposal is recorded: proposal {int(proposal['id'])}"
+                f" needs a verification row naming it and patch {actual_sha[:12]}, and there"
+                " is none. `blackbox repo verify --name"
+                f" {name} --proposal {int(proposal['id'])} --patch <the proposal's patch>`"
+                " writes one",
+                exit_code=2,
+            )
         latest_fixed = _get_latest_fixed_verification(conn, project_id=int(project["id"]), proposal_id=int(proposal["id"]), patch_sha256=actual_sha)
         if latest_fixed is None or str(latest_any["result"]) != "fixed":
             # refuse if latest is not fixed or no matching fixed
-            raise ApplyError(f"Latest verification is not fixed (got {latest_any['result']})", exit_code=2)
+            got = str(latest_any["result"])
+            detail = ""
+            if got == "refused":
+                try:
+                    recorded = json.loads(latest_any["details_json"] or "{}").get("refusal") or {}
+                except ValueError:
+                    recorded = {}
+                if recorded.get("reason"):
+                    detail = f" - refused: {recorded['reason']}"
+            raise ApplyError(
+                f"the latest verification of proposal {int(proposal['id'])} says {got}"
+                f"{detail}, and an apply needs a verification of patch {actual_sha[:12]}"
+                " that says fixed",
+                exit_code=2,
+            )
 
         # Option B: re-run sandbox verification before mutating source
         try:
-            vres = verify_patch(name=name, patch_path=patch_path, against_item_id=int(proposal["item_id"]), db=db)
+            vres = verify_patch(
+                name=name,
+                patch_path=patch_path,
+                against_item_id=int(proposal["item_id"]),
+                proposal_id=int(proposal["id"]),
+                db=db,
+            )
         except Exception as exc:
             if isinstance(exc, ApplyError):
                 raise

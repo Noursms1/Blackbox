@@ -153,6 +153,8 @@ def _record(
     *,
     project_id: int,
     item_id: int | None,
+    proposal_id: int | None,
+    patch_sha256: str,
     result: str,
     exit_code: int,
     summary: str,
@@ -160,12 +162,14 @@ def _record(
 ) -> None:
     conn.execute(
         """
-        INSERT INTO verifications(project_id, item_id, scan_id_before, scan_id_after, created_at, result, exit_code, summary, details_json, actor)
-        VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)
+        INSERT INTO verifications(project_id, item_id, proposal_id, patch_sha256, scan_id_before, scan_id_after, created_at, result, exit_code, summary, details_json, actor)
+        VALUES (?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)
         """,
         (
             int(project_id),
             int(item_id) if item_id is not None else None,
+            int(proposal_id) if proposal_id is not None else None,
+            patch_sha256,
             None,
             storage.utc_now(),
             result,
@@ -183,6 +187,7 @@ def verify_patch(
     name: str,
     patch_path: Path,
     against_item_id: int | None = None,
+    proposal_id: int | None = None,
     db: str | Path | None = None,
 ) -> dict[str, Any]:
     name = validate_name(name)
@@ -201,6 +206,29 @@ def verify_patch(
         project = storage.get_project(conn, name)
         if project is None:
             raise VerifyError(f"Project not found in DB: {name}", exit_code=2)
+
+        patch_sha256 = hashlib.sha256(patch_path.read_bytes()).hexdigest()
+
+        if proposal_id is not None:
+            # The verification is of one proposal's patch. Without this link the row it
+            # writes cannot be found by the apply that depends on it, and a verification
+            # of a different patch would count as evidence for this one.
+            proposal = conn.execute(
+                "SELECT * FROM proposals WHERE id = ?", (int(proposal_id),)
+            ).fetchone()
+            if proposal is None:
+                raise VerifyError(f"Proposal not found: {proposal_id}", exit_code=2)
+            if int(proposal["project_id"]) != int(project["id"]):
+                raise VerifyError("Proposal does not belong to this project", exit_code=2)
+            if str(proposal["patch_sha256"] or "") != patch_sha256:
+                raise VerifyError(
+                    f"Proposal {proposal_id} names patch {str(proposal['patch_sha256'] or '')[:12]}"
+                    f" and this file is {patch_sha256[:12]}: a verification of one patch is "
+                    "not evidence about another",
+                    exit_code=2,
+                )
+            if against_item_id is None:
+                against_item_id = int(proposal["item_id"])
 
         target_id = None
         if against_item_id is not None:
@@ -274,6 +302,8 @@ def verify_patch(
                 conn,
                 project_id=int(project["id"]),
                 item_id=against_item_id,
+                proposal_id=proposal_id,
+                patch_sha256=patch_sha256,
                 result=result,
                 exit_code=exit_code,
                 summary=summary,
@@ -319,6 +349,8 @@ def verify_patch(
             conn,
             project_id=int(project["id"]),
             item_id=against_item_id,
+            proposal_id=proposal_id,
+            patch_sha256=patch_sha256,
             result=result,
             exit_code=exit_code,
             summary=summary,
@@ -329,6 +361,8 @@ def verify_patch(
             "result": result,
             "refusal": refusal,
             "exit_code": exit_code,
+            "proposal_id": proposal_id,
+            "patch_sha256": patch_sha256,
             "new_findings": new_findings,
             "removed_findings": removed_findings,
             "baseline_before": before.id,

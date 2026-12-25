@@ -1,0 +1,156 @@
+"""A verification names the proposal it verified, or the apply that needs it cannot find it.
+
+`repo verify` wrote a row naming the project and the item and no proposal; `repo apply`
+looks verifications up by proposal. So the two stages never met: a caller who ran verify
+and then apply was told to run verify. The only rows with a proposal were the ones a test
+wrote by hand, which is why the suite was green.
+
+These tests hold the link: a real verify with a proposal records the proposal and the patch
+digest, an apply after it gets past the verification gate to the approval gate, a
+verification of a different patch is refused rather than counted, and the refusal an
+unverified apply gets names what is missing.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from pathlib import Path
+
+import pytest
+
+from blackbox import governance, storage
+from blackbox.repo.apply import ApplyError, apply_proposal
+from blackbox.repo.verify import VerifyError, verify_patch
+
+from tests.test_v08_helpers import (
+    fixed_patch,
+    insert_proposal,
+    seed_project_and_item,
+    seed_workspace,
+)
+
+
+def _seed(tmp_path: Path, *, patch_text: str | None = None, approve: bool = False):
+    """A proposal for a real patch, and - when asked - the approval it needs.
+
+    The approval is recorded here so that a test about the verification gate is not
+    stopped by the approval gate that runs before it. No verification row is written:
+    that is what the test under it produces.
+    """
+
+    home, db, src = seed_workspace(tmp_path)
+    project_id, item_id = seed_project_and_item(home, db, "demo", src)
+    text = patch_text or fixed_patch()
+    patch_path = tmp_path / "fix.patch"
+    patch_path.write_text(text, encoding="utf-8")
+    conn = storage.open_db(db)
+    try:
+        proposal_id = insert_proposal(
+            conn, project_id=project_id, item_id=item_id, patch_path=patch_path, patch_text=text
+        )
+        if approve:
+            import subprocess
+
+            head = subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=src, capture_output=True, text=True, check=True
+            ).stdout.strip()
+            governance.record(
+                conn,
+                project_id=project_id,
+                action="apply",
+                target_type="proposal",
+                target_id=proposal_id,
+                patch_sha256=hashlib.sha256(text.encode("utf-8")).hexdigest(),
+                base_sha=head,
+                approved_by="Nour Omar",
+                requested_by="blackbox",
+                scope={"item_ids": [item_id]},
+            )
+    finally:
+        conn.close()
+    return home, db, src, project_id, item_id, proposal_id, patch_path
+
+
+def _rows(db: Path) -> list[dict]:
+    conn = storage.open_db(db)
+    try:
+        return [dict(r) for r in conn.execute("SELECT * FROM verifications ORDER BY id").fetchall()]
+    finally:
+        conn.close()
+
+
+def test_a_real_verify_then_a_real_apply_gets_past_the_verification_gate(tmp_path: Path, monkeypatch) -> None:
+    home, db, src, project_id, item_id, proposal_id, patch_path = _seed(tmp_path, approve=True)
+    monkeypatch.setenv("BLACKBOX_HOME", str(home))
+
+    res = verify_patch(
+        name="demo", patch_path=patch_path, proposal_id=proposal_id, db=db
+    )
+    assert res["result"] == "fixed", res
+
+    # Before the link existed this raised "No verification found for proposal (run repo
+    # verify first)" on a caller who had just run verify: the row it wrote named no
+    # proposal. Now the apply finds the row and applies.
+    applied = apply_proposal(name="demo", proposal_id=proposal_id, yes=True, db=db)
+    assert applied["status"] == "applied", applied
+    # The apply links the row it used, and that row is the one verify wrote for this
+    # proposal - the pre-apply re-verification writes another, and both name the proposal.
+    conn = storage.open_db(db)
+    try:
+        linked = conn.execute(
+            "SELECT verification_id FROM applied_proposals WHERE id = ?", (applied["applied_id"],)
+        ).fetchone()[0]
+        row = conn.execute("SELECT * FROM verifications WHERE id = ?", (linked,)).fetchone()
+    finally:
+        conn.close()
+    assert row is not None
+    assert row["proposal_id"] == proposal_id
+    assert row["patch_sha256"] == applied["patch_sha256"]
+
+
+def test_the_verification_records_the_proposal_and_the_patch(tmp_path: Path, monkeypatch) -> None:
+    home, db, src, project_id, item_id, proposal_id, patch_path = _seed(tmp_path)
+    monkeypatch.setenv("BLACKBOX_HOME", str(home))
+
+    res = verify_patch(name="demo", patch_path=patch_path, proposal_id=proposal_id, db=db)
+
+    rows = _rows(db)
+    assert len(rows) == 1, rows
+    row = rows[0]
+    assert row["proposal_id"] == proposal_id
+    assert row["patch_sha256"] == hashlib.sha256(patch_path.read_bytes()).hexdigest()
+    assert row["result"] == "fixed"
+    assert res["proposal_id"] == proposal_id
+    assert res["patch_sha256"] == row["patch_sha256"]
+    # The item came from the proposal, so a caller does not have to name it twice.
+    assert row["item_id"] == item_id
+
+
+def test_a_verification_of_another_patch_is_refused(tmp_path: Path, monkeypatch) -> None:
+    home, db, src, project_id, item_id, proposal_id, patch_path = _seed(tmp_path)
+    monkeypatch.setenv("BLACKBOX_HOME", str(home))
+
+    other = tmp_path / "other.patch"
+    other.write_text(fixed_patch() + "\n", encoding="utf-8")
+
+    with pytest.raises(VerifyError) as refused:
+        verify_patch(name="demo", patch_path=other, proposal_id=proposal_id, db=db)
+
+    assert "not evidence about another" in str(refused.value)
+    assert _rows(db) == [], "a refused verification must not record a row"
+
+
+def test_the_refusal_names_what_is_missing(tmp_path: Path, monkeypatch) -> None:
+    home, db, src, project_id, item_id, proposal_id, patch_path = _seed(tmp_path, approve=True)
+    monkeypatch.setenv("BLACKBOX_HOME", str(home))
+
+    with pytest.raises(ApplyError) as refused:
+        apply_proposal(name="demo", proposal_id=proposal_id, yes=True, db=db)
+
+    message = str(refused.value)
+    digest = hashlib.sha256(patch_path.read_bytes()).hexdigest()
+    assert str(proposal_id) in message
+    assert digest[:12] in message
+    assert "run repo verify first" not in message
+    assert "run repo verify first" not in json.dumps({"m": message})

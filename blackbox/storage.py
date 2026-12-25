@@ -408,6 +408,18 @@ MIGRATIONS: list[tuple[int, str]] = [
         ALTER TABLE proposals ADD COLUMN evidence_json TEXT NOT NULL DEFAULT '{}';
         """,
     ),
+    (
+        10,
+        """
+        -- Which patch a verification was of. A verification row named the project and the
+        -- item but not the proposal, so `repo verify` wrote a row that `repo apply` could
+        -- never find: apply looks verifications up by proposal_id, and the only rows that
+        -- had one were the ones a test wrote by hand. The column is additive and its
+        -- default is the empty string, which reads as "this row does not record its
+        -- patch" - a row written before this migration, not a row that verified nothing.
+        ALTER TABLE verifications ADD COLUMN patch_sha256 TEXT NOT NULL DEFAULT '';
+        """,
+    ),
 ]
 
 
