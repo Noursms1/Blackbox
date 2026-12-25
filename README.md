@@ -2,6 +2,10 @@
 
 BLACKBOX is a local-first legacy system intelligence and modernization engineering platform.
 
+**Where the product stands:** [`GATES.md`](GATES.md) states the ten gates, each with its
+acceptance criteria, the evidence that supports its state, the commit that evidence is at,
+and what is missing where it is partial. Six of the ten have no evidence yet.
+
 ## Status: not complete
 
 BLACKBOX is not a finished product and this README does not claim it is. Every
@@ -180,3 +184,5 @@ proves, and what it leaves open. A line does not say a step is finished.
 - 2026-12-25 — claims view: `docs/CLAIMS-VIEW.md`. commit: <sha-of-this-commit>. proves: a claim is a register row plus evidence, with four added columns (claim id, status, evidence, last verified) and status derived from evidence rather than typed, across six statuses. leaves open: the view is specified, not generated; claim ids beyond CL-014 are unassigned; INTERNAL_ONLY is to be filtered out of external documents, which no renderer implements yet.
 
 - 2026-12-25 — skip inventory: `docs/SKIP_INVENTORY.md`. commit: <sha-of-this-commit>. proves: `tests/test_v156_skip_inventory.py` passes with the input contract's skip declared — a skip is named with what it depends on, whether that holds in CI, and one of the three classifications, so a root-only guard is visible rather than a gap. leaves open: nothing; the skip stays, because deleting coverage to satisfy the guard would satisfy the check rather than the rule.
+
+- 2026-12-25 — gates view: `GATES.md`, pointed at from the top of this README. commit: <sha-of-this-commit>. proves: the ten gates are stated in one place with their acceptance criteria cited to the owner's own messages (`ingressevent-01MAQ1MDMBSES76FPNY9GKW6BP`, `ingressevent-01MAQ1Z30KQS6QW73HSGK6N17S`, and the corrections in `ingressevent-01MAQ231WTSR2ZQ6RHYFK105Z2`), each gate's state derived from a file and a commit rather than asserted, and the distance stated as evidence: gate 0 partial on the licence's legal review and the third-party inventory, gate 1 partial on a corpus measurement and merged-tree CI, gate 4 partial at one slice of eleven, and gates 2, 3, 5, 6, 7, 8 and 9 open with no evidence. leaves open: no gate is closed, because none yet carries a numerator, a denominator, a tree and a commit together; and gates 2, 3, 5, 6, 7, 8 and 9 have exit sentences but no numbered acceptance criteria, which the page records as a finding rather than writing criteria for them.
