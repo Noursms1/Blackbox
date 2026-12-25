@@ -37,11 +37,17 @@ not read), and denominators of its own. The kind is inside the subject hash, so 
 directory and a working tree holding the same files have different identities by
 construction and a comparison across the two is a refusal rather than a difference.
 
+A **subdirectory of a working tree** is read under that same second contract. The
+owner's wording is a source that is not the root of a working tree, and a
+subdirectory is exactly that: reading it as a plain directory reads everything on
+disk beneath it, which is more than a working-tree scan of the same subtree, so
+nothing git knows about is dropped. The cost is stated in the manifest rather than
+hidden: an ignored build directory inside the subtree is read in full, its files
+count in the denominator, and the warning names the working tree whose tracked and
+ignored state was deliberately not read.
+
 Still refused with ``unsupported_source_kind``: a path that is not a directory, a
-bare repository, a git directory, and a subdirectory of a working tree. The last is
-refused because its tracked, ignored and deleted state exists one level up: reading
-it as a plain directory would drop files git knows about, and reading it as a
-working tree would attribute the parent's state to the subtree.
+bare repository, and a git directory.
 
 Standard library only.
 """
@@ -256,10 +262,11 @@ def _source_kind(path: str) -> tuple[str, str]:
         # tree - and it is the engine's basic use, so refusing it removes the tool.
         return "directory", real
     if os.path.realpath(top) != real:
-        raise InputContractError(
-            "unsupported_source_kind", path,
-            f"subdirectory of a working tree whose root is {top}",
-        )
+        # A subdirectory of a working tree is a source that is not the root of one,
+        # which is the second contract's own wording. It is read as a plain
+        # directory: everything on disk beneath it, which is more than a working-tree
+        # scan of the same subtree, never less.
+        return "directory", real
     return "working_tree", os.path.realpath(top)
 
 
@@ -775,6 +782,16 @@ def build_manifest(path, *, scope: dict | None = None, engine: dict | None = Non
     )
 
 
+def _enclosing_working_tree(root: str) -> str:
+    """The working tree this path sits in, when it is not the tree's own root."""
+
+    top = _git_text(root, "rev-parse", "--show-toplevel", check=False).strip()
+    if not top:
+        return ""
+    real_top = os.path.realpath(top)
+    return "" if real_top == os.path.realpath(root) else real_top
+
+
 def _build_directory_manifest(root: str, scope_cfg: dict, engine_cfg: dict) -> Manifest:
     """The second contract: a plain directory, with denominators of its own.
 
@@ -938,6 +955,7 @@ def _build_directory_manifest(root: str, scope_cfg: dict, engine_cfg: dict) -> M
         str(len(entries)),
     ]
 
+    enclosing = _enclosing_working_tree(root)
     warnings = [
         "directory source: no .gitignore is read, so a file a working-tree scan would "
         "have skipped is read here; the two denominators are not comparable",
@@ -945,6 +963,12 @@ def _build_directory_manifest(root: str, scope_cfg: dict, engine_cfg: dict) -> M
         "comparison against a working tree of the same files is refused rather than "
         "reported as a difference",
     ]
+    if enclosing:
+        warnings.append(
+            f"directory source: this path is inside the working tree at {enclosing}, "
+            "whose tracked and ignored state is not read here - a directory that "
+            "working tree ignores is read in full and its files are in the denominator"
+        )
     if could_not_read:
         warnings.append(
             f"{len(could_not_read)} file(s) could not be read and are named in "

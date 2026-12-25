@@ -123,3 +123,37 @@ def test_a_delta_refuses_a_comparison_across_source_kinds(tmp_path: Path):
     with pytest.raises(DeltaRefused) as caught:
         compare(working_tree, directory)
     assert caught.value.reason == "different_source_kind"
+
+
+def test_a_subdirectory_of_a_working_tree_reads_under_the_directory_contract(tmp_path: Path):
+    """The owner's wording is a source that is not the root of a working tree.
+
+    A subdirectory is exactly that. Read as a plain directory it reads everything on
+    disk beneath it - more than a working-tree scan of the same subtree, never less -
+    so the ignored build directory inside it is read in full, counted in the
+    denominator, and named in the warning.
+    """
+    tree = tmp_path / "tree"
+    (tree / "app" / "build").mkdir(parents=True)
+    (tree / ".gitignore").write_text("app/build/\n", encoding="utf-8")
+    (tree / "app" / "main.py").write_text("value = 1\n", encoding="utf-8")
+    (tree / "app" / "build" / "artifact.py").write_text("generated = 2\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q", str(tree)], check=True)
+    subprocess.run(["git", "-C", str(tree), "add", "-A"], check=True)
+    subprocess.run(
+        ["git", "-C", str(tree), "-c", "user.name=t", "-c", "user.email=t@example.com",
+         "commit", "-qm", "init"],
+        check=True,
+    )
+
+    manifest = build_manifest(tree / "app", scope={"rules": {"generated": [], "vendored": []}})
+
+    assert manifest.source_kind == "directory"
+    assert manifest.counts["subject"]["denominator"] == 2, (
+        "the ignored build directory is read in full and counted, which is the cost "
+        "the contract states rather than hides"
+    )
+    assert manifest.final_states["build/artifact.py"] == "eligible"
+    assert any(
+        "inside the working tree at" in warning for warning in manifest.warnings
+    ), manifest.warnings

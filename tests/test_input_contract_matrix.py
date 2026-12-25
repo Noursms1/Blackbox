@@ -720,12 +720,16 @@ def test_git_directory_is_a_named_refusal(tmp_path: Path):
     assert err.value.code == "unsupported_source_kind"
 
 
-def test_subdirectory_of_a_working_tree_is_a_named_refusal(tmp_path: Path):
+def test_subdirectory_of_a_working_tree_reads_under_the_directory_contract(tmp_path: Path):
+    """It was a refusal. The owner ruled that a source that is not the root of a
+    working tree is read under the second contract, and a subdirectory is exactly
+    that. `tests/test_v165_directory_source.py` holds the cost: an ignored directory
+    inside the subtree is read in full and counted."""
     repo = base_repo(tmp_path)
-    with pytest.raises(InputContractError) as err:
-        build_manifest(repo / "pkg")
-    assert err.value.code == "unsupported_source_kind"
-    assert "subdirectory" in err.value.detail
+    manifest = build_manifest(repo / "pkg")
+    assert manifest.source_kind == "directory"
+    assert manifest.counts["source_kind"] == "directory"
+    assert any("inside the working tree at" in warning for warning in manifest.warnings)
 
 
 def test_repo_without_a_first_commit_is_a_known_kind(tmp_path: Path):
