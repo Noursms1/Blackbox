@@ -212,6 +212,13 @@ line above names the layer; these name the steps that put it there.
   again; and the second location is a path, not a proof that the two files are the same
   content rather than the same bytes.
 
+- 2026-12-25 - The programme document. `4b2f5ca`. every item in the owner's five sections carries its outcome, the evidence that accepts it, the named refusal and what it depends on, with section one read item by item from the tree at the commit it lands on rather than recalled - five states changed between writing and landing and each names the commit that changed it
+  Leaves open: section one still has four items open: the directory-mode contract, the
+  three third-party gaps (tomli undeclared, flask's licence unproven, the container
+  images unnamed by hash), and the repository description, which needs a write path this
+  agent does not have; and the sections after one describe work that has not started, so
+  their states are a plan rather than evidence.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
