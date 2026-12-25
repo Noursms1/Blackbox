@@ -312,6 +312,11 @@ line above names the layer; these name the steps that put it there.
   reason code is a template with no code change, and the patch content is still not
   reviewed by this tool.
 
+- 2026-12-26 - verify. `5113d3d`. a verification records the proposal it verified and the patch digest, so a real repo verify followed by a real repo apply finds its row and applies - before this, verify wrote a row with no proposal and apply looked rows up by proposal, so the pipeline could never run and the refusal told a caller who had run verify to run it; a verification of a different patch is refused rather than counted, and the refusal names the proposal, the patch digest and the command
+  Leaves open: a proposal's own patch still cannot be applied to the source for
+  SEC-SECRET, because the emitted before-side is redacted - that is the owner's decision
+  and nothing in this change touches it.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
