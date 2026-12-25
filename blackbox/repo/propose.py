@@ -1,3 +1,17 @@
+"""A proposal carries the evidence an approver needs, not a patch alone.
+
+`docs/REMEDIATION_POLICY.md` gives Approve one job: a named person accepts this exact
+patch against this exact base. An approval row can name the patch digest and the base, and
+that is all it can name by itself - so the proposal it points at has to hold the rest:
+which files the patch touches, what the analysis says depends on them, and how the change
+would be verified. Without it the approver is being asked to accept a diff.
+
+The evidence is built from the analysis this tool already made, never from a fresh guess:
+the dependency rows of the scan the item came from, resolved against the project's own file
+list, with the rows that name no file in the project counted rather than dropped. It holds
+no excerpt and no secret: the files are named, not quoted.
+"""
+
 from __future__ import annotations
 
 import hashlib
@@ -7,7 +21,25 @@ from pathlib import Path
 from typing import Any
 
 from blackbox import storage
-from blackbox.repo.workspace import read_meta, resolve_home, validate_name, workspace_dir
+from blackbox.repo.sandbox import _parse_patch_paths
+from blackbox.repo.workspace import (
+    read_meta,
+    resolve_home,
+    source_kind_of,
+    validate_name,
+    workspace_dir,
+)
+
+EVIDENCE_SCHEMA = "blackbox.proposal.evidence.v1"
+
+#: How a dependency row's target is read as a file. The analysis records what the source
+#: named - a module, a path, a header - so the same file can be named in more than one
+#: way; the rule is stated in the evidence rather than left to the reader.
+DEPENDENT_RULE = (
+    "a dependency row's target names this file when it equals its path, its path without "
+    "suffix, its dotted path without suffix, its file name, or its file name without "
+    "suffix; anything else is counted as naming no file in this project"
+)
 
 
 class ProposeError(RuntimeError):
@@ -58,6 +90,186 @@ def _make_patch(rel_path: str, original: str, updated: str) -> str:
         out.append(f"+{l}")
     # ensure final newline
     return "".join(out)
+
+
+def _names_of(rel_path: str) -> set[str]:
+    """Every way the analysis may have named this file in a dependency row."""
+
+    path = Path(rel_path)
+    names = {rel_path, path.as_posix(), path.name}
+    if path.suffix:
+        names.add(rel_path[: -len(path.suffix)])
+        names.add(path.stem)
+        names.add(".".join(path.with_suffix("").parts))
+    return {name for name in names if name}
+
+
+def _edges(
+    conn: Any, *, project_id: int, scan_id: int | None, rel_path: str
+) -> dict[str, Any]:
+    """What depends on this file, and what this file depends on, from one scan's rows."""
+
+    if scan_id is None:
+        return {
+            "scan_id": None,
+            "rule": DEPENDENT_RULE,
+            "count": 0,
+            "rows": [],
+            "uses": {"count": 0, "rows": []},
+            "rows_naming_no_file_in_this_project": 0,
+            "note": "the item records no scan, so no dependency rows were read",
+        }
+
+    rows = conn.execute(
+        "SELECT source, target, dependency_type, language, confidence, evidence_file,"
+        " evidence_line FROM dependencies WHERE project_id = ? AND scan_id = ?"
+        " ORDER BY source, target",
+        (int(project_id), int(scan_id)),
+    ).fetchall()
+    paths = [
+        str(row["path"])
+        for row in conn.execute(
+            "SELECT path FROM files WHERE project_id = ? ORDER BY path", (int(project_id),)
+        ).fetchall()
+    ]
+    index: dict[str, set[str]] = {}
+    for path in paths:
+        for name in _names_of(path):
+            index.setdefault(name, set()).add(path)
+
+    names = _names_of(rel_path)
+    dependents = [
+        {
+            "path": str(row["source"]),
+            "names": str(row["target"]),
+            "dependency_type": str(row["dependency_type"]),
+            "confidence": float(row["confidence"]),
+            "evidence": {"file": row["evidence_file"], "line": row["evidence_line"]},
+        }
+        for row in rows
+        if str(row["source"]) != rel_path and str(row["target"]) in names
+    ]
+    uses = [
+        {
+            "names": str(row["target"]),
+            "resolves_to": sorted(index.get(str(row["target"]), set())),
+            "dependency_type": str(row["dependency_type"]),
+            "evidence": {"file": row["evidence_file"], "line": row["evidence_line"]},
+        }
+        for row in rows
+        if str(row["source"]) == rel_path
+    ]
+    unresolved = sum(1 for row in rows if str(row["target"]) not in index)
+    return {
+        "scan_id": int(scan_id),
+        "rule": DEPENDENT_RULE,
+        "count": len(dependents),
+        "rows": dependents,
+        "uses": {"count": len(uses), "rows": uses},
+        "rows_naming_no_file_in_this_project": unresolved,
+        "note": (
+            "a row that names no file in this project is counted, not resolved: an "
+            "import of a library or a builtin is not a file in this tree"
+        ),
+    }
+
+
+def _evidence(
+    *,
+    conn: Any,
+    project_id: int,
+    item: Any,
+    rel_path: str,
+    patch_text: str,
+    patch_path: Path,
+    patch_sha256: str,
+    name: str,
+    source_root: Path,
+    meta: dict[str, Any],
+) -> dict[str, Any]:
+    files = []
+    for path in dict.fromkeys(_parse_patch_paths(patch_text)):
+        files.append(
+            {
+                "path": path,
+                "in_the_source": (source_root / path).is_file(),
+                "change": (
+                    "one line replaced"
+                    if path == rel_path
+                    else "touched by this patch and not by the template that produced it"
+                ),
+            }
+        )
+
+    return {
+        "schema": EVIDENCE_SCHEMA,
+        "item": {
+            "id": int(item["id"]),
+            "reason_code": str(item["reason_code"]),
+            "title": str(item["title"] or ""),
+            "shape": str(item["fingerprint"] or ""),
+            "file": rel_path,
+            "line": item["last_line"],
+        },
+        "patch": {
+            "path": str(patch_path),
+            "sha256": patch_sha256,
+            "bytes": len(patch_text.encode("utf-8")),
+        },
+        "base": {
+            "commit": str(meta.get("commit_sha") or ""),
+            "source_kind": source_kind_of(source_root),
+        },
+        "files": files,
+        "dependents": _edges(
+            conn,
+            project_id=project_id,
+            scan_id=item["last_seen_scan"],
+            rel_path=rel_path,
+        ),
+        "verification": {
+            "command": (
+                f"blackbox repo verify --name {name} --patch {patch_path}"
+                f" --item {int(item['id'])}"
+            ),
+            "compares": (
+                "baseline.from_tree on the source and on the sandbox, then "
+                "delta.compare between them"
+            ),
+            "expects": {
+                "result": "fixed",
+                "item": str(item["fingerprint"] or ""),
+                "appeared_findings": 0,
+            },
+            "refuses": "a comparison that cannot be made is refused, and a refusal is not a pass",
+            "does_not": (
+                "run the project's tests: a green suite is evidence for the approver, "
+                "never authority for the tool"
+            ),
+        },
+        "limits": [
+            "the patch content is not reviewed by this tool; the file names are the "
+            "analysis's, the change itself is the template's",
+            "a real line edit is produced for SEC-SECRET items only; every other reason "
+            "code produces a template proposal with no code change",
+        ],
+    }
+
+
+def evidence_for(conn: Any, proposal_id: int) -> dict[str, Any]:
+    """The evidence a proposal carries, for an approver or a report to read."""
+
+    row = conn.execute(
+        "SELECT id, evidence_json FROM proposals WHERE id = ?", (int(proposal_id),)
+    ).fetchone()
+    if row is None:
+        raise ProposeError(f"Proposal not found: {proposal_id}", exit_code=2)
+    try:
+        return json.loads(row["evidence_json"] or "{}")
+    except ValueError as exc:
+        raise ProposeError(
+            f"Proposal {proposal_id} carries evidence that is not a document", exit_code=2
+        ) from exc
 
 
 def propose_fix(
@@ -137,10 +349,23 @@ def propose_fix(
         patch_path.parent.mkdir(parents=True, exist_ok=True)
         patch_path.write_text(patch_text, encoding="utf-8")
 
+        evidence = _evidence(
+            conn=conn,
+            project_id=int(project["id"]),
+            item=item,
+            rel_path=rel_path,
+            patch_text=patch_text,
+            patch_path=patch_path,
+            patch_sha256=sha,
+            name=name,
+            source_root=source_root,
+            meta=meta,
+        )
+
         conn.execute(
             """
-            INSERT INTO proposals(project_id, item_id, scan_id, created_at, status, patch_path, patch_sha256, summary, risk_note, actor)
-            VALUES (?, ?, ?, ?, 'proposed', ?, ?, ?, ?, ?)
+            INSERT INTO proposals(project_id, item_id, scan_id, created_at, status, patch_path, patch_sha256, summary, risk_note, actor, evidence_json)
+            VALUES (?, ?, ?, ?, 'proposed', ?, ?, ?, ?, ?, ?)
             """,
             (
                 int(project["id"]),
@@ -152,9 +377,19 @@ def propose_fix(
                 f"Template proposal for {item['reason_code']} in {rel_path}",
                 "Template-based proposal; verify in sandbox before any apply.",
                 "local-user",
+                json.dumps(evidence, sort_keys=True, ensure_ascii=False),
             ),
         )
         conn.commit()
-        return {"patch_path": str(patch_path), "sha256": sha, "item_id": int(item_id)}
+        proposal_id = int(
+            conn.execute("SELECT MAX(id) FROM proposals WHERE project_id = ?", (int(project["id"]),)).fetchone()[0]
+        )
+        return {
+            "patch_path": str(patch_path),
+            "sha256": sha,
+            "item_id": int(item_id),
+            "proposal_id": proposal_id,
+            "evidence": evidence,
+        }
     finally:
         conn.close()

@@ -396,6 +396,18 @@ MIGRATIONS: list[tuple[int, str]] = [
             ON approvals(project_id, action, created_at);
         """,
     ),
+    (
+        9,
+        """
+        -- The evidence a proposal carries, so an approval row has something to point at
+        -- beyond the patch: the files the patch touches, what the analysis says depends
+        -- on them, and how the change would be verified. Additive: a column with an empty
+        -- default changes no existing row's meaning, and a proposal written before this
+        -- migration reads as one whose evidence was never recorded rather than as one
+        -- with nothing in it.
+        ALTER TABLE proposals ADD COLUMN evidence_json TEXT NOT NULL DEFAULT '{}';
+        """,
+    ),
 ]
 
 

@@ -47,6 +47,25 @@ def validate_name(name: str) -> str:
     return name
 
 
+def source_kind_of(root: Path) -> str:
+    """The input contract a tree is read under, so a copy can present the same one.
+
+    A plain directory and a working tree are two contracts with different boundaries and
+    different denominators. The sandbox is the source plus a patch and nothing else, so it
+    has to be read under the same contract; a copy that silently changed kind would make
+    every comparison of the two a comparison of the isolation. One function, so the
+    sandbox, the validation and a proposal's evidence cannot disagree about a path.
+    """
+
+    from blackbox.input_manifest import InputContractError, _source_kind
+
+    try:
+        kind, _ = _source_kind(str(root))
+    except InputContractError:
+        return "unsupported"
+    return kind
+
+
 def ensure_home_layout(home: Path) -> None:
     (home / "empty-hooks").mkdir(parents=True, exist_ok=True)
     (home / "workspaces").mkdir(parents=True, exist_ok=True)

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 
 from blackbox.repo.gitrunner import run_git, GitError
-from blackbox.repo.workspace import make_writable_best_effort, resolve_home
+from blackbox.repo.workspace import make_writable_best_effort, resolve_home, source_kind_of
 
 
 class SandboxError(RuntimeError):
@@ -66,24 +66,6 @@ def _chmod_readonly(root: Path) -> None:
         pass
 
 
-def _source_kind_of(root: Path) -> str:
-    """The input contract the source is read under, so the copy can present the same one.
-
-    A plain directory and a working tree are two contracts with different boundaries and
-    different denominators. The sandbox is the source plus a patch and nothing else, so it
-    has to be read under the same contract: a copy that silently changed kind would make
-    every comparison of the two a comparison of the isolation.
-    """
-
-    from blackbox.input_manifest import InputContractError, _source_kind
-
-    try:
-        kind, _ = _source_kind(str(root))
-    except InputContractError:
-        return "unsupported"
-    return kind
-
-
 class Sandbox:
     def __init__(self, source_root: Path, *, home: Path | None = None, readonly: bool = False):
         self.source_root = Path(source_root)
@@ -105,7 +87,7 @@ class Sandbox:
         base = self.home / "sandboxes"
         base.mkdir(parents=True, exist_ok=True)
         temp = (base / f"sandbox-{uuid.uuid4().hex}").resolve()
-        self.source_kind = _source_kind_of(self.source_root)
+        self.source_kind = source_kind_of(self.source_root)
         # copytree with symlinks=False; fail if target exists
         # Exclude .git from sandbox copy (sandbox creates its own baseline repo).
         def _ignore(d, names):

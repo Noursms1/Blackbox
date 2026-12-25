@@ -56,10 +56,11 @@ def test_t2_migration_v3_idempotent(tmp_path: Path) -> None:
     conn2 = storage.open_db(db)
     try:
         version = conn2.execute("SELECT MAX(version) FROM schema_version").fetchone()[0]
-        # v0.8.7 adds migration v6 (the shape identity on update_items) and v7
-        # (the workspace layer above the engine); the assertion names the highest
-        # version the tree has, so a new migration has to change it on purpose.
-        assert version == 8
+        # v0.8.7 adds migration v6 (the shape identity on update_items), v7 (the
+        # workspace layer above the engine), v8 (the approval record) and v9 (the
+        # evidence a proposal carries); the assertion names the highest version the
+        # tree has, so a new migration has to change it on purpose.
+        assert version == 9
     finally:
         conn2.close()
 

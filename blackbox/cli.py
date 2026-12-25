@@ -700,6 +700,16 @@ def _run_repo(argv: list[str]) -> int:
             print(f"Patch: {res['patch_path']}")
             print(f"SHA-256: {res['sha256']}")
             print(f"Item: {res['item_id']}")
+            print(f"Proposal: {res['proposal_id']}")
+            evidence = res["evidence"]
+            print("Files: " + ", ".join(f["path"] for f in evidence["files"]))
+            dependents = evidence["dependents"]
+            print(
+                f"Dependents: {dependents['count']}"
+                f" ({dependents['rows_naming_no_file_in_this_project']} rows name no file"
+                " in this project)"
+            )
+            print(f"Verify with: {evidence['verification']['command']}")
             return 0
 
         if cmd == "verify":
