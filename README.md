@@ -252,6 +252,11 @@ line above names the layer; these name the steps that put it there.
   attributing the parent's state to the subtree; and the directory walk reads every file
   it can open, so a large vendored tree is read unless a declared rule excludes it.
 
+- 2026-12-25 - a subdirectory under the directory contract. `4eddab9`. a source that is not the root of a working tree is read under the directory contract whether it sits outside any tree or inside one, so an ignored build directory inside the subtree is read in full and counted (denominator 2 on the fixture), with a warning naming the working tree whose tracked and ignored state was not read
+  Leaves open: the other three refusals stand - not a directory, a bare repository, a
+  git directory - and a subtree that holds a large ignored directory is read in full
+  unless a declared rule excludes it.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
