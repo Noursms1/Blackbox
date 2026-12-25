@@ -255,6 +255,10 @@ class Baseline:
             "tree_digest": self.tree_digest,
             "analyser_digest": self.analyser_digest,
             "items": len(self.items),
+            # The count is one per content, so a tree with copies holds fewer items
+            # than it has locations. The number that was folded in is printed beside
+            # it: a count that got smaller without saying why is the failure mode.
+            "items_at_a_second_location": int(self.limits.get("items_at_a_second_location") or 0),
             "files": len(self.files),
             "complete": self.complete,
             "walk": {"pruned": self.pruned_directories()},

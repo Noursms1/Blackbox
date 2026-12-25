@@ -144,3 +144,21 @@ def test_a_baseline_from_a_report_follows_its_occurrence_marker(tmp_path: Path):
         "that rather than deciding again"
     )
     assert baseline.limits["items_at_a_second_location"] == 1
+
+
+def test_the_summary_prints_the_count_it_folded_in_beside_it(tmp_path):
+    """The number that got smaller is printed next to the number that explains it."""
+    root = tmp_path / "tree"
+    (root / "src").mkdir(parents=True)
+    (root / "src" / "app.py").write_text("password = 'hunter2'\n")
+    (root / "copy_app.py").write_text("password = 'hunter2'\n")
+    (root / "linked_app.py").symlink_to(root / "src" / "app.py")
+
+    baseline = from_tree(root)
+    summary = baseline.summary()
+    assert summary["items"] == 1
+    assert summary["items_at_a_second_location"] == 2
+    assert summary["items"] + summary["items_at_a_second_location"] == 3, (
+        "the baseline holds one item per content, and the three locations it folded "
+        "in have to add back up to what the old baseline held"
+    )
