@@ -307,6 +307,11 @@ line above names the layer; these name the steps that put it there.
   as its limit; Propose still carries a patch alone, without the files, the dependents
   or the verification plan an approver needs.
 
+- 2026-12-26 - propose. `0ed25f0`. a proposal carries the evidence an approver needs beside the patch - the files it touches, what the analysis says depends on them with the rows that name no file counted, the base commit and the input contract, and the verification plan including the fact that it does not run the project's tests - stored in proposals.evidence_json (migration 9, additive) and readable with evidence_for(); the evidence holds no secret and keeps the finding with its file
+  Leaves open: a real line edit is still produced only for SEC-SECRET, every other
+  reason code is a template with no code change, and the patch content is still not
+  reviewed by this tool.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
