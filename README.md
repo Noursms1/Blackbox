@@ -382,6 +382,10 @@ line above names the layer; these name the steps that put it there.
   Leaves open: whether the narrow entry carries administration is another agent's claim
   and is not yet pinned to a call and a response field.
 
+- 2026-12-26 - doc. `2692cbe`. docs/PUSH-ROUTE.md now states the admin finding with its limit: the credential authenticates as an account holding admin on Noursms1/Blackbox per GET /repos permissions, the token's own scopes were not enumerated, no admin action was exercised, and the provable facts about the sixteen commits are the entry name, the identity, the reported permission and a successful push
+  Leaves open: the token's own granted scope set is not enumerated, and the token value
+  cannot be compared with the one that pushed the sixteen commits.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
