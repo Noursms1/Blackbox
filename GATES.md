@@ -40,7 +40,7 @@ and a human judge in its place, and sovereignty is not to be said before gate 7.
 | 1 — input contract and inventory | partial | `blackbox/input_manifest.py` @ `f5bdcb8`; `tests/test_input_contract_matrix.py` @ `f5bdcb8`; `docs/GATE1-ROLLUP.md` @ `02e965f`; `blackbox/gate1_rollup.py` @ `66b80e7`; `tests/test_gate1_rollup.py` @ `66b80e7` | the numbers are on fixture trees, not a corpus; CI has not run on the merged tree; `G1-009` and `G1-010` are declared gaps, not implementations |
 | 2 — evidence core | open | none | no row has a measurement, a tree and a commit |
 | 3 — language depth | open | none | no per-language resolution share measured before and after |
-| 4 — Egyptian market legacy | partial | C# slice only: `docs/EXIT-PROOF-CSHARP.md`, `blackbox/callgraph_csharp.py` @ `a8150b6` | ten of eleven slices have no exit proof; no discovery inventory of the target technologies |
+| 4 — Egyptian market legacy | partial | C# and PL/SQL slices: `docs/EXIT-PROOF-CSHARP.md`, `blackbox/callgraph_csharp.py` @ `a8150b6`; `docs/EXIT-PROOF-PLSQL.md`, `blackbox/callgraph_plsql.py` | nine of eleven slices have no exit proof; the discovery inventory exists (`docs/GATE4-DISCOVERY.md`) and the order it settled is not yet worked through |
 | 5 — many systems | open | none | no portfolio model, no consolidated report |
 | 6 — enterprise layer | open | none | no dashboard, RBAC, audit log or retention policy |
 | 7 — government package | open | none | no offline installer, no telemetry-absence proof |
@@ -170,19 +170,27 @@ a named refusal for what was not read.*
 | `G4-003` | VB.NET | not started |
 | `G4-004` | VB6 | not started |
 | `G4-005` | Oracle Forms | not started |
-| `G4-006` | Oracle PL/SQL | not started |
+| `G4-006` | Oracle PL/SQL | measured, exit proof written |
 | `G4-007` | Delphi / Object Pascal | not started |
 | `G4-008` | COBOL | not started |
 | `G4-009` | Database analysis | not started |
 | `G4-010` | C#/.NET to T-SQL | not started |
 | `G4-011` | Oracle Forms to PL/SQL | not started |
 
-State: **partial**, one slice of eleven. The C# call layer is measured on two
+State: **partial**, two slices of eleven. The C# call layer is measured on two
 trees named with their commits: Newtonsoft.Json at `52fa3ae`, 951 files, 47,904
 call sites, 12,959 resolved, 27.05 per cent; Polly at `2f2627d`, 803 files,
-34,562 call sites, 4,750 resolved, 13.74 per cent. Every unresolved call is
-counted by reason, and the two shares are published separately rather than
-averaged, because a share belongs to a tree.
+34,562 call sites, 4,750 resolved, 13.74 per cent. The PL/SQL call layer is
+measured on two trees the same way: alexandria-plsql-utils at `ada4875`, 114
+package files, 7,188 call sites, 1,368 resolved, 19.03 per cent; utPLSQL at
+`11b81f1`, 190 package files, 6,727 call sites, 2,650 resolved, 39.39 per cent,
+with 26 of those 190 files unparsed and named. Every unresolved call is counted
+by reason, and the shares are published per tree rather than averaged, because a
+share belongs to a tree. The PL/SQL figures carry one number the C# figures do
+not: a subscript and a call are the same characters, so 1,504 and 276 of those
+call sites are subscripts of declared variables, and the share excluding them is
+24.07 and 41.08 per cent. Both figures are printed, and neither is substituted
+for the other.
 
 Each slice must be measured on eight levels — discovery, content, structure,
 symbols, dependencies, relationships, unresolved elements, and reviewable
@@ -191,8 +199,9 @@ slice covers the call layer on those two trees; it does not claim the other
 levels for C#, and it does not claim the .NET toolchain.
 
 The discovery inventory of the target technologies, which the programme places
-before the slices, has no document in this repository. That is the next thing
-gate 4 needs, and it needs it before `G4-002` is started rather than after.
+before the slices, is `docs/GATE4-DISCOVERY.md`: eleven slices, the grammar each
+has or has not, its licence and its measured parse rate, in the order those four
+produce. It is what put PL/SQL second, and it is what puts T-SQL third.
 
 ## Gate 5 — many systems
 

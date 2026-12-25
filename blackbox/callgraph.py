@@ -36,12 +36,13 @@ LANGUAGES: tuple[tuple[str, str], ...] = (
     ("Java", "tree-sitter-java"),
     ("PHP", "tree-sitter-php"),
     ("C#", "tree-sitter-c-sharp"),
+    ("PL/SQL", "tree-sitter-plsql"),
 )
 
 METHOD = (
     "Call edges from a parse tree, never from a pattern. Python is read with "
     "`ast`, Ruby with the `tree-sitter-ruby` grammar, Go with `tree-sitter-go`, Java with "
-    "`tree-sitter-java`, PHP with `tree-sitter-php`, C# with `tree-sitter-c-sharp`. The caller is the "
+    "`tree-sitter-java`, PHP with `tree-sitter-php`, C# with `tree-sitter-c-sharp`, PL/SQL with `tree-sitter-plsql`. The caller is the "
     "qualified name of the function or method the call sits in; the callee is "
     "the name written at the call site, with the file and line. A Python call "
     "resolves only to a definition this tree contains that Python's own scoping "
@@ -348,6 +349,7 @@ def build_call_graph(
     java_texts: Mapping[str, str] | None = None,
     php_texts: Mapping[str, str] | None = None,
     csharp_texts: Mapping[str, str] | None = None,
+    plsql_texts: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
     """Build the call layer from the Python sources of one project.
 
@@ -453,6 +455,21 @@ def build_call_graph(
         unparsed.extend(csharp_unparsed)
         csharp_index = callgraph_csharp.build_index(csharp_definitions, csharp_files)
 
+    plsql_index: dict[str, Any] = {}
+    if plsql_texts:
+        from blackbox import callgraph_plsql
+
+        (
+            plsql_definitions,
+            plsql_calls,
+            plsql_unparsed,
+            plsql_files,
+        ) = callgraph_plsql.extract(plsql_texts)
+        definitions.extend(plsql_definitions)
+        calls.extend(plsql_calls)
+        unparsed.extend(plsql_unparsed)
+        plsql_index = callgraph_plsql.build_index(plsql_definitions, plsql_files)
+
     # A qualified name can be defined more than once: a Go package keeps one
     # variant per build tag, and Ruby reopens a class in another file. One node
     # per name, because an edge names a name; the extra definitions are counted
@@ -516,6 +533,10 @@ def build_call_graph(
             from blackbox import callgraph_csharp
 
             target, reason = callgraph_csharp.resolve(call, csharp_index)
+        elif call.language == "PL/SQL":
+            from blackbox import callgraph_plsql
+
+            target, reason = callgraph_plsql.resolve(call, plsql_index)
         elif call.attribute:
             # `obj.method()`: what `obj` is is not known here, and a subclass may
             # answer the same call differently, so this is not an edge - unless
@@ -572,6 +593,7 @@ def build_call_graph(
             + len(java_texts or {})
             + len(php_texts or {})
             + len(csharp_texts or {})
+            + len(plsql_texts or {})
             - len(unparsed),
             "files_by_language": {
                 "Python": len(python_texts),
@@ -580,6 +602,7 @@ def build_call_graph(
                 **({"Java": len(java_texts)} if java_texts else {}),
                 **({"PHP": len(php_texts)} if php_texts else {}),
                 **({"C#": len(csharp_texts)} if csharp_texts else {}),
+                **({"PL/SQL": len(plsql_texts)} if plsql_texts else {}),
             },
             "definitions_by_language": {
                 language: sum(1 for node in nodes if node["language"] == language)

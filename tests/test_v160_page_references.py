@@ -37,6 +37,7 @@ EXTERNAL_CORPUS = {
     "52fa3ae": "JamesNK/Newtonsoft.Json, the C# measurement tree",
     "2f2627d": "App-vNext/Polly, the second C# measurement tree",
     "ada4875": "alexandria-plsql-utils, the PL/SQL discovery tree",
+    "11b81f1": "utPLSQL, the second PL/SQL measurement tree",
     "f46e2ad": "PhotoDemon, the VB6 discovery tree",
     "2283bfd": "staxrip, the VB.NET discovery tree",
     "59cc6c2": "AWS CardDemo, the COBOL discovery tree",

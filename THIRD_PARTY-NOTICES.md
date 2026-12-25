@@ -71,7 +71,7 @@ that they do.
 
 Resolved on 25 December 2026 with pip 26.3.1 for CPython 3.12 on manylinux2014 x86_64, from the
 declarations in `pyproject.toml`: `[project].dependencies` and the four optional
-groups `dev`, `sbom`, `mcp` and `demo`. 55 distributions were resolved.
+groups `dev`, `sbom`, `mcp` and `demo`. 56 distributions were resolved.
 
 For each distribution:
 
@@ -133,7 +133,7 @@ provenance.
 
 ## 3. COMPONENTS REQUIRED AT RUNTIME
 
-`pip install blackbox-engineering` resolves these 9 distributions.
+`pip install blackbox-engineering` resolves these 10 distributions.
 The engine cannot run without them.
 
 | Component | Version | Licence identifier the distribution declares | Read from | SPDX identifier | Licence text | Arrives through |
@@ -145,6 +145,7 @@ The engine cannot run without them.
 | tree-sitter-java | 0.23.5 | MIT | License field (classifier agrees) | MIT | T-50 | runtime |
 | tree-sitter-javascript | 0.25.0 | MIT | License field | MIT | T-49 | runtime |
 | tree-sitter-php | 0.24.1 | MIT | License-Expression | MIT | T-51 | runtime |
+| tree-sitter-plsql | 0.1.0 | MIT | License field | MIT | T-58 | runtime |
 | tree-sitter-ruby | 0.23.1 | MIT | License field (classifier agrees) | MIT | T-52 | runtime |
 | tree-sitter-typescript | 0.23.2 | MIT | License field (classifier agrees) | MIT | T-53 | runtime |
 
@@ -2864,6 +2865,37 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+````
+
+### T-58 — LICENSE — first shipped in tree-sitter-plsql 0.1.0
+
+Used by: tree-sitter-plsql 0.1.0
+
+sha256: `8c49b2343a13deb7447e2773d2769e291331529e59b0dabd77ecc05c6cff6ed6`
+
+````text
+MIT License
+
+Copyright (c) 2022 AndreasMaierDe
+Copyright (c) 2026 Niklas Jank
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 ````
 
 ## 9. HOW THIS DOCUMENT STAYS TRUE

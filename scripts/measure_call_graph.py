@@ -20,23 +20,48 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from blackbox.callgraph import build_call_graph  # noqa: E402
+from blackbox.reader import read_text_budgeted  # noqa: E402
 
 
-EXTENSIONS = {"ruby": "*.rb", "go": "*.go", "csharp": "*.cs"}
+EXTENSIONS = {
+    "ruby": ("*.rb",),
+    "go": ("*.go",),
+    "csharp": ("*.cs",),
+    # PL/SQL is two extensions because a package is two files: a specification
+    # and a body. They are one language and one denominator.
+    "plsql": ("*.pkb", "*.pks"),
+    # SQL*Plus scripts are a separate population on purpose: a `.sql` script is
+    # input to SQL*Plus, not a PL/SQL unit, and it parses at a different rate.
+    # Blending the two would hide that behind one share.
+    "plsql-scripts": ("*.sql",),
+}
 
 
 def _read(root: Path, language: str) -> dict[str, str]:
+    """The same text the product analyses, read the same way.
+
+    The decode chain is `blackbox.reader`'s, not `utf-8` with replacement: a
+    PL/SQL file written in cp1252 that fails to parse because the reader
+    mangled its bytes is a reader defect, not a grammar gap, and measuring it as
+    a grammar gap would be a false claim about the grammar.
+    """
+
     texts: dict[str, str] = {}
-    for path in sorted(root.rglob(EXTENSIONS[language])):
-        texts[path.relative_to(root).as_posix()] = path.read_text(
-            encoding="utf-8", errors="replace"
-        )
+    for pattern in EXTENSIONS[language]:
+        for path in sorted(root.rglob(pattern)):
+            texts[path.relative_to(root).as_posix()] = read_text_budgeted(path).text
     return texts
+
+
+def _patterns(language: str) -> str:
+    return " ".join(EXTENSIONS[language])
 
 
 def measure(root: Path, language: str = "ruby") -> dict:
     texts = _read(root, language)
-    if language == "csharp":
+    if language in {"plsql", "plsql-scripts"}:
+        graph = build_call_graph({}, plsql_texts=texts)
+    elif language == "csharp":
         graph = build_call_graph({}, csharp_texts=texts)
     elif language == "go":
         from blackbox.callgraph_go import parse_go_mod
@@ -94,7 +119,7 @@ def measure(root: Path, language: str = "ruby") -> dict:
 
     return {
         "note": (
-            f"Output of the {language} call layer over the {EXTENSIONS[language]} files under "
+            f"Output of the {language} call layer over the {_patterns(language)} files under "
             f"{root.resolve()}. Directories actually read, with file counts: {listed}; "
             f"{len(texts)} files in total. nodes and edges are complete. unresolved.by_reason is the "
             "count per reason for the whole corpus; the individual unresolved rows are omitted for "

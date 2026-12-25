@@ -96,11 +96,34 @@
   "analysis_errors": [],
   "call_graph": {
     "edges": [],
-    "method": "Call edges from a parse tree, never from a pattern. Python is read with `ast`, Ruby with the `tree-sitter-ruby` grammar, Go with `tree-sitter-go`, Java with `tree-sitter-java`, PHP with `tree-sitter-php`, C# with `tree-sitter-c-sharp`. The caller is the qualified name of the function or method the call sits in; the callee is the name written at the call site, with the file and line. A Python call resolves only to a definition this tree contains that Python's own scoping puts in reach of the caller: the same file, an enclosing function, the module body. A Ruby call resolves only when it has no receiver and names a definition of the same kind in the class the caller sits in, in the same file. A Go call resolves only when it names a package-level function of the same package, across the files of that package; a selector call, a call into another package, a function value and reflection are never resolved. Everything else is counted as unresolved with its reason and is not an edge. The import graph is a separate layer and is unchanged by this one.",
-    "nodes": [],
+    "method": "Call edges from a parse tree, never from a pattern. Python is read with `ast`, Ruby with the `tree-sitter-ruby` grammar, Go with `tree-sitter-go`, Java with `tree-sitter-java`, PHP with `tree-sitter-php`, C# with `tree-sitter-c-sharp`, PL/SQL with `tree-sitter-plsql`. The caller is the qualified name of the function or method the call sits in; the callee is the name written at the call site, with the file and line. A Python call resolves only to a definition this tree contains that Python's own scoping puts in reach of the caller: the same file, an enclosing function, the module body. A Ruby call resolves only when it has no receiver and names a definition of the same kind in the class the caller sits in, in the same file. A Go call resolves only when it names a package-level function of the same package, across the files of that package; a selector call, a call into another package, a function value and reflection are never resolved. Everything else is counted as unresolved with its reason and is not an edge. The import graph is a separate layer and is unchanged by this one.",
+    "nodes": [
+      {
+        "id": "CUSTOMER_RULES",
+        "kind": "class",
+        "label": "CUSTOMER_RULES",
+        "language": "PL/SQL",
+        "line": 1,
+        "path": "package_body.pkb"
+      },
+      {
+        "id": "CUSTOMER_RULES#CALCULATE_DISCOUNT",
+        "kind": "function",
+        "label": "CALCULATE_DISCOUNT",
+        "language": "PL/SQL",
+        "line": 3,
+        "path": "package_body.pkb"
+      }
+    ],
     "reachability": {
-      "by_directory": {},
-      "definitions": 0,
+      "by_directory": {
+        ".": {
+          "definitions": 2,
+          "reachable": 0,
+          "reachable_percent": 0.0
+        }
+      },
+      "definitions": 2,
       "entry_point_count": 0,
       "entry_points": [],
       "frontier": {
@@ -110,19 +133,22 @@
       "method": "Reachability over resolved call edges only, from the functions named main or init. A lower bound: a function counted unreachable may still be reached by a call this layer refused. The frontier is every refused call whose caller is reachable, counted by the reason it was refused.",
       "reachable": 0,
       "reachable_percent": 0.0,
-      "unreachable": 0
+      "unreachable": 2
     },
     "schema": "blackbox.call_graph.v1",
     "stats": {
       "call_sites": 0,
-      "definitions": 0,
-      "definitions_by_language": {},
+      "definitions": 2,
+      "definitions_by_language": {
+        "PL/SQL": 2
+      },
       "definitions_redefined": 0,
       "edges_by_kind": {},
       "files_by_language": {
+        "PL/SQL": 1,
         "Python": 0
       },
-      "files_parsed": 0,
+      "files_parsed": 1,
       "files_unparsed": 0,
       "resolved_edges": 0,
       "unresolved_by_reason": {},
@@ -4122,7 +4148,7 @@
     "analysis_errors": 0,
     "binary_files": 0,
     "call_edges": 0,
-    "call_nodes": 0,
+    "call_nodes": 2,
     "compatibility_findings": 6,
     "dependencies": 12,
     "evidence_items": 12,
