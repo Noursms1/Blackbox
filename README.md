@@ -219,6 +219,10 @@ line above names the layer; these name the steps that put it there.
   agent does not have; and the sections after one describe work that has not started, so
   their states are a plan rather than evidence.
 
+- 2026-12-25 - the programme document's counts. `52e09ed`. the done-and-open sentence is counted from its ledger by a test that fails on the typed one, and the gate prints the number a reader can count beside the number it collected
+  Leaves open: the licence section's sentences about a notice that now exists, and the
+  absence sweep across the repository's prose.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
