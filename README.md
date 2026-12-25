@@ -291,6 +291,11 @@ line above names the layer; these name the steps that put it there.
   Leaves open: it answers one claim at a time and does not read the documents for claims
   to check, so a false sentence still has to be noticed before it can be checked.
 
+- 2026-12-26 - the push route, settled. `626894d`. docs/PUSH-ROUTE.md names the narrow vault entry as the route on the owner's own token page (Repository access: Only select repositories, Noursms1/Blackbox selected), records that the wide token is revoked - 93 bytes in its file, GET /user returns 401 Bad credentials - and states the read that establishes scope is a private-repository 404, not two public 200s, because the public list and the permissions block on a public repository report the user's access rather than the token's grant
+  Leaves open: the selection is asserted from the token page rather than re-derived by a
+  read, since proving a write would need a write; and a deploy key would remove the
+  question entirely.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
