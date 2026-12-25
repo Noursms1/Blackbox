@@ -74,10 +74,14 @@ def test_no_function_on_the_apply_path_selects_a_verification_by_recency() -> No
 
     import inspect
 
+    from blackbox import governance
     from blackbox.repo import apply as apply_mod
 
+    # Removed means not in the tree, not "not on the path": each of these was reported
+    # removed once while still being defined.
     assert not hasattr(apply_mod, "_get_latest_verification_any")
     assert not hasattr(apply_mod, "_get_latest_fixed_verification")
+    assert not hasattr(governance, "latest")
 
     source = inspect.getsource(apply_mod._verifications_for)
     # It orders for determinism and returns every row; it does not pick one.

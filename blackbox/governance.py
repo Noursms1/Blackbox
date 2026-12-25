@@ -186,15 +186,6 @@ def rows_for(
     return [{key: row[key] for key in row.keys()} for row in rows]
 
 
-def latest(
-    conn: sqlite3.Connection, *, target_type: str, target_id: int, action: str = ACTION_APPLY
-) -> dict[str, Any] | None:
-    """The newest decision for this target. Kept for readers that want the state, not a gate."""
-
-    rows = rows_for(conn, target_type=target_type, target_id=target_id, action=action)
-    return rows[-1] if rows else None
-
-
 def require(
     conn: sqlite3.Connection,
     *,
