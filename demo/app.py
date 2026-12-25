@@ -601,6 +601,45 @@ async def scan(request: Request, file: UploadFile):
     return RedirectResponse(f"/job/{token}/", status_code=303)
 
 
+def _coverage_cell(value: object) -> str:
+    """One coverage value as text. A structure is not printed as a Python dict."""
+    if isinstance(value, bool):
+        return "yes" if value else "no"
+    return str(value)
+
+
+def _inventory_line(coverage: dict) -> str:
+    """Which boundary the numbers above came from, and the six states if there are any.
+
+    A reader of a coverage table should not have to guess whether the total is
+    the manifest's subject or the walk's, so the page says it under the table.
+    """
+    contract = coverage.get("input_contract") or {}
+    if not contract:
+        return ""
+    if contract.get("boundary") == "manifest":
+        line = (
+            "Inventory: the input manifest of a working tree at "
+            f"<code>{html.escape(str(contract.get('head') or '')[:12])}</code>, "
+            f"subject <code>{html.escape(str(contract.get('subject_hash') or '')[:16])}</code>."
+        )
+    else:
+        line = "Inventory: a directory walk. " + html.escape(
+            str(contract.get("note") or "")
+        )
+    six = coverage.get("six_state") or {}
+    states = six.get("states") or {}
+    if states:
+        line += " " + ", ".join(
+            f"{html.escape(str(name))} {html.escape(str(count))}"
+            for name, count in states.items()
+        )
+        line += f"; denominator {html.escape(str(six.get('denominator')))}"
+        if six.get("pending_count"):
+            line += f", {html.escape(str(six['pending_count']))} pending"
+    return f'<p class="sub">{line}</p>'
+
+
 @app.get("/job/{token}/", response_class=HTMLResponse)
 def job_page(token: str) -> HTMLResponse:
     job = _load_job(token)
@@ -660,7 +699,8 @@ def job_page(token: str) -> HTMLResponse:
 {legacy_note}
 <p><a href="/job/{token}/files/report.html">Open the report</a></p>
 <h2>Summary</h2><table>{metrics}</table>
-<h2>Coverage</h2><table>{''.join(f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(str(v))}</td></tr>" for k, v in coverage.items())}</table>
+<h2>Coverage</h2><table>{''.join(f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(_coverage_cell(v))}</td></tr>" for k, v in coverage.items() if not isinstance(v, (dict, list)))}</table>
+{_inventory_line(coverage)}
 <h2>Files</h2><table>{rows}</table>
 <p><a href="/">Back</a></p>"""
     return _page(job.get("name", "Job"), body)

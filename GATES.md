@@ -106,7 +106,7 @@ reporting rollup over them. The criteria, as numbered:
 | `G1-004` | Every exclusion has a named reason | same fixture |
 | `G1-005` | Unsupported files appear as their own count | same fixture |
 | `G1-006` | No silent read failure | same fixture |
-| `G1-007` | The report's totals match the manifest's | same fixture |
+| `G1-007` | The report's totals match the manifest's | `tests/test_v161_report_reads_rollup.py` |
 | `G1-008` | The same inputs and settings give the same inventory | same fixture |
 | `G1-009` | Marker files are classified, or the gap is declared | declared gap |
 | `G1-010` | `.gitattributes` is classified, or the gap is declared | declared gap |
@@ -125,6 +125,13 @@ owner's own evidence path requires: these are local greens on fixtures, not a
 measurement on a named corpus, and CI has not run on the merged tree. `G1-009`
 and `G1-010` are declared gaps, which the criteria allow, but a declared gap is
 not a pass.
+
+The last mile is wired. The report builds the manifest for a working tree and
+renders the rollup, so the number it prints is the manifest's number and not a
+second count (`tests/test_v161_report_reads_rollup.py`). A source that is not
+the root of a working tree has no manifest; the report says which boundary it
+used and keeps its directory walk, so `G1-007` is held on working trees and not
+on every source the engine accepts.
 
 Two boundaries the implementation made explicit, and which belong here because
 they narrow the claim:

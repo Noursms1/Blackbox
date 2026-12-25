@@ -117,5 +117,37 @@ word by changing one word in this table and one word in the fixture.
 It does not define the analysis run's own states, it does not change the manifest,
 and it does not decide what a report is allowed to claim from a state — that belongs
 to the claims register, which is a view over the capability register and comes after
-this map. The tests that hold the invariants in section 4 come next, as failing
-fixtures, before any rollup code exists.
+this map. The tests that hold the invariants in section 4 are
+`tests/test_gate1_rollup.py`.
+
+## 8. Who reads it
+
+The report renders this map and counts nothing itself. `blackbox/scanner.py`
+builds the manifest for the source, hands the rollup the outcomes of the run it
+just did, and prints the six states, the denominator and the subject hash. Two
+things follow from that, and both are stated in the report rather than left to a
+reader to infer:
+
+- **The boundary is the tree's.** The walk the report used to do skipped a fixed
+  list of directory names; the manifest reads `.gitignore` and the index. A
+  tracked source under `bin/` is now inside the subject, and an ignored generated
+  file is outside it and is not analysed. The engine's own parser list is what
+  the manifest is given, so a `.md` the engine reads is eligible instead of
+  refused as `no_parser`.
+- **Outside the six is not outside the analysis.** A symlink and a submodule
+  have their own denominators, so neither is one of the six. A link to a file
+  inside the boundary is still read under its own path, so its findings appear;
+  a link that was refused and a submodule that was not opened are named with
+  their reasons in `coverage.symlinks` and `coverage.submodules_not_read`,
+  rather than dropped, because a reader has to be able to tell an empty place
+  from one the engine did not look in.
+- **A source with no manifest says so.** A plain directory, or a subdirectory of
+  a working tree, is refused by the manifest by design. The report keeps the
+  directory walk it had for those sources and labels the boundary as
+  `directory_walk` with the refusal beside it. That is still a second count, it
+  is the only one available for such a source, and it is declared instead of
+  being passed off as the manifest's.
+
+`tests/test_v161_report_reads_rollup.py` holds the agreement: the states the
+report prints are the rollup's states, a manifest that does not close fails the
+report, and a file the manifest excludes is not read.

@@ -419,6 +419,37 @@ def _coverage_warning(coverage: dict) -> str:
 
 
 
+def _six_state_html(coverage: dict) -> str:
+    """The six gate 1 states, when the report has a manifest behind it.
+
+    The coverage line above is one number. The six states are the same number
+    split the way gate 1 splits it, and the subject hash beside them is what a
+    reader checks the total against. A source with no manifest has no six states
+    and this renders nothing rather than inventing a table for it.
+    """
+    six = coverage.get("six_state") or {}
+    states = six.get("states") or {}
+    if not states:
+        return ""
+    contract = coverage.get("input_contract") or {}
+    head = str(contract.get("head") or "")
+    subject = str(contract.get("subject_hash") or "")
+    line = "Gate 1 states: " + ", ".join(
+        f"{escape(str(name))} {count}" for name, count in states.items()
+    )
+    line += f", over a subject of {six.get('denominator')} file(s)"
+    if six.get("pending_count"):
+        line += f", {six['pending_count']} pending until the run settles them"
+    if head and subject:
+        line += (
+            f". The inventory is the input manifest's, of the working tree at "
+            f"<code>{escape(head[:12])}</code> with subject hash "
+            f"<code>{escape(subject[:23])}</code>"
+        )
+    line += ". The report counts nothing itself."
+    return f"<p class=\"coverage\">{line}</p>"
+
+
 def _graphs_html(report: dict) -> str:
     """The two graphs, drawn, labelled, and honest about what they leave out.
 
@@ -1018,6 +1049,7 @@ def write_html(
             )
             + "No runtime was executed and no accuracy measurement exists."
             "</p>"
+            + _six_state_html(coverage)
             + _coverage_warning(coverage)
         )
     else:

@@ -10,7 +10,7 @@ from pathlib import Path
 from blackbox import __version__
 from blackbox.adapters import AdapterRegistry, default_registry
 from blackbox.compatibility import analyse_compatibility, rule_coverage
-from blackbox.detector import detect_file
+from blackbox.detector import analysable_extensions, detect_file
 from blackbox.callgraph import build_call_graph
 from blackbox.graph import build_dependency_graph, build_evidence_index, graph_to_json, graph_to_mermaid
 from blackbox.models import Dependency, Evidence, FileRecord, serialise
@@ -23,6 +23,8 @@ from blackbox.adapters.html_adapter import describe_page
 from blackbox.extension import declared_targets, parse_manifest
 from blackbox.sniff import identify
 from blackbox.gaps import PIPELINE, adapter_limits, capability_gaps
+from blackbox.gate1_rollup import rollup
+from blackbox.input_manifest import InputContractError, build_manifest
 from blackbox.priorities import rank_all_findings
 from blackbox.register import (
     apply_evidence_likelihood,
@@ -129,6 +131,47 @@ def _drop_superseded(findings: list[dict]) -> list[dict]:
     return kept
 
 
+# Why a source has no manifest, in words that do not carry the path of the run.
+# A report is shared with a client, so the note a reader sees names the refusal
+# and not the directory it happened in; the code is the same code the manifest
+# raises, so it can still be looked up.
+_INVENTORY_REFUSALS = {
+    "unsupported_source_kind": (
+        "the source is not the root of a git working tree, so it has no tracked, "
+        "ignored or deleted files and no manifest"
+    ),
+}
+
+
+def _inventory_inputs(project_path: Path):
+    """The manifest this report is computed on, or the reason there is none.
+
+    The report does not decide what is in the tree. `blackbox.input_manifest`
+    does, from the tree's own boundary, and `blackbox.gate1_rollup` maps what it
+    read onto the six states gate 1 states. Two walks with two rule sets was the
+    arrangement this replaces: the numbers a reader saw were the report's own
+    count, which could differ from the manifest's and did.
+
+    The parser list is the engine's, not the manifest's default. The manifest
+    decides eligibility by extension, so handing it the engine's own list is
+    what keeps the two from disagreeing about what a parser is.
+
+    A source the manifest refuses - a plain directory, a subdirectory of a
+    working tree - has no manifest and therefore no six-state inventory. The
+    report says which boundary it used rather than passing one off as the other.
+    """
+    try:
+        return (
+            build_manifest(project_path, engine={"parsers": analysable_extensions()}),
+            "",
+        )
+    except InputContractError as error:
+        reason = _INVENTORY_REFUSALS.get(
+            error.code, "refused by the input contract"
+        )
+        return None, f"{error.code}: {reason}"
+
+
 def analyse_project(
     project_path: Path,
     registry: AdapterRegistry | None = None,
@@ -229,13 +272,53 @@ def analyse_project(
     except OSError:
         pass
 
-    from blackbox.paths import collect_source_files
-    paths, skipped_outside_root = collect_source_files(project_path)
-    for skipped in skipped_outside_root:
-        unreadable.append({"path": skipped, "error": "skipped_outside_root"})
+    input_manifest, inventory_note = _inventory_inputs(project_path)
+    if input_manifest is not None:
+        # One walk, and it is the manifest's. A file outside the boundary is not
+        # in the report at all; a tracked file inside a directory the old fixed
+        # list skipped is. A deleted tracked file is in the inventory and has no
+        # content to catalogue, so it is not in this list.
+        catalogue = [
+            path
+            for path in sorted(input_manifest.final_states)
+            if (project_path / path).is_file()
+            and not (project_path / path).is_symlink()
+        ]
+        analysable = {
+            path
+            for path, state in input_manifest.final_states.items()
+            if state == "eligible"
+        }
+        # A symlink has its own denominator and is not in the six, which is a
+        # statement about the equation and not about whether the file is read.
+        # A link whose target is a real file inside the boundary is read under
+        # its own path, so a tree that links a shared source directory keeps
+        # every finding the target has; dropping it would make the report look
+        # clean instead of partial.
+        symlinks = [entry for entry in input_manifest.entries if entry.kind == "symlink"]
+        linked_sources = sorted(
+            entry.path
+            for entry in symlinks
+            if input_manifest.dispositions.get(entry.path) == "content_occurrence"
+        )
+        catalogue.extend(linked_sources)
+        analysable |= set(linked_sources)
+    else:
+        from blackbox.paths import collect_source_files
 
-    for path in paths:
-        relative = path.relative_to(project_path).as_posix()
+        walked, skipped_outside_root = collect_source_files(project_path)
+        for skipped in skipped_outside_root:
+            unreadable.append({"path": skipped, "error": "skipped_outside_root"})
+        catalogue = [path.relative_to(project_path).as_posix() for path in walked]
+        analysable = set(catalogue)
+
+    # What the analysis run did with each file it read, in the vocabulary the
+    # rollup fills Analysed from. A file it did not settle stays out of this map
+    # and is reported as pending, never as analysed.
+    analysed_paths: dict[str, str] = {}
+
+    for relative in catalogue:
+        path = project_path / relative
 
         try:
             detection = detect_file(path)
@@ -251,6 +334,22 @@ def analyse_project(
                 sha256=sha256_file(path),
             )
             files.append(record)
+
+            if relative not in analysable:
+                # In the tree and not a candidate for a rule: catalogued with
+                # what it is, and not read. Which of the six states it is in is
+                # the manifest's answer, not this loop's.
+                unanalysed_languages[record.language] += 1
+                if record.binary or record.language == "Unknown":
+                    try:
+                        sniffed[relative] = identify(path)
+                    except OSError as exc:
+                        sniffed[relative] = {
+                            "kind": "unreadable",
+                            "evidence": redact_text(str(exc)),
+                            "text": False,
+                        }
+                continue
 
             if record.binary or record.language == "Unknown":
                 unanalysed_languages[record.language] += 1
@@ -312,6 +411,7 @@ def analyse_project(
                 pass
             else:
                 analysed_files += 1
+                analysed_paths[relative] = "analysed"
                 analysed_languages[record.language] += 1
 
             secrets.extend(secret_rows)
@@ -661,6 +761,84 @@ def analyse_project(
     )
     discovery_only_files = sum(discovery_only_by_label.values())
 
+    # The inventory the report prints is the rollup's, computed once, from the
+    # manifest and this run's outcomes. Every number below that describes what
+    # was read comes from here; nothing downstream counts the tree again.
+    inventory = (
+        rollup(input_manifest, analysis=analysed_paths)
+        if input_manifest is not None
+        else None
+    )
+    if inventory is not None:
+        files_total = inventory.subject_denominator
+        files_analysed = inventory.states["Analysed"]
+        six_state = {
+            "states": dict(inventory.states),
+            "denominator": inventory.subject_denominator,
+            # The rollup's own per-file answer, so a reader can check any single
+            # file's state and reason instead of trusting a total.
+            "by_path": dict(inventory.by_path),
+            "reasons": dict(inventory.reasons),
+            "pending": inventory.pending,
+            "pending_count": inventory.pending_count,
+            "pending_paths": inventory.pending_paths,
+            "equation_complete": inventory.equation_complete,
+        }
+        input_contract = {
+            "boundary": "manifest",
+            "source_kind": input_manifest.source_kind,
+            "head": input_manifest.head,
+            "subject_hash": input_manifest.subject_hash,
+            "snapshot_state_hash": input_manifest.snapshot_state_hash,
+            "scope_hash": input_manifest.scope_hash,
+            "analyser_digest": input_manifest.analyser_digest,
+            "note": "",
+        }
+        symlink_rows = {
+            "in_tree": len(symlinks),
+            "analysed": len([path for path in linked_sources if path in analysed_paths]),
+            "refused": [
+                {
+                    "path": entry.path,
+                    "reason": input_manifest.refusal_reasons.get(entry.path, ""),
+                }
+                for entry in symlinks
+                if entry.path not in linked_sources
+            ],
+            "note": (
+                "A symlink is not one of the six states: it has its own "
+                "denominator. A link to a file inside the boundary is read under "
+                "its own path, so the same content can carry findings under two "
+                "paths; a link refused here was not read, and its reason is named."
+            ),
+        }
+        # A submodule is outside the six for the same reason a symlink is, and
+        # its contents are not walked: a claim does not cross a submodule
+        # boundary. It is named rather than left out, so a reader can tell an
+        # empty directory from one the engine did not open.
+        submodule_rows = [
+            {
+                "path": entry.path,
+                "state": input_manifest.dispositions.get(entry.path, ""),
+                "reason": input_manifest.refusal_reasons.get(
+                    entry.path, "contents_not_read_across_submodule_boundary"
+                ),
+                "read": False,
+            }
+            for entry in input_manifest.entries
+            if entry.kind == "gitlink"
+        ]
+    else:
+        files_total = len(files)
+        files_analysed = analysed_files
+        six_state = None
+        symlink_rows = None
+        submodule_rows = None
+        input_contract = {
+            "boundary": "directory_walk",
+            "note": inventory_note,
+        }
+
     report = {
         "product": {
             "name": "BLACKBOX",
@@ -743,8 +921,8 @@ def analyse_project(
         "truncated_files": truncated,
         "analysis_errors": analysis_errors,
         "coverage": {
-            "files_total": len(files),
-            "files_analysed": analysed_files,
+            "files_total": files_total,
+            "files_analysed": files_analysed,
             "files_discovery_only": discovery_only_files,
             "files_discovery_only_by_label": discovery_only_by_label,
             # Which labels were counted and not analysed, with their counts. A
@@ -763,11 +941,20 @@ def analyse_project(
                 "Nothing was checked in them, so a zero for one of these "
                 "languages is a statement about the tool, not about the code."
             ),
-            "files_not_analysed": len(files) - analysed_files - discovery_only_files,
+            "files_not_analysed": files_total - files_analysed - discovery_only_files,
             "unknown_format": sum(1 for item in files if item.language == "Unknown"),
             "coverage_percent": round(
-                100.0 * analysed_files / len(files), 1
-            ) if files else 0.0,
+                100.0 * files_analysed / files_total, 1
+            ) if files_total else 0.0,
+            # The six states gate 1 states, with the denominator they close on
+            # and the files this run did not settle. Null when the source has no
+            # manifest, because a plain directory has no six-state inventory and
+            # inventing one would be the second count this block replaced.
+            "six_state": six_state,
+            # Which boundary the numbers above came from, and the identity of the
+            # tree when it was a working tree. A reader can check the number
+            # against the tree it names instead of taking it on trust.
+            "input_contract": input_contract,
             "not_analysed_by_extension": dict(
                 Counter(
                     (Path(item.path).suffix.lower() or "(no extension)")
@@ -816,6 +1003,13 @@ def analyse_project(
             "No source code was executed or modified.",
         ],
     }
+
+    if symlink_rows is not None:
+        # Outside the six and named rather than dropped: a symlink and a
+        # submodule each have their own denominator, and a source with no
+        # manifest has neither to speak of.
+        report["coverage"]["symlinks"] = symlink_rows
+        report["coverage"]["submodules_not_read"] = submodule_rows
 
     report["capability_gaps"] = capability_gaps(
         project=str(project_path),
