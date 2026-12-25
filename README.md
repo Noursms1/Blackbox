@@ -372,6 +372,9 @@ line above names the layer; these name the steps that put it there.
 - 2026-12-26 - doc. `15441b1`. the corrected distribution recorded as a correction in docs/REMEDIATION-RENDERING.md
   Leaves open: the refused cells stay refused until a parser or a rendering proves them.
 
+- 2026-12-26 - readme. `bde2e14`. the progress line for the corrected distribution, so the gate has a line for a commit in its range
+  Leaves open: nothing product-facing.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
