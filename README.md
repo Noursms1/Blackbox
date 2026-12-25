@@ -240,6 +240,12 @@ line above names the layer; these name the steps that put it there.
   Leaves open: the absence statements that are still true across the repository, which
   the report lists with their verdicts rather than changing.
 
+- 2026-12-25 - the delta's record and its silence. `35a89c8`. a file no language analyser knows records what was read (read_as text, read_whole true) while its outcome stays not_analysed with a reason, every not-analysed file carries one so coverage.reasons is no longer empty, and an addition that produced no shape gets an entry - a file:<path> row, or a pruned:<path> row when the file went into a directory the walk does not enter - measured on JamesNK/Newtonsoft.Json at 52fa3ae with 1,176 files, 38 items, reasons unknown_language 178 and over_budget 1, one appeared for the ordinary addition and one unverified naming pruned:bin for the ignored-directory one
+  Leaves open: the analyser digest covers the rule and adapter sources, so a change in
+  the collector moves what a record says without moving the digest: a baseline taken
+  before this and one taken after look like the same analyser, and comparing them is not
+  the like-for-like the digest promises.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
