@@ -132,18 +132,6 @@ def _verifications_for(conn, *, project_id: int, proposal_id: int) -> list[dict[
     return [dict(row) for row in rows]
 
 
-def _get_latest_verification_any(conn, *, project_id: int, proposal_id: int) -> dict[str, Any] | None:
-    row = conn.execute(
-        """
-        SELECT v.* FROM verifications v
-        WHERE v.project_id = ? AND v.proposal_id = ?
-        ORDER BY v.id DESC LIMIT 1
-        """,
-        (project_id, proposal_id),
-    ).fetchone()
-    return dict(row) if row else None
-
-
 def _proposal_row(conn, name: str, proposal_id: int):
     project = storage.get_project(conn, name)
     if project is None:

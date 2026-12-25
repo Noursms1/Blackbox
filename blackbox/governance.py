@@ -168,15 +168,31 @@ def get(conn: sqlite3.Connection, approval_id: int) -> dict[str, Any]:
     return {key: row[key] for key in row.keys()}
 
 
+def rows_for(
+    conn: sqlite3.Connection, *, target_type: str, target_id: int, action: str = ACTION_APPLY
+) -> list[dict[str, Any]]:
+    """Every decision recorded for this target, oldest first.
+
+    Not a selection: the caller selects by identity. A list is returned rather than the
+    newest row because recency is not authority - a later row about a different patch says
+    nothing about this one.
+    """
+
+    rows = conn.execute(
+        "SELECT * FROM approvals WHERE target_type = ? AND target_id = ? AND action = ?"
+        " ORDER BY id",
+        (target_type, int(target_id), action),
+    ).fetchall()
+    return [{key: row[key] for key in row.keys()} for row in rows]
+
+
 def latest(
     conn: sqlite3.Connection, *, target_type: str, target_id: int, action: str = ACTION_APPLY
 ) -> dict[str, Any] | None:
-    row = conn.execute(
-        "SELECT * FROM approvals WHERE target_type = ? AND target_id = ? AND action = ?"
-        " ORDER BY id DESC LIMIT 1",
-        (target_type, int(target_id), action),
-    ).fetchone()
-    return {key: row[key] for key in row.keys()} if row is not None else None
+    """The newest decision for this target. Kept for readers that want the state, not a gate."""
+
+    rows = rows_for(conn, target_type=target_type, target_id=target_id, action=action)
+    return rows[-1] if rows else None
 
 
 def require(
@@ -197,29 +213,46 @@ def require(
     reader cannot act on is not a control.
     """
 
-    row = latest(conn, target_type=target_type, target_id=target_id, action=action)
-    if row is None:
+    rows = rows_for(conn, target_type=target_type, target_id=target_id, action=action)
+    if not rows:
         raise ApprovalRefused(
             MISSING,
             f"no approval row for {target_type} {target_id}: an apply needs a named "
             "person's decision on this exact patch and base",
         )
-    if int(row["project_id"]) != int(project_id):
-        raise ApprovalRefused(
-            MISSING, f"approval {row['id']} is for project {row['project_id']}, not {project_id}"
-        )
-    if row["patch_sha256"] != patch_sha256:
-        raise ApprovalRefused(
-            PATCH_MISMATCH,
-            f"approval {row['id']} covers patch {row['patch_sha256'][:12]} and this is "
-            f"{patch_sha256[:12]}: a changed byte voids the approval",
-        )
-    if row["base_sha"] != base_sha:
+
+    # Selection is by identity: this project, this patch digest, this base revision. Among
+    # the rows that match, the newest decision wins - that is supersession, which the
+    # document requires, and it is not the same thing as letting a row about a different
+    # patch decide what this one may do.
+    matching = [
+        row
+        for row in rows
+        if int(row["project_id"]) == int(project_id)
+        and row["patch_sha256"] == patch_sha256
+        and row["base_sha"] == base_sha
+    ]
+    if not matching:
+        row = rows[-1]
+        if int(row["project_id"]) != int(project_id):
+            raise ApprovalRefused(
+                MISSING,
+                f"approval {row['id']} is for project {row['project_id']}, not {project_id}",
+            )
+        if row["patch_sha256"] != patch_sha256:
+            raise ApprovalRefused(
+                PATCH_MISMATCH,
+                f"no approval covers patch {patch_sha256[:12]}: the decisions for this"
+                f" target cover {row['patch_sha256'][:12]}, and a changed byte voids an"
+                " approval",
+            )
         raise ApprovalRefused(
             BASE_MISMATCH,
-            f"approval {row['id']} covers base {row['base_sha'][:12]} and this is "
-            f"{base_sha[:12]}: a moved base voids the approval",
+            f"no approval covers base {base_sha[:12]}: the decisions for this target cover"
+            f" {row['base_sha'][:12]}, and a moved base voids an approval",
         )
+
+    row = matching[-1]
     if row["decision"] == REJECTED:
         raise ApprovalRefused(REJECTED_APPROVAL, f"approval {row['id']} was rejected")
     if row["decision"] != APPROVED:

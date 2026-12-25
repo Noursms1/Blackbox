@@ -406,9 +406,7 @@ def propose_fix(
             ),
         )
         conn.commit()
-        proposal_id = int(
-            conn.execute("SELECT MAX(id) FROM proposals WHERE project_id = ?", (int(project["id"]),)).fetchone()[0]
-        )
+        proposal_id = int(conn.execute("SELECT last_insert_rowid()").fetchone()[0])
         return {
             "patch_path": str(patch_path),
             "sha256": sha,
