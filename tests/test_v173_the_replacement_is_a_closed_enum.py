@@ -88,12 +88,17 @@ def test_a_bare_token_in_python_is_refused() -> None:
     assert "quoting" in refused.value.detail
 
 
-def test_javascript_and_the_unparsed_languages_are_frozen() -> None:
+def test_the_unparsed_languages_are_frozen_for_the_reason_that_is_true() -> None:
+    """A quoted value needs a parser to prove it; a bare one needs none, because it is a
+    different type whatever the parser says."""
+
     for language in ("JavaScript", "Java", "Go", "PHP"):
-        for context in render.CONTEXTS:
-            with pytest.raises(render.ReplacementNotExpressible) as refused:
-                render.render(language, context, render.REDACT_PLACEHOLDER)
-            assert refused.value.reason == render.NO_PARSER, language
+        with pytest.raises(render.ReplacementNotExpressible) as quoted:
+            render.render(language, render.QUOTED, render.REDACT_PLACEHOLDER)
+        assert quoted.value.reason == render.NO_PARSER, language
+        with pytest.raises(render.ReplacementNotExpressible) as bare:
+            render.render(language, render.BARE, render.REDACT_PLACEHOLDER)
+        assert bare.value.reason == render.NO_RENDERING, language
 
 
 def test_a_free_text_kind_is_not_a_kind() -> None:

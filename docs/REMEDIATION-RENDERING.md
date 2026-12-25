@@ -62,10 +62,13 @@ The contexts are a quoted value and a bare value.
 | JSON / bare | refused | a bare token is not a JSON value |
 | INI Configuration / quoted | refused | an INI value is a string already; quotes would land in the value |
 | Environment File / quoted | refused | an environment value is a string already; quotes would land in the value |
-| Java, JavaScript, Go, PHP / quoted and bare | refused | no parser for that language is installed here, so the edit cannot be shown to parse |
+| Java, JavaScript, Go, PHP / bare | refused | the value is not a bare token in these languages: a bare identifier where a string value belongs is a different type, and in each of them it does not compile. A parser would not change this |
+| Java, JavaScript, Go, PHP / quoted | refused | no parser for that language is installed here, so the edit cannot be shown to parse |
 | YAML / quoted and bare | refused | no YAML parser is installed here |
 
-**Four expressible, fourteen refused, eighteen cells.** `render.matrix()` computes the counts
+**Four expressible, fourteen refused, eighteen cells** - and of the fourteen, four are
+refused because no rendering keeps the value's type and ten because no parser is installed
+here to prove the edit. `render.matrix()` computes the counts
 from the table rather than stating them, `render.prove()` runs the parser for every
 expressible cell, and `tests/test_v173_the_replacement_is_a_closed_enum.py` holds that every
 cell is in exactly one of the two sets and that each expressible one parses.
