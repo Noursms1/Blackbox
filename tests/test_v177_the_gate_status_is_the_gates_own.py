@@ -54,3 +54,49 @@ def test_the_wrapper_says_not_to_push_when_the_gate_refuses(tmp_path: Path) -> N
         ["sh", str(WRAPPER)], cwd=str(ROOT), env=env, capture_output=True, text=True
     )
     assert "do not push" in result.stderr
+
+
+def test_push_mode_does_not_push_when_the_gate_refuses(tmp_path: Path) -> None:
+    """The wrapper is the only thing that pushes, so a refused gate must reach no git at all."""
+
+    gate = tmp_path / "fake_gate.py"
+    gate.write_text("import sys; print('FAIL  suite'); sys.exit(1)", encoding="utf-8")
+    marker = tmp_path / "git-was-called"
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake_git = fake_bin / "git"
+    fake_git.write_text(f"#!/bin/sh\ntouch {marker}\nexit 0\n", encoding="utf-8")
+    fake_git.chmod(0o755)
+
+    env = os.environ.copy()
+    env["BLACKBOX_GATE"] = str(gate)
+    env["PATH"] = str(fake_bin) + os.pathsep + env["PATH"]
+    env["GIT_ASKPASS"] = "/bin/true"
+    result = subprocess.run(
+        ["sh", str(WRAPPER), "--push"], cwd=str(ROOT), env=env, capture_output=True, text=True
+    )
+
+    assert result.returncode != 0
+    assert not marker.exists(), "git ran even though the gate refused"
+
+
+def test_push_mode_without_askpass_refuses_rather_than_pushing(tmp_path: Path) -> None:
+    gate = tmp_path / "fake_gate.py"
+    gate.write_text("import sys; sys.exit(0)", encoding="utf-8")
+    marker = tmp_path / "git-was-called"
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    fake_git = fake_bin / "git"
+    fake_git.write_text(f"#!/bin/sh\ntouch {marker}\nexit 0\n", encoding="utf-8")
+    fake_git.chmod(0o755)
+
+    env = os.environ.copy()
+    env["BLACKBOX_GATE"] = str(gate)
+    env["PATH"] = str(fake_bin) + os.pathsep + env["PATH"]
+    env.pop("GIT_ASKPASS", None)
+    result = subprocess.run(
+        ["sh", str(WRAPPER), "--push"], cwd=str(ROOT), env=env, capture_output=True, text=True
+    )
+
+    assert result.returncode != 0
+    assert not marker.exists()

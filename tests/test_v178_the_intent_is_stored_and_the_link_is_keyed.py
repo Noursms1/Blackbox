@@ -172,3 +172,21 @@ def test_an_approval_under_another_algorithm_does_not_cover_this_patch(
 
     message = str(refused.value)
     assert "approval_digest_alg_mismatch" in message or "approval_patch_mismatch" in message
+
+
+def test_the_algorithm_has_no_default_that_looks_like_a_legacy_row() -> None:
+    """A call site that forgets the argument must fail, not write a legacy-shaped row."""
+
+    from blackbox import governance
+
+    with pytest.raises(TypeError):
+        governance.record(  # type: ignore[call-arg]
+            None,
+            project_id=1,
+            action="apply",
+            target_type="proposal",
+            target_id=1,
+            patch_sha256="a" * 64,
+            base_sha="b" * 40,
+            approved_by="Nour Omar",
+        )

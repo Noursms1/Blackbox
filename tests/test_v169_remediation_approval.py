@@ -43,6 +43,7 @@ def _record(conn, **overrides):
         patch_sha256=PATCH,
         base_sha=BASE,
         approved_by="Nour Omar",
+        digest_alg="sha256",
     )
     kwargs.update(overrides)
     return governance.record(conn, **kwargs)

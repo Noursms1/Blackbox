@@ -96,9 +96,15 @@ def record(
     note: str = "",
     supersedes_id: int | None = None,
     now: str | None = None,
-    digest_alg: str = "sha256",
+    digest_alg: str,
 ) -> dict[str, Any]:
-    """Write one decision. The row is the record; nothing here updates an old one."""
+    """Write one decision. The row is the record; nothing here updates an old one.
+
+    `digest_alg` has no default on purpose. This module computes no digest: the caller does,
+    once, and passes both the value and the function that made it. A default would let a new
+    call site forget the argument and write a row that is indistinguishable from one written
+    before the key existed, which is the shape that keeps the oracle alive.
+    """
 
     if action not in ACTIONS:
         raise ApprovalRefused("unknown_action", action)
