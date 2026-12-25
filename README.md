@@ -103,6 +103,26 @@ line above names the layer; these name the steps that put it there.
 - `f9e3f69` - the merge with the licence, which landed first; the two Progress
   lines sit beside each other rather than one replacing the other.
 
+### The gate 1 series, commit by commit
+
+- `f5bdcb8` - the input contract: `blackbox/input_manifest.py`, a disposition and a
+  final state per path, with the reason named whenever the state is not Analysed,
+  and 41 tests. Proves the manifest says what was read and what was not.
+- `02e965f` - the six-state rollup map: a projection over the manifest, declared
+  rather than implied.
+- `a727e8e` - the rollup fixture, red first: nine tests that fail as a collection
+  error on the missing module.
+- `66b80e7` - the rollup itself: the nine red become nine passed, an unknown
+  (state, reason) raises instead of dropping a row, and mapped plus pending must
+  equal the subject denominator.
+- `5612fe7` - the claims view over the capability register, status derived from
+  evidence rather than typed.
+- `92cfa7e` - the root-only skip declared in `docs/SKIP_INVENTORY.md`, with the
+  reason and the condition under which it stops skipping. The skip itself is
+  unchanged; the inventory now names it, which is what the repository's guard asks.
+- `605348c` - `GATES.md`, the ten gates with their state, criteria, evidence and
+  the sha that evidence sits at.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
