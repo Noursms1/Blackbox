@@ -97,9 +97,13 @@ class ExportServer:
         )
 
     def get_schema(self, arguments: dict[str, Any]) -> str:
-        from blackbox.export import SCHEMA_PATH
+        from blackbox.export import SCHEMA_PATH, SCHEMAS
 
-        return _read_only({"schema": json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))})
+        # The schema this document was written under, not the newest one: a v1
+        # export served under v2's schema would describe fields it does not have.
+        path = SCHEMAS.get(str(self.document.get("schema") or ""), SCHEMA_PATH)
+
+        return _read_only({"schema": json.loads(path.read_text(encoding="utf-8"))})
 
     def validate(self, arguments: dict[str, Any]) -> str:
         from blackbox.export import validate_export

@@ -289,7 +289,11 @@ def test_t14_csv_export_columns_and_redaction(tmp_path: Path):
     assert content.startswith(b"\xef\xbb\xbf")
     rows = list(csv.DictReader(out.open("r", encoding="utf-8-sig")))
     assert rows
-    expected = ["id","project","file_path","reason_code","title","severity","exposure","centrality","confidence","priority_score","status","owner","first_seen_scan","last_seen_scan","last_line","last_excerpt","identity_scheme","identity_shape","identity_status","identity_occurrences"]
+    # The last three columns are the provenance contract's carriers: the id of the
+    # measurement the row rests on, the state it resolves to, and - because a
+    # ledger scan records neither the engine commit nor the tree manifest - the
+    # reason the row is unverified rather than measured.
+    expected = ["id","project","file_path","reason_code","title","severity","exposure","centrality","confidence","priority_score","status","owner","first_seen_scan","last_seen_scan","last_line","last_excerpt","identity_scheme","identity_shape","identity_status","identity_occurrences","provenance_id","provenance_state","provenance_reason"]
     assert list(rows[0].keys()) == expected
     # no raw secrets
     text = out.read_text(encoding="utf-8-sig")

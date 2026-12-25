@@ -1148,6 +1148,15 @@ def analyse_project(
     }
     if truncated:
         _mark_truncated(report, {str(row["path"]) for row in truncated})
+    # The provenance block is built from the finished numbers: the manifest hash
+    # is over the files this run listed, and every number in the summary gets a
+    # row that references the one entry naming what produced it. It is built
+    # before the derived sections so those stay the last three keys of the
+    # document, which is the order the streamed writer also produces. A report
+    # whose numbers do not resolve is refused here rather than shipped.
+    from blackbox.provenance import attach as attach_provenance
+
+    attach_provenance(report, project_path)
     if include_review:
         report["finding_review"] = finding_review(report)
         report["six_question_check"] = six_question_check(report)

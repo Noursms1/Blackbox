@@ -30,6 +30,13 @@ CSV_COLUMNS = [
     "identity_shape",
     "identity_status",
     "identity_occurrences",
+    # A ledger item is a fact about a scan, and a scan that recorded neither the
+    # engine commit nor the tree manifest cannot claim a measurement. The item
+    # carries the state it resolves to, so a reader of the CSV knows which rows
+    # rest on a measurement and which are marked unverified and why.
+    "provenance_id",
+    "provenance_state",
+    "provenance_reason",
 ]
 
 DEFAULT_EXPORT_EXCLUDE = {"CLOSED", "FILE_REMOVED"}
@@ -37,6 +44,28 @@ DEFAULT_EXPORT_EXCLUDE = {"CLOSED", "FILE_REMOVED"}
 
 def _safe_excerpt(value: str | None) -> str:
     return redact_secret(value or "")
+
+
+def _provenance_fields(item: dict[str, Any]) -> dict[str, str]:
+    """The provenance an item carries, or the reason it carries none.
+
+    The scan tables record no engine commit and no tree manifest, so an item
+    cannot reference a measurement entry today. It says so, in the words the
+    report uses, instead of leaving the column empty.
+    """
+
+    provenance_id = str(item.get("provenance_id") or "")
+    if provenance_id:
+        return {
+            "provenance_id": provenance_id,
+            "provenance_state": str(item.get("provenance_state") or "measured_this_run"),
+            "provenance_reason": str(item.get("provenance_reason") or ""),
+        }
+    return {
+        "provenance_id": "",
+        "provenance_state": "unverified",
+        "provenance_reason": "scan_provenance_not_recorded",
+    }
 
 
 def _item_row(item: dict[str, Any], project: str) -> dict[str, Any]:
@@ -61,6 +90,7 @@ def _item_row(item: dict[str, Any], project: str) -> dict[str, Any]:
         "identity_shape": str(item.get("identity_shape") or ""),
         "identity_status": str(item.get("identity_status") or ""),
         "identity_occurrences": int(item.get("identity_occurrences") or 1),
+        **_provenance_fields(item),
     }
 
 
@@ -184,6 +214,13 @@ def export_sarif(
                 "message": {"text": message[:500]},
                 "locations": [loc],
                 "partialFingerprints": {"blackboxFingerprint/v1": fp},
+                # SARIF has nowhere to put a block, so the result carries the id
+                # and, when the id would not resolve, the state and the reason.
+                "properties": {
+                    "provenanceId": row["provenance_id"],
+                    "provenanceState": row["provenance_state"],
+                    "provenanceReason": row["provenance_reason"],
+                },
             }
         )
 

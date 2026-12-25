@@ -27,7 +27,10 @@
       "identity_scheme": "blackbox-shape-1",
       "identity_shape": "4239c7873535e08c",
       "identity_status": "unique",
-      "identity_occurrences": 1
+      "identity_occurrences": 1,
+      "provenance_id": "",
+      "provenance_state": "unverified",
+      "provenance_reason": "scan_provenance_not_recorded"
     },
     {
       "id": 5,
@@ -49,7 +52,10 @@
       "identity_scheme": "blackbox-shape-1",
       "identity_shape": "2eb9299ffecf03f3",
       "identity_status": "unique",
-      "identity_occurrences": 1
+      "identity_occurrences": 1,
+      "provenance_id": "",
+      "provenance_state": "unverified",
+      "provenance_reason": "scan_provenance_not_recorded"
     },
     {
       "id": 3,
@@ -71,7 +77,10 @@
       "identity_scheme": "blackbox-shape-1",
       "identity_shape": "68449373c8b10947",
       "identity_status": "unique",
-      "identity_occurrences": 1
+      "identity_occurrences": 1,
+      "provenance_id": "",
+      "provenance_state": "unverified",
+      "provenance_reason": "scan_provenance_not_recorded"
     },
     {
       "id": 1,
@@ -93,7 +102,10 @@
       "identity_scheme": "blackbox-shape-1",
       "identity_shape": "df56c5c265ce498f",
       "identity_status": "unique",
-      "identity_occurrences": 1
+      "identity_occurrences": 1,
+      "provenance_id": "",
+      "provenance_state": "unverified",
+      "provenance_reason": "scan_provenance_not_recorded"
     },
     {
       "id": 2,
@@ -115,7 +127,10 @@
       "identity_scheme": "blackbox-shape-1",
       "identity_shape": "bbe4291c960dfa25",
       "identity_status": "unique",
-      "identity_occurrences": 1
+      "identity_occurrences": 1,
+      "provenance_id": "",
+      "provenance_state": "unverified",
+      "provenance_reason": "scan_provenance_not_recorded"
     },
     {
       "id": 7,
@@ -137,7 +152,10 @@
       "identity_scheme": "blackbox-shape-1",
       "identity_shape": "3dafa0955a1c9165",
       "identity_status": "unique",
-      "identity_occurrences": 1
+      "identity_occurrences": 1,
+      "provenance_id": "",
+      "provenance_state": "unverified",
+      "provenance_reason": "scan_provenance_not_recorded"
     },
     {
       "id": 6,
@@ -159,7 +177,10 @@
       "identity_scheme": "blackbox-shape-1",
       "identity_shape": "0b353018c0f4f8a3",
       "identity_status": "unique",
-      "identity_occurrences": 1
+      "identity_occurrences": 1,
+      "provenance_id": "",
+      "provenance_state": "unverified",
+      "provenance_reason": "scan_provenance_not_recorded"
     }
   ]
 }
