@@ -391,6 +391,11 @@ line above names the layer; these name the steps that put it there.
   no ACL written; a retired key stays on disk and nothing claims it is unusable; the
   generation is a 32-bit fingerprint.
 
+- 2026-12-26 - pipeline. `397af7c`. the row a refusal names is the oldest decision rather than the newest, so the message does not move when an unrelated later row arrives; the outcome was already decided by identity, and apply and governance now answer the same question the same way. tests/test_v174 (one more, red before the change)
+  Leaves open: the approval supersession that remains is the document's own rule - a
+  later decision on the same patch and base replaces the earlier one - and is not
+  recency choosing between candidates.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
