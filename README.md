@@ -287,6 +287,10 @@ line above names the layer; these name the steps that put it there.
   repository it is used for; and the narrow entry stays unusable until it holds a real
   deploy key or a repo-scoped token.
 
+- 2026-12-26 - a claim checker. `b3d5f75`. scripts/check_claim.py answers a sha, a path at a sha, a line, a piece of text or a count against the tree and exits non-zero when the claim is not found, matching text on whitespace-normalised content unless asked to be literal - so the wrapped sentence that a grep missed is found - with 8 tests running it as a program and two real claims from LICENSE checked at the end
+  Leaves open: it answers one claim at a time and does not read the documents for claims
+  to check, so a false sentence still has to be noticed before it can be checked.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
