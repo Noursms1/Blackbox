@@ -365,6 +365,10 @@ line above names the layer; these name the steps that put it there.
   apply path; it does not judge the ledger's own scans reads, which select a latest scan
   by design.
 
+- 2026-12-26 - doc. `099273b`. the rendering document records that its first distribution was wrong and was corrected, with the corrected split over the same eighteen cells - four proved, six waiting on a parser, six bare-value type changes, two quoting-inside-a-value
+  Leaves open: the six parser cells and the two quoting cells stay refused until a
+  parser or a rendering proves them.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.

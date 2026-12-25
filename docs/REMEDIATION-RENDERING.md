@@ -66,6 +66,14 @@ The contexts are a quoted value and a bare value.
 | Java, JavaScript, Go, PHP / quoted | refused | no parser for that language is installed here, so the edit cannot be shown to parse |
 | YAML / quoted and bare | refused | no YAML parser is installed here |
 
+The first distribution this table carried was **wrong and was corrected**, and it is recorded
+here rather than replaced silently, because the reason for a refusal is part of the evidence: it
+listed ten cells as `no_parser`. Four of those - Java, JavaScript, Go and PHP with a **bare**
+value - are type changes, and a parser would not open them. The corrected distribution over the
+same eighteen cells is: **4 proved, 6 waiting on a parser, 6 bare-value type changes, 2
+quoting-inside-a-value cells** (the INI and environment quoted cells, where the value is a
+string already and quotes would land in it).
+
 **Four expressible, fourteen refused, eighteen cells** - and of the fourteen, four are
 refused because no rendering keeps the value's type and ten because no parser is installed
 here to prove the edit. `render.matrix()` computes the counts
