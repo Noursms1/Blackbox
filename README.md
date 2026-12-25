@@ -337,6 +337,12 @@ line above names the layer; these name the steps that put it there.
   Leaves open: the intent contract is not built, so a SEC-SECRET proposal still cannot
   be applied.
 
+- 2026-12-26 - linkdigest. `5b341b4`. the digest that will link a verification to a proposal is an HMAC-SHA-256 keyed by a file beside the database and not in it, with the algorithm recorded beside every digest and legacy rows left on sha256 rather than re-keyed, and two proofs held by tests: the database file read as bytes contains none of the key's bytes, and a comparison with the key missing raises rather than returning true
+  Leaves open: nothing calls it yet - verify, apply, propose and governance still
+  compute a plain sha256, so the guessing oracle is still open on the current path and
+  this does not close it; the proposal's replacement kind is not stored on the row
+  either.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
