@@ -267,6 +267,11 @@ line above names the layer; these name the steps that put it there.
   the cost accepted here rather than discovered later; a reader with an older baseline
   has to re-take it.
 
+- 2026-12-25 - the notice and the ledger cannot drift. `318eece`. THIRD_PARTY-NOTICES.md names no tree sha and states the date and environment it was resolved in, with three tests recomputing what the sha used to pretend to: no 40-hex sha in the document, every row either declared, provided by an installed distribution, resolved inside a named extra, or saying it is not declared, and each row's source column checked against its distribution's own declaration at the row's version; and docs/PROGRAMME.md's ledger marks items 7 and 9 done with their evidence, so its derived sentence says nine done and one open
+  Leaves open: a row for a distribution this interpreter does not hold and no extra
+  names would still pass if it said it was not declared; and the ledger rows' commits
+  are checked for existence and the file they name only from the next series.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
