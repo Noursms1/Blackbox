@@ -192,6 +192,11 @@ line above names the layer; these name the steps that put it there.
   written with the tool can still claim something the code does not do, and only a
   reader catches that.
 
+- 2026-12-25 - Baseline and delta: the comparison reads the tree twice, and says so. `6cadc51`. the walk records what each pruned directory held, the comparison recomputes it before reading, every row that read the tree carries read_at, pruned_at_walk, pruned_at_read and same_tree, and an area that changed between the two readings refuses with content_changed_since_the_walk instead of reporting a file as removed
+  Leaves open: the detector compares paths and sizes, so an edit in place that keeps
+  path and length is invisible - the moved-and-edited limit one step earlier; and the
+  cause vocabulary is now enforced at the row rather than documented.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
