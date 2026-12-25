@@ -360,6 +360,11 @@ line above names the layer; these name the steps that put it there.
   propose-verify-apply run for SEC-SECRET is not green; the ordering refusal and the
   parser cells wait behind it.
 
+- 2026-12-26 - guard. `5671b7b`. the no-recency scan joins adjacent string literals before judging, and on its first run it failed on a live ORDER BY id DESC LIMIT 1 in apply.py that the first version had missed - the query now takes the oldest such row, since it is named in a refusal and decides nothing
+  Leaves open: the guard covers verifications, approvals and applied records in the
+  apply path; it does not judge the ledger's own scans reads, which select a latest scan
+  by design.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
