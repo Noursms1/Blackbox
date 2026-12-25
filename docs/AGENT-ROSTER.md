@@ -80,6 +80,8 @@ Every exit condition is a check, and every check has a name:
 | no secret bytes appear in any output | `secret_in_output` |
 | a proposal carries a replacement kind, never replacement text | `replacement_not_a_kind` |
 | an apply carries a SUPPORTED verification bound to the proposal's identity | `apply_without_bound_verification` |
+| the applier is not the agent that proposed that same proposal | `proposer_is_the_applier` |
+| the gate has the proposal on its record, so a different proposer can be shown | `proposer_not_recorded` |
 | an external output carries the gate's stamp | `external_output_without_stamp` |
 | the stamp covers the bytes actually published | `stamp_does_not_match_output` |
 | the record is appended, never edited | `record_is_append_only` |
@@ -88,6 +90,22 @@ The refusal set is closed: `roster.REFUSALS` is a `frozenset`, and
 `test_every_refusal_in_the_closed_set_is_raised_by_a_fixture` fails when a code
 has no fixture that raises it, or when a fixture raises a different code. A rule
 nobody can trigger is a rule nobody can check.
+
+### The proposer and the applier are two agents
+
+An independent verifier protects against a wrong proposal. It does not protect
+against a biased application, and the real risk is that whoever proposed is
+whoever executes their own proposal. So the gate remembers which agent stamped
+each proposal identity, and an applier stamping a result for that identity is
+refused as `proposer_is_the_applier` when the two are the same agent. If the
+gate has no stamped proposal under that identity, the difference cannot be
+shown, and that is `proposer_not_recorded` rather than a pass.
+
+An agent may be an executor and a proposer - the roles are per step, and the
+same agent may act under either. What it may not do is apply its own proposal.
+`test_an_executor_may_propose_and_another_agent_applies` holds the permitted
+direction, and `test_an_applier_cannot_apply_its_own_proposal` holds the
+refused one.
 
 ### Out
 
@@ -106,6 +124,15 @@ refusal is recorded with its code. There is no `rewrite` and no `delete`:
 cannot be rewritten" is a property of the object rather than a promise in this
 page.
 
+The record is also a **hash chain**: each entry carries the digest of the entry
+before it, and `Gate.verify_record()` walks the chain and raises
+`record_chain_broken` at the entry that does not link. That is the difference
+between a rule and a mechanism. A function that refuses an edit only helps
+someone who calls it; a chain shows the edit in the data, so an entry rewritten
+by reaching the store - not by calling the gate - still fails to verify.
+`test_the_record_is_a_hash_chain_and_an_edit_breaks_it` edits an entry in place
+and proves the chain breaks, and names the entry it broke at.
+
 ## The acceptance tests
 
 | The owner's condition | The test |
@@ -117,6 +144,8 @@ page.
 | the devtools package was imported | `test_the_roster_imports_no_agent_framework_and_no_telemetry` |
 | an agent bypassed the gate for an external output | `test_an_external_output_without_a_stamp_is_refused`, `test_an_agent_has_no_road_out_of_the_roster` |
 | every action recorded with identity, input hash, output hash and time | `test_every_action_is_recorded_with_identity_hashes_and_time` |
+| an applier applied its own proposal | `test_an_applier_cannot_apply_its_own_proposal` |
+| an entry was rewritten after it was recorded | `test_the_record_is_a_hash_chain_and_an_edit_breaks_it` |
 
 ## Distributing the agents that exist
 
@@ -133,6 +162,20 @@ with open work.** The rules that follow from his sentence are mechanisms in
 - a role outside the roster, a status outside the two, and a duplicate identity
   are refused by name.
 
+Two assignments are settled and one is deliberately open:
+
+- **The incident recorder must be owned by an existing agent before the roster
+  goes live, and never by an executor.** The gate records automatically, but
+  somebody has to own reading the record and closing incidents, and the agent
+  whose step caused an incident cannot be the one who decides it is closed.
+  `distribute()` refuses an agent that holds both roles as
+  `recorder_is_the_executor`, and `ready_for_live()` names
+  `incident_recorder_unowned` while the role has no owner.
+- **The narrative writer waits for the model-provider decision.** `ready_for_live()`
+  reports `narrative_writer_unowned_provider_decision`, and that wait is correct
+  rather than a gap to close: assigning the role before the provider is chosen
+  would decide the provider by accident.
+
 What this page does not carry is the eighteen names. They live in the agent
 framework's own tree, not in this repository, and a list typed here from memory
 would be a claim with no evidence behind it - which is the thing this roster
@@ -140,6 +183,29 @@ exists to refuse. The distribution is fed from a registry of `AgentCard`s and
 its counts are computed; filling that registry is the step that needs the
 framework's own inventory, and until then the roster says 18/8/3 because that is
 what the owner said, not because this file counted them.
+
+## What this gate is, and what it is not
+
+Said plainly, because a page that implies a sandbox is worse than no page:
+
+**This is mechanics inside a Python process.** An agent that can write code can
+go around every check here - it can import the module and not call it, build its
+own stamp-shaped object, write its own record, or open a socket in one line.
+What the roster prevents is **accidental transgression**: the step that forgot
+its policy sentence, the narrative that invented a number, the claim with no
+evidence, the secret pasted into an output, the agent applying its own proposal.
+What it does is **name deliberate transgression**: an agent that bypasses the
+gate leaves a record that says so, and the chain makes an edited record visible.
+It does not stop the agent.
+
+**Real isolation comes from process boundaries and permissions**, not from this
+module: separate processes, separate filesystems, a container, an operating
+system user with no rights beyond its job, and credentials that carry only what
+the task needs. Tonight's demonstration was the other direction: an
+admin-scoped token in the vault did what its scope allowed, and no rule in this
+page would have stopped it. The gate's job is to make the ordinary path the
+safe one and the bypass visible; the boundary's job is to make the bypass
+impossible, and the boundary is not this file.
 
 ## What this does not do
 

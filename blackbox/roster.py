@@ -189,6 +189,10 @@ RECORD_IS_APPEND_ONLY = "record_is_append_only"
 STATUS_UNKNOWN = "status_unknown"
 AGENT_DUPLICATE = "agent_duplicate"
 STOPPED_AGENT_MOVED_SILENTLY = "stopped_agent_moved_silently"
+PROPOSER_IS_THE_APPLIER = "proposer_is_the_applier"
+PROPOSER_NOT_RECORDED = "proposer_not_recorded"
+RECORD_CHAIN_BROKEN = "record_chain_broken"
+RECORDER_IS_THE_EXECUTOR = "recorder_is_the_executor"
 
 REFUSALS: frozenset[str] = frozenset(
     {
@@ -220,6 +224,10 @@ REFUSALS: frozenset[str] = frozenset(
         STATUS_UNKNOWN,
         AGENT_DUPLICATE,
         STOPPED_AGENT_MOVED_SILENTLY,
+        PROPOSER_IS_THE_APPLIER,
+        PROPOSER_NOT_RECORDED,
+        RECORD_CHAIN_BROKEN,
+        RECORDER_IS_THE_EXECUTOR,
     }
 )
 
@@ -429,6 +437,22 @@ class ActionRecord:
     at: str
     outcome: str
     code: str = ""
+    previous: str = ""
+    digest: str = ""
+
+
+_RECORD_FIELDS = ("role", "agent_id", "step", "input_hash", "output_hash", "at", "outcome", "code", "previous")
+
+
+def record_digest(record: "ActionRecord") -> str:
+    """The digest of one entry: its own fields and the digest of the entry before it."""
+
+    body = json.dumps(
+        {name: getattr(record, name) for name in _RECORD_FIELDS},
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
 _NUMBER = re.compile(r"(?<![A-Za-z0-9_.])\d[\d,]*(?:\.\d+)?%?")
@@ -472,6 +496,7 @@ class Gate:
         )
         self._facts: dict[str, set[str]] = {}
         self._issued: set[str] = set()
+        self._proposers: dict[str, str] = {}
         self._records: list[ActionRecord] = []
         self._clock = clock or (lambda: datetime.now(timezone.utc))
 
@@ -522,9 +547,32 @@ class Gate:
             at=self._now(),
             outcome=outcome,
             code=code,
+            previous=self._records[-1].digest if self._records else "",
+        )
+        record = ActionRecord(
+            **{name: getattr(record, name) for name in _RECORD_FIELDS},
+            digest=record_digest(record),
         )
         self._records.append(record)
         return record
+
+    def verify_record(self) -> int:
+        """Walk the chain. An edited entry shows as a break, not as a refusal nobody reaches."""
+
+        previous = ""
+        for index, record in enumerate(self._records):
+            if record.previous != previous:
+                raise RosterRefusal(
+                    RECORD_CHAIN_BROKEN,
+                    f"record {index}: the entry does not link to the digest before it",
+                )
+            if record.digest != record_digest(record):
+                raise RosterRefusal(
+                    RECORD_CHAIN_BROKEN,
+                    f"record {index}: the entry's contents do not match its digest",
+                )
+            previous = record.digest
+        return len(self._records)
 
     # -- entering ----------------------------------------------------------
 
@@ -744,6 +792,28 @@ class Gate:
                     APPLY_WITHOUT_BOUND_VERIFICATION,
                     "an apply needs a SUPPORTED verification bound to the proposal's identity",
                 )
+            # An independent verifier protects against a wrong proposal, not
+            # against a biased application: the real risk is that whoever
+            # proposed is whoever executes their own proposal. The applier must
+            # be a different agent from the proposer of that same proposal. An
+            # agent may be an executor and a proposer; it may not apply itself.
+            applier_id = agent_id or stamp.agent_id
+            proposer_id = self._proposers.get(output.proposal_identity)
+            if proposer_id is None:
+                raise refuse(
+                    PROPOSER_NOT_RECORDED,
+                    f"no stamped proposal {output.proposal_identity!r} is on this record, "
+                    "so a different proposer cannot be shown",
+                )
+            if proposer_id == applier_id:
+                raise refuse(
+                    PROPOSER_IS_THE_APPLIER,
+                    f"agent {applier_id!r} proposed and is now applying "
+                    f"{output.proposal_identity!r}; the applier must be another agent",
+                )
+
+        if output.kind == "proposal" and output.proposal_identity:
+            self._proposers[output.proposal_identity] = agent_id or stamp.agent_id
 
         stamped = Stamped(output=output, output_hash=output.hash(), stamp=stamp)
         self._record(
@@ -866,6 +936,7 @@ class AgentCard:
     role: str | None = None
     status: str = ACTIVE
     acknowledged_by: str = ""
+    also: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -885,12 +956,49 @@ class Distribution:
     def stopped(self) -> tuple[AgentCard, ...]:
         return tuple(card for card in self.cards if card.status == STOPPED_WITH_OPEN_WORK)
 
+    def held(self, role_key: str) -> tuple[str, ...]:
+        """The agents that hold a role, whether as their own or as an extra."""
+
+        holders = []
+        for card in self.cards:
+            if card.role == role_key or role_key in card.also:
+                holders.append(card.id)
+        return tuple(holders)
+
+    def owners(self) -> dict[str, str]:
+        """The first holder of each role, or "" where the role has no owner yet."""
+
+        return {key: (self.held(key)[0] if self.held(key) else "") for key in ROLE_KEYS}
+
     def counts(self) -> dict[str, int]:
         counts = {"agents": len(self.cards), "unassigned": len(self.unassigned())}
         counts["stopped_with_open_work"] = len(self.stopped())
         for key, ids in self.by_role().items():
             counts[key] = len(ids)
         return counts
+
+
+#: What is still missing before the roster can be called live. These are named
+#: states rather than refusals: the roster is not live yet, and saying which
+#: condition is unmet is more useful than refusing to build it.
+LIVE_CONDITIONS: dict[str, str] = {
+    "incident_recorder_unowned": "the incident recorder must be owned by an existing agent "
+    "before the roster goes live, and the gate's automatic record is not an owner",
+    "narrative_writer_unowned_provider_decision": "the narrative writer waits for the model "
+    "provider decision, and that wait is correct rather than a gap to close",
+}
+
+
+def ready_for_live(distribution: Distribution) -> tuple[str, ...]:
+    """The named conditions that are not met yet. Empty means the roster can go live."""
+
+    owners = distribution.owners()
+    unmet = []
+    if not owners.get("incident_recorder"):
+        unmet.append("incident_recorder_unowned")
+    if not owners.get("narrative_writer"):
+        unmet.append("narrative_writer_unowned_provider_decision")
+    return tuple(unmet)
 
 
 def distribute(cards: Sequence[AgentCard]) -> Distribution:
@@ -909,6 +1017,16 @@ def distribute(cards: Sequence[AgentCard]) -> Distribution:
         seen.add(card.id)
         if card.status not in STATUSES:
             raise RosterRefusal(STATUS_UNKNOWN, f"agent {card.id!r} has status {card.status!r}")
+        for extra in card.also:
+            if extra not in _BY_KEY:
+                raise RosterRefusal(ROLE_UNKNOWN, f"agent {card.id!r} is given role {extra!r}")
+        roles_held = set(card.also) | ({card.role} if card.role else set())
+        if "incident_recorder" in roles_held and "executor" in roles_held:
+            raise RosterRefusal(
+                RECORDER_IS_THE_EXECUTOR,
+                f"agent {card.id!r} would record the incidents it causes: the incident "
+                "recorder may not be an executor",
+            )
         if card.role is not None:
             if card.role not in _BY_KEY:
                 raise RosterRefusal(ROLE_UNKNOWN, f"agent {card.id!r} is given role {card.role!r}")

@@ -415,6 +415,7 @@ def test_an_apply_needs_a_verification_bound_to_the_identity() -> None:
         gate.leave(stamp=stamp, role_key="applier", output=other)
     assert refused.value.code == roster.APPLY_WITHOUT_BOUND_VERIFICATION
 
+    _proposal(gate, identity="proposal-1", agent_id="agent-proposer")
     bound = roster.Output(
         kind="result",
         text="applied",
@@ -427,6 +428,44 @@ def test_an_apply_needs_a_verification_bound_to_the_identity() -> None:
 # --------------------------------------------------------------------------
 # No agent talks outside without the stamp, and there is no second road
 # --------------------------------------------------------------------------
+
+
+def _proposal(gate: roster.Gate, *, identity: str = "p1", agent_id: str = "agent-proposer") -> roster.Stamped:
+    stamp = gate.enter(
+        role_key="remediation_proposer",
+        permission=_permission("remediation_proposer"),
+        scope=_scope(),
+        step="1",
+        policy_sentence="read the tree, change nothing",
+        input_identity="input-proposal",
+        agent_id=agent_id,
+    )
+    output = roster.Output(
+        kind="proposal",
+        text="proposal",
+        proposal_identity=identity,
+        replacement_kind=render_mod.REDACT_PLACEHOLDER,
+    )
+    return gate.leave(stamp=stamp, role_key="remediation_proposer", output=output, agent_id=agent_id)
+
+
+def _apply(gate: roster.Gate, *, identity: str = "p1", agent_id: str = "agent-applier") -> roster.Stamped:
+    stamp = gate.enter(
+        role_key="applier",
+        permission=_permission("applier"),
+        scope=_scope(),
+        step="1",
+        policy_sentence="read the tree, change nothing",
+        input_identity="input-apply",
+        agent_id=agent_id,
+    )
+    output = roster.Output(
+        kind="result",
+        text="applied",
+        proposal_identity=identity,
+        verification=roster.Verification(proposal_identity=identity, verdict=roster.SUPPORTED),
+    )
+    return gate.leave(stamp=stamp, role_key="applier", output=output, agent_id=agent_id)
 
 
 def _narrative(gate: roster.Gate, *, external: bool = True) -> roster.Stamped:
@@ -753,7 +792,27 @@ FIXTURES = {
     roster.AGENT_DUPLICATE: lambda: roster.distribute([roster.AgentCard("a"), roster.AgentCard("a")]),
     roster.STOPPED_AGENT_MOVED_SILENTLY: lambda: roster.distribute(
         [roster.AgentCard("a", "executor", roster.STOPPED_WITH_OPEN_WORK)]),
+    roster.PROPOSER_IS_THE_APPLIER: lambda: _self_apply(),
+    roster.PROPOSER_NOT_RECORDED: lambda: _apply(_gate(), identity="never-proposed"),
+    roster.RECORD_CHAIN_BROKEN: lambda: _broken_chain(),
+    roster.RECORDER_IS_THE_EXECUTOR: lambda: roster.distribute(
+        [roster.AgentCard("a", role="executor", also=("incident_recorder",))]),
 }
+
+
+def _self_apply():
+    gate = _gate()
+    _proposal(gate, identity="p1", agent_id="agent-1")
+    return _apply(gate, identity="p1", agent_id="agent-1")
+
+
+def _broken_chain():
+    import dataclasses
+
+    gate = _gate()
+    _narrative(gate)
+    gate._records[1] = dataclasses.replace(gate._records[1], outcome="published")
+    return gate.verify_record()
 
 
 def test_every_refusal_in_the_closed_set_is_raised_by_a_fixture() -> None:
@@ -793,3 +852,72 @@ def test_the_roster_imports_no_agent_framework_and_no_telemetry() -> None:
         assert root in {"__future__", "hashlib", "json", "re", "dataclasses", "datetime", "typing", "blackbox"}
     assert "open(" not in source, "the roster opened a file; it writes nothing"
     assert "maybeSetOtelProviders" not in source
+
+
+# --------------------------------------------------------------------------
+# The proposer and the applier are two agents, and the record is a chain
+# --------------------------------------------------------------------------
+
+
+def test_an_applier_cannot_apply_its_own_proposal() -> None:
+    """A verifier protects against a wrong proposal, not against a biased application."""
+
+    gate = _gate()
+    _proposal(gate, identity="p1", agent_id="agent-1")
+    with pytest.raises(roster.RosterRefusal) as refused:
+        _apply(gate, identity="p1", agent_id="agent-1")
+    assert refused.value.code == roster.PROPOSER_IS_THE_APPLIER
+
+
+def test_an_executor_may_propose_and_another_agent_applies() -> None:
+    gate = _gate()
+    _proposal(gate, identity="p1", agent_id="agent-1")
+    assert _apply(gate, identity="p1", agent_id="agent-2").output_hash
+    assert gate.verify_record() == len(gate.records)
+
+
+def test_an_apply_for_a_proposal_the_gate_never_stamped_is_refused() -> None:
+    gate = _gate()
+    with pytest.raises(roster.RosterRefusal) as refused:
+        _apply(gate, identity="p-unknown", agent_id="agent-2")
+    assert refused.value.code == roster.PROPOSER_NOT_RECORDED
+
+
+def test_the_record_is_a_hash_chain_and_an_edit_breaks_it() -> None:
+    import dataclasses
+
+    gate = _gate()
+    _narrative(gate)
+    assert gate.verify_record() == len(gate.records)
+    for index, record in enumerate(gate.records):
+        assert record.previous == (gate.records[index - 1].digest if index else "")
+
+    # A rewrite that reaches the store rather than the refusal: the chain is what notices.
+    gate._records[1] = dataclasses.replace(gate._records[1], outcome="published")
+    with pytest.raises(roster.RosterRefusal) as refused:
+        gate.verify_record()
+    assert refused.value.code == roster.RECORD_CHAIN_BROKEN
+    assert "1" in refused.value.detail, "the break names the entry it broke at"
+
+
+def test_the_recorder_cannot_be_the_executor_it_records() -> None:
+    with pytest.raises(roster.RosterRefusal) as refused:
+        roster.distribute([roster.AgentCard("agent-1", role="executor", also=("incident_recorder",))])
+    assert refused.value.code == roster.RECORDER_IS_THE_EXECUTOR
+
+
+def test_the_roster_is_not_live_until_the_recorder_is_owned() -> None:
+    empty = roster.distribute([roster.AgentCard("agent-1", role="executor")])
+    assert roster.ready_for_live(empty) == (
+        "incident_recorder_unowned",
+        "narrative_writer_unowned_provider_decision",
+    )
+    staffed = roster.distribute(
+        [
+            roster.AgentCard("agent-1", role="executor"),
+            roster.AgentCard("agent-2", role="incident_recorder"),
+            roster.AgentCard("agent-3", role="narrative_writer"),
+        ]
+    )
+    assert roster.ready_for_live(staffed) == ()
+    assert staffed.owners()["incident_recorder"] == "agent-2"
