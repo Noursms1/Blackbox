@@ -184,6 +184,7 @@ def analyse_project(
     go_texts: dict[str, str] = {}
     java_texts: dict[str, str] = {}
     php_texts: dict[str, str] = {}
+    csharp_texts: dict[str, str] = {}
     # Every analysed text, kept only until the probability view has read it, so
     # a statement that spans lines is joined in the language it was written in
     # rather than in VB6 only. Released below: it is the whole source tree.
@@ -399,6 +400,8 @@ def analyse_project(
                 java_texts[relative] = text
             elif record.language == "PHP":
                 php_texts[relative] = text
+            elif record.language == "C#":
+                csharp_texts[relative] = text
             analysed_texts[relative] = text
             text_languages[relative] = record.language
 
@@ -594,7 +597,7 @@ def analyse_project(
     # which file, the call layer says which function calls which. Neither is
     # derived from the other, and neither replaces the other in the report.
     call_graph = build_call_graph(
-        python_texts, ruby_texts, go_texts, go_modules, java_texts, php_texts
+        python_texts, ruby_texts, go_texts, go_modules, java_texts, php_texts, csharp_texts
     )
     # The data files of the tree and the keys the code reads from them, built
     # from the same text every other analyser read, before the tree is released.

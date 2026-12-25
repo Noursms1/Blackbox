@@ -1,4 +1,4 @@
-"""Measure the Ruby call layer on a real tree, and say what it measured.
+"""Measure a call layer on a real tree, and say what it measured.
 
 The corpus description is computed from the files that were read, not written by
 hand: a report that names directories it did not select is worse than no report.
@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from blackbox.callgraph import build_call_graph  # noqa: E402
 
 
-EXTENSIONS = {"ruby": "*.rb", "go": "*.go"}
+EXTENSIONS = {"ruby": "*.rb", "go": "*.go", "csharp": "*.cs"}
 
 
 def _read(root: Path, language: str) -> dict[str, str]:
@@ -36,7 +36,9 @@ def _read(root: Path, language: str) -> dict[str, str]:
 
 def measure(root: Path, language: str = "ruby") -> dict:
     texts = _read(root, language)
-    if language == "go":
+    if language == "csharp":
+        graph = build_call_graph({}, csharp_texts=texts)
+    elif language == "go":
         from blackbox.callgraph_go import parse_go_mod
 
         modules = []

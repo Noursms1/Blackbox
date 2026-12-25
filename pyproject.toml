@@ -20,6 +20,7 @@ dependencies = [
     "tree-sitter-ruby==0.23.1",
     "tree-sitter-go==0.25.0",
     "tree-sitter-php==0.24.1",
+    "tree-sitter-c-sharp==0.25.1",
     # YAML is read by a parser, not by a line scan: an anchor, a merge key and a
     # second document are keys the scan cannot see. `blackbox.datafiles` names
     # the parser in its answer, and falls back to the scan only when PyYAML is

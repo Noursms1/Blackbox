@@ -22,7 +22,7 @@ them.
   (`blackbox/rules/`); Python also has the taint analyzer.
 - Java has a tree-sitter parser for imports, classes, methods and three
   security findings.
-- Python, Ruby and Go have the call graph, each with its own resolver.
+- Python, Ruby, Go, Java, PHP and C# have the call graph, each with its own resolver.
 - 16 labels are discovery-only: read, identified, counted, and not analysed.
 
 ## Phase one: JavaScript and TypeScript are parsed
@@ -92,9 +92,39 @@ Measured on google/gson at `e44a74a`: 271 files, 5 unparsed, 3,893 definitions, 
 
 Measured on symfony/console at `eb4702f`: 403 files, none unparsed, 3,964 definitions, 24,767 call sites, 5,924 resolved edges (23.9%), and 18,843 refusals by reason (9,196 attribute_call, 5,601 unknown_name, 2,009 builtin, 1,376 constructor_unknown, 331 unknown_class, 282 dynamic_callee, 48 parent_call). The denominator is the call sites this layer records. The larger share than Java is not a better resolver: a PHP function call is written bare far more often than a Java call is, and a bare name in the caller's namespace is the shape this layer answers.
 
+**Landed: C#.** `blackbox/callgraph_csharp.py` reads definitions and call sites
+from the `tree-sitter-c-sharp` parse tree, and `blackbox/callgraph.py` names C#
+as a language the layer reads. C# needed its grammar declared, the way PHP did,
+so `tree-sitter-c-sharp` is a declared dependency rather than an unused one. It
+resolves five shapes: a bare `M()` and `this.M()` inside the type that declares
+it, `Type.M()` on a type this tree defines (named by the same namespace, a
+`using` namespace, or a `using` alias), `new Type()` when the tree declares a
+constructor, and `new Type().M()` where the receiver's type is written at the
+call site. Refusals: `attribute_call` (a receiver that is a variable, a field or
+a property), `unknown_class` (`Type.M()` where the type is not in this tree),
+`constructor_unknown`, `generic_call` (type arguments are not matched by arity),
+`base_call`, `local_binding` (a delegate held in a local or a parameter),
+`local_function`, `using_static`, `builtin` (`nameof` and the keywords beside
+it), `dynamic_callee`, `unknown_name`, `unparsed`.
+
+Measured on JamesNK/Newtonsoft.Json at `52fa3ae`: 951 files, none unparsed,
+8,389 definitions, 47,904 call sites, 12,959 resolved edges (27.05%), and 34,945
+refusals by reason (17,285 unknown_class, 12,571 attribute_call, 2,370
+generic_call, 1,015 constructor_unknown, 844 unknown_name, 358 builtin, 322
+base_call, 142 local_binding, 32 local_function, 6 dynamic_callee). Measured on
+App-vNext/Polly at `2f2627d`: 803 files, none unparsed, 4,904 definitions,
+34,562 call sites, 4,750 resolved (13.74%), and 29,812 refusals by reason. The
+denominator is the call sites this layer records, and the refusal count is
+stated beside every percentage for the same reason it is for the other
+languages. Two C# facts a reader should carry: a PascalCase receiver may be a
+type or a property, so a receiver that is a field, property or local of the
+caller is refused rather than resolved into the type of the same name; and an
+overload set is one node per name, which is what `definitions_redefined` counts.
+
 The order is decided and is not a proposal: Java, then PHP, then C#, then
 JavaScript and TypeScript, then C and C++. One branch per language, each
-landing on its own and each reversible on its own.
+landing on its own and each reversible on its own. Java, PHP and C# have
+landed.
 
 **What each language delivers.** Definitions and call sites read from a parse
 tree, a resolver with its own rules, and its own refusal reasons for every call

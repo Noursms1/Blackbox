@@ -93,6 +93,7 @@ def test_every_language_the_layer_reads_is_declared_with_its_parser():
         ("Go", "tree-sitter-go"),
         ("Java", "tree-sitter-java"),
         ("PHP", "tree-sitter-php"),
+        ("C#", "tree-sitter-c-sharp"),
     )
 
 
