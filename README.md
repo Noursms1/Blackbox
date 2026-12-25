@@ -378,6 +378,10 @@ line above names the layer; these name the steps that put it there.
 - 2026-12-26 - governance. `094a117`. the digest algorithm is required at the one place a decision is recorded, so a call site cannot forget it into a legacy-shaped row, and scripts/merge_gate.sh --push is the only thing that pushes - the gate first, the push only on a pass, tested with a fake git that must not be reached when the gate refuses
   Leaves open: rotation and the Windows ACL are still not built.
 
+- 2026-12-26 - doc. `e3e72aa`. docs/PUSH-ROUTE.md now records which credential each push used and which claim about it is unverified - the pre-00:20 wide entry, the sixteen commits from 2c8819d to 4509b35 on the narrow entry with the admin claim marked unverified, and no settings change at all
+  Leaves open: whether the narrow entry carries administration is another agent's claim
+  and is not yet pinned to a call and a response field.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
