@@ -65,11 +65,23 @@ row that supports it, or it is deleted.*
 
 State: **partial**. `G0-L01`'s text exists at the repository root and states the
 rights holder, the SPDX identifier, the permitted use, the client's rights, the
-copying and distribution limits and the commercial position. Two things keep the
-gate open and neither is a documentation gap that code can close: the owner and
-his legal review own whether that text is approved, and `G0-L02` has no inventory
-behind it, because no dependency-licence review has been run and its result
-committed.
+copying and distribution limits and the commercial position.
+
+`G0-L02` is **closed** at `d60a61c`. `THIRD_PARTY-NOTICES.md` names 55 distributions
+with the licence identifier each declares for itself, reproduces 57 licence texts
+with the sha256 of each as the test recomputes it, and records what four checks
+found about copied or vendored code, including the declaration of what those
+checks cannot establish. `tests/test_v158_third_party_notices.py` (10) fails when a
+declared dependency loses its row or a reproduced text stops hashing to what the
+notice records. Its limits are stated in the document and are not closed by it:
+`tomli` is imported by `blackbox/datafiles.py` and is not declared in
+`pyproject.toml`; `flask` is imported by a test fixture and its licence is not
+established; the two container base images and their OS packages are named without
+digests; and provenance is not proven, because a check finds licence text, not
+authorship.
+
+The gate stays open on one thing, and it is not a documentation gap that code can
+close: the owner and his legal review own whether the licence text is approved.
 
 The claims half of the gate is written: `docs/CLAIMS-VIEW.md` holds the view's
 rules and `docs/CAPABILITY-BASELINE.md` holds the rows the view reads. The view

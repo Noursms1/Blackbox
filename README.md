@@ -122,6 +122,16 @@ line above names the layer; these name the steps that put it there.
   unchanged; the inventory now names it, which is what the repository's guard asks.
 - `605348c` - `GATES.md`, the ten gates with their state, criteria, evidence and
   the sha that evidence sits at.
+- 2026-12-25 - Third-party notice. `d60a61c`. `THIRD_PARTY-NOTICES.md` names 55
+  distributions with the licence identifier each declares for itself, reproduces 57
+  licence texts with the sha256 of each, and records what a check of the tree found
+  about copied or vendored code; `tests/test_v158_third_party_notices.py` (10) fails
+  when a declared dependency loses its row, when a text no longer hashes to what the
+  notice records, or when the declaration about vendored code stops being true of the
+  tree. Leaves open: `tomli` is imported by `blackbox/datafiles.py` and is not declared;
+  `flask` is imported by a test fixture and its licence is not established; the two
+  container base images and their OS packages are named but not identified; and
+  provenance is not proven, because the checks find licence text, not authorship.
 
 ## Safety
 
