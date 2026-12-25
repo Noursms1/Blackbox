@@ -1,29 +1,29 @@
 {
   "target": "Noursms1/curated-arsenal",
-  "commit": "ee6df23fc3b6457bd307e928f35c016d0e662817",
-  "analysed_at": "2026-12-25T00:14:22Z",
-  "engine_commit": "43d6cdda972393e7da9e082c24d8be7bddeb9b91",
-  "run": "https://github.com/Noursms1/Blackbox/actions/runs/51692032559",
+  "commit": "863f631790315697586cf5eff4a11573ebdbe882",
+  "analysed_at": "2026-12-25T05:58:55Z",
+  "engine_commit": "3788f0aee96bed1e28c6ca2c3d4369017994394b",
+  "run": "https://github.com/Noursms1/Blackbox/actions/runs/51735572216",
   "status": "ok",
   "analysis_exit": "0",
   "compare_exit": "0",
   "engine_version": "0.8.6",
   "counts": {
-    "total_files": 1200,
+    "total_files": 1201,
     "legacy_files": 1,
-    "dependencies": 5166,
-    "symbols": 9357,
+    "dependencies": 5177,
+    "symbols": 9391,
     "compatibility_findings": 27,
     "risks": 27,
-    "graph_edges": 5175,
-    "evidence_items": 5166,
+    "graph_edges": 5186,
+    "evidence_items": 5177,
     "priority_items": 463,
-    "call_edges": 13462,
-    "unresolved_calls": 46068
+    "call_edges": 13500,
+    "unresolved_calls": 46144
   },
   "coverage": {
-    "files_analysed": 1152,
-    "files_total": 1200,
+    "files_analysed": 1153,
+    "files_total": 1201,
     "files_not_analysed": 48
   },
   "criteria": {
@@ -40,7 +40,7 @@
     "findings_after": 463,
     "added": 0,
     "removed": 0,
-    "changed": 2,
+    "changed": 0,
     "gate_passed": true,
     "gate_unexplained": 0
   }
