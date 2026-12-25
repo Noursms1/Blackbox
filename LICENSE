@@ -1,0 +1,160 @@
+PROPRIETARY NOTICE — BLACKBOX
+
+Project:   blackbox-engineering
+Product:   BLACKBOX — Legacy System Intelligence and Modernization Engineering Platform
+Copyright: (c) 2026 Nour Samir Mohamed El-Sayed Omar. All rights reserved.
+SPDX-License-Identifier: LicenseRef-Proprietary
+Notice version: 1.0, 25 December 2026
+Applies to: the contents of this repository as of the date above
+
+
+1. WHAT IS PROPRIETARY
+
+Everything in this repository that is not named in section 2 is proprietary to the
+owner: the BLACKBOX engine source, its command-line interface, its rules, schemas
+and adapters, the data files shipped inside the package, the tests, and the
+documentation.
+
+The project declares LicenseRef-Proprietary in pyproject.toml. This file is the text
+behind that identifier.
+
+The repository is publicly readable on its hosting service. Being publicly readable
+does not place any of this material in the public domain, and does not by itself
+grant a licence to use, copy, modify, or redistribute it.
+
+
+2. THIRD-PARTY COMPONENTS — NOT COVERED BY THIS NOTICE
+
+The components below are not owned by the project and are not covered by this
+notice. Each remains under its own licence. Where a third-party licence and this
+notice disagree about that component, the third-party licence governs it.
+
+Declared runtime dependencies, from pyproject.toml [project].dependencies:
+
+    tree-sitter 0.26.1
+    tree-sitter-java 0.23.5
+    tree-sitter-javascript 0.25.0
+    tree-sitter-typescript 0.23.2
+    tree-sitter-ruby 0.23.1
+    tree-sitter-go 0.25.0
+    PyYAML >= 6.0
+
+Declared optional dependencies, from pyproject.toml [project.optional-dependencies]:
+
+    dev:  pytest >= 8.0, cyclonedx-python-lib >= 11, jsonschema >= 4
+    sbom: cyclonedx-python-lib >= 11, jsonschema >= 4
+    mcp:  mcp >= 2
+    demo: fastapi 0.115.6, starlette < 0.42, uvicorn 0.34.0,
+          python-multipart 0.0.20, httpx >= 0.27
+
+The Python standard library is used under its own licence and is not covered by
+this notice.
+
+What this list is, and what it is not. It is the dependency set the project
+declares. It is not yet a complete third-party inventory: code copied or vendored
+into the repository has not been inventoried, and the licence text of each
+component is not reproduced here. Both belong to the third-party notice, which does
+not exist yet. Until it does, this section names the declared components and their
+scope, and claims nothing more.
+
+
+3. WHAT THIS NOTICE PERMITS
+
+3.1 Evaluation. You may read the contents of this repository, and you may run the
+software to evaluate it for your own purposes. This permission is for evaluation
+only. It does not extend to production use, to use in the delivery of a service to
+another party, or to use in the course of business operations.
+
+3.2 No other rights. No other right is granted. In particular, this notice does not
+permit you to copy the material except as needed to read it or run it under 3.1, to
+modify it, to create derivative works from it, or to incorporate any part of it into
+another work.
+
+3.3 No distribution. This notice does not permit redistribution, sublicensing,
+publication, hosting for third parties, or transfer of the material or of any copy
+of it, in whole or in part, in any form.
+
+3.4 Commercial use. Commercial use requires a written agreement with the owner.
+Nothing in this notice is an offer, sets a price, or grants a commercial right. An
+agreement may add to, narrow or replace the permissions in this section.
+
+3.5 No implied rights. No right is granted by implication, by estoppel, or by the
+purchase of anything from the owner.
+
+
+4. REPORTS AND OUTPUTS
+
+4.1 A report the software produces from a client's code belongs to the client, on
+the terms of the written agreement under which the work was done. Nothing in this
+notice takes or limits that ownership.
+
+4.2 The owner retains all rights in the software, its rules, schemas, templates and
+method, including any part of them reproduced inside a report.
+
+4.3 The owner claims no rights in a client's code.
+
+
+5. GOVERNMENT AND PUBLIC-SECTOR USE
+
+Government and public-sector use may carry additional conditions, which are set in
+the written agreement for that use and not in this notice. This notice makes no
+claim of sovereignty, certification, accreditation, approval or endorsement by any
+government or public body, and none should be inferred from it or from the
+software.
+
+
+6. WARRANTY
+
+The material is provided as it is, without warranty of any kind, express or implied,
+including any warranty of merchantability, fitness for a particular purpose, accuracy
+or non-infringement, to the maximum extent permitted by applicable law.
+
+
+7. LIABILITY
+
+To the maximum extent permitted by applicable law, the owner is not liable for any
+indirect, incidental, special, exemplary or consequential loss, or for loss of data,
+profit, revenue, business or goodwill, arising from or connected with the material
+or its use, whether in contract, tort or otherwise.
+
+
+8. TRADEMARKS
+
+The BLACKBOX name, the project name, and any associated names, logos and marks are
+not licensed by this notice. They may not be used in a way that suggests affiliation
+with, or endorsement by, the owner without written permission.
+
+
+9. PATENTS
+
+No patent licence is granted by this notice, express or implied.
+
+
+10. CONTRIBUTIONS
+
+Contributions are not accepted. Please do not send code, patches or documents with
+the intention that they be incorporated into this project. Anything sent without a
+written agreement covering it is not confidential, creates no obligation on the
+owner, and may be used or disclosed by the owner without compensation.
+
+
+11. GOVERNING LAW
+
+This notice and any dispute connected with it are governed by the laws of the Arab
+Republic of Egypt, and the courts of Cairo have exclusive jurisdiction.
+
+
+12. CONTACT
+
+Licensing questions: nsmsos30@gmail.com
+
+
+13. CHANGES TO THIS NOTICE
+
+This notice is versioned above. A later version replaces this one for the repository
+as it stands at that version. Sections 1 and 2 state ownership and the third-party
+boundary; they are expected to stay as they are, so that a change of terms does not
+rewrite the ownership statement.
+
+A complete third-party notice — every component, its licence text, and any code
+vendored into the repository — is a separate document and is still outstanding.

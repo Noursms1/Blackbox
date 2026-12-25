@@ -57,9 +57,18 @@ when a claim in it drifts beyond what is proven.
 ## Progress
 
 Each line is a step that landed, the commit that carries it, what it made
-measurable, and what it still does not measure. A line is not a claim that the
-step is finished.
+certain, and what it still leaves open. A line is not a claim that the step is
+finished.
 
+- 2026-12-25 - Licence. `e6b2e26`. The repository declares `LicenseRef-Proprietary`
+  in `pyproject.toml` and now carries the notice at the root that the declaration
+  points at, exactly as the owner approved it: evaluation-only permitted use,
+  reports from a client's code owned by the client while the software, rules,
+  schemas, templates and method stay with the owner, government conditions in the
+  agreement with no claim of sovereignty or certification, and Egypt with Cairo's
+  courts as the governing law. Leaves open: the complete third-party notice the
+  text refers to is a separate document and is still outstanding, so the file says
+  the list is declared rather than complete.
 - 2026-12-25 - C# call layer. `a8150b6`. The call layer reads C# through the
   `tree-sitter-c-sharp` parse tree and answers five call shapes, counting every
   call it cannot answer by its own reason. Measured on JamesNK/Newtonsoft.Json at
