@@ -176,6 +176,12 @@ line above names the layer; these name the steps that put it there.
   a merge that skips it is still possible, and the protection is that it is now one
   command rather than three remembered ones.
 
+- 2026-12-25 - Gate 4 slice two: Oracle PL/SQL. `090b8e8`. the PL/SQL call layer resolves 1,368 of 7,188 call sites (19.03 per cent) on alexandria-plsql-utils at ada4875 and 2,650 of 6,727 (39.39 per cent) on utPLSQL at 11b81f1, with both shares also printed excluding the 539 and 181 calls whose name the tree declares as a variable (24.07 and 41.08 per cent), every refusal counted by its reason, and the grammar pinned by version and hash behind blackbox/plsql_grammar.py, which is the only file in the tree that imports it
+  Leaves open: the share is over package files only, so the 46 SQL*Plus scripts in the
+  alexandria tree are a separate population and are not blended in (17 parse, 0 of 365
+  call sites resolve); the grammar is a fork of a 2022 original with one release
+  published 16 December, so owning it is undecided; and a parse is still not a compile.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
