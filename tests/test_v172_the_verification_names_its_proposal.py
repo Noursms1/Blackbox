@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from blackbox import governance, storage
+from blackbox import governance, linkdigest, storage
 from blackbox.repo.apply import ApplyError, apply_proposal
 from blackbox.repo.verify import VerifyError, verify_patch
 
@@ -70,7 +70,10 @@ def _seed(tmp_path: Path, *, patch_text: str | None = None, approve: bool = Fals
                 approved_by="Nour Omar",
                 requested_by="blackbox",
                 scope={"item_ids": [item_id]},
-                digest_alg="hmac-sha256",
+                # The generation that made this digest, not the bare family name: a new row
+                # that recorded the family would be indistinguishable from a pre-rotation one
+                # (see test_v179).
+                digest_alg=linkdigest.current_alg(),
             )
     finally:
         conn.close()
@@ -127,7 +130,7 @@ def test_the_verification_records_the_proposal_and_the_patch(tmp_path: Path, mon
     from blackbox import linkdigest
 
     assert row["patch_sha256"] == linkdigest.digest(patch_path.read_bytes())
-    assert row["digest_alg"] == linkdigest.ALG
+    assert row["digest_alg"] == linkdigest.current_alg(create=False)
     assert row["result"] == "fixed"
     assert res["proposal_id"] == proposal_id
     assert res["patch_sha256"] == row["patch_sha256"]
@@ -258,7 +261,7 @@ def test_a_verification_of_a_different_patch_is_its_own_refusal(tmp_path: Path, 
             base_sha=head,
             approved_by="Nour Omar",
             requested_by="blackbox",
-            digest_alg=linkdigest.ALG,
+            digest_alg=linkdigest.current_alg(),
         )
     finally:
         conn.close()
