@@ -16,7 +16,8 @@ The labels, and what each one claims:
 - ``gone``: the analyser looked, read the place whole, and did not find it;
 - ``changed``: it is in both, and a fact a reader acts on moved;
 - ``unverified``: it was there and is not now, and this comparison cannot say
-  why - the place was not read, was read in part, or the analysis is unstable;
+  why - the place was not read, was read in part, the analysis is unstable, or
+  the file's content is in the tree at a path the walk did not enter;
 - ``unchanged``: in both, nothing moved;
 - ``newly_visible``: it is here now, and the baseline could not have seen it -
   the file was not analysed, was read in part, or its language had no rule;
@@ -38,6 +39,7 @@ from typing import Any, Iterable, Mapping
 from blackbox.baseline import Baseline, BaselineItem
 from blackbox.fileoutcome import FileOutcome
 from blackbox.gaps import LIMIT_BY_MATURITY
+from blackbox.paths import PrunedDirectory, paths_with_content
 
 SCHEMA = "blackbox.delta.v1"
 
@@ -71,6 +73,8 @@ CAUSE_IDENTITY_REBASED = "identity_rebased"
 CAUSE_ANALYSIS_UNSTABLE = "analysis_unstable"
 CAUSE_EXCERPT_MISSING = "excerpt_missing"
 CAUSE_OUTSIDE_TREE = "outside_current_tree"
+CAUSE_CONTENT_ELSEWHERE = "content_present_elsewhere"
+CAUSE_CONTENT_UNREAD = "content_not_read"
 CAUSE_UNCHANGED = "unchanged"
 
 CAUSES: tuple[str, ...] = (
@@ -86,6 +90,8 @@ CAUSES: tuple[str, ...] = (
     CAUSE_ANALYSIS_UNSTABLE,
     CAUSE_EXCERPT_MISSING,
     CAUSE_OUTSIDE_TREE,
+    CAUSE_CONTENT_ELSEWHERE,
+    CAUSE_CONTENT_UNREAD,
     CAUSE_UNCHANGED,
 )
 
@@ -246,6 +252,39 @@ class _Comparison:
     def _refuse_entry(self, cause: str) -> None:
         self.refused[cause] = self.refused.get(cause, 0) + 1
 
+    def _content_elsewhere(self, item: BaselineItem) -> list[str]:
+        """Paths in this tree that hold the file's content and did not hold it before.
+
+        A file that is absent from the analysis is either gone or somewhere the
+        walk did not look. Its sha256 answers which, and only a path the baseline
+        did not already have the content at counts: a copy that was always there
+        says nothing about where this file went.
+        """
+
+        before = self.baseline.files.get(item.file)
+        digest = before.sha256 if before is not None else ""
+        if not digest:
+            return []
+        here = {path for path, outcome in self.current.files.items() if outcome.sha256 == digest}
+        pruned = self.current.pruned_directories()
+        root = self.current.root_path
+        if root is not None and pruned:
+            here.update(
+                paths_with_content(
+                    root,
+                    digest,
+                    size=before.size_bytes if before is not None else 0,
+                    pruned=[PrunedDirectory(entry["path"], entry["reason"]) for entry in pruned],
+                )
+            )
+        there = {path for path, outcome in self.baseline.files.items() if outcome.sha256 == digest}
+        return sorted(path for path in here if path not in there)
+
+    def _tree_covers_what_it_pruned(self) -> bool:
+        """Whether this snapshot can say what is inside the directories it pruned."""
+
+        return not self.current.pruned_directories() or self.current.root_path is not None
+
     def _evidence(self, item: BaselineItem, other: BaselineItem | None = None) -> dict[str, Any]:
         baseline_file = self.baseline.files.get(item.file)
         current_file = self.current.files.get(item.file)
@@ -372,6 +411,37 @@ class _Comparison:
             )
         after_file = self.current.files.get(item.file)
         if after_file is None:
+            elsewhere = self._content_elsewhere(item)
+            if elsewhere:
+                self._refuse_entry(CAUSE_CONTENT_ELSEWHERE)
+                return Entry(
+                    shape=item.shape,
+                    label=UNVERIFIED,
+                    cause=CAUSE_CONTENT_ELSEWHERE,
+                    before=_item_row(item),
+                    evidence={**evidence, "content_at": elsewhere},
+                    basis=(
+                        f"the content of {item.file} is in this tree at "
+                        f"{', '.join(elsewhere)}, a path it was not at in the baseline, so "
+                        "the file was moved rather than removed, and the place it is now "
+                        "was not read"
+                    ),
+                )
+            if not self._tree_covers_what_it_pruned():
+                self._refuse_entry(CAUSE_CONTENT_UNREAD)
+                return Entry(
+                    shape=item.shape,
+                    label=UNVERIFIED,
+                    cause=CAUSE_CONTENT_UNREAD,
+                    before=_item_row(item),
+                    evidence={**evidence, "pruned": self.current.pruned_directories()},
+                    basis=(
+                        f"{item.file} is not in this analysis, and this snapshot cannot say "
+                        "what is inside the directories its walk did not enter, so the file "
+                        "may be in one of them: a removal is not a claim this comparison "
+                        "can make"
+                    ),
+                )
             if not _has_ancestor(item.file, self.current.paths()):
                 self._refuse_entry(CAUSE_OUTSIDE_TREE)
                 return Entry(
@@ -407,8 +477,9 @@ class _Comparison:
                 before=_item_row(item),
                 evidence=evidence,
                 basis=(
-                    f"{item.file} is no longer in the tree, and the directory above it "
-                    "still is, so the file was removed"
+                    f"{item.file} is no longer in the tree: the directory above it is still "
+                    "there, and no file in the tree carries its content, so the file was "
+                    "removed"
                 ),
             )
         if self.identical_inputs:
