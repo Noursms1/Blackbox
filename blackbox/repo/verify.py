@@ -159,7 +159,7 @@ def _record(
     exit_code: int,
     summary: str,
     details: dict[str, Any],
-) -> None:
+) -> int:
     conn.execute(
         """
         INSERT INTO verifications(project_id, item_id, proposal_id, patch_sha256, scan_id_before, scan_id_after, created_at, result, exit_code, summary, details_json, actor)
@@ -180,6 +180,7 @@ def _record(
         ),
     )
     conn.commit()
+    return int(conn.execute("SELECT last_insert_rowid()").fetchone()[0])
 
 
 def verify_patch(
@@ -298,7 +299,7 @@ def verify_patch(
                 "source_kind_before": before.source_kind,
                 "source_kind_after": after.source_kind if after is not None else "",
             }
-            _record(
+            verification_id = _record(
                 conn,
                 project_id=int(project["id"]),
                 item_id=against_item_id,
@@ -313,6 +314,7 @@ def verify_patch(
                 "result": result,
                 "refusal": refusal,
                 "exit_code": exit_code,
+                "verification_id": verification_id,
                 "new_findings": [],
                 "removed_findings": [],
                 "baseline_before": before.id,
@@ -345,7 +347,7 @@ def verify_patch(
         }
         if refusal is not None:
             details["refusal"] = refusal
-        _record(
+        verification_id = _record(
             conn,
             project_id=int(project["id"]),
             item_id=against_item_id,
@@ -363,6 +365,7 @@ def verify_patch(
             "exit_code": exit_code,
             "proposal_id": proposal_id,
             "patch_sha256": patch_sha256,
+            "verification_id": verification_id,
             "new_findings": new_findings,
             "removed_findings": removed_findings,
             "baseline_before": before.id,

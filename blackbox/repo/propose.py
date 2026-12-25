@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from blackbox import storage
+from blackbox.repo import render as render_mod
 from blackbox.repo.sandbox import _parse_patch_paths
 from blackbox.repo.workspace import (
     read_meta,
@@ -65,6 +66,17 @@ def _sanitize_replacement(line: str) -> str:
         left = line.split(":", 1)[0]
         return left + ": <REDACTED_SECRET>"
     return "<REDACTED_SECRET>"
+
+
+def _with_replacement(line: str, rendered: str) -> str:
+    """Keep everything up to and including the separator, put the rendered value after it."""
+
+    for separator in ("=", ":"):
+        if separator in line:
+            head, tail = line.split(separator, 1)
+            spacing = " " if tail.startswith(" ") else ""
+            return head + separator + spacing + rendered
+    return rendered
 
 
 def _make_patch(rel_path: str, original: str, updated: str) -> str:
@@ -298,7 +310,9 @@ def propose_fix(
         if int(item["project_id"]) != int(project["id"]):
             raise ProposeError("Ledger item does not belong to this project", exit_code=2)
 
-        file_row = conn.execute("SELECT path FROM files WHERE id = ?", (int(item["file_id"]),)).fetchone()
+        file_row = conn.execute(
+            "SELECT path, language FROM files WHERE id = ?", (int(item["file_id"]),)
+        ).fetchone()
         if file_row is None:
             raise ProposeError("Ledger item file not found", exit_code=2)
         rel_path = str(file_row["path"])
@@ -317,9 +331,19 @@ def propose_fix(
         original = target.read_text(encoding="utf-8", errors="replace")
         lines = original.splitlines()
         line_no = int(item["last_line"]) if item["last_line"] is not None else None
+        language = str(file_row["language"] or "") or "Environment File"
         updated_lines = list(lines)
         if line_no and 1 <= line_no <= len(updated_lines):
-            updated_lines[line_no - 1] = _sanitize_replacement(updated_lines[line_no - 1])
+            # The replacement is a kind from a closed enum, rendered only where a fixture
+            # has shown the edit still parses. A cell that is not proved is a refusal: a
+            # repair that breaks the file is a second kind of damage.
+            target_line = updated_lines[line_no - 1]
+            context = render_mod.context_of(target_line)
+            try:
+                rendered = render_mod.render(language, context, render_mod.REDACT_PLACEHOLDER)
+            except render_mod.ReplacementNotExpressible as refused:
+                raise ProposeError(str(refused), exit_code=2) from refused
+            updated_lines[line_no - 1] = _with_replacement(target_line, rendered)
         else:
             # fallback: replace first non-empty line containing '=' or ':'
             replaced = False
@@ -364,8 +388,8 @@ def propose_fix(
 
         conn.execute(
             """
-            INSERT INTO proposals(project_id, item_id, scan_id, created_at, status, patch_path, patch_sha256, summary, risk_note, actor, evidence_json)
-            VALUES (?, ?, ?, ?, 'proposed', ?, ?, ?, ?, ?, ?)
+            INSERT INTO proposals(project_id, item_id, scan_id, created_at, status, patch_path, patch_sha256, summary, risk_note, actor, evidence_json, renderer_version)
+            VALUES (?, ?, ?, ?, 'proposed', ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 int(project["id"]),
@@ -378,6 +402,7 @@ def propose_fix(
                 "Template-based proposal; verify in sandbox before any apply.",
                 "local-user",
                 json.dumps(evidence, sort_keys=True, ensure_ascii=False),
+                render_mod.RENDERER_VERSION,
             ),
         )
         conn.commit()

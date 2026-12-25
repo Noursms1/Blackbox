@@ -420,6 +420,19 @@ MIGRATIONS: list[tuple[int, str]] = [
         ALTER TABLE verifications ADD COLUMN patch_sha256 TEXT NOT NULL DEFAULT '';
         """,
     ),
+    (
+        11,
+        """
+        -- Which renderer wrote a proposal's replacement. A rendering is part of a
+        -- proposal's identity: a proposal written by a renderer that put a bare token into
+        -- a language where that is a syntax error is not applicable, and the empty default
+        -- is how such a row is recognised - it was written before the version was
+        -- recorded, so it was written by a renderer this build does not trust. Additive;
+        -- no existing row changes meaning, and an apply reads the column rather than
+        -- guessing from a date.
+        ALTER TABLE proposals ADD COLUMN renderer_version TEXT NOT NULL DEFAULT '';
+        """,
+    ),
 ]
 
 

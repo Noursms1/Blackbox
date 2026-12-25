@@ -6,6 +6,7 @@ import subprocess
 from pathlib import Path
 
 from blackbox import storage
+from blackbox.repo.render import RENDERER_VERSION
 
 
 def git(args: list[str], cwd: Path, env: dict | None = None) -> str:
@@ -132,10 +133,10 @@ def insert_proposal(conn, *, project_id: int, item_id: int, patch_path: Path, pa
     sha = sha256_text(patch_text)
     cur = conn.execute(
         """
-        INSERT INTO proposals(project_id, item_id, scan_id, created_at, status, patch_path, patch_sha256, summary, risk_note, actor)
-        VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO proposals(project_id, item_id, scan_id, created_at, status, patch_path, patch_sha256, summary, risk_note, actor, renderer_version)
+        VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
-        (project_id, item_id, "2026-01-01T00:00:00Z", status, str(patch_path), sha, "test proposal", "test", "tester"),
+        (project_id, item_id, "2026-01-01T00:00:00Z", status, str(patch_path), sha, "test proposal", "test", "tester", RENDERER_VERSION),
     )
     conn.commit()
     return int(cur.lastrowid)

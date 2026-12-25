@@ -12,6 +12,7 @@ from blackbox.redact import redact_text
 from blackbox.repo.gitrunner import GitError
 from blackbox.repo import gitrunner as _gitrunner
 from blackbox.repo.sandbox import SandboxError, _parse_patch_paths, _validate_patch_paths
+from blackbox.repo.render import RENDERER_VERSION
 from blackbox.repo.verify import verify_patch
 from blackbox.repo.workspace import make_readonly_best_effort, make_writable_best_effort, read_meta, resolve_home, validate_name, workspace_dir
 
@@ -117,21 +118,18 @@ def _validate_patch_for_apply(patch_path: Path, source_root: Path) -> str:
     return text
 
 
-def _get_latest_fixed_verification(conn, *, project_id: int, proposal_id: int, patch_sha256: str) -> dict[str, Any] | None:
-    # The row must name the proposal and carry the patch digest. A row whose digest is
-    # empty was written before migration 10, which added the column: it counts only while
-    # the proposal it names still carries the patch being applied, which the join checks.
-    row = conn.execute(
-        """
-        SELECT v.* FROM verifications v
-        JOIN proposals p ON p.id = v.proposal_id
-        WHERE v.project_id = ? AND v.proposal_id = ? AND p.patch_sha256 = ?
-          AND v.result = 'fixed' AND (v.patch_sha256 = '' OR v.patch_sha256 = ?)
-        ORDER BY v.id DESC LIMIT 1
-        """,
-        (project_id, proposal_id, patch_sha256, patch_sha256),
-    ).fetchone()
-    return dict(row) if row else None
+def _renderer_version() -> str:
+    return RENDERER_VERSION
+
+
+def _verifications_for(conn, *, project_id: int, proposal_id: int) -> list[dict[str, Any]]:
+    """Every verification that names this proposal. Identity, not recency."""
+
+    rows = conn.execute(
+        "SELECT * FROM verifications WHERE project_id = ? AND proposal_id = ? ORDER BY id",
+        (project_id, int(proposal_id)),
+    ).fetchall()
+    return [dict(row) for row in rows]
 
 
 def _get_latest_verification_any(conn, *, project_id: int, proposal_id: int) -> dict[str, Any] | None:
@@ -191,6 +189,24 @@ def apply_proposal(
         if actual_sha != expected_sha:
             raise ApplyError("Patch SHA-256 mismatch (patch file changed)", exit_code=2)
 
+        # A rendering is part of a proposal's identity. A proposal written before the
+        # renderer was versioned may carry a replacement that breaks the file, so it is not
+        # applicable - not silently, and not "after the fix it is fine".
+        written_by = str(proposal["renderer_version"] or "") if "renderer_version" in proposal.keys() else ""
+        if not written_by or written_by != _renderer_version():
+            item_row = conn.execute(
+                "SELECT reason_code FROM update_items WHERE id = ?", (int(proposal["item_id"]),)
+            ).fetchone()
+            if item_row is not None and str(item_row["reason_code"]) == "SEC-SECRET":
+                raise ApplyError(
+                    f"proposal_predates_the_renderer: proposal {int(proposal['id'])} was"
+                    f" written by renderer {written_by or 'unrecorded'} and this build writes"
+                    f" {_renderer_version()}. A secret proposal from an older renderer may"
+                    " carry a replacement that breaks the file, so it is not applicable:"
+                    " propose it again",
+                    exit_code=2,
+                )
+
         _validate_patch_for_apply(patch_path, source_root)
         _ensure_git_repo(source_root)
         _ensure_clean(source_root, home=home)
@@ -232,12 +248,14 @@ def apply_proposal(
             raise ApplyError("Proposal is already applied", exit_code=2)
 
         # verification gate: must have existing fixed verification matching proposal/patch
-        latest_any = _get_latest_verification_any(conn, project_id=int(project["id"]), proposal_id=int(proposal["id"]))
-        if latest_any is None:
-            # Three facts, three refusals. "Nothing was verified", "something was verified
-            # but cannot be attributed to this proposal" and "this proposal was verified,
-            # but against a different patch" are not the same thing, and one sentence for
-            # all of them is how a caller who had just run verify was told to run verify.
+        # Selection is by identity - this proposal and this patch digest - and never by
+        # recency. "The latest row" is not authority: a later row about a different patch
+        # says nothing about this one, and two rows about the same patch that disagree are
+        # a contradiction, not a race to be won by whichever was written last.
+        proposal_rows = _verifications_for(
+            conn, project_id=int(project["id"]), proposal_id=int(proposal["id"])
+        )
+        if not proposal_rows:
             unlinked = conn.execute(
                 "SELECT id, result, proposal_id FROM verifications"
                 " WHERE project_id = ? AND item_id = ?"
@@ -270,33 +288,53 @@ def apply_proposal(
                 exit_code=2,
             )
 
-        # A row names this proposal: does it name this patch?
-        if str(latest_any["patch_sha256"] or "") not in {"", actual_sha}:
+        for_this_patch = [
+            row
+            for row in proposal_rows
+            if str(row["patch_sha256"] or "") in {"", actual_sha}
+        ]
+        if not for_this_patch:
+            recorded = ", ".join(
+                sorted({str(row["patch_sha256"] or "unrecorded")[:12] for row in proposal_rows})
+            )
             raise ApplyError(
-                f"verification_patch_mismatch: the verification recorded for proposal"
-                f" {int(proposal['id'])} (verification {int(latest_any['id'])}) is of patch"
-                f" {str(latest_any['patch_sha256'])[:12]}, and this apply is of patch"
-                f" {actual_sha[:12]}. A verification of one patch is not evidence about"
-                " another; verify this patch against this proposal again",
+                f"verification_patch_mismatch: every verification of proposal"
+                f" {int(proposal['id'])} records a different patch ({recorded}) than the one"
+                f" being applied ({actual_sha[:12]}). A verification of one patch is not"
+                " evidence about another; verify this patch against this proposal again",
                 exit_code=2,
             )
 
-        latest_fixed = _get_latest_fixed_verification(conn, project_id=int(project["id"]), proposal_id=int(proposal["id"]), patch_sha256=actual_sha)
-        if latest_fixed is None or str(latest_any["result"]) != "fixed":
-            # refuse if latest is not fixed or no matching fixed
-            got = str(latest_any["result"])
+        results = sorted({str(row["result"]) for row in for_this_patch})
+        if results != ["fixed"]:
+            if "fixed" in results:
+                ids = ", ".join(
+                    f"{int(row['id'])}={row['result']}" for row in for_this_patch
+                )
+                raise ApplyError(
+                    f"verification_conflict: the verifications of proposal"
+                    f" {int(proposal['id'])} for patch {actual_sha[:12]} disagree ({ids}),"
+                    " and an apply needs one answer. Which is right is not something an"
+                    " apply may decide by recency",
+                    exit_code=2,
+                )
             detail = ""
-            if got == "refused":
+            refused_reasons = []
+            for row in for_this_patch:
+                if str(row["result"]) != "refused":
+                    continue
                 try:
-                    recorded = json.loads(latest_any["details_json"] or "{}").get("refusal") or {}
+                    recorded = json.loads(row["details_json"] or "{}").get("refusal") or {}
                 except ValueError:
                     recorded = {}
                 if recorded.get("reason"):
-                    detail = f" - refused: {recorded['reason']}"
+                    refused_reasons.append(str(recorded["reason"]))
+            if refused_reasons:
+                detail = f" - refused: {', '.join(sorted(set(refused_reasons)))}"
             raise ApplyError(
-                f"the latest verification of proposal {int(proposal['id'])} says {got}"
-                f"{detail}, and an apply needs a verification of patch {actual_sha[:12]}"
-                " that says fixed",
+                f"the verifications of proposal {int(proposal['id'])} for patch"
+                f" {actual_sha[:12]} say {', '.join(results)}{detail}, and an apply needs"
+                " fixed",
                 exit_code=2,
             )
 
@@ -320,12 +358,15 @@ def apply_proposal(
         if vres.get("result") != "fixed":
             raise ApplyError(f"Pre-apply verification not fixed (got {vres.get('result')})", exit_code=2)
 
-        # find fresh verification row id for linkage
-        fresh_v = conn.execute(
-            "SELECT id FROM verifications WHERE project_id=? AND proposal_id=? ORDER BY id DESC LIMIT 1",
-            (int(project["id"]), int(proposal["id"])),
-        ).fetchone()
-        verification_id = int(fresh_v["id"]) if fresh_v else int(latest_fixed["id"])
+        # The row the pre-apply verification just wrote, by the id it returned: not the
+        # newest row for the proposal, which is a different question.
+        verification_id = int(vres.get("verification_id") or 0)
+        if not verification_id:
+            raise ApplyError(
+                "the pre-apply verification did not report the row it wrote, so the applied"
+                " record cannot name the verification it used",
+                exit_code=5,
+            )
 
         source_hash_before = _hash_tree(source_root)
         conn.execute(
