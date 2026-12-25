@@ -201,6 +201,12 @@ line above names the layer; these name the steps that put it there.
   path and length is invisible - the moved-and-edited limit one step earlier; and the
   cause vocabulary is now enforced at the row rather than documented.
 
+- 2026-12-25 - Gate 1: the counts close, and a copy is an occurrence. `66a5584`. files_not_analysed plus the discovery-only bucket is the total the README publishes (758 + 51 = 809, 758 + 46 = 804), a finding at a second location of the same content carries occurrence_of, the summary states findings_distinct and finding_occurrences, and a baseline holds one item per content at its first location with items_at_a_second_location printed beside the count (1 item plus 2 second locations equals the 3 the old baseline held)
+  Leaves open: a baseline built from a report follows that report's occurrence_of, so a
+  report that never marked occurrences gives a baseline with one item per location
+  again; and the second location is a path, not a proof that the two files are the same
+  content rather than the same bytes.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
