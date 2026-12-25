@@ -36,8 +36,8 @@ and a human judge in its place, and sovereignty is not to be said before gate 7.
 
 | Gate | State | Evidence | What is missing |
 | --- | --- | --- | --- |
-| 0 — governance and claims | partial | `LICENSE` @ `e6b2e26`; `docs/CLAIMS-VIEW.md` @ `<sha-of-this-commit>`; `docs/CAPABILITY-BASELINE.md` @ `a8150b6` | `G0-L02` has no third-party inventory; no legal review of the notice's content; the claims view is written, not generated |
-| 1 — input contract and inventory | partial | `blackbox/input_manifest.py`, `tests/test_input_contract_matrix.py`, `docs/GATE1-ROLLUP.md`, `blackbox/gate1_rollup.py`, `tests/test_gate1_rollup.py` @ `<sha-of-this-commit>` | the numbers are on fixture trees, not a corpus; CI has not run on the merged tree; `G1-009` and `G1-010` are declared gaps, not implementations |
+| 0 — governance and claims | partial | `LICENSE` @ `e6b2e26`; `docs/CLAIMS-VIEW.md` @ `5612fe7`; `docs/CAPABILITY-BASELINE.md` @ `a8150b6` | `G0-L02` closed at `d60a61c` (`THIRD_PARTY-NOTICES.md`); what remains open is the legal review of the licence text and of the notice, and the claims view is written rather than generated |
+| 1 — input contract and inventory | partial | `blackbox/input_manifest.py`, `tests/test_input_contract_matrix.py`, `docs/GATE1-ROLLUP.md`, `blackbox/gate1_rollup.py`, `tests/test_gate1_rollup.py` @ `f5bdcb8`..`605348c` | the numbers are on fixture trees, not a corpus; CI has not run on the merged tree; `G1-009` and `G1-010` are declared gaps, not implementations |
 | 2 — evidence core | open | none | no row has a measurement, a tree and a commit |
 | 3 — language depth | open | none | no per-language resolution share measured before and after |
 | 4 — Egyptian market legacy | partial | C# slice only: `docs/EXIT-PROOF-CSHARP.md`, `blackbox/callgraph_csharp.py` @ `a8150b6` | nine of eleven slices have no exit proof; no discovery inventory of the target technologies |
