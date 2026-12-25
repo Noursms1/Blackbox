@@ -24,6 +24,8 @@ import argparse
 import re
 import subprocess
 import sys
+import tempfile
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,14 +35,44 @@ def _run(argv: list[str], **kwargs) -> subprocess.CompletedProcess:
     return subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, **kwargs)
 
 
+def _defined_test_functions() -> int:
+    """The number a reader can count with the same grep: `def test_` under tests/."""
+    return sum(
+        1
+        for path in (ROOT / "tests").rglob("*.py")
+        for line in path.read_text(encoding="utf-8", errors="replace").splitlines()
+        if re.match(r"^\s*def test_", line)
+    )
+
+
 def _suite() -> tuple[bool, str]:
+    """The suite, with the number a reader can count beside the number it collected.
+
+    "1,051 collected" is not reproducible from the tree by counting `def test_`,
+    because a parameterised test contributes one case per parameter set. So the run
+    reports both: the cases it collected, and the test functions defined under
+    `tests/`. The difference is the parameterisation, named rather than left for a
+    reader to wonder about.
+    """
+    report = Path(tempfile.mkdtemp()) / "junit.xml"
     completed = _run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
-                      "--tb=no", "tests/"])
-    tail = (completed.stdout or "").strip().splitlines()[-1:] or [""]
+                      "--tb=no", "--junitxml=%s" % report, "tests/"])
+    cases = None
+    try:
+        root = ET.parse(str(report)).getroot()
+        suites = [root] if root.tag == "testsuite" else list(root.iter("testsuite"))
+        cases = sum(int(s.get("tests", 0)) for s in suites)
+    except (OSError, ET.ParseError):
+        pass
+    defined = _defined_test_functions()
+    counted = ""
+    if cases is not None:
+        counted = (" (%d cases collected over %d test functions defined under tests/; "
+                   "the difference is parameterised cases)" % (cases, defined))
     if completed.returncode == 0:
-        return True, "suite: " + tail[0]
+        return True, "suite passed" + counted
     failures = [line for line in (completed.stdout or "").splitlines() if line.startswith("FAILED")]
-    return False, "suite failed: " + "; ".join(failures[:8])
+    return False, "suite failed: " + "; ".join(failures[:8]) + counted
 
 
 def _changelog() -> tuple[bool, str]:

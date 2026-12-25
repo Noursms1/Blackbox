@@ -121,12 +121,15 @@ after it carry the same field set for every item.
 | 9 | The three third-party gaps | not started | `README.md:142-147` states all three | tomli's declaration, flask's licence proof, the container images by hash |
 | 10 | One platform sentence in three places | not started, and blocked | the repository description is still "Security scanner with external repo workspace" (checked 25 December 2026, 21:07 UTC) | a write path to repository settings, and the sentence in the capability register |
 
-Six of the ten are done at `034cdfe`. Four are open, and none of them is waiting on a
-patch that exists: item 7 is the whole directory-mode contract, item 9 is three
-third-party gaps that need a decision or a proof rather than code, and item 10 needs a
-write path this agent does not have - the repository description is not something a
-commit can change. Item 4 is done as a named skip, and the skip is only honest while
-CI runs the interpreter that makes it run, which it does.
+Seven of the ten are done at `034cdfe` and three are open, counted from the table
+above rather than typed: `tests/test_v160_page_references.py` reads the ledger's state
+column and compares it with this sentence, so the two cannot disagree. None of the
+three is waiting on a patch that exists. Item 7 is the whole directory-mode contract;
+item 9 is three third-party gaps that need a decision or a proof rather than code; and
+item 10 needs a write path this agent does not have, because the repository
+description is not something a commit can change. Item 4 is done as a named skip, and
+the skip is only honest while CI runs the interpreter that makes it run, which it
+does.
 
 ## 3. Section one: the current foundation
 

@@ -156,3 +156,30 @@ def test_the_readme_gate_count_is_counted_from_the_gates_table():
         "the README says %s gates have no evidence and GATES.md's table has %d"
         % (said.group(1), len(without_evidence))
     )
+
+
+def test_the_programme_sentence_is_counted_from_its_ledger():
+    """The programme's own sentence is held to its own table, as GATES.md's is.
+
+    The document declares a typed number beside a countable table a defect, and then
+    carried one: it said six done and four open while its ledger showed seven and
+    three. The fix is not the number, it is this derivation - the sentence now says
+    what the table says, or this fails.
+    """
+    programme = (ROOT / "docs" / "PROGRAMME.md").read_text(encoding="utf-8")
+    start = programme.index("## 2. Where the tree stands")
+    ledger = programme[start:programme.index("\n## ", start + 1)]
+    rows = [line for line in ledger.splitlines() if re.match(r"^\| \d+ \|", line)]
+    assert len(rows) == 10, "the ledger is not ten rows: %d" % len(rows)
+    states = [cell.strip() for cell in (row.split("|")[3] for row in rows)]
+    done = [state for state in states if state == "done"]
+    open_items = [state for state in states if state != "done"]
+
+    said = re.search(r"(\w+) of the ten are done at `[0-9a-f]{7,40}` and (\w+) are open", programme)
+    assert said, "the programme no longer states the count this test holds"
+    words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+             "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+    assert words.get(said.group(1).lower()) == len(done), (
+        "the sentence says %s done and the ledger has %d" % (said.group(1), len(done)))
+    assert words.get(said.group(2).lower()) == len(open_items), (
+        "the sentence says %s open and the ledger has %d" % (said.group(2), len(open_items)))
