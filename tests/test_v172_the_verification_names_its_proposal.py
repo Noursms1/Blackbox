@@ -182,24 +182,78 @@ def test_an_unlinked_verification_is_a_different_refusal(tmp_path: Path, monkeyp
         apply_proposal(name="demo", proposal_id=proposal_id, yes=True, db=db)
 
     message = str(refused.value)
-    assert "verification_not_linked" in message, message
+    assert "verification_unlinked" in message, message
     assert str(unlinked_id) in message
-    assert "no verification of this proposal is recorded" not in message
+    # The message must say a verification exists that cannot be attributed to this
+    # proposal, not that nothing was verified.
+    assert "cannot be attributed" in message
+    assert "verification_missing" not in message
     assert "run repo verify first" not in message
 
 
-def test_a_fixture_verification_cannot_be_fixed() -> None:
-    """The helper that writes a row by hand refuses the one result that must be earned."""
+def test_a_seeded_state_cannot_be_fixed() -> None:
+    """The helper that seeds a state refuses the one result that must be earned."""
 
     import sqlite3
 
-    from tests.test_v08_helpers import insert_verification_fixture
+    from tests.test_v08_helpers import seed_verification_state
 
     conn = sqlite3.connect(":memory:")
     try:
         with pytest.raises(AssertionError):
-            insert_verification_fixture(
+            seed_verification_state(
                 conn, project_id=1, proposal_id=1, item_id=1, result="fixed"
             )
     finally:
         conn.close()
+
+
+def test_a_verification_of_a_different_patch_is_its_own_refusal(tmp_path: Path, monkeypatch) -> None:
+    """A row that names this proposal but not this patch is neither missing nor unlinked."""
+
+    home, db, src, project_id, item_id, proposal_id, patch_path = _seed(tmp_path, approve=True)
+    monkeypatch.setenv("BLACKBOX_HOME", str(home))
+
+    # The real path verifies patch A, so the row names the proposal and digest A.
+    first = verify_patch(name="demo", patch_path=patch_path, proposal_id=proposal_id, db=db)
+    assert first["result"] == "fixed", first
+
+    # The proposal moves to patch B without a new verification: the state under test.
+    second = tmp_path / "second.patch"
+    second.write_text(fixed_patch() + "\n", encoding="utf-8")
+    import subprocess
+
+    second_sha = hashlib.sha256(second.read_bytes()).hexdigest()
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=src, capture_output=True, text=True, check=True
+    ).stdout.strip()
+    conn = storage.open_db(db)
+    try:
+        conn.execute(
+            "UPDATE proposals SET patch_path = ?, patch_sha256 = ? WHERE id = ?",
+            (str(second), second_sha, proposal_id),
+        )
+        conn.commit()
+        # The new patch is approved, so the approval gate lets the apply through and the
+        # verification gate is the one that speaks.
+        governance.record(
+            conn,
+            project_id=project_id,
+            action="apply",
+            target_type="proposal",
+            target_id=proposal_id,
+            patch_sha256=second_sha,
+            base_sha=head,
+            approved_by="Nour Omar",
+            requested_by="blackbox",
+        )
+    finally:
+        conn.close()
+
+    with pytest.raises(ApplyError) as refused:
+        apply_proposal(name="demo", proposal_id=proposal_id, yes=True, db=db)
+
+    message = str(refused.value)
+    assert "verification_patch_mismatch" in message, message
+    assert "verification_missing" not in message
+    assert "verification_unlinked" not in message

@@ -141,14 +141,15 @@ def insert_proposal(conn, *, project_id: int, item_id: int, patch_path: Path, pa
     return int(cur.lastrowid)
 
 
-def insert_verification_fixture(conn, *, project_id: int, proposal_id: int | None, item_id: int, result: str) -> int:
-    """A verification row written by hand. Fixture-only, and never for a `fixed` result.
+def seed_verification_state(conn, *, project_id: int, proposal_id: int | None, item_id: int, result: str) -> int:
+    """Seed a verification *state* a refusal test needs. Not a way to create a verification.
 
     The real writer is `blackbox.repo.verify.verify_patch`, which records the proposal it
     verified and the patch digest; `tests/test_v172_the_verification_names_its_proposal.py`
-    walks that path end to end. This helper exists only for the states a real run cannot be
-    made to produce cheaply - a `not_fixed` or `regressed` row on an otherwise ready
-    proposal - and it refuses `fixed` so that no test can pass on a hand-written fix.
+    walks that path end to end, and every test that starts from a ready apply gets its row
+    from there. What is left here is a refusal state - `not_fixed` or `regressed` on an
+    otherwise ready proposal - which the real path cannot be made to produce without a
+    contrived patch. It refuses `fixed`, so no test can pass on a hand-written fix.
     """
 
     if result == "fixed":

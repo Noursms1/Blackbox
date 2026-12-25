@@ -16,7 +16,7 @@ from tests.test_v08_helpers import (
     git,
     init_git_repo,
     insert_proposal,
-    insert_verification_fixture,
+    seed_verification_state,
     patch_touching_dotgit,
     patch_touching_gitattributes,
     patch_touching_gitignore,
@@ -151,7 +151,7 @@ def test_apply_refuses_not_fixed_verification(tmp_path: Path, monkeypatch) -> No
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     conn = storage.open_db(ctx["db"])
     try:
-        insert_verification_fixture(conn, project_id=ctx["project_id"], proposal_id=ctx["proposal_id"], item_id=ctx["item_id"], result="not_fixed")
+        seed_verification_state(conn, project_id=ctx["project_id"], proposal_id=ctx["proposal_id"], item_id=ctx["item_id"], result="not_fixed")
     finally:
         conn.close()
     # latest is not_fixed
@@ -166,7 +166,7 @@ def test_apply_refuses_regressed_verification(tmp_path: Path, monkeypatch) -> No
     conn = storage.open_db(ctx["db"])
     try:
         # mark latest as regressed
-        insert_verification_fixture(conn, project_id=ctx["project_id"], proposal_id=ctx["proposal_id"], item_id=ctx["item_id"], result="regressed")
+        seed_verification_state(conn, project_id=ctx["project_id"], proposal_id=ctx["proposal_id"], item_id=ctx["item_id"], result="regressed")
     finally:
         conn.close()
     with pytest.raises(ApplyError) as e:

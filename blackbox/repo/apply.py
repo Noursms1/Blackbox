@@ -234,10 +234,10 @@ def apply_proposal(
         # verification gate: must have existing fixed verification matching proposal/patch
         latest_any = _get_latest_verification_any(conn, project_id=int(project["id"]), proposal_id=int(proposal["id"]))
         if latest_any is None:
-            # Two different facts, two different refusals. "Nothing was verified" and "a
-            # verification of this item exists but does not name this proposal" are not the
-            # same thing, and one message for both is how a caller who had just run verify
-            # was told to run verify.
+            # Three facts, three refusals. "Nothing was verified", "something was verified
+            # but cannot be attributed to this proposal" and "this proposal was verified,
+            # but against a different patch" are not the same thing, and one sentence for
+            # all of them is how a caller who had just run verify was told to run verify.
             unlinked = conn.execute(
                 "SELECT id, result, proposal_id FROM verifications"
                 " WHERE project_id = ? AND item_id = ?"
@@ -252,22 +252,35 @@ def apply_proposal(
                     else f"proposal {int(unlinked['proposal_id'])}"
                 )
                 raise ApplyError(
-                    f"verification_not_linked: verification {int(unlinked['id'])} exists for"
-                    f" this item and says {unlinked['result']!r}, but it names {owner} rather"
-                    f" than proposal {int(proposal['id'])}. A verification of one proposal is"
-                    " not evidence about another; record one that names this proposal with"
+                    f"verification_unlinked: a verification of this item exists"
+                    f" (verification {int(unlinked['id'])}, result {unlinked['result']!r}) but"
+                    f" it names {owner}, so it cannot be attributed to proposal"
+                    f" {int(proposal['id'])}. A verification of one proposal is not evidence"
+                    " about another; record one that names this proposal with"
                     f" `blackbox repo verify --name {name} --proposal {int(proposal['id'])}"
                     " --patch <the proposal's patch>`",
                     exit_code=2,
                 )
             raise ApplyError(
-                f"no verification of this proposal is recorded: proposal {int(proposal['id'])}"
-                f" needs a verification row naming it and patch {actual_sha[:12]}, and there"
-                " is none. `blackbox repo verify --name"
-                f" {name} --proposal {int(proposal['id'])} --patch <the proposal's patch>`"
-                " writes one",
+                f"verification_missing: proposal {int(proposal['id'])} has no verification at"
+                f" all. An apply needs a verification row naming this proposal and patch"
+                f" {actual_sha[:12]}, and the table holds none for it."
+                f" `blackbox repo verify --name {name} --proposal {int(proposal['id'])}"
+                " --patch <the proposal's patch>` writes one",
                 exit_code=2,
             )
+
+        # A row names this proposal: does it name this patch?
+        if str(latest_any["patch_sha256"] or "") not in {"", actual_sha}:
+            raise ApplyError(
+                f"verification_patch_mismatch: the verification recorded for proposal"
+                f" {int(proposal['id'])} (verification {int(latest_any['id'])}) is of patch"
+                f" {str(latest_any['patch_sha256'])[:12]}, and this apply is of patch"
+                f" {actual_sha[:12]}. A verification of one patch is not evidence about"
+                " another; verify this patch against this proposal again",
+                exit_code=2,
+            )
+
         latest_fixed = _get_latest_fixed_verification(conn, project_id=int(project["id"]), proposal_id=int(proposal["id"]), patch_sha256=actual_sha)
         if latest_fixed is None or str(latest_any["result"]) != "fixed":
             # refuse if latest is not fixed or no matching fixed
