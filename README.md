@@ -54,6 +54,21 @@ capability, with the limit of each one beside it. It is the baseline any later
 claim is measured against, and `tests/test_v129_capability_baseline.py` fails
 when a claim in it drifts beyond what is proven.
 
+## Progress
+
+Each line is a step that landed, the commit that carries it, what it made
+measurable, and what it still does not measure. A line is not a claim that the
+step is finished.
+
+- 2026-12-25 - C# call layer. `a8150b6`. The call layer reads C# through the
+  `tree-sitter-c-sharp` parse tree and answers five call shapes, counting every
+  call it cannot answer by its own reason. Measured on JamesNK/Newtonsoft.Json at
+  `52fa3ae`: 12,959 of 47,904 call sites resolved (27.05%); on App-vNext/Polly at
+  `2f2627d`: 4,750 of 34,562 (13.74%). Leaves open: ownership, a running-program
+  call graph, BCL resolution, overload sets (940 and 1,180 collapsed), the fact
+  that a parse is not a compile, and anything about behaviour. The share is a
+  property of those two trees, not of C#.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
