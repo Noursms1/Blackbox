@@ -277,6 +277,11 @@ line above names the layer; these name the steps that put it there.
   why a rename still produces a false refusal; SSO against rule 5; and every surface
   above this layer.
 
+- 2026-12-25 - the ledger's done rows are checked, not remembered. `5c408a4`. every done row of docs/PROGRAMME.md's ledger must cite a commit, every cited commit must exist, and when the row names a file as its evidence at least one of its commits must touch that file, proved both ways on the real ledger - a swapped sha fails naming the files it does not touch, a nonexistent sha fails, and the unmodified ledger passes
+  Leaves open: a row that is done and names no file is checked only for the commit
+  existing; and the check reads the ledger in docs/PROGRAMME.md only, not the gate table
+  in GATES.md.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
