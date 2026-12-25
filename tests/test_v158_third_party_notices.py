@@ -171,13 +171,27 @@ def test_the_declaration_about_copied_code_still_matches_the_tree():
     )
 
 
-def test_the_imports_pyproject_does_not_cover_are_named():
+def test_the_imports_the_metadata_had_to_be_told_about_are_named():
+    """Both imports the notice used to carry as gaps are resolved, and each says how.
+
+    `tomli` is declared in `pyproject.toml` now, so the packaging metadata admits it;
+    `flask`'s identifier is established from the distribution's own declaration rather
+    than from memory. A gap that is closed must not still read as open, and a closed
+    gap must name the evidence that closed it.
+    """
     text = _notice()
-    section = text.split("## 5. IMPORTS THAT", 1)[1].split("## 6.", 1)[0]
+    section = text.split("## 5. IMPORTS THE PACKAGING METADATA", 1)[1].split("## 6.", 1)[0]
     assert "`tomli`" in section, "the tomli import is not named"
     assert "`flask`" in section, "the flask import in the fixture is not named"
-    assert "not established" in section, (
-        "flask's entry must say its identifier is not established, not invent one"
+    assert "tomli>=2.5.0" in section, (
+        "the section must show the declaration that closed the tomli gap"
+    )
+    assert "BSD-3-Clause" in section and "License-Expression" in section, (
+        "flask's identifier must be stated with the declaration it came from"
+    )
+    assert _normalise("tomli") in _declared(), "tomli is not declared in pyproject.toml"
+    assert _normalise("flask") not in _declared(), (
+        "flask is a fixture import and is not a dependency of this project"
     )
 
 

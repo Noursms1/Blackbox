@@ -171,6 +171,7 @@ pulls in would leave the rest to be found by whoever ran the tests.
 | defusedxml | 0.7.1 | PSFL | License field | not given | T-16 | dev, sbom |
 | exceptiongroup | 1.3.2 | MIT License | Trove classifier | not given | T-17 | dev, sbom, mcp, demo |
 | fastapi | 0.115.6 | MIT License | Trove classifier | not given | T-18 | mcp, demo |
+| flask | 3.1.3 | BSD-3-Clause | License-Expression | BSD-3-Clause | T-59 | fixture only, not declared |
 | h11 | 0.16.0 | MIT | License field (classifier agrees) | MIT | T-19 | mcp, demo |
 | httpcore | 1.0.9 | BSD-3-Clause | License-Expression | BSD-3-Clause | T-20 | mcp, demo |
 | httpcore2 | 2.18.2 | BSD-3-Clause | License-Expression | BSD-3-Clause | T-21 | mcp |
@@ -223,36 +224,45 @@ Three notes on those two tables, because a table cannot say them itself:
   classifier's own string and an SPDX column of `not given`, and the text in the
   appendix is what actually states the terms.
 
-## 5. IMPORTS THAT `pyproject.toml` DOES NOT COVER
+## 5. IMPORTS THE PACKAGING METADATA HAD TO BE TOLD ABOUT
 
-Two imports in the tree name a distribution the project does not declare. Neither is
-hidden by this notice; both are named with what is known and what is not.
+Two imports in the tree named a distribution the project did not declare. Both are
+resolved here, and each resolution says what it rests on.
 
-### 5.1 `tomli` — imported by the engine, not declared
+### 5.1 `tomli` — imported by the engine, and now declared
 
-`blackbox/datafiles.py` line 256 imports `tomli` as a fallback when `tomllib` is
-absent. `tomllib` has been in the standard library since Python 3.11 and the project
-declares `requires-python = ">=3.11"`, so on every supported interpreter the fallback
-is unreachable — but the import is in the code and `tomli` is not in
-`pyproject.toml`. It reaches an environment today only as a transitive dependency of
-the test tooling.
+`blackbox/datafiles.py` line 256 imports `tomli` as the fallback when `tomllib` is
+absent. `tomllib` has been in the standard library since Python 3.11, so on every
+supported interpreter the fallback is unreachable — but an import the packaging
+metadata does not admit is the defect whatever the interpreter does with it, and
+`pyproject.toml` now declares it:
 
-Its identifier and text are recorded here because the code names it: `tomli`
-2.5.0, MIT, T-46.
-What is open: declare it, or remove the fallback. Until one of those happens this
-notice carries an entry for a component the packaging metadata does not admit exists.
+```
+"tomli>=2.5.0; python_version < '3.11'",
+```
 
-### 5.2 `flask` — imported by a test fixture, not by the product
+The marker is the only version-dependent part, and it is stated rather than left to
+be discovered: on the interpreters this project supports the distribution is declared
+and not installed, and on an older one the import has the distribution it names. The
+alternative was removing the fallback; the import is in the code because a 3.10
+environment exists in CI for the interpreter check, and a fallback that cannot be
+declared is a fallback that hides a dependency.
+
+Identifier and text: `tomli` 2.5.0, MIT, T-46.
+
+### 5.2 `flask` — imported by a test fixture, identifier now established
 
 `tests/fixtures/routes/app.py` imports `flask`. That file is a fixture tree the route
-scope analysis reads as text; no test imports it, flask is not declared, not
-installed, and never executed. It is named so that a reader scanning imports is not
-left to wonder.
+scope analysis reads as text; no test imports it, flask is not declared, and it is
+never executed. It is named so that a reader scanning imports is not left to wonder.
 
-Identifier: **not established.** There is no distribution here to read one from — the
-fixture is never installed or run — and inventing one from memory is exactly what this
-notice must not do. If the fixture is ever executed, flask becomes a test dependency
-and this entry has to become a real one.
+Identifier: **BSD-3-Clause**, established from what the distribution declares about
+itself — `flask` 3.1.3 carries `License-Expression: BSD-3-Clause` in its own
+metadata, and its licence file is reproduced at T-59 with the sha256 of the text as
+reproduced. That is evidence from the distribution, not from memory: the version is
+named, and a later version whose declaration changed would not be covered by this
+row. The text is reproduced because the notice reproduces every text it names, not
+because the fixture is distributed - it is not.
 
 ## 6. COMPONENTS USED TO BUILD, TEST AND DEPLOY, NOT DISTRIBUTED
 
@@ -270,14 +280,24 @@ fact, and it is stated rather than left out.
 
 ### 6.2 Container base images
 
-- `Dockerfile`: `FROM python:3.12-slim`, a tag with no digest.
-- `exec/Dockerfile`: `FROM python:3.11-slim-bookworm@${BASE_DIGEST}`, pinned by digest,
-  with the digest supplied at build time so an unpinned build fails.
+Both base images are identified by digest, not by tag, and the digests were resolved
+from the registry on 25 December 2026.
 
-Identifier and text: **not established.** Establishing them means reading the image's
-own metadata, which needs a container runtime this inventory did not have, and the
-image is a multi-layer assembly whose operating-system packages are not listed in this
-repository at all. Named as a gap, not guessed.
+- `Dockerfile`: `python:3.12-slim` at
+  `sha256:df5f432ededef71dda688441d1e57f631b2427541ac6cce5cf65da41745d3f76`.
+- `exec/Dockerfile`: `python:3.11-slim-bookworm` at
+  `sha256:239247b4474bd06f64928957080b8b3f0e6b889288c1d1c9cbe77ad489628254`.
+
+`Dockerfile` now pins the digest in the `FROM` line, so a moved tag cannot change what
+is built. `exec/Dockerfile` keeps its `ARG BASE_DIGEST` and fails the build when the
+digest is not supplied; the digest above is the one resolved for that tag on the date
+named, recorded here so a reader has the value the tag pointed at rather than a tag
+that may since have moved.
+
+What is still not established: the **operating-system packages inside those images**.
+A digest identifies the assembly the registry served, and the layers hold a Debian
+package set this repository does not list and this inventory did not read. That
+remains a gap, named rather than guessed, and it is why section 7 still says so.
 
 ### 6.3 The Python standard library
 
@@ -288,8 +308,9 @@ not part of this repository. Not reproduced.
 
 - **Versions a different basis resolves.** Section 1.2 states the basis. A component
   whose licence changed after the version named here would not be reflected.
-- **The contents of the container base images**, including their operating-system
-  packages (section 6.2).
+- **The operating-system packages inside the container base images.** The images
+  themselves are named by digest (section 6.2); their Debian package sets are not
+  read here.
 - **Provenance.** The checks find licence text and attribution; a copy with its header
   removed would not be found (section 1.1).
 - **Code the engine analyses.** Corpora such as `Noursms1/curated-arsenal` and
@@ -2865,6 +2886,43 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+````
+
+### T-59 — LICENSE.txt — first shipped in flask 3.1.3
+
+Used by: flask 3.1.3
+
+sha256: `6baf29b91ec1ad4fce1bfd2e27abf84547d8f73e99f087ee9c63d3ae3296c7b2`
+
+````text
+Copyright 2010 Pallets
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+1.  Redistributions of source code must retain the above copyright
+    notice, this list of conditions and the following disclaimer.
+
+2.  Redistributions in binary form must reproduce the above copyright
+    notice, this list of conditions and the following disclaimer in the
+    documentation and/or other materials provided with the distribution.
+
+3.  Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived from
+    this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+"AS IS" AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A
+PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED
+TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF
+LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING
+NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ````
 
 ### T-58 — LICENSE — first shipped in tree-sitter-plsql 0.1.0

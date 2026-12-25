@@ -30,6 +30,13 @@ dependencies = [
     # the parser in its answer, and falls back to the scan only when PyYAML is
     # not installed.
     "pyyaml>=6.0",
+    # `blackbox/datafiles.py` imports tomli as the fallback for `tomllib`, and an
+    # import the packaging metadata does not admit is the defect whatever the
+    # interpreter does with it. The marker is the only version-dependent part:
+    # tomllib is in the standard library from 3.11, so on every supported
+    # interpreter this is declared and not installed, and on an older one the
+    # import has the distribution it names.
+    "tomli>=2.5.0; python_version < '3.11'",
 ]
 
 [project.optional-dependencies]
