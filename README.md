@@ -236,6 +236,10 @@ line above names the layer; these name the steps that put it there.
   and listed in the worker's report with their verdicts; the programme's item states are
   read at 034cdfe and go stale again the moment the tree moves.
 
+- 2026-12-25 - the second pass of the absence sweep. `5ad3bcd`. docs/PROGRAMME.md item 2 no longer says the typed-number refusal stops at GATES.md, which has been false since 5eed193, and README.md's programme line no longer says section one has four open items while listing three, nor that everything after section one is unstarted when two of those items are partial
+  Leaves open: the absence statements that are still true across the repository, which
+  the report lists with their verdicts rather than changing.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
