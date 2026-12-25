@@ -6,6 +6,11 @@ BLACKBOX is a local-first legacy system intelligence and modernization engineeri
 acceptance criteria, the evidence that supports its state, the commit that evidence is at,
 and what is missing where it is partial. Seven of the ten have no evidence yet.
 
+**What comes next:** [`docs/PROGRAMME.md`](docs/PROGRAMME.md) is the ordered programme
+in the owner's five sections, each item carrying its acceptance evidence, the refusal
+named when it cannot be accepted, what it depends on, and the state it is in at the
+tree it was written against.
+
 ## Status: not complete
 
 BLACKBOX is not a finished product and this README does not claim it is. Every
