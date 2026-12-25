@@ -403,18 +403,25 @@ def test_an_empty_excerpt_cannot_be_new():
     assert (entry.label, entry.cause) == (UNVERIFIED, "excerpt_missing")
 
 
-def test_a_new_shape_under_a_changed_analyser_is_not_attributed_to_the_code():
+def test_a_changed_analyser_refuses_the_comparison_rather_than_explaining_it():
+    """A delta may attribute a difference to the code only when the code is the same.
+
+    This used to compare the two sides and label the difference `analysis_changed`,
+    which is a correct label on a comparison that should not have been made: the
+    digest exists so a reader never has to weigh an explanation against a claim. The
+    owner's rule is the refusal, and `tests/test_v166_analyser_digest_covers_the_collector.py`
+    holds it against a real stored baseline as well.
+    """
     before = snapshot(
         items=(), analyser="analyser-A", files={"app.py": file_outcome("app.py", sha="old")}
     )
     after = snapshot(
         items=(item("shape-a"),), analyser="analyser-B", files={"app.py": file_outcome("app.py", sha="new")}
     )
-    delta = compare(before, after)
-    entry = entry_for(delta, "shape-a")
-    assert (entry.label, entry.cause) == (APPEARED, "analyser_changed")
-    assert delta.attribution == "analysis_changed"
-    assert delta.headline["claims_about_the_code"] == 0
+    with pytest.raises(DeltaRefused) as caught:
+        compare(before, after)
+    assert caught.value.reason == "analyser_changed"
+    assert "analyser-A" in str(caught.value) and "analyser-B" in str(caught.value)
 
 
 def test_gone_requires_the_place_to_be_read_whole_now():

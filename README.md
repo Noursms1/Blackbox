@@ -262,7 +262,7 @@ line above names the layer; these name the steps that put it there.
   notice names as the remaining gap; and flask stays undeclared because the fixture that
   imports it is read as text and never executed.
 
-- 2026-12-25 - the collector in the analyser digest. `f5e8488`. the digest now covers the ledger engine, the file-outcome record and the walk, so it moves to 1de179bbf6204b42 where it stood at 9f5c85f4597cc51e across the series that changed 178 file records, and a real baseline stored at b2282c9 is refused by compare() with analyser_changed naming both digests instead of being compared
+- 2026-12-25 - the collector in the analyser digest. `f5e8488`. the digest now covers the ledger engine, the file-outcome record and the walk, so it moved where it had stood still across the series that changed 178 file records, and a real baseline stored at b2282c9 is refused by compare() with analyser_changed naming both digests instead of being compared
   Leaves open: every stored baseline taken before this change is invalidated, which is
   the cost accepted here rather than discovered later; a reader with an older baseline
   has to re-take it.
