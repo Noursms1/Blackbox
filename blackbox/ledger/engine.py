@@ -3,7 +3,7 @@ from __future__ import annotations
 import getpass
 import os
 import sqlite3
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
@@ -43,7 +43,7 @@ from blackbox.scoring import (
 )
 from blackbox.scanner import IGNORED_DIRECTORIES, sha256_file
 from blackbox.vb6 import VB6_CODE_LANGUAGES, build_reference_edges, companion_edges
-from blackbox.paths import collect_source_files
+from blackbox.paths import Walk, walk_source_files
 
 Clock = Callable[[], str]
 
@@ -90,9 +90,8 @@ def resolve_actor(explicit_actor: str | None = None) -> str:
     return default_actor()
 
 
-def _collect_paths(project_path: Path) -> list[Path]:
-    paths, _skipped = collect_source_files(project_path)
-    return paths
+def _walk(project_path: Path) -> Walk:
+    return walk_source_files(project_path)
 
 
 def _line_at(text: str, line_no: int) -> str:
@@ -117,12 +116,17 @@ class Collection:
     in_degree: dict[str, int]
     unmapped: int
     outcomes: dict[str, FileOutcome]
+    # The directories the walk did not enter, with the rule that stopped it. A
+    # comparison needs them to tell a file that was removed from a file that
+    # moved into a directory nothing looked at.
+    pruned: list[dict[str, str]] = field(default_factory=list)
 
 
 def collect_with_outcomes(project_path: Path) -> Collection:
     """Collect every finding, and record what the pass did with every file."""
     registry = default_registry()
-    paths = _collect_paths(project_path)
+    walk = _walk(project_path)
+    paths = walk.files
     files: list[FileRecord] = []
     findings: list[Finding] = []
     outcomes: dict[str, FileOutcome] = {}
@@ -167,6 +171,7 @@ def collect_with_outcomes(project_path: Path) -> Collection:
         outcome = FileOutcome(
             path=relative,
             sha256=record.sha256,
+            size_bytes=record.size_bytes,
             language=record.language,
             maturity=record.maturity,
         )
@@ -413,6 +418,7 @@ def collect_with_outcomes(project_path: Path) -> Collection:
         in_degree=in_degree,
         unmapped=unmapped,
         outcomes=outcomes,
+        pruned=[entry.as_dict() for entry in walk.pruned],
     )
 
 

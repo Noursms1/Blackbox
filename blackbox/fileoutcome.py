@@ -51,6 +51,9 @@ class FileOutcome:
 
     path: str
     sha256: str = ""
+    # The size the file had when it was hashed. A comparison uses it to look for
+    # this file's content elsewhere in the tree without hashing every candidate.
+    size_bytes: int = 0
     language: str = ""
     maturity: str = ""
     outcome: str = NOT_ANALYSED
@@ -78,6 +81,7 @@ class FileOutcome:
         return {
             "path": self.path,
             "sha256": self.sha256,
+            "size_bytes": self.size_bytes,
             "language": self.language,
             "maturity": self.maturity,
             "outcome": self.outcome,
@@ -93,6 +97,7 @@ class FileOutcome:
         return cls(
             path=str(row.get("path") or ""),
             sha256=str(row.get("sha256") or ""),
+            size_bytes=int(row.get("size_bytes") or 0),
             language=str(row.get("language") or ""),
             maturity=str(row.get("maturity") or ""),
             outcome=str(row.get("outcome") or NOT_ANALYSED),

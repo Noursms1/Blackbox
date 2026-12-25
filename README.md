@@ -149,6 +149,33 @@ line above names the layer; these name the steps that put it there.
   container base images and their OS packages are named but not identified; and
   provenance is not proven, because the checks find licence text, not authorship.
 
+- 2026-12-25 - Gate 1 last mile: the report reads the rollup. `25f56a2`. The report
+  renders `blackbox/gate1_rollup.py` over the run's own outcomes instead of counting
+  its inventory a second way, so coverage carries the six states, the per-file state
+  and reason, the denominator and the identity of the tree read. Measured on this
+  repository before and after: 809 total, 758 analysed, 48 not analysed, 93.7 per
+  cent, against 804, 758, 43, 94.3 per cent - the five files that left are ignored
+  egg-info paths the old walk counted and the tree's boundary does not contain, so
+  the percentage rose because five files were never inside the boundary. Leaves
+  open: a plain directory, or a subdirectory of a working tree, has no manifest by
+  design and is labelled a directory walk; and a symlinked source is read under its
+  own path rather than inside the six.
+
+- 2026-12-25 - Baseline and delta: a move is not a removal. `ecc1b2c`. The walk now
+  records every directory it did not enter, with the rule that stopped it, in the
+  baseline's limits and its summary; and before a file is called removed, the delta
+  reads the pruned directories for its content, refusing with `content_not_read`
+  when the snapshot cannot say what it pruned. `scripts/measure_baseline_delta.py`
+  reproduces the case and exits non-zero if a move and a deletion ever read the
+  same. Leaves open: the list records that a directory was skipped, not what is in
+  it, and the content check only separates a move from a deletion when the bytes
+  are still in the tree.
+
+- 2026-12-25 - A merge gate, not a remembered step. `079ee9c`. the suite, the changelog check and the README line are conditions a merge has to pass, checked by a command that exits non-zero, rather than steps performed after the push
+  Leaves open: the gate is a command run by hand, not a branch rule the server enforces;
+  a merge that skips it is still possible, and the protection is that it is now one
+  command rather than three remembered ones.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.

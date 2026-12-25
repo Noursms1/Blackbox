@@ -37,7 +37,7 @@ and a human judge in its place, and sovereignty is not to be said before gate 7.
 | Gate | State | Evidence | What is missing |
 | --- | --- | --- | --- |
 | 0 — governance and claims | partial | `LICENSE` @ `e6b2e26`; `docs/CLAIMS-VIEW.md` @ `5612fe7`; `docs/CAPABILITY-BASELINE.md` @ `a8150b6` | `G0-L02` closed at `d60a61c` (`THIRD_PARTY-NOTICES.md`); what remains open is the legal review of the licence text and of the notice, and the claims view is written rather than generated |
-| 1 — input contract and inventory | partial | `blackbox/input_manifest.py` @ `f5bdcb8`; `tests/test_input_contract_matrix.py` @ `f5bdcb8`; `docs/GATE1-ROLLUP.md` @ `02e965f`; `blackbox/gate1_rollup.py` @ `66b80e7`; `tests/test_gate1_rollup.py` @ `66b80e7` | the numbers are on fixture trees, not a corpus; CI has not run on the merged tree; `G1-009` and `G1-010` are declared gaps, not implementations |
+| 1 — input contract and inventory | partial | `blackbox/input_manifest.py` @ `f5bdcb8`; `tests/test_input_contract_matrix.py` @ `f5bdcb8`; `docs/GATE1-ROLLUP.md` @ `02e965f`; `blackbox/gate1_rollup.py` @ `66b80e7`; `tests/test_gate1_rollup.py` @ `66b80e7`; `blackbox/scanner.py` @ `25f56a2`; `tests/test_v161_report_reads_rollup.py` @ `25f56a2` | the numbers are on fixture trees, not a corpus; CI has not run on the merged tree; `G1-009` and `G1-010` are declared gaps, not implementations |
 | 2 — evidence core | open | none | no row has a measurement, a tree and a commit |
 | 3 — language depth | open | none | no per-language resolution share measured before and after |
 | 4 — Egyptian market legacy | partial | C# and PL/SQL slices: `docs/EXIT-PROOF-CSHARP.md`, `blackbox/callgraph_csharp.py` @ `a8150b6`; `docs/EXIT-PROOF-PLSQL.md` @ `1ee43fe`, `blackbox/callgraph_plsql.py` @ `1ee43fe` | nine of eleven slices have no exit proof; the discovery inventory exists (`docs/GATE4-DISCOVERY.md`) and the order it settled is not yet worked through |
@@ -106,7 +106,7 @@ reporting rollup over them. The criteria, as numbered:
 | `G1-004` | Every exclusion has a named reason | same fixture |
 | `G1-005` | Unsupported files appear as their own count | same fixture |
 | `G1-006` | No silent read failure | same fixture |
-| `G1-007` | The report's totals match the manifest's | same fixture |
+| `G1-007` | The report's totals match the manifest's | `tests/test_v161_report_reads_rollup.py` |
 | `G1-008` | The same inputs and settings give the same inventory | same fixture |
 | `G1-009` | Marker files are classified, or the gap is declared | declared gap |
 | `G1-010` | `.gitattributes` is classified, or the gap is declared | declared gap |
@@ -125,6 +125,13 @@ owner's own evidence path requires: these are local greens on fixtures, not a
 measurement on a named corpus, and CI has not run on the merged tree. `G1-009`
 and `G1-010` are declared gaps, which the criteria allow, but a declared gap is
 not a pass.
+
+The last mile is wired. The report builds the manifest for a working tree and
+renders the rollup, so the number it prints is the manifest's number and not a
+second count (`tests/test_v161_report_reads_rollup.py`). A source that is not
+the root of a working tree has no manifest; the report says which boundary it
+used and keeps its directory walk, so `G1-007` is held on working trees and not
+on every source the engine accepts.
 
 Two boundaries the implementation made explicit, and which belong here because
 they narrow the claim:

@@ -129,6 +129,12 @@ class Baseline:
     name: str = ""
     scheme: str = SCHEMA
     created_at: str = ""
+    # Where this snapshot was taken, when it was taken in this process. It is not
+    # part of the body and not part of the id: a path is where a tree happened to
+    # be, and a baseline that hashed its own location could not be compared with
+    # one taken from a copy. A baseline read from a document has no root, because
+    # the tree it describes is not here to be read.
+    root: str = ""
 
     # -- identity ---------------------------------------------------------
 
@@ -207,6 +213,23 @@ class Baseline:
     def analyser_digest(self) -> str:
         return str((self.analyser or {}).get("digest") or "")
 
+    def pruned_directories(self) -> list[dict[str, str]]:
+        """The directories the walk did not enter, with the rule that stopped it.
+
+        A pruned directory is a place this analysis has no record of. Without it
+        a comparison cannot tell a file that was removed from a file that moved
+        into a directory nothing looked at.
+        """
+
+        walk = self.limits.get("walk") or {}
+        return [dict(entry) for entry in walk.get("pruned") or []]
+
+    @property
+    def root_path(self) -> Path | None:
+        """The tree this snapshot was taken from, when it is still in this process."""
+
+        return Path(self.root) if self.root else None
+
     @property
     def complete(self) -> bool:
         """Whether this run read everything it listed, whole.
@@ -234,6 +257,7 @@ class Baseline:
             "items": len(self.items),
             "files": len(self.files),
             "complete": self.complete,
+            "walk": {"pruned": self.pruned_directories()},
             "coverage": dict(self.coverage),
         }
 
@@ -321,8 +345,10 @@ def from_tree(
             "severity_kind": "index",
             "items_without_shape": sum(1 for item in items if not item.shape),
             "unmapped_findings": collection.unmapped,
+            "walk": {"pruned": list(collection.pruned)},
         },
         name=name,
+        root=str(root),
     )
     return baseline
 

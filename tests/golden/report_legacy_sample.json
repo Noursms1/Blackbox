@@ -314,6 +314,11 @@
     "files_not_analysed": 0,
     "unknown_format": 0,
     "coverage_percent": 100.0,
+    "six_state": null,
+    "input_contract": {
+      "boundary": "directory_walk",
+      "note": "unsupported_source_kind: the source is not the root of a git working tree, so it has no tracked, ignored or deleted files and no manifest"
+    },
     "not_analysed_by_extension": {},
     "not_analysed_reasons": {},
     "unreadable": 0,

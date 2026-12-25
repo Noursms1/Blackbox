@@ -211,3 +211,33 @@ def detect_file(path: Path) -> dict[str, object]:
         "binary": extension in BINARY_EXTENSIONS,
         "maturity": maturity,
     }
+
+
+# Maturities that mean the file is identified and not read. A file with one of
+# these is outside the analysed set, so it is not a parser either: the input
+# manifest decides eligibility by extension, and telling it "this extension has
+# a parser" when no rule reads the file would make the inventory claim a read
+# that did not happen.
+NOT_READ = ("discovery-only", "unsupported")
+
+
+def analysable_extensions() -> list[str]:
+    """The extensions this engine has a reader for, as the input manifest asks.
+
+    The manifest is given one list: the extensions a parser exists for. It is
+    not given the language table, because eligibility is a question about the
+    extension, and it is not given the adapters, because an adapter is
+    registered per language and a language can have several extensions.
+
+    The extensions the detector refines by content are named explicitly. For
+    those, the extension says the file is a candidate and the reader decides
+    what it is; leaving them out would make the manifest refuse a file the
+    engine reads, which is the disagreement this list exists to prevent.
+    """
+    extensions = {
+        extension
+        for extension, (_, _, _, maturity) in LANGUAGES.items()
+        if maturity not in NOT_READ and extension not in BINARY_EXTENSIONS
+    }
+    extensions |= {".env", ".example", ".inc", ".ctl"}
+    return sorted(extensions)

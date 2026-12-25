@@ -13,6 +13,7 @@ stop a run, and that a reformat changes nothing.
 from __future__ import annotations
 
 import json
+import shutil
 from pathlib import Path
 
 import pytest
@@ -233,12 +234,21 @@ def snapshot(
     run_complete: bool = True,
     excerpts: bool = True,
     severity_kind: str = "index",
+    pruned: list[dict[str, str]] | None = None,
+    root: str = "",
 ) -> Baseline:
     outcomes = dict(files or {})
     for entry in items:
         outcomes.setdefault(entry.file, file_outcome(entry.file))
     if not outcomes:
         outcomes["app.py"] = file_outcome("app.py")
+    limits: dict[str, object] = {
+        "run_complete": run_complete,
+        "excerpts": excerpts,
+        "severity_kind": severity_kind,
+    }
+    if pruned is not None:
+        limits["walk"] = {"pruned": pruned}
     return Baseline(
         project=project,
         source="tree",
@@ -247,12 +257,9 @@ def snapshot(
         files=outcomes,
         items=list(items),
         coverage=_coverage_of(outcomes, items),
-        limits={
-            "run_complete": run_complete,
-            "excerpts": excerpts,
-            "severity_kind": severity_kind,
-        },
+        limits=limits,
         name=name,
+        root=root,
     )
 
 
@@ -627,3 +634,117 @@ def test_a_reformat_changes_no_entry(tmp_path: Path):
     assert moved == []
     assert before.tree_digest != after.tree_digest
     assert before.items and after.items
+
+
+# ==== SECTION P5:
+
+from blackbox.paths import PRUNED_IGNORED, collect_source_files, walk_source_files
+
+#: A file whose content is a finding, so a baseline of the tree carries one item
+#: in it and the comparison has something to call gone or moved.
+FINDING = 'API_KEY = "AKIAIOSFODNN7EXAMPLE"\n\ndef m():\n    return 1\n'
+
+
+def _tree_with_a_finding(root: Path) -> Path:
+    (root / "pkg").mkdir(parents=True)
+    (root / "pkg/app.py").write_text(FINDING, encoding="utf-8")
+    (root / "pkg/other.py").write_text("def o():\n    return 2\n", encoding="utf-8")
+    return root
+
+
+def test_the_walk_records_the_directories_it_did_not_enter(tmp_path: Path):
+    """A pruned directory is a place the analysis has no record of, so it is named."""
+
+    root = _tree_with_a_finding(tmp_path / "tree")
+    (root / "pkg/bin").mkdir()
+    (root / "pkg/bin/app.py").write_text(FINDING, encoding="utf-8")
+    (root / "node_modules").mkdir()
+    (root / "node_modules/x.js").write_text("x\n", encoding="utf-8")
+
+    walk = walk_source_files(root)
+    assert [(entry.path, entry.reason) for entry in walk.pruned] == [
+        ("node_modules", PRUNED_IGNORED),
+        ("pkg/bin", PRUNED_IGNORED),
+    ]
+    assert {path.relative_to(root).as_posix() for path in walk.files} == {
+        "pkg/app.py",
+        "pkg/other.py",
+    }
+    # The entry point every other caller uses returns exactly what it returned
+    # before the walk grew a record of what it skipped.
+    assert collect_source_files(root) == (walk.files, walk.skipped)
+
+
+def test_a_file_moved_into_an_ignored_directory_is_not_a_removal(tmp_path: Path):
+    """D1: the move and the deletion were one delta, byte for byte, until this.
+
+    The move is the case the measurement found: a file that carries a finding is
+    moved into `bin/`, which the walk does not enter, so it leaves the analysed
+    set without anything being deleted. The deletion beside it is the same tree
+    with the same file removed. The two must not read the same.
+    """
+
+    from blackbox.baseline import from_tree
+
+    before_tree = _tree_with_a_finding(tmp_path / "before")
+    before = from_tree(before_tree, project="corpus", name="before")
+
+    moved_tree = tmp_path / "moved"
+    shutil.copytree(before_tree, moved_tree)
+    (moved_tree / "pkg/bin").mkdir()
+    (moved_tree / "pkg/app.py").rename(moved_tree / "pkg/bin/app.py")
+    moved = from_tree(moved_tree, project="corpus", name="after-move")
+
+    deleted_tree = tmp_path / "deleted"
+    shutil.copytree(before_tree, deleted_tree)
+    (deleted_tree / "pkg/app.py").unlink()
+    deleted = from_tree(deleted_tree, project="corpus", name="after-delete")
+
+    shape = before.items[0].shape
+    moved_delta = compare(before, moved)
+    deleted_delta = compare(before, deleted)
+    moved_entry = entry_for(moved_delta, shape)
+    deleted_entry = entry_for(deleted_delta, shape)
+
+    assert moved.pruned_directories() == [{"path": "pkg/bin", "reason": PRUNED_IGNORED}]
+    assert deleted.pruned_directories() == []
+    assert (moved_entry.label, moved_entry.cause) == (UNVERIFIED, "content_present_elsewhere")
+    assert moved_entry.evidence["content_at"] == ["pkg/bin/app.py"]
+    assert (deleted_entry.label, deleted_entry.cause) == (GONE, "file_removed")
+    assert moved_delta.id != deleted_delta.id
+    assert moved_delta.counts["labels"][GONE] == 0
+
+
+def test_a_removal_is_refused_when_the_snapshot_cannot_say_what_it_pruned():
+    """A snapshot read from a document has no tree to read, so it cannot rule a move out."""
+
+    before = snapshot(
+        items=(item("shape-a", file="pkg/app.py"),),
+        files={"pkg/app.py": file_outcome("pkg/app.py", sha="old")},
+    )
+    after = snapshot(
+        items=(),
+        files={"pkg/other.py": file_outcome("pkg/other.py")},
+        pruned=[{"path": "pkg/bin", "reason": PRUNED_IGNORED}],
+    )
+    entry = entry_for(compare(before, after), "shape-a")
+    assert (entry.label, entry.cause) == (UNVERIFIED, "content_not_read")
+    assert entry.evidence["pruned"] == [{"path": "pkg/bin", "reason": PRUNED_IGNORED}]
+
+
+def test_a_copy_that_was_always_there_does_not_make_a_deletion_a_move():
+    """The content has to be somewhere it was not, or it says nothing about this file."""
+
+    before = snapshot(
+        items=(item("shape-a", file="pkg/app.py"),),
+        files={
+            "pkg/app.py": file_outcome("pkg/app.py", sha="same"),
+            "pkg/copy.py": file_outcome("pkg/copy.py", sha="same"),
+        },
+    )
+    after = snapshot(
+        items=(),
+        files={"pkg/copy.py": file_outcome("pkg/copy.py", sha="same")},
+    )
+    entry = entry_for(compare(before, after), "shape-a")
+    assert (entry.label, entry.cause) == (GONE, "file_removed")

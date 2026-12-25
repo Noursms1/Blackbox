@@ -27,8 +27,30 @@ The id of a baseline is the digest of its own body, timestamps excluded, and
 There is no update path: a wrong baseline is replaced by a new one under a new
 name, and the delta says which two it compared.
 
-`tree_digest` is taken over the analysed set, not over the directory, so a change
-in an ignored directory cannot move it: nothing there can change a finding.
+`tree_digest` is taken over the analysed set, not over the directory. A file that
+moves out of the analysed set and into an ignored directory therefore leaves the
+digest exactly where a deletion of the same file leaves it, and that is the one
+case where the digest cannot be read as "the tree did not change". The walk's
+record of the directories it did not enter is what separates the two, and the
+next section is that record.
+
+### What the walk did not enter
+
+A walk that skips a directory is not a walk over a smaller tree, it is a walk
+with a hole in it, and a hole that is not written down reads as absence. The
+walk records every directory it did not enter with the rule that stopped it
+(`blackbox.paths.PrunedDirectory`): an ignored name such as `bin`, `obj` or
+`node_modules`; a symlinked directory, which is not followed; a directory that
+could not be listed. The baseline carries that list in `limits['walk']['pruned']`
+and repeats it in its summary, so two snapshots of the same analysed set can be
+told apart when one of them pruned something the other did not.
+
+What the list does not carry is the content of those directories. When a delta
+has to decide whether a file was removed, it reads them: it takes the file's
+sha256 and its size from the baseline, walks the pruned directories, and hashes
+only the files whose size matches. That is the difference between a deletion and
+a move into a build directory, and it is read from the tree rather than guessed
+from the path.
 
 ### One id space
 
@@ -108,7 +130,7 @@ The mirror for `gone`:
 | --- | --- | --- |
 | G1 | The current run completed | Refused (exit 4) |
 | G2 | The analyser digest is identical | Cause `analyser_changed`; the row is not a claim about the code |
-| G3 | The file is in the current list and was analysed, read whole, with no error. A file absent from the list is `file_removed` only when the deepest existing ancestor of its path is still in the tree | Present but not analysed, partial or truncated: `unverified` with the reason. No ancestor present: `unverified`, cause `outside_current_tree` |
+| G3 | The file is in the current list and was analysed, read whole, with no error. A file absent from the list is `file_removed` only when the deepest existing ancestor of its path is still in the tree, the walk covered every directory that could hold it, and no file in the tree carries its content at a path it was not at before | Present but not analysed, partial or truncated: `unverified` with the reason. No ancestor present: `unverified`, cause `outside_current_tree`. Its content at a new path: `unverified`, cause `content_present_elsewhere`. A pruned directory this snapshot cannot read: `unverified`, cause `content_not_read` |
 | G4 | The shape is absent from the current items grouped by shape | `identity_rebased` |
 | G5 | The adapter's maturity and what a zero means travel with the row, in the wording `LIMIT_BY_MATURITY` already holds | The row cannot be read as clean, so it is not emitted |
 
@@ -127,7 +149,12 @@ analysis, not a change in the code. Those entries are `unverified` with cause
 5. No zero-means-clean in a heuristic or experimental language.
 6. No removal claim from a skip: an ignore rule, a path outside the root, or a
    binary is not a deletion. Removal needs the file absent while its parent is
-   present.
+   present, and it needs the content to be nowhere in the tree: a file whose
+   sha256 is in a directory the walk did not enter was not removed: its content
+   is there, and whether it was moved or copied is not a question the content
+   answers. When
+   the snapshot cannot read the directories it pruned, it does not claim a
+   removal at all.
 7. No comparison across two projects, and none over a run that did not complete:
    refused, exit 4.
 8. No complete-sounding headline over an incomplete pair: if either side has
@@ -144,6 +171,26 @@ replaces it is the instability rule above, which is checkable: identical tree
 digest and identical analyser with a different result is a defect in the
 analysis, and it is reported as one.
 
+Refusal 6 changed for the same reason, after a measurement caught it. A file
+that carried a finding was moved into `bin/` beside it and the delta said
+`gone` with cause `file_removed`: the ancestor test found the directory above the
+file still present, and the file itself was absent because the walk never entered
+`bin`. The deletion of the same file produced the same rows and the same cause,
+so the delta claimed a removal that had not happened. The ancestor test was not
+wrong about the ancestor; it was answering a smaller question than the one the
+row states. It now also asks where the content went, and `file_removed` needs the
+content to be nowhere in the tree.
+
+What this still does not catch. The check is on content, so a file that was moved
+*and edited* has no matching sha256 and is still reported as removed; the size
+prefilter and the sha256 both miss it, and nothing in the snapshot could catch
+it without reading the destination as source. A file that was copied into a
+pruned directory and then deleted from its old path is refused rather than
+reported as removed, which is the conservative direction but not the true one. A
+delta whose current snapshot was read from a document has no tree to read, so it
+refuses every removal in a tree that pruned anything, and says so with
+`content_not_read` rather than claiming the removal.
+
 ## Artifacts and commands
 
 - `baselines/NAME.json`, schema `blackbox.baseline.v1`, with `baseline_id` over
@@ -152,6 +199,13 @@ analysis, and it is reported as one.
   the attribution, the compared fields, the counts, the coverage of both sides,
   the refusals that fired with their counts, and the entries.
 - Exit codes: 0 produced, 1 a `--fail-on` policy triggered, 2 usage, 4 refused.
+- `scripts/measure_baseline_delta.py` measures a baseline and the deltas after two
+declared edits, a move into an ignored directory and a deletion, and exits
+non-zero when the two read the same. The corpus it was last run on is
+JamesNK/Newtonsoft.Json at `52fa3ae`, 1,176 files and 38 items, tree digest
+`1859751f6e95c4de`: the move reads `unverified` with cause
+`content_present_elsewhere` and names `Src/Newtonsoft.Json.Tests/bin/App.config`,
+and the deletion reads `gone` with cause `file_removed`.
 
 ## What is not built yet
 
@@ -168,4 +222,7 @@ both fixes need, but the decisions they change are the owner's.
 `tests/test_v151_baseline_delta.py` holds one test per condition and one per
 refusal, plus the reformat that must produce no entry, the unreadable file that
 must not stop a run, and the adapter that raises and must leave a partial
-outcome rather than a clean one.
+outcome rather than a clean one. The last four hold the move: the walk records
+the directories it did not enter, a move into one is not a removal, a deletion
+in the same tree still is, a snapshot that cannot read what it pruned refuses,
+and a copy that was always there does not turn a deletion into a move.
