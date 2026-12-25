@@ -214,11 +214,13 @@ line above names the layer; these name the steps that put it there.
   content rather than the same bytes.
 
 - 2026-12-25 - The programme document. `4b2f5ca`. every item in the owner's five sections carries its outcome, the evidence that accepts it, the named refusal and what it depends on, with section one read item by item from the tree at the commit it lands on rather than recalled - five states changed between writing and landing and each names the commit that changed it
-  Leaves open: section one still has four items open: the directory-mode contract, the
-  three third-party gaps (tomli undeclared, flask's licence unproven, the container
-  images unnamed by hash), and the repository description, which needs a write path this
-  agent does not have; and the sections after one describe work that has not started, so
-  their states are a plan rather than evidence.
+  Leaves open: the open items of section one are the ones the ledger names - the
+  directory-mode contract, the three third-party gaps (tomli undeclared,
+  flask's licence unproven, the container images unnamed by hash), and the repository
+  description, which needs a write path this agent does not have. The sections after one
+  are mostly not started, and the two items among them that are partial say what the
+  tree holds: the performance item has its measurement and no limit, and the slice item
+  has C# and PL/SQL landed and nine slices without an exit proof.
 
 - 2026-12-25 - the programme document's counts. `52e09ed`. the done-and-open sentence is counted from its ledger by a test that fails on the typed one, and the gate prints the number a reader can count beside the number it collected
   Leaves open: the licence section's sentences about a notice that now exists, and the

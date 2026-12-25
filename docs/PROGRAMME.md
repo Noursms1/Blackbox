@@ -161,11 +161,13 @@ does.
 
 - **Outcome.** The number of gates, and the number with no evidence, come out of
   `GATES.md` automatically, and the README carries that number rather than its own.
-- **Accepted by.** The owner's criterion: one number, produced from `GATES.md`.
-  Today's test proves the half that can be proved - the prose in `GATES.md` is
-  counted from its own tables - and it does not reach the README.
+- **Accepted by.** The owner's criterion: one number, produced from `GATES.md`. The
+  prose in `GATES.md` is counted from its own tables at `d994690`, and since
+  `5eed193` the README's sentence is read and compared with the same table, so the
+  two cannot state different numbers.
 - **Named refusal.** A number typed rather than counted fails a test. That refusal
-  exists inside `GATES.md` and does not exist for `README.md`.
+  now covers `README.md` as well as `GATES.md`; what it does not cover is any other
+  figure in the README, which is item 1's half.
 - **Depends on.** Item 1: the same defect, one sentence apart.
 - **State at `034cdfe`.** Done at `5eed193`. The README said six while `GATES.md`'s
   table showed seven, and that is fixed: `README.md` now states seven, and
