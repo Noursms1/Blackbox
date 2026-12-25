@@ -317,6 +317,11 @@ line above names the layer; these name the steps that put it there.
   SEC-SECRET, because the emitted before-side is redacted - that is the owner's decision
   and nothing in this change touches it.
 
+- 2026-12-26 - verify. `6c5ec8a`. an unverified apply now gets one of two refusals - verification_not_linked naming the row that exists and the proposal it names instead, or the one naming the proposal and the patch digest that has no row - and the hand-written verification fixture refuses a fixed result, so every ready-apply test starts from a row verify_patch wrote and linked; audited every other linkage table and none has a helper as its only writer
+  Leaves open: the apply tests still start from a hand-written proposal row, because the
+  real proposer's patch cannot be applied for SEC-SECRET until the owner's intent
+  contract lands.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
