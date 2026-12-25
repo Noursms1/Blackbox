@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 from typing import Any
 
-from blackbox import storage
+from blackbox import governance, storage
 from blackbox.redact import redact_text
 from blackbox.repo.gitrunner import GitError
 from blackbox.repo import gitrunner as _gitrunner
@@ -190,6 +190,26 @@ def apply_proposal(
         _ensure_git_repo(source_root)
         _ensure_clean(source_root, home=home)
         base_sha = _current_head(source_root, home=home)
+
+        # The governance gate, before anything is written. A green verification is
+        # evidence for the person who approves, never authority for this function:
+        # `docs/REMEDIATION_POLICY.md` makes an approval row mandatory, and the row has
+        # to match this patch digest and this base revision or it does not cover what is
+        # about to be applied. The refusal names what is missing so a caller can act.
+        try:
+            approval = governance.require(
+                conn,
+                project_id=int(project["id"]),
+                target_type="proposal",
+                target_id=int(proposal["id"]),
+                patch_sha256=actual_sha,
+                base_sha=base_sha,
+                action=governance.ACTION_APPLY,
+            )
+        except governance.ApprovalRefused as refused:
+            raise ApplyError(
+                f"Apply refused: {refused.reason} - {refused.detail}", exit_code=2
+            ) from refused
 
         # branch collision
         patch_sha8 = actual_sha[:8]

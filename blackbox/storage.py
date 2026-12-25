@@ -366,6 +366,36 @@ MIGRATIONS: list[tuple[int, str]] = [
             ON evidence_bindings(kind, evidence_id);
         """
     ),
+    (
+        8,
+        """
+        -- The approval record. An apply may not happen without a row here that
+        -- matches the patch digest and the base revision being applied, and the
+        -- rows are append-only: a decision is never edited, a new row supersedes.
+        CREATE TABLE IF NOT EXISTS approvals (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            created_at TEXT NOT NULL,
+            project_id INTEGER NOT NULL,
+            action TEXT NOT NULL CHECK (action IN ('apply', 'rollback')),
+            target_type TEXT NOT NULL CHECK (target_type IN ('proposal', 'applied_proposal')),
+            target_id INTEGER NOT NULL,
+            patch_sha256 TEXT NOT NULL,
+            base_sha TEXT NOT NULL,
+            scope_json TEXT NOT NULL DEFAULT '{}',
+            requested_by TEXT NOT NULL DEFAULT '',
+            approved_by TEXT NOT NULL,
+            decision TEXT NOT NULL CHECK (decision IN ('approved', 'rejected', 'expired')),
+            decided_at TEXT NOT NULL,
+            expires_at TEXT,
+            note TEXT NOT NULL DEFAULT '',
+            supersedes_id INTEGER REFERENCES approvals(id)
+        );
+        CREATE INDEX IF NOT EXISTS idx_approvals_target
+            ON approvals(target_type, target_id, created_at);
+        CREATE INDEX IF NOT EXISTS idx_approvals_project
+            ON approvals(project_id, action, created_at);
+        """,
+    ),
 ]
 
 

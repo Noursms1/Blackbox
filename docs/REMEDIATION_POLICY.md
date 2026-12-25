@@ -79,11 +79,11 @@ Grounded in the code, not in intent.
 | Propose | partial | `repo/propose.py` | A real line edit only for `SEC-SECRET` items; every other reason code produces a template proposal with no code change. Patch paths are validated; patch content is not reviewed |
 | Isolate | exists | `repo/sandbox.py` | Source copied to a temporary tree, optionally read-only, symlinks not followed, source hash compared before and after |
 | Validate | partial | `repo/verify.py` | The sandbox is re-scanned and one item's fingerprint is compared: `fixed`, `not_fixed` or `regressed`. It does not run the project's tests, and it cannot detect a regression outside the item it was asked about |
-| Approve | absent | none | Only `--yes` or an interactive prompt. No approver identity, no record, no binding to a patch digest or a base revision |
-| Apply | partial | `repo/apply.py` | Applies on a new branch `blackbox/apply/p<id>-i<item>-<sha8>` inside the workspace, requires confirmation, records base sha, patch digest and source hashes in `applied_proposals`, and writes an `audit_log` row. It does not touch the original source tree and does not merge |
+| Approve | exists | `blackbox/governance.py`, `approvals` (migration 8) | A row naming the person, the patch digest, the base revision, the project and an expiry, written append-only with an `audit_log` row per decision; `--yes` remains the interactive confirmation and is no longer sufficient on its own |
+| Apply | partial | `repo/apply.py` | Applies on a new branch `blackbox/apply/p<id>-i<item>-<sha8>` inside the workspace, records base sha, patch digest and source hashes in `applied_proposals`, and writes an `audit_log` row. Since migration 8 it refuses without an approval row that matches the patch digest and the base revision, and refuses before anything is written. It does not touch the original source tree and does not merge |
 | Rollback | partial | `repo/apply.py` | `git reset --hard` to the recorded base sha on the apply branch, logged as `repo.rollback.applied`. Nothing re-verifies the resulting state |
 | Audit trail | exists | `storage.py` `audit_log` | Every apply and rollback writes a row with actor, action, from and to values, and detail |
-| Approval record | absent | none | See below. This is the first thing to build |
+| Approval record | exists | `approvals` (migration 8), `blackbox/governance.py` | The table below, append-only, with the six rules enforced in `governance.require()` and a refusal reason per failure: `approval_missing`, `approval_patch_mismatch`, `approval_base_mismatch`, `approval_expired`, `approval_rejected`, `approval_not_an_identity` |
 
 ## The approval record
 
@@ -124,8 +124,11 @@ Rules the apply path must enforce, in this order:
 6. Every decision writes an `audit_log` row with actor, action, from, to and
    the approval id.
 
-Until this table exists and the apply path reads it, apply remains a
-development capability, not a governed one.
+The table exists from migration 8 and the apply path reads it. What is still not
+governed: `approved_by` is an identity the caller supplies, and there is no directory
+of governed identities yet, so the rule that it comes from a governed source is
+enforced only negatively - a role, a placeholder, the environment and the process user
+are refused.
 
 ## The tool's own output is part of the threat surface
 

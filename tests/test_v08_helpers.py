@@ -163,11 +163,32 @@ def seed_ready_apply(tmp_path: Path, *, name: str = "demo", patch_text: str | No
     try:
         proposal_id = insert_proposal(conn, project_id=project_id, item_id=item_id, patch_path=patch_path, patch_text=patch_text)
         verification_id = insert_verification(conn, project_id=project_id, proposal_id=proposal_id, item_id=item_id, result="fixed")
+        # An apply needs an approval row naming a person, this patch and this base
+        # (docs/REMEDIATION_POLICY.md). The seed records one so a test about apply
+        # tests apply; a test about the gate records none, or records the wrong one.
+        from blackbox import governance
+
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=src, capture_output=True, text=True, check=True
+        ).stdout.strip()
+        approval_id = governance.record(
+            conn,
+            project_id=project_id,
+            action="apply",
+            target_type="proposal",
+            target_id=proposal_id,
+            patch_sha256=sha256_text(patch_text),
+            base_sha=head,
+            approved_by="Nour Omar",
+            requested_by="blackbox",
+            scope={"item_ids": [item_id]},
+        )["id"]
     finally:
         conn.close()
     return {
         "home": home, "db": db, "src": src, "name": name,
         "project_id": project_id, "item_id": item_id,
         "proposal_id": proposal_id, "verification_id": verification_id,
+        "approval_id": approval_id,
         "patch_path": patch_path, "patch_text": patch_text,
     }
