@@ -378,6 +378,14 @@ line above names the layer; these name the steps that put it there.
 - 2026-12-26 - governance. `094a117`. the digest algorithm is required at the one place a decision is recorded, so a call site cannot forget it into a legacy-shaped row, and scripts/merge_gate.sh --push is the only thing that pushes - the gate first, the push only on a pass, tested with a fake git that must not be reached when the gate refuses
   Leaves open: rotation and the Windows ACL are still not built.
 
+- 2026-12-26 - agent roster: ten roles, one gate, and guards. `b51724c`. the roster is a contract and a gate before any agent exists: entering needs a permission, a scope, the scope's own policy sentence and an input identity, and leaving checks numbers against the engine's facts, claims against their evidence, three-state verdicts with UNKNOWN visible, secrets absent, proposals carrying a kind rather than text, applies carrying a bound verification, and an external output carrying a stamp only this gate mints - 39 tests, including one that fails if a refusal the module can emit has no fixture, and three deliberate breaks (policy sentence, number check, secret scan) each caught
+  Leaves open: no model, provider or agent is wired or deployed; the eighteen agents'
+  names are not in this repository, so the distribution counts 18/8/3 are the owner's
+  numbers rather than a measurement here; the framework's own OTEL seal is a separate
+  guard on the sidecar's source; the number rule scans narrative, claim, verification
+  and result text and not a plan's step numbers, which is an interpretation recorded in
+  the page.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
