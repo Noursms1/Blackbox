@@ -302,6 +302,11 @@ line above names the layer; these name the steps that put it there.
   Validate still compares one fingerprint rather than the product's own delta, and
   Rollback still re-verifies nothing.
 
+- 2026-12-26 - validate. `e98723d`. the sandbox is re-analysed with baseline.from_tree on both sides and compared with delta.compare, so a validation is the product's own comparison rather than a second mechanism; a comparison the delta refuses - a different source kind, a changed analyser, an incomplete run, an item it cannot place - is recorded as refused with its reason and never as a pass, and apply refuses anything that is not fixed; the sandbox now copies a plain directory as a plain directory, so the two sides differ by the patch and not by the isolation
+  Leaves open: Validate still does not run the project's tests, which the policy states
+  as its limit; Propose still carries a patch alone, without the files, the dependents
+  or the verification plan an approver needs.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
