@@ -308,6 +308,35 @@ def _item_from_finding(finding: Any) -> BaselineItem:
     )
 
 
+def _one_item_per_content(
+    items: list[BaselineItem], files: Mapping[str, FileOutcome]
+) -> tuple[list[BaselineItem], int]:
+    """Keep one item per content, at its first location.
+
+    A symlink and a byte-identical copy are one content at a second path. The
+    report marks the finding at a second path with ``occurrence_of``; a baseline
+    built from a tree has to reach the same answer without the report, so it
+    groups the outcomes by content hash and keeps the item at the first path in
+    sorted order - the same rule, and the same first path, the report uses. Two
+    items for one content is what makes the next delta compare one thing with
+    itself and call the difference a change.
+    """
+    by_content: dict[str, list[str]] = {}
+    for path, outcome in files.items():
+        if outcome.sha256:
+            by_content.setdefault(outcome.sha256, []).append(path)
+    second: dict[str, str] = {}
+    for paths in by_content.values():
+        if len(paths) < 2:
+            continue
+        first = sorted(paths)[0]
+        for path in paths:
+            if path != first:
+                second[path] = first
+    kept = [item for item in items if item.file not in second]
+    return kept, len(items) - len(kept)
+
+
 def from_tree(
     path: Path | str,
     *,
@@ -330,6 +359,7 @@ def from_tree(
     collection = collect_with_outcomes(root)
     items = [_item_from_finding(finding) for finding in collection.findings]
     files = dict(collection.outcomes)
+    items, second_locations = _one_item_per_content(items, files)
     identity = analyser or describe()
     baseline = Baseline(
         project=project or root.name,
@@ -345,6 +375,10 @@ def from_tree(
             "severity_kind": "index",
             "items_without_shape": sum(1 for item in items if not item.shape),
             "unmapped_findings": collection.unmapped,
+            # Findings at a second location of a content that already has an
+            # item: kept out of the items, so a delta cannot compare one content
+            # with itself.
+            "items_at_a_second_location": second_locations,
             "walk": {"pruned": list(collection.pruned)},
         },
         name=name,
@@ -400,7 +434,13 @@ def from_report(
 
     items: list[BaselineItem] = []
     without_shape = 0
+    second_locations = 0
     for row in document.get("findings") or []:
+        if row.get("occurrence_of"):
+            # the report already says this finding is a second location of a
+            # content another finding holds; one item per content, not per path
+            second_locations += 1
+            continue
         shape = str(row.get("fingerprint") or "")
         if not shape:
             without_shape += 1
@@ -445,6 +485,7 @@ def from_report(
             "excerpts": False,
             "severity_kind": "label",
             "items_without_shape": without_shape,
+            "items_at_a_second_location": second_locations,
         },
         name=name,
     )
