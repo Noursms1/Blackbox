@@ -343,6 +343,10 @@ line above names the layer; these name the steps that put it there.
   this does not close it; the proposal's replacement kind is not stored on the row
   either.
 
+- 2026-12-26 - changelog. `cd16582`. the changelog entry for d49c4d7, the commit that corrected four bare cells from no_parser to no_rendering_keeps_the_value_type
+  Leaves open: nothing product-facing; this commit only records the reason a reader is
+  given for four cells that stay refused.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
