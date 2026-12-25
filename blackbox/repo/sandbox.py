@@ -66,12 +66,33 @@ def _chmod_readonly(root: Path) -> None:
         pass
 
 
+def _source_kind_of(root: Path) -> str:
+    """The input contract the source is read under, so the copy can present the same one.
+
+    A plain directory and a working tree are two contracts with different boundaries and
+    different denominators. The sandbox is the source plus a patch and nothing else, so it
+    has to be read under the same contract: a copy that silently changed kind would make
+    every comparison of the two a comparison of the isolation.
+    """
+
+    from blackbox.input_manifest import InputContractError, _source_kind
+
+    try:
+        kind, _ = _source_kind(str(root))
+    except InputContractError:
+        return "unsupported"
+    return kind
+
+
 class Sandbox:
     def __init__(self, source_root: Path, *, home: Path | None = None, readonly: bool = False):
         self.source_root = Path(source_root)
         self.home = Path(home) if home is not None else resolve_home()
         self.path: Path | None = None
         self.readonly = readonly
+        #: The contract the sandbox presents, recorded so a caller can check it against
+        #: the source's rather than assume it.
+        self.source_kind = ""
 
     def __enter__(self) -> "Sandbox":
         self.create()
@@ -84,6 +105,7 @@ class Sandbox:
         base = self.home / "sandboxes"
         base.mkdir(parents=True, exist_ok=True)
         temp = (base / f"sandbox-{uuid.uuid4().hex}").resolve()
+        self.source_kind = _source_kind_of(self.source_root)
         # copytree with symlinks=False; fail if target exists
         # Exclude .git from sandbox copy (sandbox creates its own baseline repo).
         def _ignore(d, names):
@@ -95,16 +117,21 @@ class Sandbox:
             os.chmod(temp, 0o700)
         except Exception:
             pass
-        # Initialize a local git repo so `git apply` works reliably in the sandbox.
-        # No remote, no network. All git calls go through gitrunner.
-        run_git(["-C", str(temp), "init", "--template=", "--quiet"], home=self.home, cwd=temp)
-        run_git(["-C", str(temp), "add", "-A"], home=self.home, cwd=temp)
-        run_git(
-            ["-c", "user.name=blackbox", "-c", "user.email=blackbox@localhost",
-             "-C", str(temp), "commit", "-m", "sandbox baseline", "--no-gpg-sign"],
-            home=self.home,
-            cwd=temp,
-        )
+        # A working-tree source is copied as a working tree: `git apply` and the tracked
+        # file set both need the repository. A plain-directory source is copied as a
+        # plain directory, because making it a working tree would add a boundary the
+        # source does not have - `.gitignore` would start excluding files the directory
+        # contract reads - and the copy would stop being the source plus a patch.
+        # `git apply` works in a directory that is not a repository.
+        if self.source_kind == "working_tree":
+            run_git(["-C", str(temp), "init", "--template=", "--quiet"], home=self.home, cwd=temp)
+            run_git(["-C", str(temp), "add", "-A"], home=self.home, cwd=temp)
+            run_git(
+                ["-c", "user.name=blackbox", "-c", "user.email=blackbox@localhost",
+                 "-C", str(temp), "commit", "-m", "sandbox baseline", "--no-gpg-sign"],
+                home=self.home,
+                cwd=temp,
+            )
         if self.readonly:
             _chmod_readonly(temp)
         self.path = temp

@@ -715,12 +715,21 @@ def _run_repo(argv: list[str]) -> int:
                 return exc.exit_code
             result = res.get("result", "not_fixed")
             print(f"Result: {result}")
+            refusal = res.get("refusal")
+            if refusal:
+                print(f"Refusal: {refusal['reason']} - {refusal['message']}")
+            if res.get("delta_id"):
+                print(f"Delta: {res['delta_id']}")
             print(f"New findings: {len(res.get('new_findings', []))}")
             print(f"Removed findings: {len(res.get('removed_findings', []))}")
             if result == "fixed":
                 return 0
             if result == "regressed":
                 return 3
+            if result == "refused":
+                # A comparison that could not be made is not "not fixed": it is its own
+                # outcome, and it is not a pass.
+                return int(res.get("exit_code") or 4)
             return 2
 
         parser.print_help()

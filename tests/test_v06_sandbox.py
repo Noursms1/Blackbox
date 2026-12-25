@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import hashlib
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -92,10 +93,26 @@ def test_sandbox_rejects_patch_touching_git(tmp_path: Path) -> None:
             sb.apply_patch(patch)
 
 
+def _git_working_tree(path: Path) -> None:
+    """Make the directory a working tree, so the sandbox has to reproduce one."""
+
+    def run(*args: str) -> None:
+        subprocess.run(["git", "-C", str(path), *args], check=True, capture_output=True)
+
+    run("init", "--template=", "--quiet")
+    run("add", "-A")
+    run("-c", "user.name=seed", "-c", "user.email=seed@localhost", "commit",
+        "-m", "seed", "--no-gpg-sign")
+
+
 def test_sandbox_git_init_has_no_template_and_fixed_identity(tmp_path: Path, monkeypatch) -> None:
+    # A working-tree source is the case where the sandbox has to build a repository, so
+    # it is the case this holds. A plain-directory source gets no repository at all -
+    # `test_the_sandbox_is_the_same_contract_as_the_source` holds that side.
     src = tmp_path / "src"
     src.mkdir()
     (src / "a.txt").write_text("hello\n", encoding="utf-8")
+    _git_working_tree(src)
 
     calls: list[list[str]] = []
 
