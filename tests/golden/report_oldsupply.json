@@ -789,7 +789,8 @@
         "severity": "high",
         "source": "risk evidence",
         "stable_id": "b952fb8c1d609eb2",
-        "title": "SQL built from a value and used as a statement"
+        "title": "SQL built from a value and used as a statement",
+        "occurrence_of": null
       },
       "F-0002": {
         "category": "security",
@@ -807,7 +808,8 @@
         "severity": "high",
         "source": "risk evidence",
         "stable_id": "adaa1adf20e7c767",
-        "title": "SQL built from a value and used as a statement"
+        "title": "SQL built from a value and used as a statement",
+        "occurrence_of": null
       },
       "F-0003": {
         "category": "security",
@@ -825,7 +827,8 @@
         "severity": "high",
         "source": "risk evidence",
         "stable_id": "0b280222d2672941",
-        "title": "SQL built from a value and used as a statement"
+        "title": "SQL built from a value and used as a statement",
+        "occurrence_of": null
       },
       "F-0004": {
         "category": "integrity",
@@ -843,7 +846,8 @@
         "severity": "medium",
         "source": "risk evidence",
         "stable_id": "c633eb5fe89c941c",
-        "title": "Division by a value with no zero check"
+        "title": "Division by a value with no zero check",
+        "occurrence_of": null
       },
       "F-0005": {
         "category": "integrity",
@@ -861,7 +865,8 @@
         "severity": "medium",
         "source": "risk evidence",
         "stable_id": "575b74f00c83f389",
-        "title": "Division by a value with no zero check"
+        "title": "Division by a value with no zero check",
+        "occurrence_of": null
       },
       "F-0006": {
         "category": "integrity",
@@ -879,7 +884,8 @@
         "severity": "medium",
         "source": "risk evidence",
         "stable_id": "b6e188ba80a27bfa",
-        "title": "Division by a value with no zero check"
+        "title": "Division by a value with no zero check",
+        "occurrence_of": null
       },
       "F-0007": {
         "category": "integrity",
@@ -897,7 +903,8 @@
         "severity": "medium",
         "source": "risk evidence",
         "stable_id": "4f8f5a894a66b8d2",
-        "title": "Rounding applied before a further calculation"
+        "title": "Rounding applied before a further calculation",
+        "occurrence_of": null
       },
       "F-0008": {
         "category": "secret-sample",
@@ -915,7 +922,8 @@
         "severity": "low",
         "source": "risk evidence",
         "stable_id": "d86360c871fa003c",
-        "title": "Sample configuration value in source"
+        "title": "Sample configuration value in source",
+        "occurrence_of": null
       }
     },
     "id_count": 12,
@@ -1749,7 +1757,8 @@
       "severity": "high",
       "source": "risk evidence",
       "stable_id": "0b280222d2672941",
-      "title": "SQL built from a value and used as a statement"
+      "title": "SQL built from a value and used as a statement",
+      "occurrence_of": null
     },
     {
       "category": "security",
@@ -1767,7 +1776,8 @@
       "severity": "high",
       "source": "risk evidence",
       "stable_id": "b952fb8c1d609eb2",
-      "title": "SQL built from a value and used as a statement"
+      "title": "SQL built from a value and used as a statement",
+      "occurrence_of": null
     },
     {
       "category": "security",
@@ -1785,7 +1795,8 @@
       "severity": "high",
       "source": "risk evidence",
       "stable_id": "adaa1adf20e7c767",
-      "title": "SQL built from a value and used as a statement"
+      "title": "SQL built from a value and used as a statement",
+      "occurrence_of": null
     },
     {
       "category": "integrity",
@@ -1803,7 +1814,8 @@
       "severity": "medium",
       "source": "risk evidence",
       "stable_id": "b6e188ba80a27bfa",
-      "title": "Division by a value with no zero check"
+      "title": "Division by a value with no zero check",
+      "occurrence_of": null
     },
     {
       "category": "integrity",
@@ -1821,7 +1833,8 @@
       "severity": "medium",
       "source": "risk evidence",
       "stable_id": "c633eb5fe89c941c",
-      "title": "Division by a value with no zero check"
+      "title": "Division by a value with no zero check",
+      "occurrence_of": null
     },
     {
       "category": "integrity",
@@ -1839,7 +1852,8 @@
       "severity": "medium",
       "source": "risk evidence",
       "stable_id": "575b74f00c83f389",
-      "title": "Division by a value with no zero check"
+      "title": "Division by a value with no zero check",
+      "occurrence_of": null
     },
     {
       "category": "integrity",
@@ -1857,7 +1871,8 @@
       "severity": "medium",
       "source": "risk evidence",
       "stable_id": "4f8f5a894a66b8d2",
-      "title": "Rounding applied before a further calculation"
+      "title": "Rounding applied before a further calculation",
+      "occurrence_of": null
     },
     {
       "category": "secret-sample",
@@ -1875,7 +1890,8 @@
       "severity": "low",
       "source": "risk evidence",
       "stable_id": "d86360c871fa003c",
-      "title": "Sample configuration value in source"
+      "title": "Sample configuration value in source",
+      "occurrence_of": null
     }
   ],
   "guard_coverage": {
@@ -3740,7 +3756,8 @@
       "recommendation": "Build the statement with parameters, or validate the value against a known set before it is joined, and re-test the query.",
       "severity": "high",
       "stable_id": "b952fb8c1d609eb2",
-      "title": "SQL built from a value and used as a statement"
+      "title": "SQL built from a value and used as a statement",
+      "occurrence_finding_ids": []
     },
     {
       "affected_components": [
@@ -3952,7 +3969,8 @@
       "recommendation": "Test `revenue` against zero before dividing and decide what the result should be when it is zero, then re-run the case.",
       "severity": "medium",
       "stable_id": "c633eb5fe89c941c",
-      "title": "Division by a value with no zero check"
+      "title": "Division by a value with no zero check",
+      "occurrence_finding_ids": []
     },
     {
       "affected_components": [
@@ -4092,7 +4110,8 @@
       "recommendation": "Keep the exact value for the calculation and round only the value that is presented, then compare both results on the same input.",
       "severity": "medium",
       "stable_id": "4f8f5a894a66b8d2",
-      "title": "Rounding applied before a further calculation"
+      "title": "Rounding applied before a further calculation",
+      "occurrence_finding_ids": []
     },
     {
       "affected_components": [
@@ -4222,7 +4241,8 @@
       "recommendation": "Keep real credentials out of source and out of demo configuration, so a later edit cannot turn this constant into a live secret.",
       "severity": "low",
       "stable_id": "d86360c871fa003c",
-      "title": "Sample configuration value in source"
+      "title": "Sample configuration value in source",
+      "occurrence_finding_ids": []
     }
   ],
   "roadmap": {
@@ -4662,7 +4682,10 @@
     "truncated_files": 0,
     "unknown_files": 3,
     "unreadable_files": 0,
-    "unresolved_calls": 0
+    "unresolved_calls": 0,
+    "findings_distinct": 8,
+    "finding_occurrences": 0,
+    "risk_occurrence_findings": 0
   },
   "summary_check": {
     "compatibility_findings": [

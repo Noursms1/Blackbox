@@ -686,6 +686,33 @@ def analyse_project(
         row["identity_occurrences"] = source.get("identity_occurrences")
         row["identity_note"] = source.get("identity_note")
 
+    # One content can have two locations without becoming two things: a symlink
+    # and a byte-identical copy are the same content at a second path, and the
+    # manifest already says so in its occurrence map. A finding in the second
+    # location is an occurrence of the first, not a new finding. The count below
+    # says both numbers, because a baseline that counted the copies as separate
+    # findings would compare one thing to itself and call the difference a change.
+    primary_location: dict[str, str] = {}
+    if input_manifest is not None:
+        for paths in input_manifest.occurrences.values():
+            if len(paths) < 2:
+                continue
+            first = sorted(paths)[0]
+            for path in paths:
+                if path != first:
+                    primary_location[path] = first
+    occurrence_finding_ids: set[str] = set()
+    for row in finding_index:
+        primary = primary_location.get(str(row.get("file") or ""))
+        row["occurrence_of"] = primary
+        if primary:
+            occurrence_finding_ids.add(str(row.get("id")))
+    for risk in risk_rows:
+        cited = [str(item) for item in risk.get("finding_ids") or []]
+        risk["occurrence_finding_ids"] = sorted(
+            finding_id for finding_id in cited if finding_id in occurrence_finding_ids
+        )
+
     priorities = rank_compatibility_findings(compatibility, files, dependencies)
     excerpts: dict[tuple[str, object], str] = {}
     for risk in risk_rows:
@@ -900,6 +927,14 @@ def analyse_project(
             "unresolved_calls": call_graph["stats"]["unresolved_calls"],
             "evidence_items": evidence_index["evidence_count"],
             "priority_items": priorities["scored_findings"],
+            # A finding at a second location of the same content is counted
+            # apart from a finding: 4 rows over 2 copies of one file are one
+            # finding and 3 occurrences, not 4 findings.
+            "findings_distinct": len(finding_index) - len(occurrence_finding_ids),
+            "finding_occurrences": len(occurrence_finding_ids),
+            "risk_occurrence_findings": sum(
+                len(risk.get("occurrence_finding_ids") or []) for risk in risk_rows
+            ),
             "top_priority_file": (
                 priorities["files"][0]["file"] if priorities["files"] else None
             ),

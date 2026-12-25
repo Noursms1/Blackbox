@@ -1020,6 +1020,16 @@ def write_html(
         ("Graph edges", summary.get("graph_edges", 0)),
         ("Evidence items", summary.get("evidence_items", 0)),
         ("Ranked findings", summary.get("priority_items", 0)),
+        *(
+            [
+                (
+                    "Of those, occurrences of the same content",
+                    summary.get("finding_occurrences"),
+                )
+            ]
+            if summary.get("finding_occurrences")
+            else []
+        ),
     ]
     coverage_block = report.get("coverage") or {}
     if coverage_block:

@@ -961,7 +961,8 @@
         "severity": "high",
         "source": "compatibility finding",
         "stable_id": "df56c5c265ce498f",
-        "title": "Classic ADO database access"
+        "title": "Classic ADO database access",
+        "occurrence_of": null
       },
       "F-0002": {
         "category": "compatibility",
@@ -979,7 +980,8 @@
         "severity": "high",
         "source": "compatibility finding",
         "stable_id": "bbe4291c960dfa25",
-        "title": "COM or ActiveX dependency"
+        "title": "COM or ActiveX dependency",
+        "occurrence_of": null
       },
       "F-0003": {
         "category": "compatibility",
@@ -997,7 +999,8 @@
         "severity": "high",
         "source": "compatibility finding",
         "stable_id": "4239c7873535e08c",
-        "title": "Classic ADO database access"
+        "title": "Classic ADO database access",
+        "occurrence_of": null
       },
       "F-0004": {
         "category": "compatibility",
@@ -1015,7 +1018,8 @@
         "severity": "high",
         "source": "compatibility finding",
         "stable_id": "2eb9299ffecf03f3",
-        "title": "COM or ActiveX dependency"
+        "title": "COM or ActiveX dependency",
+        "occurrence_of": null
       },
       "F-0005": {
         "category": "compatibility",
@@ -1026,7 +1030,8 @@
         "severity": "medium",
         "source": "compatibility finding",
         "title": "Explicit 32-bit assumption",
-        "unlinked_reason": "Not linked to a risk: compatibility findings are aggregated into a risk only at high severity, and this one is medium."
+        "unlinked_reason": "Not linked to a risk: compatibility findings are aggregated into a risk only at high severity, and this one is medium.",
+        "occurrence_of": null
       },
       "F-0006": {
         "category": "compatibility",
@@ -1037,7 +1042,8 @@
         "severity": "medium",
         "source": "compatibility finding",
         "title": "Legacy character encoding",
-        "unlinked_reason": "Not linked to a risk: compatibility findings are aggregated into a risk only at high severity, and this one is medium."
+        "unlinked_reason": "Not linked to a risk: compatibility findings are aggregated into a risk only at high severity, and this one is medium.",
+        "occurrence_of": null
       },
       "F-0007": {
         "category": "security",
@@ -1055,7 +1061,8 @@
         "severity": "high",
         "source": "risk evidence",
         "stable_id": "9411e7d789bb8275",
-        "title": "SQL built from a value and used as a statement"
+        "title": "SQL built from a value and used as a statement",
+        "occurrence_of": null
       }
     },
     "id_count": 9,
@@ -1811,7 +1818,8 @@
       "severity": "high",
       "source": "compatibility finding",
       "stable_id": "4239c7873535e08c",
-      "title": "Classic ADO database access"
+      "title": "Classic ADO database access",
+      "occurrence_of": null
     },
     {
       "category": "compatibility",
@@ -1829,7 +1837,8 @@
       "severity": "high",
       "source": "compatibility finding",
       "stable_id": "2eb9299ffecf03f3",
-      "title": "COM or ActiveX dependency"
+      "title": "COM or ActiveX dependency",
+      "occurrence_of": null
     },
     {
       "category": "security",
@@ -1847,7 +1856,8 @@
       "severity": "high",
       "source": "risk evidence",
       "stable_id": "9411e7d789bb8275",
-      "title": "SQL built from a value and used as a statement"
+      "title": "SQL built from a value and used as a statement",
+      "occurrence_of": null
     },
     {
       "category": "compatibility",
@@ -1865,7 +1875,8 @@
       "severity": "high",
       "source": "compatibility finding",
       "stable_id": "df56c5c265ce498f",
-      "title": "Classic ADO database access"
+      "title": "Classic ADO database access",
+      "occurrence_of": null
     },
     {
       "category": "compatibility",
@@ -1883,7 +1894,8 @@
       "severity": "high",
       "source": "compatibility finding",
       "stable_id": "bbe4291c960dfa25",
-      "title": "COM or ActiveX dependency"
+      "title": "COM or ActiveX dependency",
+      "occurrence_of": null
     },
     {
       "category": "compatibility",
@@ -1894,7 +1906,8 @@
       "severity": "medium",
       "source": "compatibility finding",
       "title": "Legacy character encoding",
-      "unlinked_reason": "Not linked to a risk: compatibility findings are aggregated into a risk only at high severity, and this one is medium."
+      "unlinked_reason": "Not linked to a risk: compatibility findings are aggregated into a risk only at high severity, and this one is medium.",
+      "occurrence_of": null
     },
     {
       "category": "compatibility",
@@ -1905,7 +1918,8 @@
       "severity": "medium",
       "source": "compatibility finding",
       "title": "Explicit 32-bit assumption",
-      "unlinked_reason": "Not linked to a risk: compatibility findings are aggregated into a risk only at high severity, and this one is medium."
+      "unlinked_reason": "Not linked to a risk: compatibility findings are aggregated into a risk only at high severity, and this one is medium.",
+      "occurrence_of": null
     }
   ],
   "guard_coverage": {
@@ -3576,7 +3590,8 @@
       "recommendation": "Build a compatibility matrix and reproduce the current runtime before migration.",
       "severity": "high",
       "stable_id": "c653301d6e752f8e",
-      "title": "High-severity runtime compatibility constraints"
+      "title": "High-severity runtime compatibility constraints",
+      "occurrence_finding_ids": []
     },
     {
       "affected_components": [
@@ -3721,7 +3736,8 @@
       "recommendation": "Pass the value as a parameter to the query instead of joining it, and re-test the query.",
       "severity": "high",
       "stable_id": "9411e7d789bb8275",
-      "title": "SQL built from a value and used as a statement"
+      "title": "SQL built from a value and used as a statement",
+      "occurrence_finding_ids": []
     }
   ],
   "roadmap": {
@@ -4179,7 +4195,10 @@
     "truncated_files": 0,
     "unknown_files": 0,
     "unreadable_files": 0,
-    "unresolved_calls": 0
+    "unresolved_calls": 0,
+    "findings_distinct": 7,
+    "finding_occurrences": 0,
+    "risk_occurrence_findings": 0
   },
   "summary_check": {
     "compatibility_findings": [

@@ -271,6 +271,79 @@ def test_a_submodule_is_named_not_dropped(tmp_path: Path):
     )
 
 
+# --- 4c. one content at two locations is one finding ------------------------
+
+def test_a_second_location_is_an_occurrence_not_a_finding(tmp_path: Path):
+    repo = boundary_repo(tmp_path)
+    (repo / "linked_app.py").symlink_to("src/app.py")
+    (repo / "copy_app.py").write_text('PASSWORD = "hunter2"\n\n\ndef f():\n    return 1\n')
+
+    report = analyse_project(repo, include_review=False)
+    rows = report["findings"]
+    occurrences = [row for row in rows if row.get("occurrence_of")]
+
+    assert len(rows) == 3, "three rows: the copy, the source and the link"
+    assert len(occurrences) == 2, "the link and the source are occurrences of the copy"
+    assert {row["occurrence_of"] for row in occurrences} == {"copy_app.py"}
+    assert report["summary"]["findings_distinct"] == 1
+    assert report["summary"]["finding_occurrences"] == 2, (
+        "a second location of the same content is an occurrence, not a second "
+        "finding: a baseline that counted both would compare one thing to itself"
+    )
+    for risk in report["risks"]:
+        assert risk["occurrence_finding_ids"] == sorted(
+            row["id"] for row in occurrences
+        ), "each risk names which of the findings it cites are occurrences"
+
+
+# --- 4d. the coverage arithmetic closes, in the block and in the prose ------
+
+def test_the_coverage_arithmetic_closes(tmp_path: Path):
+    report = analyse_project(boundary_repo(tmp_path), include_review=False)
+    coverage = report["coverage"]
+
+    assert (
+        coverage["files_total"]
+        == coverage["files_analysed"]
+        + coverage["files_not_analysed"]
+        + coverage["files_discovery_only"]
+    ), (
+        "the three published buckets are the total: a narrative that reads the "
+        "first two and stops leaves the discovery-only files out"
+    )
+    states = coverage["six_state"]["states"]
+    assert sum(states.values()) == coverage["files_total"]
+    assert (
+        coverage["files_not_analysed"] + coverage["files_discovery_only"]
+        == coverage["files_total"] - coverage["files_analysed"]
+    )
+
+
+def test_the_published_counts_close():
+    """The README's own measurement has to add up, not just the code's."""
+    import re
+
+    text = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+    line = next(
+        (
+            paragraph
+            for paragraph in text.split("\n\n")
+            if "Gate 1 last mile" in paragraph
+        ),
+        "",
+    )
+    assert line, "the gate 1 last mile line is missing from the README"
+    triples = re.findall(
+        r"(\d+) total, (\d+) analysed, (\d+) not analysed", line
+    )
+    assert len(triples) == 2, f"expected a before and an after count, found {triples}"
+    for total, analysed, not_analysed in triples:
+        assert int(total) == int(analysed) + int(not_analysed), (
+            f"{total} total, {analysed} analysed and {not_analysed} not analysed do "
+            "not add up: the prose has to close the same way the states do"
+        )
+
+
 # --- 5. a source with no manifest says which boundary it used --------------
 
 def test_a_plain_directory_declares_its_boundary(tmp_path: Path):
