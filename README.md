@@ -182,6 +182,11 @@ line above names the layer; these name the steps that put it there.
   call sites resolve); the grammar is a fork of a 2022 original with one release
   published 16 December, so owning it is undecided; and a parse is still not a compile.
 
+- 2026-12-25 - The page count counted, and the gate checks the line's shape. `5eed193`. the README's gate count is compared with GATES.md's table by a test, and premerge refuses a progress line that names a commit without the step, the proof and the open limit
+  Leaves open: the shape check proves the parts are present, not that they are true; a
+  line can still be written with the tool and say something the code does not do, which
+  only a reader catches.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
