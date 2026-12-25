@@ -163,3 +163,10 @@ refused call counted by reason. `docs/CAPABILITY-BASELINE.md` carries the curren
 numbers per language and `docs/LANGUAGE_COVERAGE.md` carries the plan and what
 each phase deliberately leaves out. Behavioral equivalence testing does not exist
 yet and nothing in this repository claims it.
+
+## Progress log
+
+Each line records a step as it landed: the date, the commit that carries it, what it
+proves, and what it leaves open. A line does not say a step is finished.
+
+- 2026-12-25 — input contract: `blackbox/input_manifest.py` and `tests/test_input_contract_matrix.py`. commit: <sha-of-this-commit>. proves: 41 tests green — the subject boundary is named and is not config; content identity and snapshot state are separate hashes; the four final states are a view over dispositions and sum to the subject denominator; the denominators are layers, so an ingestion refusal never sits inside the analysed ratio; every refusal is named; every git call goes through the repository's runner, so a global ignore or a hooks path on the machine cannot move a file out of the boundary. leaves open: classification by marker and by .gitattributes (named as gaps in the row); no analysis layer exists, so the manifest reports eligibility and never "analysed"; nothing is wired into the CLI yet.
