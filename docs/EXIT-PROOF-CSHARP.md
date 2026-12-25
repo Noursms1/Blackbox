@@ -140,7 +140,9 @@ than resolved into the type of the same name.
 
 ## Rollback
 
-One branch, one commit series on top of `9f17b3b`, and one patch. Reverting the
-patch removes C# from `LANGUAGES`, the module, the scanner wiring, the
-dependency and the baseline row together, which is the shape the language plan
-asks for: each language lands on its own and is reversible on its own.
+One branch on top of `9f17b3b`, and one patch series: the red fixture, the
+layer with its row, and a changelog commit that names the layer's commit.
+Reverting the series removes C# from `LANGUAGES`, the module, the scanner
+wiring, the dependency and the baseline row together, which is the shape the
+language plan asks for: each language lands on its own and is reversible on its
+own.
