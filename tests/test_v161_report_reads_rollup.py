@@ -347,6 +347,13 @@ def test_the_published_counts_close():
 # --- 5. a source with no manifest says which boundary it used --------------
 
 def test_a_plain_directory_declares_its_boundary(tmp_path: Path):
+    """A plain directory now has a manifest of its own, under the directory contract.
+
+    It used to have none: it was refused, the report fell back to the walk, and the
+    boundary was declared as `directory_walk`. The owner ruled that refusal out, so
+    the source is read under `source_kind=directory` and the report carries its
+    inventory, its denominator and its exclusions rather than a walk's numbers.
+    """
     plain = tmp_path / "plain"
     write(plain, "app.py", "def f():\n    return 1\n")
     write(plain, "notes.unknownext", "text\n")
@@ -354,10 +361,8 @@ def test_a_plain_directory_declares_its_boundary(tmp_path: Path):
     report = analyse_project(plain, include_review=False)
     coverage = report["coverage"]
 
-    assert coverage["six_state"] is None, (
-        "a plain directory has no manifest, so there is no six-state inventory to "
-        "print and none is invented"
-    )
-    assert coverage["input_contract"]["boundary"] == "directory_walk"
-    assert "unsupported_source_kind" in coverage["input_contract"]["note"]
-    assert coverage["files_total"] == 2, "the walk's own numbers, declared as such"
+    assert coverage["input_contract"]["boundary"] == "manifest"
+    assert coverage["input_contract"]["source_kind"] == "directory"
+    assert coverage["input_contract"]["head"] == "no_git"
+    assert coverage["six_state"]["denominator"] == 2
+    assert coverage["files_total"] == 2
