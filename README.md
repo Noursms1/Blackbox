@@ -171,6 +171,11 @@ line above names the layer; these name the steps that put it there.
   it, and the content check only separates a move from a deletion when the bytes
   are still in the tree.
 
+- 2026-12-25 - A merge gate, not a remembered step. `079ee9c`. the suite, the changelog check and the README line are conditions a merge has to pass, checked by a command that exits non-zero, rather than steps performed after the push
+  Leaves open: the gate is a command run by hand, not a branch rule the server enforces;
+  a merge that skips it is still possible, and the protection is that it is now one
+  command rather than three remembered ones.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
