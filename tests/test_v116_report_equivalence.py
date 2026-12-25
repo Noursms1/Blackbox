@@ -7,6 +7,24 @@ must keep every section identical to these files, field by field, or fail here.
 
 Only `analysis` is excluded: it carries the project path, the timestamp and the
 platform, which are properties of the run rather than of the analysis.
+
+Re-measured when a subdirectory became a source under the directory contract. Both
+fixtures sit inside this repository, so both are now read under that contract, and
+two things follow from that.
+
+The catalogue is sorted rather than in filesystem order, so a shape that occurs in
+two files cites the first in sorted path order. That is the ordering change
+`tests/test_v112_occurrence_equivalence.py` records for the probability view: the
+same scores and titles, on the same ids, with four citations swapped.
+
+And the analysis now reads the files the manifest marks eligible, as a working-tree
+source already did, instead of every file the walk yielded. On `oldsupply` that
+removes one responsibility row, for `fortran/INVOICE.f90`, and adds a six-state
+inventory that marks it and the three `.csv` files `Unsupported` where the old walk
+had no inventory at all. `files_analysed` is 12 on both sides: the old report
+counted 12 analysed while carrying a responsibility row for a thirteenth file it
+had not counted. The row is gone because nothing parses Fortran here, and the
+coverage now says that instead of leaving it out of the count.
 """
 
 from __future__ import annotations
