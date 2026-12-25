@@ -80,3 +80,26 @@ fails.
   materialises it at a path; read that path inside the command that needs it.
 - A route that only one agent knows is a single point of failure. This file is the fix;
   keep it current rather than telling the next agent privately.
+
+## What was actually used, and what is not verified
+
+Recorded on 26 December 2026 because the declared scope of a credential turned out to be
+narrower than what it was reported to grant, and the record should say what was used rather
+than what was intended. Evidence is the askpass shims' creation times and the vault
+directories' materialisation times, which are on disk; shell environment does not survive a
+sandbox restart, so per-command shims before 00:20 cannot be shown and the bound is that only
+one shim existed.
+
+- **25 December 20:42 to 26 December 00:07** - every push in that window went out through
+  `/tmp/askpass.sh`, the only shim then in existence, which reads the vault entry
+  `GitHub token (Noursms1/Blackbox, read-write)`. That entry was revoked by the owner at about
+  00:19. **Whether its actual grant was wider than its description was not measured**, and this
+  document does not claim either way.
+- **26 December 00:20 to 01:30** - sixteen commits, `2c8819d` through `4509b35`, went out
+  through `/tmp/askpass-narrow.sh`, which reads `GitHub write access: Noursms1/Blackbox only
+  (token or deploy key)`. **Whether that entry carried administration on the repository is
+  reported by another agent and is not yet verified**; until it is, the record says the pushes
+  happened and the admin claim is unverified rather than established.
+- **Settings changes: none.** No GitHub API write of any kind was made from this sandbox. The
+  only API calls were reads (`GET /user`, `GET /repos/...`), `git ls-remote`, and two
+  `push --dry-run` probes, each verified to have created no ref.
