@@ -232,7 +232,11 @@ def require(
         and row["base_sha"] == base_sha
     ]
     if not matching:
-        row = rows[-1]
+        # The oldest decision, not the newest: this row is named in a refusal and decides
+        # nothing, and a message that changes when an unrelated newer row appears is the
+        # recency rule broken in the one place it looks harmless. `apply` takes the oldest
+        # for the same job, so the two modules answer the same question the same way.
+        row = rows[0]
         if int(row["project_id"]) != int(project_id):
             raise ApprovalRefused(
                 MISSING,

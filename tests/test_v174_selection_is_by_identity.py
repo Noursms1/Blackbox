@@ -88,3 +88,47 @@ def test_no_function_on_the_apply_path_selects_a_verification_by_recency() -> No
     # It orders for determinism and returns every row; it does not pick one.
     assert "LIMIT 1" not in source
     assert "fetchall()" in source
+
+
+def test_the_refusal_names_the_oldest_decision_and_the_message_does_not_move(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """A row named in a refusal decides nothing, and its name must not move.
+
+    The message is evidence a reader acts on. Naming the newest unrelated decision made the
+    text change when a later row arrived, which is recency deciding what the reader is told
+    even though it decided nothing about the outcome.
+    """
+
+    ctx = seed_ready_apply(tmp_path)
+    monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
+
+    def refusal(patch_sha: str) -> str:
+        conn = storage.open_db(ctx["db"])
+        try:
+            governance.require(
+                conn,
+                project_id=ctx["project_id"],
+                target_type="proposal",
+                target_id=ctx["proposal_id"],
+                patch_sha256=patch_sha,
+                base_sha=subprocess.run(
+                    ["git", "rev-parse", "HEAD"],
+                    cwd=ctx["src"],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                ).stdout.strip(),
+                action="apply",
+            )
+        except governance.ApprovalRefused as refused:
+            return str(refused)
+        finally:
+            conn.close()
+        raise AssertionError("the refusal did not happen")
+
+    first = refusal("c" * 64)
+    _record(ctx, patch_sha="a" * 64, decision="rejected")
+    _record(ctx, patch_sha="b" * 64, decision="rejected")
+    second = refusal("c" * 64)
+    assert second == first, "a newer unrelated decision must not change what the refusal says"
