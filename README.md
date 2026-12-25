@@ -224,6 +224,16 @@ line above names the layer; these name the steps that put it there.
   Leaves open: the licence section's sentences about a notice that now exists, and the
   absence sweep across the repository's prose.
 
+- 2026-12-25 - licence names the third-party notice. `a4bd506`. LICENSE states, in both places, that THIRD_PARTY-NOTICES.md at the repository root is the complete third-party inventory and that its per-component entry governs, and tests/test_v163_license_names_the_notice.py fails if the document is absent, if LICENSE stops naming it, or if any of the four old absences returns, matched on whitespace-normalised text because the sentence wraps across a line break and a literal grep missed it
+  Leaves open: the legal review of the licence text and of the notice, which no test can
+  do; and the three third-party gaps the notice records - tomli undeclared, flask's
+  licence not established, the container images named without digests.
+
+- 2026-12-25 - the absence sweep. `055be98`. every statement of absence in LICENSE, README.md, GATES.md, THIRD_PARTY-NOTICES.md and docs/*.md was checked against the tree at 034cdfe: three were false and are corrected (the README's licence line, and in docs/PROGRAMME.md the per-item states that named a tree the ledger does not use and three items false of it), two README line citations were stale and are corrected, and tests/test_v160_page_references.py now holds every per-item state label to the ledger's heading and the heading to a commit
+  Leaves open: the absence statements that are still true, which are left as they are
+  and listed in the worker's report with their verdicts; the programme's item states are
+  read at 034cdfe and go stale again the moment the tree moves.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
