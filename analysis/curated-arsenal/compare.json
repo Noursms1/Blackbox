@@ -1,153 +1,212 @@
 {
   "schema": "blackbox.compare.v1",
   "findings": {
-    "before": 461,
+    "before": 463,
     "after": 463,
-    "added": [
-      "F-0462",
-      "F-0463"
-    ],
+    "added": [],
     "removed": [],
     "changed": [
       {
         "kind": "finding",
-        "key": "F-0387",
-        "file": "tests/test_offline_tool_controls.py",
-        "line": 18,
+        "key": "F-0028",
+        "file": "cases/proof-pack-sample/app/src/com/northwind/tickets/share/ShareReceiverActivity.java",
+        "line": 22,
         "changes": [
           {
             "field": "probability",
-            "before": 0.5,
+            "before": 0.53,
+            "after": 0.75
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.59
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.75, confidence 0.71 -> 0.59"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0032",
+        "file": "app.py",
+        "line": 739,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.83,
             "after": 0.53
           }
         ],
         "evidence_changed": true,
         "reason": "the evidence behind this finding changed: ",
-        "summary": "probability 0.5 -> 0.53"
-      },
-      {
-        "kind": "finding",
-        "key": "F-0388",
-        "file": "tests/test_receipt.py",
-        "line": 151,
-        "changes": [
-          {
-            "field": "probability",
-            "before": 0.5,
-            "after": 0.53
-          }
-        ],
-        "evidence_changed": true,
-        "reason": "the evidence behind this finding changed: ",
-        "summary": "probability 0.5 -> 0.53"
-      },
-      {
-        "kind": "finding",
-        "key": "F-0389",
-        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
-        "line": 862,
-        "changes": [
-          {
-            "field": "probability",
-            "before": 0.53,
-            "after": 0.5
-          }
-        ],
-        "evidence_changed": true,
-        "reason": "the evidence behind this finding changed: ",
-        "summary": "probability 0.53 -> 0.5"
-      },
-      {
-        "kind": "finding",
-        "key": "F-0390",
-        "file": "harness/intent/src/com/pct/intentharness/ResultsProvider.java",
-        "line": 34,
-        "changes": [
-          {
-            "field": "probability",
-            "before": 0.53,
-            "after": 0.5
-          }
-        ],
-        "evidence_changed": true,
-        "reason": "the evidence behind this finding changed: ",
-        "summary": "probability 0.53 -> 0.5"
-      },
-      {
-        "kind": "finding",
-        "key": "F-0392",
-        "file": "tests/fixtures/taint_flow/flow.py",
-        "line": 24,
-        "changes": [
-          {
-            "field": "probability",
-            "before": 0.5,
-            "after": 0.53
-          }
-        ],
-        "evidence_changed": true,
-        "reason": "the evidence behind this finding changed: ",
-        "summary": "probability 0.5 -> 0.53"
-      },
-      {
-        "kind": "finding",
-        "key": "F-0393",
-        "file": "tests/fixtures/taint_flow/safe.py",
-        "line": 16,
-        "changes": [
-          {
-            "field": "probability",
-            "before": 0.5,
-            "after": 0.53
-          }
-        ],
-        "evidence_changed": true,
-        "reason": "the evidence behind this finding changed: ",
-        "summary": "probability 0.5 -> 0.53"
-      },
-      {
-        "kind": "finding",
-        "key": "F-0394",
-        "file": "data/scripts/taint_flow.py",
-        "line": 4,
-        "changes": [
-          {
-            "field": "probability",
-            "before": 0.53,
-            "after": 0.5
-          }
-        ],
-        "evidence_changed": true,
-        "reason": "the evidence behind this finding changed: ",
-        "summary": "probability 0.53 -> 0.5"
-      },
-      {
-        "kind": "finding",
-        "key": "F-0395",
-        "file": "tests/test_build_audit_tools.py",
-        "line": 159,
-        "changes": [
-          {
-            "field": "probability",
-            "before": 0.53,
-            "after": 0.5
-          }
-        ],
-        "evidence_changed": true,
-        "reason": "the evidence behind this finding changed: ",
-        "summary": "probability 0.53 -> 0.5"
+        "summary": "probability 0.83 -> 0.53"
       }
     ]
   },
   "risks": {
     "before": 26,
-    "after": 26,
-    "changed": []
+    "after": 27,
+    "changed": [
+      {
+        "kind": "risk",
+        "key": "R-006",
+        "changes": [
+          {
+            "field": "level",
+            "before": "medium",
+            "after": "low"
+          },
+          {
+            "field": "level_status",
+            "before": "conditional",
+            "after": "inferred"
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the owner facts or the affected files changed",
+        "summary": "level 'medium' -> 'low', level_status 'conditional' -> 'inferred'"
+      },
+      {
+        "kind": "risk",
+        "key": "R-007",
+        "changes": [
+          {
+            "field": "level",
+            "before": "low",
+            "after": "medium"
+          },
+          {
+            "field": "level_status",
+            "before": "inferred",
+            "after": "conditional"
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the owner facts or the affected files changed",
+        "summary": "level 'low' -> 'medium', level_status 'inferred' -> 'conditional'"
+      },
+      {
+        "kind": "risk",
+        "key": "R-009",
+        "changes": [
+          {
+            "field": "level",
+            "before": "medium",
+            "after": "low"
+          },
+          {
+            "field": "level_status",
+            "before": "conditional",
+            "after": "inferred"
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the owner facts or the affected files changed",
+        "summary": "level 'medium' -> 'low', level_status 'conditional' -> 'inferred'"
+      },
+      {
+        "kind": "risk",
+        "key": "R-010",
+        "changes": [
+          {
+            "field": "level",
+            "before": "low",
+            "after": "medium"
+          },
+          {
+            "field": "level_status",
+            "before": "inferred",
+            "after": "conditional"
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the owner facts or the affected files changed",
+        "summary": "level 'low' -> 'medium', level_status 'inferred' -> 'conditional'"
+      },
+      {
+        "kind": "risk",
+        "key": "R-012",
+        "changes": [
+          {
+            "field": "level",
+            "before": "medium",
+            "after": "low"
+          },
+          {
+            "field": "level_status",
+            "before": "conditional",
+            "after": "inferred"
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the owner facts or the affected files changed",
+        "summary": "level 'medium' -> 'low', level_status 'conditional' -> 'inferred'"
+      },
+      {
+        "kind": "risk",
+        "key": "R-014",
+        "changes": [
+          {
+            "field": "level",
+            "before": "low",
+            "after": "medium"
+          },
+          {
+            "field": "level_status",
+            "before": "inferred",
+            "after": "conditional"
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the owner facts or the affected files changed",
+        "summary": "level 'low' -> 'medium', level_status 'inferred' -> 'conditional'"
+      },
+      {
+        "kind": "risk",
+        "key": "R-015",
+        "changes": [
+          {
+            "field": "level",
+            "before": "medium",
+            "after": "low"
+          },
+          {
+            "field": "level_status",
+            "before": "conditional",
+            "after": "inferred"
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the owner facts or the affected files changed",
+        "summary": "level 'medium' -> 'low', level_status 'conditional' -> 'inferred'"
+      },
+      {
+        "kind": "risk",
+        "key": "R-016",
+        "changes": [
+          {
+            "field": "level",
+            "before": "low",
+            "after": "medium"
+          },
+          {
+            "field": "level_status",
+            "before": "inferred",
+            "after": "conditional"
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the owner facts or the affected files changed",
+        "summary": "level 'low' -> 'medium', level_status 'inferred' -> 'conditional'"
+      }
+    ]
   },
   "gate": {
     "passed": true,
     "unexplained": 0,
-    "explained": 8,
+    "explained": 10,
     "note": "a movement with no evidence change fails the gate; a movement whose evidence changed is reported and passes"
   }
 }
