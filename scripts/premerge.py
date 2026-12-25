@@ -53,17 +53,41 @@ def _changelog() -> tuple[bool, str]:
     return False, "changelog: unnamed product commits: " + (named.group(1) if named else "see the test")
 
 
+#: The shape `scripts/readme_line.py` writes: a dated bullet, the step, the sha, what
+#: it proves, then a wrapped "Leaves open:" paragraph. A line that names a commit
+#: without those parts was written by hand, which is the door the wrong sha came in.
+LINE_SHAPE = re.compile(
+    r"^- \d{4}-\d{2}-\d{2} - (?P<step>.+?)\. `(?P<sha>[0-9a-f]{7,40})`\. (?P<proves>.+?)"
+    r"(?P<rest>\n  Leaves open: .+)",
+    re.MULTILINE | re.DOTALL,
+)
+
+
 def _readme_line(base: str) -> tuple[bool, str]:
-    """A progress line naming a commit in this series."""
+    """A progress line in the tool's shape, naming a commit in this series.
+
+    Asking only that some line names a commit lets a hand-written line pass, and a
+    hand-written line is where a wrong sha gets in - the changelog error came through
+    exactly that door. This requires the parts: the step, the sha, what it proves and
+    what it leaves open, in the format the section uses.
+    """
     commits = _run(["git", "log", "--no-merges", "--format=%h", "%s..HEAD" % base]).stdout.split()
     if not commits:
         return False, "readme: no commits between %s and HEAD" % base
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    named = [sha for sha in commits if "`%s`" % sha in readme]
-    if not named:
+    shaped = []
+    for match in LINE_SHAPE.finditer(readme):
+        sha = match.group("sha")
+        if sha in commits and match.group("step").strip() and match.group("proves").strip():
+            shaped.append(sha)
+    if not shaped:
+        named_but_unshaped = [sha for sha in commits if "`%s`" % sha in readme]
+        if named_but_unshaped:
+            return False, ("readme: %s is named but not in the line shape readme_line.py "
+                           "writes - a hand-written line" % ", ".join(named_but_unshaped[:4]))
         return False, ("readme: no progress line names any commit in %s..HEAD (%s)"
                        % (base, ", ".join(commits[:8])))
-    return True, "readme: names %s" % ", ".join(named[:8])
+    return True, "readme: %s in the tool's shape" % ", ".join(shaped[:8])
 
 
 def main() -> int:

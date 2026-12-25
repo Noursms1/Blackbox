@@ -4,7 +4,7 @@ BLACKBOX is a local-first legacy system intelligence and modernization engineeri
 
 **Where the product stands:** [`GATES.md`](GATES.md) states the ten gates, each with its
 acceptance criteria, the evidence that supports its state, the commit that evidence is at,
-and what is missing where it is partial. Six of the ten have no evidence yet.
+and what is missing where it is partial. Seven of the ten have no evidence yet.
 
 ## Status: not complete
 

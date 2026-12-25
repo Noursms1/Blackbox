@@ -136,3 +136,23 @@ def test_the_slice_count_in_the_prose_is_counted_from_the_table():
         "the prose says %s slices have no exit proof and the table has %d unmeasured"
         % (said.group(1), len(unmeasured))
     )
+
+
+def test_the_readme_gate_count_is_counted_from_the_gates_table():
+    """The README's count and GATES.md's table are the same number or one of them is wrong.
+
+    The README said six while the table showed seven, and nothing noticed because the
+    README's number was typed. It is now held to the table, so the two cannot drift.
+    """
+    page = PAGE.read_text(encoding="utf-8")
+    rows = _rows(page, "## The page")
+    without_evidence = [row for row in rows if row[2].strip().lower() == "none"]
+    said = re.search(r"(\w+) of the ten have no evidence yet", README.read_text(encoding="utf-8"))
+    assert said, "the README no longer states the count this test holds"
+    words = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6,
+             "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+    claimed = words.get(said.group(1).lower())
+    assert claimed == len(without_evidence), (
+        "the README says %s gates have no evidence and GATES.md's table has %d"
+        % (said.group(1), len(without_evidence))
+    )
