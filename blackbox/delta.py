@@ -866,6 +866,15 @@ def _refuse_if_not_comparable(baseline: Baseline, current: Baseline) -> None:
             f"the baseline is of project {baseline.project!r} and this analysis is of "
             f"{current.project!r}: a delta compares one project with itself",
         )
+    kinds = {baseline.source_kind, current.source_kind} - {""}
+    if len(kinds) > 1:
+        raise DeltaRefused(
+            "different_source_kind",
+            f"the baseline was read under the {baseline.source_kind!r} contract and "
+            f"this analysis under {current.source_kind!r}: a plain directory and a "
+            "working tree of the same files have different boundaries and different "
+            "denominators, so a difference between them is the contract, not the code",
+        )
     for side, snapshot in (("baseline", baseline), ("current", current)):
         if not snapshot.limits.get("run_complete", True):
             raise DeltaRefused(

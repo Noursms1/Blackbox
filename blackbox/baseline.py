@@ -126,6 +126,11 @@ class Baseline:
     files: dict[str, FileOutcome]
     items: list[BaselineItem]
     coverage: dict[str, Any] = field(default_factory=dict)
+    #: Which input contract this snapshot was taken under: ``working_tree`` or
+    #: ``directory``. Two snapshots of the same files taken under different contracts
+    #: are not comparable, because their denominators and their boundaries differ by
+    #: design, so the kind travels with the baseline and a delta refuses across it.
+    source_kind: str = ""
     limits: dict[str, Any] = field(default_factory=dict)
     name: str = ""
     scheme: str = SCHEMA
@@ -147,6 +152,7 @@ class Baseline:
             "name": self.name,
             "project": self.project,
             "source": self.source,
+            "source_kind": self.source_kind,
             "tree_digest": self.tree_digest,
             "analyser": self.analyser,
             "files": [self.files[path].as_dict() for path in sorted(self.files)],
@@ -181,6 +187,7 @@ class Baseline:
             },
             items=[BaselineItem.from_dict(row) for row in document.get("items") or []],
             coverage=dict(document.get("coverage") or {}),
+            source_kind=str(document.get("source_kind") or ""),
             limits=dict(document.get("limits") or {}),
             name=str(document.get("name") or ""),
             scheme=str(document.get("schema") or SCHEMA),
@@ -348,6 +355,24 @@ def _one_item_per_content(
     return kept, len(items) - len(kept)
 
 
+def _source_kind_of(root: Path) -> str:
+    """Which input contract a tree is read under, for a comparison to check.
+
+    A plain directory and a working tree of the same files are two contracts, not two
+    spellings of one: their boundaries and denominators differ by design, so a delta
+    refuses across them rather than reporting a difference. The answer comes from the
+    same function the manifest uses, so the two cannot disagree about a path.
+    """
+
+    from blackbox.input_manifest import InputContractError, _source_kind
+
+    try:
+        kind, _ = _source_kind(str(root))
+    except InputContractError:
+        return "unsupported"
+    return kind
+
+
 def from_tree(
     path: Path | str,
     *,
@@ -375,6 +400,7 @@ def from_tree(
     baseline = Baseline(
         project=project or root.name,
         source="tree",
+        source_kind=_source_kind_of(root),
         tree_digest=_tree_digest(files),
         analyser=identity.as_dict(),
         files=files,

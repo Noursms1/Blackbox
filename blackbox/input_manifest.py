@@ -23,11 +23,25 @@ same rule: only ``.gitattributes`` inside the tree is consulted, and this slice
 classifies by user scope rule only, so ``affected`` is false until attribute
 classification exists.
 
-Only a working tree is supported. A plain directory, a bare repository, a git
-directory, a subdirectory of a working tree, and a direct commit are refused with
-``unsupported_source_kind``: a plain directory is not a small case of a working
-tree, since it has no tracked, no ignored and no deleted, so its boundary and its
-denominators are different.
+Two source kinds are read, under two contracts rather than one with exceptions.
+
+A **working tree** is read as before: tracked, ignored and deleted state from git,
+``.gitignore`` and ``.git/info/exclude`` as the boundary, and denominators that
+count a deleted tracked file as part of the subject.
+
+A **plain directory** - a path that is not inside any git working tree - is read
+under its own contract: ``source_kind=directory``, no tracked state, no ignored
+state, no deleted state, exclusions from declared scope rules only (never a
+``.gitignore``, which a plain directory may still contain and which is deliberately
+not read), and denominators of its own. The kind is inside the subject hash, so a
+directory and a working tree holding the same files have different identities by
+construction and a comparison across the two is a refusal rather than a difference.
+
+Still refused with ``unsupported_source_kind``: a path that is not a directory, a
+bare repository, a git directory, and a subdirectory of a working tree. The last is
+refused because its tracked, ignored and deleted state exists one level up: reading
+it as a plain directory would drop files git knows about, and reading it as a
+working tree would attribute the parent's state to the subtree.
 
 Standard library only.
 """
@@ -237,10 +251,10 @@ def _source_kind(path: str) -> tuple[str, str]:
 
     top = _git_text(real, "rev-parse", "--show-toplevel", check=False).strip()
     if not top:
-        raise InputContractError(
-            "unsupported_source_kind", path,
-            "not a git working tree; a plain directory has no tracked, ignored or deleted files",
-        )
+        # Not inside any working tree: the second contract, not a refusal. It has no
+        # tracked, ignored or deleted state, so it cannot be read as a small working
+        # tree - and it is the engine's basic use, so refusing it removes the tool.
+        return "directory", real
     if os.path.realpath(top) != real:
         raise InputContractError(
             "unsupported_source_kind", path,
@@ -432,6 +446,9 @@ def build_manifest(path, *, scope: dict | None = None, engine: dict | None = Non
     source_kind, root = _source_kind(str(path))
     scope_cfg = _scope_of(scope)
     engine_cfg = _engine_of(engine)
+
+    if source_kind == "directory":
+        return _build_directory_manifest(root, scope_cfg, engine_cfg)
 
     # validated up front, so a refused pattern fails before anything is read
     for patterns in (scope_cfg["generated"], scope_cfg["vendored"]):
@@ -707,7 +724,7 @@ def build_manifest(path, *, scope: dict | None = None, engine: dict | None = Non
     }
 
     # --- the two subject hashes
-    subject_fields = [SCHEMA_VERSION, HASH_ALGORITHM]
+    subject_fields = [SCHEMA_VERSION, HASH_ALGORITHM, source_kind]
     for entry in sorted(entries, key=lambda e: e.path.encode("utf-8", "surrogateescape")):
         identity = (entry.content_sha or entry.target or entry.gitlink_sha or "absent")
         subject_fields += [entry.kind, entry.path, identity,
@@ -716,7 +733,8 @@ def build_manifest(path, *, scope: dict | None = None, engine: dict | None = Non
             subject_fields += ["lfs", entry.lfs_oid or "-",
                                str(entry.lfs_size) if entry.lfs_size is not None else "-"]
 
-    state_fields = [SCHEMA_VERSION, HASH_ALGORITHM, "sparse" if sparse else "full"]
+    state_fields = [SCHEMA_VERSION, HASH_ALGORITHM, source_kind,
+                    "sparse" if sparse else "full"]
     for entry in sorted(entries, key=lambda e: e.path.encode("utf-8", "surrogateescape")):
         code = status.get(entry.path, "  ")
         sub = submodules.get(entry.path, {})
@@ -752,6 +770,220 @@ def build_manifest(path, *, scope: dict | None = None, engine: dict | None = Non
         provenance={
             "index_state": "|".join(sorted(f"{k}={v}" for k, v in status.items())),
             "conflict_stages": conflicted,
+        },
+        counts=counts,
+    )
+
+
+def _build_directory_manifest(root: str, scope_cfg: dict, engine_cfg: dict) -> Manifest:
+    """The second contract: a plain directory, with denominators of its own.
+
+    What this reads: every regular file under the path, its bytes, its sha256, and
+    its executable bit. What it does not read: any git state, and any ``.gitignore``
+    that happens to be in the tree - exclusions come from the declared scope rules
+    only. What it therefore does not have: a tracked set, an ignored set, a deleted
+    set, a commit, or a diff against one. A file a working-tree scan would have
+    skipped because a ``.gitignore`` named it is read here, and the manifest says so
+    in its warnings instead of letting a reader assume the two denominators are
+    comparable.
+    """
+
+    entries: list[Entry] = []
+    dispositions: dict[str, str] = {}
+    refusal_reasons: dict[str, str] = {}
+    exclusions: list[dict] = []
+    could_not_read: list[dict] = []
+    contents: dict[str, bytes] = {}
+    prefix = root.rstrip(os.sep) + os.sep
+
+    for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        dirnames.sort()
+        for name in sorted(dirnames + filenames):
+            abspath = os.path.join(dirpath, name)
+            rel = os.path.relpath(abspath, root).replace(os.sep, "/")
+            if os.path.islink(abspath):
+                target = os.readlink(abspath)
+                entries.append(
+                    Entry(path=rel, kind="symlink", present=True, tracked=False, target=target)
+                )
+                resolved = os.path.realpath(abspath)
+                if not (resolved == root or resolved.startswith(prefix)):
+                    dispositions[rel] = "ingestion_refused"
+                    refusal_reasons[rel] = "symlink_target_outside_subject"
+                elif not os.path.exists(resolved):
+                    dispositions[rel] = "ingestion_refused"
+                    refusal_reasons[rel] = "symlink_dangling"
+                elif os.path.isdir(resolved):
+                    dispositions[rel] = "ingestion_refused"
+                    refusal_reasons[rel] = "symlink_target_not_file"
+                continue
+            if not os.path.isfile(abspath):
+                continue
+            try:
+                executable = bool(os.stat(abspath).st_mode & 0o111)
+            except OSError:
+                executable = False
+            data, error = _read_bytes(abspath)
+            if data is None:
+                entries.append(
+                    Entry(path=rel, kind="file", present=True, tracked=False,
+                          executable=executable)
+                )
+                dispositions[rel] = "ingestion_refused"
+                refusal_reasons[rel] = "unreadable"
+                could_not_read.append(
+                    {"path": rel, "reason": "unreadable", "detail": (error or "")[:200]}
+                )
+                continue
+            entries.append(
+                Entry(path=rel, kind="file", present=True, tracked=False,
+                      executable=executable, content_sha=_sha256_bytes(data))
+            )
+            contents[rel] = data
+
+    # One state per regular file, by the same precedence the working-tree contract
+    # uses, with the git-shaped steps it does not have left out rather than faked.
+    parsers = set(engine_cfg["parsers"])
+    for entry in entries:
+        if entry.kind != "file" or entry.path in dispositions:
+            continue
+        matched = None
+        for label in ("generated", "vendored"):
+            matched = _match(entry.path, scope_cfg[label])
+            if matched is not None:
+                dispositions[entry.path] = "rule_excluded"
+                refusal_reasons[entry.path] = label
+                object.__setattr__(
+                    entry,
+                    "classification",
+                    {
+                        "label": label,
+                        "source": "declared_scope_rule",
+                        "pattern": matched[0],
+                        "matched_on": matched[1],
+                    },
+                )
+                exclusions.append(
+                    {"path": entry.path, "label": label,
+                     "pattern": matched[0], "matched_on": matched[1]}
+                )
+                break
+        if matched is not None:
+            continue
+        if PurePosixPath(entry.path).suffix.lower() not in parsers:
+            dispositions[entry.path] = "analysis_ineligible"
+            refusal_reasons[entry.path] = "no_parser"
+            continue
+        data = contents.get(entry.path) or b""
+        if b"\0" in data:
+            dispositions[entry.path] = "analysis_ineligible"
+            refusal_reasons[entry.path] = "binary_not_text"
+            continue
+        dispositions[entry.path] = "eligible"
+
+    final_states = {e.path: dispositions[e.path] for e in entries if e.path in dispositions}
+
+    occurrences: dict[str, list[str]] = {}
+    for entry in entries:
+        if entry.kind == "file" and entry.content_sha:
+            occurrences.setdefault(f"{HASH_ALGORITHM}:{entry.content_sha}", []).append(entry.path)
+
+    present_files = sum(1 for e in entries if e.kind == "file" and e.present)
+    state_counts = {state: 0 for state in PRECEDENCE}
+    for state in final_states.values():
+        state_counts[state] = state_counts.get(state, 0) + 1
+    analysis_denominator = state_counts["eligible"] + state_counts["analysis_ineligible"]
+
+    counts = {
+        "source_kind": "directory",
+        "commit": {"files": 0, "symlinks": 0, "gitlinks": 0},
+        "snapshot": {
+            "files": present_files,
+            "symlinks": sum(1 for e in entries if e.kind == "symlink"),
+            # Named as zero rather than omitted: a reader comparing this with a
+            # working-tree manifest has to see that the sets do not exist here.
+            "deleted_tracked": 0,
+            "untracked_in_boundary": 0,
+            "ignored": 0,
+        },
+        "subject": {"denominator": present_files},
+        "ingestion": {
+            "denominator": present_files,
+            "refused": state_counts["ingestion_refused"],
+        },
+        "rule_excluded": {"count": state_counts["rule_excluded"]},
+        "analysis": {
+            "denominator": analysis_denominator,
+            "eligible": state_counts["eligible"],
+            "ineligible": state_counts["analysis_ineligible"],
+        },
+        "states": {
+            "denominator": present_files,
+            "eligible": state_counts["eligible"],
+            "ingestion_refused": state_counts["ingestion_refused"],
+            "rule_excluded": state_counts["rule_excluded"],
+            "analysis_ineligible": state_counts["analysis_ineligible"],
+        },
+    }
+
+    subject_fields = [SCHEMA_VERSION, HASH_ALGORITHM, "directory"]
+    for entry in sorted(entries, key=lambda e: e.path.encode("utf-8", "surrogateescape")):
+        identity = entry.content_sha or entry.target or "absent"
+        subject_fields += [entry.kind, entry.path, identity, "x" if entry.executable else "-"]
+    state_fields = [
+        SCHEMA_VERSION,
+        HASH_ALGORITHM,
+        "directory",
+        json.dumps(sorted(scope_cfg["generated"]) + sorted(scope_cfg["vendored"])),
+        str(len(entries)),
+    ]
+
+    warnings = [
+        "directory source: no .gitignore is read, so a file a working-tree scan would "
+        "have skipped is read here; the two denominators are not comparable",
+        "directory source: the subject hash carries source_kind=directory, so a "
+        "comparison against a working tree of the same files is refused rather than "
+        "reported as a difference",
+    ]
+    if could_not_read:
+        warnings.append(
+            f"{len(could_not_read)} file(s) could not be read and are named in "
+            "could_not_read rather than counted as read"
+        )
+
+    return Manifest(
+        root=root,
+        source_kind="directory",
+        head="no_git",
+        subject_hash=_digest(subject_fields),
+        snapshot_state_hash=_digest(state_fields),
+        scope_hash=_digest([SCHEMA_VERSION, json.dumps(scope_cfg, sort_keys=True, ensure_ascii=False)]),
+        analyser_digest=_digest([SCHEMA_VERSION, json.dumps(engine_cfg, sort_keys=True, ensure_ascii=False)]),
+        sparse=False,
+        external_sources={
+            "gitignore": {"hash": None, "affected": False, "consulted": False},
+            "info_exclude": {"hash": None, "affected": False, "consulted": False},
+            "global_ignore": {"hash": None, "affected": False, "consulted": False},
+            "gitattributes": {"hash": None, "affected": False, "consulted": False},
+            "declared_scope_rules": {
+                "generated": sorted(scope_cfg["generated"]),
+                "vendored": sorted(scope_cfg["vendored"]),
+                "affected": bool(exclusions),
+                "consulted": True,
+            },
+        },
+        entries=entries,
+        occurrences={k: sorted(v) for k, v in occurrences.items()},
+        dispositions=dispositions,
+        final_states=final_states,
+        refusal_reasons=refusal_reasons,
+        warnings=warnings,
+        submodule_boundary_claims_refused=False,
+        provenance={
+            "index_state": "no_git",
+            "conflict_stages": {},
+            "exclusions": exclusions,
+            "could_not_read": could_not_read,
         },
         counts=counts,
     )
