@@ -290,7 +290,10 @@ def apply_proposal(
                 "SELECT id, result, proposal_id FROM verifications"
                 " WHERE project_id = ? AND item_id = ?"
                 " AND (proposal_id IS NULL OR proposal_id != ?)"
-                " ORDER BY id DESC LIMIT 1",
+                # Any such row will do: it is named in a refusal, it does not decide
+                # anything. The oldest is taken so the answer does not move when a newer
+                # unrelated row appears - recency is not authority, not even for a message.
+                " ORDER BY id LIMIT 1",
                 (int(project["id"]), int(proposal["item_id"]), int(proposal["id"])),
             ).fetchone()
             if unlinked is not None:

@@ -38,11 +38,33 @@ RECENCY = (
 _STRING = re.compile(r'"""(?P<triple>.*?)"""|"(?P<single>(?:[^"\\]|\\.)*)"', re.DOTALL)
 
 
+_ADJACENT = re.compile(
+    r'(?:"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\')(?:\s*(?:"(?:[^"\\]|\\.)*"|\'(?:[^\'\\]|\\.)*\'))+',
+    re.DOTALL,
+)
+
+
+def _join_adjacent(text: str) -> str:
+    """Turn `"a" "b"` into one literal before looking for queries.
+
+    A query split across adjacent literals is one statement to Python and several to a naive
+    scan: the fragment carrying `ORDER BY id DESC LIMIT 1` need not contain the word SELECT,
+    which is exactly how the first version of this guard missed a live recency read.
+    """
+
+    def join(match: re.Match[str]) -> str:
+        pieces = re.findall(r'"((?:[^"\\]|\\.)*)"|\'((?:[^\'\\]|\\.)*)\'', match.group(0))
+        body = "".join(a or b for a, b in pieces)
+        return '"' + body + '"'
+
+    return _ADJACENT.sub(join, text)
+
+
 def statements(text: str) -> list[str]:
     """Every string literal in a module that looks like a query on a linkage table."""
 
     found = []
-    for match in _STRING.finditer(text):
+    for match in _STRING.finditer(_join_adjacent(text)):
         body = match.group("triple") or match.group("single") or ""
         if not re.search(r"\bSELECT\b", body, re.IGNORECASE):
             continue
