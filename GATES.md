@@ -40,7 +40,7 @@ and a human judge in its place, and sovereignty is not to be said before gate 7.
 | 1 — input contract and inventory | partial | `blackbox/input_manifest.py` @ `f5bdcb8`; `tests/test_input_contract_matrix.py` @ `f5bdcb8`; `docs/GATE1-ROLLUP.md` @ `02e965f`; `blackbox/gate1_rollup.py` @ `66b80e7`; `tests/test_gate1_rollup.py` @ `66b80e7` | the numbers are on fixture trees, not a corpus; CI has not run on the merged tree; `G1-009` and `G1-010` are declared gaps, not implementations |
 | 2 — evidence core | open | none | no row has a measurement, a tree and a commit |
 | 3 — language depth | open | none | no per-language resolution share measured before and after |
-| 4 — Egyptian market legacy | partial | C# and PL/SQL slices: `docs/EXIT-PROOF-CSHARP.md`, `blackbox/callgraph_csharp.py` @ `a8150b6`; `docs/EXIT-PROOF-PLSQL.md`, `blackbox/callgraph_plsql.py` | nine of eleven slices have no exit proof; the discovery inventory exists (`docs/GATE4-DISCOVERY.md`) and the order it settled is not yet worked through |
+| 4 — Egyptian market legacy | partial | C# and PL/SQL slices: `docs/EXIT-PROOF-CSHARP.md`, `blackbox/callgraph_csharp.py` @ `a8150b6`; `docs/EXIT-PROOF-PLSQL.md` @ `1ee43fe`, `blackbox/callgraph_plsql.py` @ `1ee43fe` | nine of eleven slices have no exit proof; the discovery inventory exists (`docs/GATE4-DISCOVERY.md`) and the order it settled is not yet worked through |
 | 5 — many systems | open | none | no portfolio model, no consolidated report |
 | 6 — enterprise layer | open | none | no dashboard, RBAC, audit log or retention policy |
 | 7 — government package | open | none | no offline installer, no telemetry-absence proof |

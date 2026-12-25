@@ -43,7 +43,7 @@ The tiers that follow from those four:
 | # | Slice | Path today | Measured | Verdict |
 | --- | --- | --- | --- | --- |
 | 1 | G4-001 C# / .NET | `tree-sitter-c-sharp` 0.25.1, MIT, wheel | 951/951 files clean | landed; the parse path is proven |
-| 2 | G4-006 Oracle PL/SQL | `tree-sitter-plsql` 0.1.0, MIT, wheel | 111/114 package files clean | build; pin and own the grammar |
+| 2 | G4-006 Oracle PL/SQL | `tree-sitter-plsql` 0.1.0, MIT, wheel | 111/114 package files clean | landed at `1ee43fe`; the call layer is measured on two trees |
 | 3 | G4-002 T-SQL | `sqlglot` 30.41.0, MIT, pure Python | 392/433 and 125/129 statements | build on sqlglot, not on a tree-sitter grammar |
 | 4 | G4-004 VB6 | `tree-sitter-vb6` (source only), MIT | 220/257 files clean | build, with a provenance decision |
 | 5 | G4-003 VB.NET | `tree-sitter-vb-dotnet` 0.3.0, MIT, wheel | 91/145 files clean | build, and first add the `.vb` label |
@@ -69,8 +69,9 @@ directives by a second one (`blackbox/dependencies.py:30`). The call layer
 names six languages, C# among them (`blackbox/callgraph.py:32`), reads it with
 `blackbox/callgraph_csharp.py` through the grammar declared at
 `pyproject.toml:23`, and the slice carries an exit proof at
-`docs/EXIT-PROOF-CSHARP.md`. It is the only slice of the eleven that is
-measured end to end, and it landed on `master` at `e2cc640`.
+`docs/EXIT-PROOF-CSHARP.md`. It is one of two slices of the eleven that are
+measured end to end, and it landed on `master` at `e2cc640`; PL/SQL followed it
+and is measured on two trees of its own.
 
 **The grammar.** `tree-sitter-c-sharp` 0.25.1, MIT, from
 `tree-sitter/tree-sitter-c-sharp` (created 2016-11-15, 328 stars, pushed
@@ -129,8 +130,12 @@ links, grants and the security context a package runs under, package state,
 conditional compilation (`$IF`), `DBMS_*` semantics, and the dependency edges
 that only the data dictionary holds.
 
-**Verdict.** Path exists, with the highest measured rate after C#, and the
-weakest provenance of any grammar worth using.
+**Verdict.** Landed at `1ee43fe`, with an exit proof at `docs/EXIT-PROOF-PLSQL.md`:
+the parse path and the call layer are measured on alexandria-plsql-utils at
+`ada4875` (111 of 114 package files parse, 1,368 of 7,188 call sites resolve)
+and on utPLSQL at `11b81f1` (164 of 190 parse, 2,650 of 6,727 resolve). The
+provenance is still the weakest of any grammar worth using: version 0.1.0, one
+release, and a fork of an earlier grammar whose copyright it carries.
 
 ## G4-002 T-SQL
 
