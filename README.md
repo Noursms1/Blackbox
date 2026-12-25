@@ -386,6 +386,12 @@ line above names the layer; these name the steps that put it there.
   and result text and not a plan's step numbers, which is an interpretation recorded in
   the page.
 
+- 2026-12-26 - roster: the applier is not the proposer, and the record is a hash chain. `6fcc159`. four additions from his ruling: an applier is refused by name as proposer_is_the_applier when it proposed the same proposal, and proposer_not_recorded when the gate holds no stamped proposal to compare against, so an agent may be an executor and a proposer but may not apply itself; the record is a hash chain where each entry carries the previous digest and verify_record walks it, so an entry rewritten by reaching the store fails to verify as record_chain_broken at the entry that does not link; the incident recorder must be owned by an existing agent before the roster goes live and never by an executor, refused as recorder_is_the_executor and reported as incident_recorder_unowned until owned; the narrative writer waits for the provider decision, reported rather than filled - 45 test functions and a closed set of 32 refusals, with two deliberate breaks each caught
+  Leaves open: the roster is still mechanics inside a Python process and an agent that
+  writes code can go around it, which the page now says plainly: real isolation is
+  process boundaries and credentials, not this module; the eighteen agents' names are
+  still not in this repository; no model or provider is wired.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
