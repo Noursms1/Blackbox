@@ -369,6 +369,9 @@ line above names the layer; these name the steps that put it there.
   Leaves open: the six parser cells and the two quoting cells stay refused until a
   parser or a rendering proves them.
 
+- 2026-12-26 - doc. `15441b1`. the corrected distribution recorded as a correction in docs/REMEDIATION-RENDERING.md
+  Leaves open: the refused cells stay refused until a parser or a rendering proves them.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
