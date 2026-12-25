@@ -161,6 +161,16 @@ line above names the layer; these name the steps that put it there.
   design and is labelled a directory walk; and a symlinked source is read under its
   own path rather than inside the six.
 
+- 2026-12-25 - Baseline and delta: a move is not a removal. `ecc1b2c`. The walk now
+  records every directory it did not enter, with the rule that stopped it, in the
+  baseline's limits and its summary; and before a file is called removed, the delta
+  reads the pruned directories for its content, refusing with `content_not_read`
+  when the snapshot cannot say what it pruned. `scripts/measure_baseline_delta.py`
+  reproduces the case and exits non-zero if a move and a deletion ever read the
+  same. Leaves open: the list records that a directory was skipped, not what is in
+  it, and the content check only separates a move from a deletion when the bytes
+  are still in the tree.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
