@@ -423,8 +423,8 @@ class _Comparison:
                     basis=(
                         f"the content of {item.file} is in this tree at "
                         f"{', '.join(elsewhere)}, a path it was not at in the baseline, so "
-                        "the file was moved rather than removed, and the place it is now "
-                        "was not read"
+                        "the file was not removed from the tree; whether it was moved or "
+                        "copied there is not something this comparison can see"
                     ),
                 )
             if not self._tree_covers_what_it_pruned():

@@ -150,7 +150,9 @@ analysis, not a change in the code. Those entries are `unverified` with cause
 6. No removal claim from a skip: an ignore rule, a path outside the root, or a
    binary is not a deletion. Removal needs the file absent while its parent is
    present, and it needs the content to be nowhere in the tree: a file whose
-   sha256 is in a directory the walk did not enter was moved, not removed. When
+   sha256 is in a directory the walk did not enter was not removed: its content
+   is there, and whether it was moved or copied is not a question the content
+   answers. When
    the snapshot cannot read the directories it pruned, it does not claim a
    removal at all.
 7. No comparison across two projects, and none over a run that did not complete:
