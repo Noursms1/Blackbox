@@ -13,9 +13,9 @@ per file and the counts adding to the total, the coverage limits per language wi
 unanalysed files named by extension and kind, dependencies, risks with their evidence,
 the unknowns, the decision options, and the acceptance questions to put to the vendor.
 
-Five open-source legacy systems were measured on 25 December 2026: boto, ruby-sass,
-fleet, struts1 and PHPExcel. Across those five the analysis resolved between 10.4% and
-25.2% of each project's own call sites. Of 150 resolved links checked by hand, 149 were
+Five open-source legacy systems were measured on 26 December 2026, each at a recorded
+commit: boto, ruby-sass, fleet, struts1 and PHPExcel. Across those five the analysis
+resolved between 9.7% and 25.9% of each project's own call sites. Of 150 resolved links checked by hand, 149 were
 right; the one error was a Java method keyed by name that ignored its arguments. Most of
 those links, 112 of 150, were calls inside a single file, the easiest edges to get right,
 and only 38 crossed into another file, where a wrong target is most likely.
