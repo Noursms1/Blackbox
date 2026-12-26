@@ -427,6 +427,11 @@ line above names the layer; these name the steps that put it there.
   have no rendering; the identity shares the patch's key generation and is voided by a
   rotation on purpose.
 
+- 2026-12-26 - pipeline. `8c5b49d`. the four quoted cells in Java, JavaScript, Go and PHP are proved against render()'s own output - no error node, the value still a string literal, every byte outside the span identical, the secret absent - and the matrix is computed at 8 of 18 expressible with no_parser down by exactly the four that moved, leaving only the two YAML cells carrying it
+  Leaves open: the six bare cells stay refused for the type, which a parser would not
+  change; YAML is held back by the ruling's own condition and no tag-executing parser is
+  used.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
