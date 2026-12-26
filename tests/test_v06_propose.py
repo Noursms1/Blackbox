@@ -43,7 +43,7 @@ def test_propose_refuses_unknown_ledger_id(tmp_path: Path, monkeypatch) -> None:
     home, db, _item_id = _seed_project(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
     with pytest.raises(ProposeError) as e:
-        propose_fix(name="demo", item_id=999999, db=db)
+        propose_fix(name="demo", item_id=999999, requested_by="blackbox", db=db)
     assert e.value.exit_code == 2
 
 
@@ -53,7 +53,7 @@ def test_propose_writes_no_patch_for_a_secret(tmp_path: Path, monkeypatch) -> No
     home, db, item_id = _seed_project(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
     assert item_id is not None
-    res = propose_fix(name="demo", item_id=item_id, db=db)
+    res = propose_fix(name="demo", item_id=item_id, requested_by="blackbox", db=db)
     assert res["patch_path"] == ""
     assert res["patch_stored"] is False
     proposals_dir = home / "workspaces" / "demo" / "proposals"
@@ -67,7 +67,7 @@ def test_propose_rejects_patch_path_traversal(tmp_path: Path, monkeypatch) -> No
     home, db, item_id = _seed_project(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
     # propose_fix itself must not generate traversal; this guards validator path
-    res = propose_fix(name="demo", item_id=item_id, db=db)
+    res = propose_fix(name="demo", item_id=item_id, requested_by="blackbox", db=db)
     text = res["masked_patch"]
     for line in text.splitlines():
         if line.startswith(("+++ ", "--- ")):
@@ -79,6 +79,6 @@ def test_propose_rejects_git_metadata_target(monkeypatch, tmp_path: Path) -> Non
     home, db, item_id = _seed_project(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
     # direct validator via sandbox/propose internals: proposing must never target .git
-    res = propose_fix(name="demo", item_id=item_id, db=db)
+    res = propose_fix(name="demo", item_id=item_id, requested_by="blackbox", db=db)
     text = res["masked_patch"]
     assert ".git/" not in text

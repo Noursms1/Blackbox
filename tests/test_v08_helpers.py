@@ -139,6 +139,8 @@ def insert_proposal(
     patch_text: str,
     status: str = "proposed",
     digest_alg: str | None = None,
+    proposer: str = "blackbox",
+    base_sha: str = "",
 ) -> int:
     """A proposal row as this build writes one: a keyed digest and a replacement kind.
 
@@ -161,8 +163,22 @@ def insert_proposal(
             REDACT_PLACEHOLDER, PLACEHOLDER, digest_alg,
         ),
     )
+    proposal_id = int(cur.lastrowid)
+    # Who proposed it, where the product writes it: the proposal row and its proposer
+    # binding land together, and an apply reads the binding rather than a value a caller
+    # supplies. `base_sha` is the source's HEAD when the caller knows it.
+    from blackbox import governance
+
+    governance.record_proposer(
+        conn,
+        project_id=project_id,
+        proposal_id=proposal_id,
+        patch_sha256=sha,
+        base_sha=base_sha,
+        proposer=proposer,
+    )
     conn.commit()
-    return int(cur.lastrowid)
+    return proposal_id
 
 
 def seed_verification_state(conn, *, project_id: int, proposal_id: int | None, item_id: int, result: str) -> int:
@@ -202,9 +218,20 @@ def seed_ready_apply(tmp_path: Path, *, name: str = "demo", patch_text: str | No
     patch_text = patch_text or fixed_patch()
     patch_path = tmp_path / "fix.patch"
     patch_path.write_text(patch_text, encoding="utf-8")
+    head = subprocess.run(
+        ["git", "rev-parse", "HEAD"], cwd=src, capture_output=True, text=True, check=True
+    ).stdout.strip()
     conn = storage.open_db(db)
     try:
-        proposal_id = insert_proposal(conn, project_id=project_id, item_id=item_id, patch_path=patch_path, patch_text=patch_text)
+        proposal_id = insert_proposal(
+            conn,
+            project_id=project_id,
+            item_id=item_id,
+            patch_path=patch_path,
+            patch_text=patch_text,
+            proposer="blackbox",
+            base_sha=head,
+        )
     finally:
         conn.close()
     # The fixed verification comes from the real verifier, so every test that starts from a

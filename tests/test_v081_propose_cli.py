@@ -12,7 +12,10 @@ def _run_propose(home: Path, db: Path, name: str, item_id: int, out: Path | None
     import os
 
     os.environ["BLACKBOX_HOME"] = str(home)
-    args = ["repo", "propose", name, "--item", str(item_id), "--db", str(db)]
+    args = [
+        "repo", "propose", name, "--item", str(item_id),
+        "--requested-by", "blackbox", "--db", str(db),
+    ]
     if out is not None:
         args += ["--out", str(out)]
     return main(args)

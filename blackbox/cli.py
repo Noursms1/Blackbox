@@ -523,6 +523,16 @@ def _run_repo(argv: list[str]) -> int:
     propose_p = sub.add_parser("propose", help="Propose a fix for a ledger item (writes patch outside source).")
     propose_p.add_argument("name")
     propose_p.add_argument("--item", type=int, required=True, help="Ledger item ID to propose a fix for.")
+    propose_p.add_argument(
+        "--requested-by",
+        required=True,
+        help=(
+            "The identity proposing this change, recorded against the proposal, its patch"
+            " digest and the base it was made from. Required, and it may not be a"
+            " placeholder: the apply refuses an applier that is the proposer, and that rule"
+            " cannot be checked against a value nobody had to supply."
+        ),
+    )
     propose_p.add_argument("--out", type=Path, default=None, help="Patch output path (default: workspace proposals dir).")
     _add_db_arg(propose_p)
 
@@ -719,6 +729,7 @@ def _run_repo(argv: list[str]) -> int:
                 res = propose_fix(
                     name=args.name,
                     item_id=args.item,
+                    requested_by=args.requested_by,
                     out=args.out,
                     db=args.db,
                 )

@@ -46,7 +46,7 @@ def _seed_proposal(home: Path) -> tuple[Path, Path, int, int]:
         ).fetchone()
     finally:
         conn.close()
-    res = propose_fix(name="demo", item_id=int(item["id"]), db=db)
+    res = propose_fix(name="demo", item_id=int(item["id"]), requested_by="blackbox", db=db)
     return ws, db, int(item["id"]), res["proposal_id"]
 
 

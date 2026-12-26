@@ -20,7 +20,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from blackbox import linkdigest, storage
+from blackbox import governance, linkdigest, storage
+from blackbox.repo import gitrunner
 from blackbox.repo import intent as intent_mod
 from blackbox.repo import render as render_mod
 from blackbox.repo.sandbox import _parse_patch_paths
@@ -303,13 +304,41 @@ def evidence_for(conn: Any, proposal_id: int) -> dict[str, Any]:
         ) from exc
 
 
+def _base_sha(source_root: Path, *, home: Path) -> str:
+    """The commit this proposal is made against, or the empty string when there is none.
+
+    A source that is not a git repository has no base, and a proposal from one can never be
+    applied - apply requires a repository. The record keeps the empty string rather than a
+    guess, and the apply refuses that binding by name.
+    """
+
+    try:
+        result = gitrunner.run_git(
+            ["-C", str(source_root), "rev-parse", "HEAD"], home=home, cwd=source_root
+        )
+    except Exception:
+        return ""
+    return str(result.stdout or "").strip()
+
+
 def propose_fix(
     *,
     name: str,
     item_id: int,
+    requested_by: str,
     out: Path | None = None,
     db: str | Path | None = None,
 ) -> dict[str, Any]:
+    """Write a proposal, and who proposed it, in one transaction.
+
+    `requested_by` has no default on purpose, for the reason `applied_by` has none: the
+    separation of duties is between the thing that proposed and the thing that applied, and
+    a rule about who may not be the other cannot be checked against a value nobody had to
+    supply. It is refused here - before a patch file, a masked view or a row is written - if
+    it is empty or a placeholder, so an empty column default can never stand in for a person
+    or a process.
+    """
+
     name = validate_name(name)
     home = resolve_home()
     ws = workspace_dir(home, name)
@@ -317,6 +346,12 @@ def propose_fix(
     source_root = ws / "source"
     if not source_root.exists():
         raise ProposeError(f"Workspace source not found: {source_root}", exit_code=2)
+    problem = governance.proposer_problem(requested_by)
+    if problem:
+        raise ProposeError(
+            f"propose refused: {governance.PROPOSER_NOT_AN_IDENTITY} - {problem}", exit_code=2
+        )
+    proposer = requested_by.strip()
 
     conn = storage.open_db(db)
     try:
@@ -477,7 +512,7 @@ def propose_fix(
                     if intent is not None
                     else "Template-based proposal; verify in sandbox before any apply."
                 ),
-                "local-user",
+                proposer,
                 json.dumps(evidence, sort_keys=True, ensure_ascii=False),
                 render_mod.RENDERER_VERSION,
                 render_mod.REDACT_PLACEHOLDER,
@@ -488,8 +523,24 @@ def propose_fix(
                 source_sha256,
             ),
         )
-        conn.commit()
         proposal_id = int(conn.execute("SELECT last_insert_rowid()").fetchone()[0])
+        # Who proposed it, bound to the proposal, the patch digest and the base - written in
+        # the same transaction as the proposal row, so a proposal without a proposer cannot
+        # be produced by a crash between the two. `record_proposer` commits, and the proposal
+        # row is already on this connection, so both land or neither does.
+        try:
+            governance.record_proposer(
+                conn,
+                project_id=int(project["id"]),
+                proposal_id=proposal_id,
+                patch_sha256=sha,
+                base_sha=_base_sha(source_root, home=home),
+                proposer=proposer,
+            )
+        except governance.ApprovalRefused as refused:
+            raise ProposeError(
+                f"propose refused: {refused.reason} - {refused.detail}", exit_code=2
+            ) from refused
         if intent is not None:
             # The evidence names the command that verifies it, and that command names this
             # proposal, which did not have an id until the row existed.
@@ -521,6 +572,7 @@ def propose_fix(
             "source_sha256": source_sha256,
             "item_id": int(item_id),
             "proposal_id": proposal_id,
+            "requested_by": proposer,
             "evidence": evidence,
         }
     finally:

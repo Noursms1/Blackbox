@@ -133,7 +133,7 @@ def test_propose_refuses_where_the_cell_is_not_proved(tmp_path: Path, monkeypatc
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
 
     with pytest.raises(ProposeError) as refused:
-        propose_fix(name="demo", item_id=item_id, db=db)
+        propose_fix(name="demo", item_id=item_id, requested_by="blackbox", db=db)
 
     assert "replacement_not_expressible" in str(refused.value)
     assert list((ws / "proposals").glob("*.patch")) == [] if (ws / "proposals").exists() else True
@@ -151,7 +151,7 @@ def test_propose_quotes_a_python_value_and_it_still_parses(tmp_path: Path, monke
     ws, db, item_id = _seed(home, filename="app.py", line='password = "SuperSecret123"\n')
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
 
-    res = propose_fix(name="demo", item_id=item_id, db=db)
+    res = propose_fix(name="demo", item_id=item_id, requested_by="blackbox", db=db)
 
     patch_text = res["masked_patch"]
     assert '+password = "REDACTED_SECRET"' in patch_text, patch_text
@@ -165,7 +165,7 @@ def test_propose_renders_a_proved_cell(tmp_path: Path, monkeypatch) -> None:
     ws, db, item_id = _seed(home, filename="config.ini", line="password=SuperSecret123\n")
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
 
-    res = propose_fix(name="demo", item_id=item_id, db=db)
+    res = propose_fix(name="demo", item_id=item_id, requested_by="blackbox", db=db)
 
     patch_text = res["masked_patch"]
     assert "+password=REDACTED_SECRET" in patch_text

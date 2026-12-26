@@ -2,9 +2,10 @@
 
 `docs/REMEDIATION_POLICY.md` splits the product into three engines that may not do
 each other's work: analysis may never write, remediation may never decide, and
-governance may never analyse. This module is the third one. It reads and writes one
-table, `approvals`, and it answers a single question - may this exact patch be applied
-to this exact base, for this project, now - from that table alone.
+governance may never analyse. This module is the third one. It reads and writes the
+record of who proposed a change and who decided it - `proposal_proposers` and
+`approvals` - and it answers a single question - may this exact patch be applied to this
+exact base, for this project, now - from those tables alone.
 
 The rules are the document's, in its order:
 
@@ -24,6 +25,7 @@ from here is a reason code, so the caller can print it and a test can assert it.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import secrets
@@ -54,6 +56,16 @@ NOT_SEPARATED = "approval_not_separated"
 APPLIER_NOT_AN_IDENTITY = "approval_applier_not_an_identity"
 APPLIER_IS_THE_PROPOSER = "approval_applier_is_the_proposer"
 SEPARATION_UNPROVABLE = "approval_separation_unprovable"
+
+#: The proposer record. The identity is written where the proposal is made and read where
+#: the apply is, so the separation is between two acts in two processes and not between two
+#: strings one of them supplied. Every way the record can fail to say who proposed is named.
+PROPOSER_NOT_AN_IDENTITY = "proposal_proposer_not_an_identity"
+PROPOSER_ALREADY_RECORDED = "proposal_proposer_already_recorded"
+PROPOSER_NOT_RECORDED = "proposer_not_recorded"
+PROPOSER_BINDING_MISMATCH = "proposal_proposer_binding_mismatch"
+PROPOSER_BINDING_UNPROVABLE = "proposal_proposer_binding_unprovable"
+APPROVAL_PROPOSER_MISMATCH = "approval_proposer_mismatch"
 
 #: Receipt states. A receipt is reserved before anything runs, so a crash leaves a state
 #: that says what happened rather than a silence that could be read as either outcome.
@@ -100,6 +112,204 @@ def _identity_problem(approved_by: str) -> str:
     if name.startswith(("env:", "os:")) or name == os.environ.get("USER"):
         return f"{name!r} is the environment or the process user, not a governed identity"
     return ""
+
+
+def proposer_problem(proposer: str) -> str:
+    """Why this string is not a proposer, or the empty string when it is one.
+
+    The same rule the approver is held to, because it is the same failure: a value the
+    environment supplies, the account the process runs as, or a placeholder like
+    ``local-user`` is not the thing that made this change, and a separation between an
+    identity and a placeholder separates nothing. The proposer is refused here, where the
+    proposal is written, so the empty default of a column can never stand in for it.
+    """
+
+    name = (proposer or "").strip()
+    if not name:
+        return "a proposal must name what proposed it"
+    if name.lower() in {"local-user", "user", "agent", "instinct", "system", "unknown"}:
+        return f"{name!r} is a role or a placeholder, not the thing that proposed this change"
+    if name.startswith(("env:", "os:")) or name == os.environ.get("USER"):
+        return f"{name!r} is the environment or the process user, not a governed identity"
+    return ""
+
+
+def _binding_sha256(fields: dict[str, Any]) -> str:
+    """The digest over the fields a proposer record is bound to.
+
+    Plain SHA-256 and no key, on purpose: nothing here is secret - a proposal id, a patch
+    digest, a base revision and a name - so there is nothing to guess, and a rotated link key
+    must not make the record of who proposed a change unreadable.
+    """
+
+    return hashlib.sha256(
+        json.dumps(fields, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    ).hexdigest()
+
+
+def proposer_binding_fields(
+    *, project_id: int, proposal_id: int, patch_sha256: str, base_sha: str, proposer: str
+) -> dict[str, Any]:
+    """What a proposer record is bound to, in one place so a reader can recompute it."""
+
+    return {
+        "project_id": int(project_id),
+        "proposal_id": int(proposal_id),
+        "patch_sha256": str(patch_sha256),
+        "base_sha": str(base_sha),
+        "proposer": str(proposer).strip(),
+    }
+
+
+def record_proposer(
+    conn: sqlite3.Connection,
+    *,
+    project_id: int,
+    proposal_id: int,
+    patch_sha256: str,
+    base_sha: str,
+    proposer: str,
+    now: str | None = None,
+) -> dict[str, Any]:
+    """Write who proposed this change, bound to the proposal, the patch and the base.
+
+    Called by the propose path in the transaction that writes the proposal row, so the two
+    land together or not at all. One binding per proposal: a second one is refused rather
+    than superseding, because a record that can be rewritten says nothing about who made the
+    change. An empty or placeholder identity is refused here, where the proposal is written -
+    never defaulted in by a column and checked later.
+    """
+
+    problem = proposer_problem(proposer)
+    if problem:
+        raise ApprovalRefused(PROPOSER_NOT_AN_IDENTITY, problem)
+    if not str(patch_sha256 or ""):
+        raise ApprovalRefused(
+            PROPOSER_BINDING_UNPROVABLE,
+            "a proposer record is bound to the patch it proposed, and this one names no"
+            " patch digest",
+        )
+    existing = conn.execute(
+        "SELECT * FROM proposal_proposers WHERE proposal_id = ?", (int(proposal_id),)
+    ).fetchone()
+    if existing is not None:
+        raise ApprovalRefused(
+            PROPOSER_ALREADY_RECORDED,
+            f"proposal {proposal_id} already records {existing['proposer']!r} as its proposer:"
+            " one proposal has one proposer, and a second binding would be a rewrite",
+        )
+
+    fields = proposer_binding_fields(
+        project_id=project_id,
+        proposal_id=proposal_id,
+        patch_sha256=patch_sha256,
+        base_sha=base_sha,
+        proposer=proposer,
+    )
+    stamp = now or utc_now()
+    conn.execute(
+        "INSERT INTO proposal_proposers(proposal_id, project_id, patch_sha256, base_sha,"
+        " proposer, binding_sha256, recorded_at) VALUES (?,?,?,?,?,?,?)",
+        (
+            fields["proposal_id"],
+            fields["project_id"],
+            fields["patch_sha256"],
+            fields["base_sha"],
+            fields["proposer"],
+            _binding_sha256(fields),
+            stamp,
+        ),
+    )
+    # Committed here, so a caller that has already written the proposal row on this
+    # connection commits the proposal and its binding together.
+    conn.commit()
+    row = conn.execute(
+        "SELECT * FROM proposal_proposers WHERE proposal_id = ?", (int(proposal_id),)
+    ).fetchone()
+    return {key: row[key] for key in row.keys()}
+
+
+def _proposer_row(
+    conn: sqlite3.Connection, *, project_id: int, proposal_id: int
+) -> dict[str, Any] | None:
+    """The row as written, with no judgement. `proposer_of` is the judging read."""
+
+    row = conn.execute(
+        "SELECT * FROM proposal_proposers WHERE proposal_id = ? AND project_id = ?",
+        (int(proposal_id), int(project_id)),
+    ).fetchone()
+    return {key: row[key] for key in row.keys()} if row is not None else None
+
+
+def proposer_of(
+    conn: sqlite3.Connection,
+    *,
+    project_id: int,
+    target_type: str,
+    target_id: int,
+    patch_sha256: str,
+    base_sha: str,
+) -> dict[str, Any]:
+    """The record of who proposed this exact change against this exact base, or a refusal.
+
+    Read from storage, never from a parameter: the applier's process passes nothing here, so
+    there is no value it could supply to say it did not propose what it is applying. The
+    binding is matched the way an approval is - project, target, patch digest and base - and
+    the digest over those fields is recomputed, so a row edited in place is refused rather
+    than read.
+    """
+
+    if target_type != "proposal":
+        raise ApprovalRefused(
+            PROPOSER_NOT_RECORDED,
+            f"a {target_type} records no proposer: this build binds one where a proposal is"
+            " made, and reading a separation it cannot show is how the check was lost before",
+        )
+    record = _proposer_row(conn, project_id=project_id, proposal_id=target_id)
+    if record is None:
+        raise ApprovalRefused(
+            PROPOSER_NOT_RECORDED,
+            f"proposal {target_id} records no proposer, so the separation of duties cannot"
+            " be shown for it. A proposal written before the record existed is in this"
+            " state; propose the item again",
+        )
+    problem = proposer_problem(str(record["proposer"]))
+    if problem:
+        raise ApprovalRefused(
+            PROPOSER_NOT_AN_IDENTITY,
+            f"proposal {target_id} records {record['proposer']!r} as its proposer: {problem}",
+        )
+    fields = proposer_binding_fields(
+        project_id=record["project_id"],
+        proposal_id=record["proposal_id"],
+        patch_sha256=record["patch_sha256"],
+        base_sha=record["base_sha"],
+        proposer=record["proposer"],
+    )
+    if _binding_sha256(fields) != str(record["binding_sha256"]):
+        raise ApprovalRefused(
+            PROPOSER_BINDING_UNPROVABLE,
+            f"the proposer record of proposal {target_id} does not hash to what it was bound"
+            " to, so it was edited after it was written and cannot say who proposed this"
+            " change. Propose the item again",
+        )
+    if not str(record["base_sha"]):
+        raise ApprovalRefused(
+            PROPOSER_BINDING_UNPROVABLE,
+            f"the proposer record of proposal {target_id} names no base: it was written"
+            " where there was no base to bind to, so it cannot show who proposed this"
+            " change against the base being applied. Propose the item again",
+        )
+    if str(record["patch_sha256"]) != str(patch_sha256) or str(record["base_sha"]) != str(base_sha):
+        raise ApprovalRefused(
+            PROPOSER_BINDING_MISMATCH,
+            f"proposal {target_id} records its proposer against patch"
+            f" {str(record['patch_sha256'])[:12]} and base {str(record['base_sha'])[:12]},"
+            f" and this is patch {str(patch_sha256)[:12]} against base {str(base_sha)[:12]}."
+            " A changed byte or a moved base voids the record of who proposed it; propose"
+            " the item again",
+        )
+    return record
 
 
 def record(
@@ -158,6 +368,33 @@ def record(
             f"approval {approved_by.strip()!r} names the proposer as its own approver: the"
             " person who accepts a change is not the thing that proposed it",
         )
+    # The claim above is checked against the record, not trusted. A proposal records who
+    # proposed it when it is written; an approval that names somebody else is refused here
+    # rather than written and refused later, because a row that disagrees with the record
+    # should never exist. A proposal with no record is refused by name, not read as if the
+    # approver's word were the record.
+    if target_type == "proposal":
+        record = _proposer_row(conn, project_id=project_id, proposal_id=target_id)
+        if record is not None:
+            recorded = str(record["proposer"]).strip()
+            # The claim is checked where the record answers it - the same patch digest and
+            # the same base. An approval for a different patch or a base the proposal was not
+            # made against is not refused here: it is a decision about a change this record
+            # does not describe, and the apply refuses it by name because the record cannot
+            # show who proposed that change. What is refused here is the one case this act
+            # can settle: an approval naming a proposer the proposal's own record contradicts.
+            covers_this_change = (
+                str(record["patch_sha256"]) == str(patch_sha256)
+                and str(record["base_sha"]) == str(base_sha)
+            )
+            if covers_this_change and recorded != proposer:
+                raise ApprovalRefused(
+                    APPROVAL_PROPOSER_MISMATCH,
+                    f"approval names {proposer!r} as the proposer of proposal {target_id}"
+                    f" and the proposal records {recorded!r}. The record is what the apply"
+                    " will read, so an approval that disagrees with it is not a decision"
+                    " about this change",
+                )
     if not patch_sha256:
         raise ApprovalRefused(PATCH_MISMATCH, "the approval must name the patch digest")
     if not base_sha:
@@ -266,6 +503,10 @@ def require(
     `applied_by` has no default on purpose. An apply names the identity that is applying,
     and the rule that it is not the proposer cannot be checked against a value the caller
     never had to supply.
+
+    The proposer is not a parameter at all: it is read from the proposal's own record, bound
+    to this patch digest and this base. A caller therefore cannot hand this function a
+    proposer that suits it, which is what a value passed through one process was.
     """
 
     rows = rows_for(conn, target_type=target_type, target_id=target_id, action=action)
@@ -332,17 +573,28 @@ def require(
             " neither. It is refused by name rather than read as if it could: record the"
             " decision again",
         )
-    proposer = str(row.get("requested_by") or "").strip()
-    if not proposer:
+    # Who proposed comes from the proposal's own record, matched to this patch and this
+    # base - not from `applied_by`, not from this process, and not from the approval's
+    # requested_by, which is a claim made by whoever recorded the decision. The claim is
+    # checked against the record here as well as where it was written, because a row can be
+    # older than the rule or edited after it.
+    binding = proposer_of(
+        conn,
+        project_id=project_id,
+        target_type=target_type,
+        target_id=target_id,
+        patch_sha256=patch_sha256,
+        base_sha=base_sha,
+    )
+    proposer = str(binding["proposer"]).strip()
+    claimed = str(row.get("requested_by") or "").strip()
+    if claimed != proposer:
         raise ApprovalRefused(
-            REQUESTED_BY_NOT_AN_IDENTITY,
-            f"approval {row['id']} records no proposer, so its separation cannot be shown",
-        )
-    if proposer.lower() in {"local-user", "user", "agent", "instinct", "system", "unknown"}:
-        raise ApprovalRefused(
-            REQUESTED_BY_NOT_AN_IDENTITY,
-            f"approval {row['id']} records {proposer!r} as the proposer, which is a"
-            " placeholder rather than the thing that proposed the change",
+            APPROVAL_PROPOSER_MISMATCH,
+            f"approval {row['id']} names {claimed!r} as the proposer of this change and"
+            f" proposal {target_id} records {proposer!r}. The record is what decides who"
+            " proposed; an approval that disagrees with it is not a decision about this"
+            " change, and the separation cannot be shown from either",
         )
     if str(row["approved_by"]).strip() == proposer:
         raise ApprovalRefused(
@@ -407,6 +659,30 @@ def receipt_for(conn: sqlite3.Connection, nonce: str) -> dict[str, Any] | None:
     return {key: row[key] for key in row.keys()} if row is not None else None
 
 
+def unsettled_receipts(
+    conn: sqlite3.Connection,
+    *,
+    project_id: int,
+    action: str,
+    target_type: str,
+    target_id: int,
+) -> list[dict[str, Any]]:
+    """Every receipt for this target that was reserved and never settled, oldest first.
+
+    Asked before the base is read, not after: an attempt that died after its commit leaves
+    HEAD at that commit, so a base check would refuse the state the receipt exists to
+    explain. This returns what the record holds; it decides nothing, and the caller settles
+    each one from the repository.
+    """
+
+    rows = conn.execute(
+        "SELECT * FROM apply_receipts WHERE project_id = ? AND action = ? AND target_type = ?"
+        " AND target_id = ? AND state IN (?, ?) ORDER BY id",
+        (int(project_id), action, target_type, int(target_id), RESERVED, INTERRUPTED),
+    ).fetchall()
+    return [{key: row[key] for key in row.keys()} for row in rows]
+
+
 def reserve(
     conn: sqlite3.Connection,
     *,
@@ -414,6 +690,8 @@ def reserve(
     applied_by: str,
     request_digest: str,
     digest_alg: str,
+    patch_sha256: str,
+    branch_name: str,
     now: str | None = None,
 ) -> dict[str, Any]:
     """Reserve this apply under the approval's nonce, or recognise the one already there.
@@ -422,6 +700,13 @@ def reserve(
     decides from its state. Same nonce and a different digest is a refusal - one nonce is one
     request, and a second request wearing the first one's name is how a record stops meaning
     anything.
+
+    The receipt carries the patch digest and the branch before anything runs. Those are what
+    let a process that dies mid-apply be answered afterwards: the branch is named from the
+    proposal, the item and the first eight characters of the patch digest, and the commit
+    that branch holds has the base as its parent - so the record names the commit to look
+    for, and the repository says whether it exists. Without them the record could only say
+    that an attempt was made.
     """
 
     nonce = str(approval.get("nonce") or "")
@@ -446,8 +731,9 @@ def reserve(
     stamp = now or utc_now()
     conn.execute(
         "INSERT INTO apply_receipts(nonce, project_id, action, target_type, target_id,"
-        " request_digest, digest_alg, approved_by, applied_by, base_sha, state, created_at,"
-        " updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        " request_digest, digest_alg, approved_by, applied_by, base_sha, patch_sha256,"
+        " branch_name, state, created_at, updated_at)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
             nonce,
             int(approval["project_id"]),
@@ -459,6 +745,8 @@ def reserve(
             str(approval["approved_by"]),
             applied_by.strip(),
             str(approval["base_sha"]),
+            str(patch_sha256),
+            str(branch_name),
             RESERVED,
             stamp,
             stamp,
@@ -522,12 +810,16 @@ def reconcile(
         # The probe could not tell. Saying "interrupted" is the honest answer, and it keeps
         # the receipt in the state that asks a human to look rather than guessing an outcome.
         state = INTERRUPTED
+    # The commit the probe observed, when it observed one, is written on the receipt: the
+    # state and the commit are the same observation, and a receipt that said "applied" with
+    # no commit would be a claim again.
+    observed = str((result or {}).get("apply_commit_sha") or receipt.get("apply_commit_sha") or "")
     return settle(
         conn,
         nonce,
         state=state,
         result=result,
         branch_name=receipt.get("branch_name") or "",
-        apply_commit_sha=receipt.get("apply_commit_sha") or "",
+        apply_commit_sha=observed,
         now=now,
     )

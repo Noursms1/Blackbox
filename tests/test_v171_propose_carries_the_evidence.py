@@ -58,7 +58,7 @@ def test_a_proposal_carries_the_files_it_touches(tmp_path: Path, monkeypatch) ->
     ws, db, item_id = _seed(home)
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
 
-    res = propose_fix(name="demo", item_id=item_id, db=db)
+    res = propose_fix(name="demo", item_id=item_id, requested_by="blackbox", db=db)
 
     files = res["evidence"]["files"]
     assert [f["path"] for f in files] == ["config.ini"], files
@@ -73,7 +73,7 @@ def test_a_proposal_carries_what_depends_on_the_file(tmp_path: Path, monkeypatch
     ws, db, item_id = _seed(home)
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
 
-    res = propose_fix(name="demo", item_id=item_id, db=db)
+    res = propose_fix(name="demo", item_id=item_id, requested_by="blackbox", db=db)
 
     dependents = res["evidence"]["dependents"]
     assert dependents["count"] == 1, dependents
@@ -91,7 +91,7 @@ def test_a_proposal_carries_the_verification_plan(tmp_path: Path, monkeypatch) -
     ws, db, item_id = _seed(home)
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
 
-    res = propose_fix(name="demo", item_id=item_id, db=db)
+    res = propose_fix(name="demo", item_id=item_id, requested_by="blackbox", db=db)
 
     plan = res["evidence"]["verification"]
     # The command names the proposal, because there is no patch file to name: this
@@ -111,7 +111,7 @@ def test_the_evidence_is_stored_with_the_proposal(tmp_path: Path, monkeypatch) -
     ws, db, item_id = _seed(home)
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
 
-    res = propose_fix(name="demo", item_id=item_id, db=db)
+    res = propose_fix(name="demo", item_id=item_id, requested_by="blackbox", db=db)
 
     conn = storage.open_db(db)
     try:
@@ -150,7 +150,7 @@ def test_the_evidence_holds_no_secret(tmp_path: Path, monkeypatch) -> None:
     ws, db, item_id = _seed(home)
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
 
-    res = propose_fix(name="demo", item_id=item_id, db=db)
+    res = propose_fix(name="demo", item_id=item_id, requested_by="blackbox", db=db)
 
     patch_text = res["masked_patch"]
     evidence_text = json.dumps(res["evidence"], sort_keys=True)

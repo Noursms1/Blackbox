@@ -503,6 +503,42 @@ MIGRATIONS: list[tuple[int, str]] = [
         );
         """,
     ),
+    (
+        15,
+        """
+        -- Who proposed a change, recorded where the proposal is made.
+        -- The separation of duties compared the applier against approvals.requested_by, a
+        -- string the approver supplied, so the check was satisfied by the approver's word:
+        -- the identity of the thing that produced the patch existed nowhere. This table is
+        -- that record, written in the same transaction as the proposal it binds and never
+        -- edited - a second binding of one proposal is refused, the same way a second
+        -- binding of one evidence id is. The row is bound to the proposal, the patch digest
+        -- and the base revision, so a changed byte, a moved base, or a row carried to
+        -- another proposal cannot show the separation, and the binding_sha256 is a digest
+        -- over exactly those fields so an edited row is refused rather than read. base_sha
+        -- defaults to the empty string for a proposal made where there was no base to name
+        -- (a source that is not a git repository): apply refuses that binding by name, so
+        -- the empty default records an unusable binding rather than a usable one.
+        CREATE TABLE IF NOT EXISTS proposal_proposers (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            proposal_id INTEGER NOT NULL,
+            project_id INTEGER NOT NULL,
+            patch_sha256 TEXT NOT NULL,
+            base_sha TEXT NOT NULL DEFAULT '',
+            proposer TEXT NOT NULL,
+            binding_sha256 TEXT NOT NULL,
+            recorded_at TEXT NOT NULL
+        );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_proposal_proposers_one
+            ON proposal_proposers(proposal_id);
+
+        -- The receipt carries the same binding as the record it belongs to. Without the
+        -- patch digest a receipt left reserved could not name the commit to reconcile
+        -- against: the branch an apply makes is named from the proposal, the item and the
+        -- first eight characters of the patch digest, and the commit's parent is the base.
+        ALTER TABLE apply_receipts ADD COLUMN patch_sha256 TEXT NOT NULL DEFAULT '';
+        """,
+    ),
 ]
 
 

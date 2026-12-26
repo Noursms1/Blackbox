@@ -205,6 +205,162 @@ def _proposal_row(conn, name: str, proposal_id: int):
     return project, proposal
 
 
+def _reconcile_probe(receipt: dict[str, Any], source_root: Path, home: Path) -> tuple[str, dict[str, Any]]:
+    """Ask the repository whether the apply this receipt reserved actually happened.
+
+    The receipt is the record of the attempt; the commit is the evidence of the outcome, and
+    only git has it. The branch is the one the apply would have made - named from the
+    proposal, the item and the first eight characters of the patch digest - and the commit
+    on it has the base as its parent, so the pair (branch, base) identifies one commit.
+
+    Three answers, and the third is not a guess:
+
+    - no branch: the attempt never reached its commit, so nothing was applied;
+    - a branch whose head is still the base: the attempt stopped between the branch and the
+      commit. Whether it was killed or is still running cannot be told from here, so the
+      answer is `interrupted`, which asks a person to look rather than retrying over it;
+    - a branch with a commit whose parent is the base: the apply happened, and the commit
+      is named in the answer.
+    """
+
+    branch = str(receipt.get("branch_name") or "")
+    base_sha = str(receipt.get("base_sha") or "")
+    if not branch:
+        return (
+            governance.INTERRUPTED,
+            {
+                "reason": "the receipt records no branch, so the repository cannot say which"
+                " commit this attempt would have made"
+            },
+        )
+    try:
+        head = _run_git(
+            ["-C", str(source_root), "rev-parse", "--verify", f"refs/heads/{branch}"],
+            home=home,
+            cwd=source_root,
+        )
+    except Exception:
+        return (
+            governance.FAILED,
+            {"reason": f"no branch {branch} exists, so this attempt made no commit"},
+        )
+    head = head.strip()
+    if not head:
+        return (
+            governance.FAILED,
+            {"reason": f"no branch {branch} exists, so this attempt made no commit"},
+        )
+    if head == base_sha:
+        return (
+            governance.INTERRUPTED,
+            {
+                "reason": f"branch {branch} exists at the base and holds no commit: the"
+                " attempt stopped between the branch and its commit"
+            },
+        )
+    try:
+        parent = _run_git(
+            ["-C", str(source_root), "rev-parse", f"{head}^"], home=home, cwd=source_root
+        ).strip()
+    except Exception:
+        return (
+            governance.INTERRUPTED,
+            {"reason": f"branch {branch} holds a commit whose parent cannot be read"},
+        )
+    if parent != base_sha:
+        return (
+            governance.INTERRUPTED,
+            {
+                "reason": f"branch {branch} holds a commit whose parent {parent[:12]} is not"
+                f" the base {base_sha[:12]} this receipt recorded"
+            },
+        )
+    return (
+        governance.APPLIED,
+        {
+            "status": governance.ALREADY_APPLIED,
+            "branch": branch,
+            "base_sha": base_sha,
+            "apply_commit_sha": head,
+            "patch_sha256": str(receipt.get("patch_sha256") or ""),
+            "proposal_id": int(receipt["target_id"]),
+            "reconciled": True,
+        },
+    )
+
+
+def _settle_abandoned_attempts(
+    conn, *, project: Any, proposal: Any, source_root: Path, home: Path
+) -> dict[str, Any] | None:
+    """Settle receipts this proposal left reserved, from the commits that exist.
+
+    Runs before the base is read and before the patch is materialised. A process killed
+    after its commit leaves HEAD at that commit and the source file already carrying the
+    fix, so the base check and the intent would both refuse the state reconciliation exists
+    to explain. The receipt answers "did this run" and never "may this run": a replay still
+    goes through the full gate afterwards.
+    """
+
+    for receipt in governance.unsettled_receipts(
+        conn,
+        project_id=int(project["id"]),
+        action=governance.ACTION_APPLY,
+        target_type="proposal",
+        target_id=int(proposal["id"]),
+    ):
+        try:
+            settled = governance.reconcile(
+                conn,
+                str(receipt["nonce"]),
+                probe=lambda row: _reconcile_probe(row, source_root, home),
+            )
+        except governance.ApprovalRefused as refused:
+            raise ApplyError(
+                f"Apply refused: {refused.reason} - {refused.detail}", exit_code=2
+            ) from refused
+        if settled["state"] != governance.APPLIED:
+            continue
+        result = json.loads(settled["result_json"] or "{}")
+        # The row that said `applying` is settled from the commit the probe observed, so the
+        # two records of one act do not disagree after a crash. Every such row is read: two
+        # of them for one proposal is a contradiction, and picking one by recency is the rule
+        # this file does not break even when the answer looks obvious.
+        rows = conn.execute(
+            "SELECT id, item_id FROM applied_proposals WHERE proposal_id = ? AND status ="
+            " 'applying'",
+            (int(proposal["id"]),),
+        ).fetchall()
+        if len(rows) > 1:
+            raise ApplyError(
+                f"applied_record_conflict: proposal {int(proposal['id'])} has"
+                f" {len(rows)} applied records still marked applying, and this build will"
+                " not choose between them by recency. Inspect the workspace and the records"
+                " before applying again",
+                exit_code=2,
+            )
+        row = rows[0] if rows else None
+        if row is not None:
+            conn.execute(
+                "UPDATE applied_proposals SET status='applied', apply_commit_sha=?,"
+                " finished_at=? WHERE id=?",
+                (
+                    result.get("apply_commit_sha") or "",
+                    storage.utc_now(),
+                    int(row["id"]),
+                ),
+            )
+            conn.commit()
+            result["applied_id"] = int(row["id"])
+            result["item_id"] = int(row["item_id"])
+        result.setdefault("applied_id", 0)
+        result.setdefault("item_id", int(proposal["item_id"]))
+        result.setdefault("project", project["name"])
+        result["status"] = governance.ALREADY_APPLIED
+        result["receipt_state"] = governance.APPLIED
+        return result
+    return None
+
+
 def apply_proposal(
     *,
     name: str,
@@ -230,6 +386,16 @@ def apply_proposal(
         project, proposal = _proposal_row(conn, name, proposal_id)
         if item_id is not None and int(item_id) != int(proposal["item_id"]):
             raise ApplyError("Proposal item_id does not match", exit_code=2)
+
+        # Before the base is read and before the patch is materialised: an earlier attempt
+        # under one of this proposal's approvals may have committed and died before recording
+        # it. HEAD is then the apply commit and the file already carries the fix, so both the
+        # base check and the intent would refuse the very state this settles.
+        reconciled = _settle_abandoned_attempts(
+            conn, project=project, proposal=proposal, source_root=source_root, home=home
+        )
+        if reconciled is not None:
+            return reconciled
 
         # The digest is computed under the algorithm the proposal recorded, and a
         # comparison between digests made by different functions is refused rather than
@@ -360,6 +526,10 @@ def apply_proposal(
             ).encode("utf-8"),
             alg=str(approval["digest_alg"]),
         )
+        # The branch is named before the receipt is reserved, because the receipt carries it:
+        # it is half of what lets a process that dies later be answered from the commit.
+        patch_sha8 = actual_sha[:8]
+        branch = f"blackbox/apply/p{int(proposal['id'])}-i{int(proposal['item_id'])}-{patch_sha8}"
         try:
             reserved = governance.reserve(
                 conn,
@@ -367,6 +537,8 @@ def apply_proposal(
                 applied_by=actor,
                 request_digest=request_digest,
                 digest_alg=str(approval["digest_alg"]),
+                patch_sha256=actual_sha,
+                branch_name=branch,
             )
         except governance.ApprovalRefused as refused:
             raise ApplyError(
@@ -413,8 +585,6 @@ def apply_proposal(
             )
 
         # branch collision
-        patch_sha8 = actual_sha[:8]
-        branch = f"blackbox/apply/p{int(proposal['id'])}-i{int(proposal['item_id'])}-{patch_sha8}"
         existing = _run_git(["-C", str(source_root), "branch", "--list", branch], home=home, cwd=source_root)
         if existing.strip():
             raise ApplyError(f"Apply branch already exists: {branch}", exit_code=2)

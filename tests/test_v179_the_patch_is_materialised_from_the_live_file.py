@@ -165,7 +165,7 @@ def test_propose_verify_apply_on_a_real_secret(tmp_path: Path) -> None:
 
     ctx = seed(tmp_path)
 
-    proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], db=ctx["db"])
+    proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], requested_by="blackbox", db=ctx["db"])
     assert proposed["patch_stored"] is False
     assert proposed["patch_path"] == ""
 
@@ -217,7 +217,7 @@ def test_propose_verify_apply_on_a_real_secret(tmp_path: Path) -> None:
 def test_no_artefact_this_build_writes_carries_the_secret(tmp_path: Path) -> None:
     ctx = seed(tmp_path)
 
-    proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], db=ctx["db"])
+    proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], requested_by="blackbox", db=ctx["db"])
     verify_patch(name=ctx["name"], proposal_id=proposed["proposal_id"], db=ctx["db"])
     approve(ctx, proposed["proposal_id"], proposed["sha256"])
     apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=proposed["proposal_id"], yes=True, db=ctx["db"])
@@ -249,7 +249,7 @@ def test_no_artefact_this_build_writes_carries_the_secret(tmp_path: Path) -> Non
 
 def test_a_changed_file_refuses_stale_source(tmp_path: Path) -> None:
     ctx = seed(tmp_path)
-    proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], db=ctx["db"])
+    proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], requested_by="blackbox", db=ctx["db"])
 
     # One line above the secret: the line number still points at a value, and the value
     # is still a secret. A tool that searched for a nearby line would edit it happily.
@@ -285,7 +285,7 @@ def test_the_detector_refuses_a_span_with_no_secret(tmp_path: Path) -> None:
         conn.close()
 
     with pytest.raises(ProposeError) as refused:
-        propose_fix(name=ctx["name"], item_id=ctx["item_id"], db=ctx["db"])
+        propose_fix(name=ctx["name"], item_id=ctx["item_id"], requested_by="blackbox", db=ctx["db"])
     assert "secret_not_found" in str(refused.value)
 
 
@@ -293,7 +293,7 @@ def test_the_detector_refuses_two_secrets_in_one_span(tmp_path: Path) -> None:
     ctx = seed(tmp_path, content="password=abc123 token=xyz789\n")
 
     with pytest.raises(ProposeError) as refused:
-        propose_fix(name=ctx["name"], item_id=ctx["item_id"], db=ctx["db"])
+        propose_fix(name=ctx["name"], item_id=ctx["item_id"], requested_by="blackbox", db=ctx["db"])
     assert "multiple_secrets_in_span" in str(refused.value)
 
 
@@ -303,7 +303,7 @@ def test_a_span_that_stops_being_a_secret_is_refused_at_verify_time(
     """The detector that reads the span at verify time is not the one that wrote the row."""
 
     ctx = seed(tmp_path)
-    proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], db=ctx["db"])
+    proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], requested_by="blackbox", db=ctx["db"])
 
     real_find = intent_mod.find_secret_spans
     monkeypatch.setattr(intent_mod, "find_secret_spans", lambda text, **kw: [])
@@ -323,13 +323,13 @@ def test_the_edited_file_must_parse(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(render_mod, "render", broken_render)
 
     with pytest.raises(ProposeError) as refused:
-        propose_fix(name=ctx["name"], item_id=ctx["item_id"], db=ctx["db"])
+        propose_fix(name=ctx["name"], item_id=ctx["item_id"], requested_by="blackbox", db=ctx["db"])
     assert "output_does_not_parse" in str(refused.value)
 
 
 def test_a_failed_apply_puts_the_tree_back(tmp_path: Path, monkeypatch) -> None:
     ctx = seed(tmp_path)
-    proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], db=ctx["db"])
+    proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], requested_by="blackbox", db=ctx["db"])
     verify_patch(name=ctx["name"], proposal_id=proposed["proposal_id"], db=ctx["db"])
     approve(ctx, proposed["proposal_id"], proposed["sha256"])
 
@@ -362,7 +362,7 @@ def test_a_failed_apply_puts_the_tree_back(tmp_path: Path, monkeypatch) -> None:
 
 def test_a_masked_view_is_not_a_patch_this_build_will_verify(tmp_path: Path) -> None:
     ctx = seed(tmp_path)
-    proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], db=ctx["db"])
+    proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], requested_by="blackbox", db=ctx["db"])
     view = tmp_path / "masked.patch"
     view.write_text(proposed["masked_patch"], encoding="utf-8")
 
@@ -378,7 +378,7 @@ def test_a_masked_view_is_not_a_patch_this_build_will_verify(tmp_path: Path) -> 
 
 def test_the_approval_must_name_the_materialised_patch(tmp_path: Path) -> None:
     ctx = seed(tmp_path)
-    proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], db=ctx["db"])
+    proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], requested_by="blackbox", db=ctx["db"])
     verify_patch(name=ctx["name"], proposal_id=proposed["proposal_id"], db=ctx["db"])
     approve(ctx, proposed["proposal_id"], "0" * 64)
 
@@ -394,7 +394,7 @@ def test_materialise_is_deterministic(tmp_path: Path) -> None:
     """The same file gives the same patch and the same digest: an approval can be re-checked."""
 
     ctx = seed(tmp_path)
-    first = propose_fix(name=ctx["name"], item_id=ctx["item_id"], db=ctx["db"])
+    first = propose_fix(name=ctx["name"], item_id=ctx["item_id"], requested_by="blackbox", db=ctx["db"])
     conn = storage.open_db(ctx["db"])
     try:
         row = conn.execute(
@@ -421,7 +421,7 @@ def test_a_rotated_key_refuses_the_intent_by_name(tmp_path: Path) -> None:
     """
 
     ctx = seed(tmp_path)
-    proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], db=ctx["db"])
+    proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], requested_by="blackbox", db=ctx["db"])
     verify_patch(name=ctx["name"], proposal_id=proposed["proposal_id"], db=ctx["db"])
     approve(ctx, proposed["proposal_id"], proposed["sha256"])
 

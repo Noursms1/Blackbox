@@ -13,6 +13,8 @@ unverified apply gets names what is missing.
 
 from __future__ import annotations
 
+import subprocess
+
 import hashlib
 import json
 import os
@@ -49,11 +51,16 @@ def _seed(tmp_path: Path, *, patch_text: str | None = None, approve: bool = Fals
     conn = storage.open_db(db)
     try:
         proposal_id = insert_proposal(
-            conn, project_id=project_id, item_id=item_id, patch_path=patch_path, patch_text=text
+            conn,
+            project_id=project_id,
+            item_id=item_id,
+            patch_path=patch_path,
+            patch_text=text,
+            base_sha=subprocess.run(
+                ["git", "rev-parse", "HEAD"], cwd=src, capture_output=True, text=True, check=True
+            ).stdout.strip(),
         )
         if approve:
-            import subprocess
-
             head = subprocess.run(
                 ["git", "rev-parse", "HEAD"], cwd=src, capture_output=True, text=True, check=True
             ).stdout.strip()
@@ -248,7 +255,20 @@ def test_a_verification_of_a_different_patch_is_its_own_refusal(tmp_path: Path, 
             "UPDATE proposals SET patch_path = ?, patch_sha256 = ? WHERE id = ?",
             (str(second), second_sha, proposal_id),
         )
+        # The proposer record is bound to the patch, so a fixture that moves the proposal to
+        # another patch has to move the record with it or the apply refuses the attribution
+        # before the gate under test is reached. This is fixture state, not a product path:
+        # the product binds one patch per proposal and a new patch means a new proposal.
+        conn.execute("DELETE FROM proposal_proposers WHERE proposal_id = ?", (proposal_id,))
         conn.commit()
+        governance.record_proposer(
+            conn,
+            project_id=project_id,
+            proposal_id=proposal_id,
+            patch_sha256=second_sha,
+            base_sha=head,
+            proposer="blackbox",
+        )
         # The new patch is approved, so the approval gate lets the apply through and the
         # verification gate is the one that speaks.
         governance.record(

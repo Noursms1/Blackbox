@@ -31,6 +31,11 @@ def _db(tmp_path: Path):
         "INSERT INTO projects(name, root_path, created_at) VALUES ('p', '/tmp/p', '2026-12-26T00:00:00+00:00')"
     )
     conn.commit()
+    # Proposal 7 records who proposed it, bound to this patch and this base: an approval is
+    # recorded against that record, and an apply reads it.
+    governance.record_proposer(
+        conn, project_id=1, proposal_id=7, patch_sha256=PATCH, base_sha=BASE, proposer="blackbox"
+    )
     return conn
 
 
