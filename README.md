@@ -436,6 +436,11 @@ line above names the layer; these name the steps that put it there.
   Leaves open: the Arsenal credential is alive and untouched, and whether that line's
   pushes use it is its own agent's to confirm.
 
+- 2026-12-26 - pipeline. `e3d34f6`. separation of duties is enforced in governance.require() with five named refusals including the legacy row refused as unprovable, applied_by and the CLI's --applied-by are required so the rule cannot be checked against a value nobody supplied, and every approval carries a nonce generated inside record() from the act rather than from a caller. tests/test_v183 (5)
+  Leaves open: the receipt's ALREADY_APPLIED return is unreachable through the real path
+  because an earlier already-applied check fires first, and the crash-point tests are
+  not written.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
