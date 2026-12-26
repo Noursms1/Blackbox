@@ -1,3 +1,10 @@
+> **Superseded, 26 December 2026.** The text below is kept as it was written, because the
+> finding it records - a guard that only runs when the scope reaches the process - is still
+> true of the code it describes. **The current inventory does not live here.** It is generated
+> in `Noursms1/curated-arsenal` at `docs/ROUTE-SCOPE.md`, which is the tree the routes were
+> measured on, and that is the copy to read before trusting any count below. This file is not
+> maintained: a number here that disagrees with the generated one is the stale one.
+
 # Which routes start a tool with the scope they authorised
 
 A run authorises a scope. The guard refuses a connection outside it, but only if
