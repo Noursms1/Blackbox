@@ -1,6 +1,6 @@
 # Evidence cases: what the capability adjudicates, and what it refuses
 
-Status: landed at `b891b7d`, engine 0.8.6. The specification was written first as
+Status: landed at `bf80baf`, engine 0.8.6. The specification was written first as
 `tests/test_v184_evidence_cases.py`, red on `710f543`; this document describes what
 the implementation behind it proves.
 
@@ -18,7 +18,7 @@ of the case document and the rule set, so the same inputs replay to the same ans
 | State | available for the three families below; every other family is refused by name |
 | Numerator / denominator | verdicts matching a reference adjudication / adjudicable claims offered, per family, on a named corpus at a named commit. **No corpus has been run, so no number is published** and the row stays partial. Refusals are a second denominator: claims refused by name / claims offered |
 | Named refusals | `no_rule_for_claim_family`, `claim_not_structured`, `dependency_unresolved`, `evidence_without_provenance`, `unknown_evidence_kind`, `coverage_exceeds_basis`, `unknown_temporal_basis`, `inferred_continuity_not_admitted`, `malformed_case`, `ambiguous_input` |
-| Provenance requirement | every verdict carries `rule_id`, the four split evidence fields, `temporal_scope` per predicate and the assumption it makes; every item carries `instrument`, `observed_at`, `collected_by`, `target`, `raw` and `raw_sha256` |
+| Provenance requirement | every verdict carries `rule_id`, the four split evidence fields, `temporal_scope` per predicate and the assumption it makes; every item carries `instrument`, `observed_at`, `collected_by`, `target`, `raw` and `raw_sha256`, and the rule-set hash covers the bound, the archive tolerance and the admitted bases, not only the rule table |
 | Security surface | reads two JSON files; no network, no execution, no writes. A bounded parser for untrusted JSON, and claim text rendered escaped |
 | Kill condition | withdraw the row if agreement on the reference corpus falls below the owner's threshold, if any verdict is reachable without naming evidence and rule, or if the rule set cannot be kept inside a named maintenance budget |
 | Test | `tests/test_v184_evidence_cases.py` (44), `tests/test_v185_verdict_projection.py` (6) |
