@@ -369,7 +369,7 @@
    "scope_hash": "sha256:a4157e165bbc005a98b21d7c71e65b92057ddc50151bebe6d22e668ad4408726",
    "snapshot_state_hash": "sha256:4209eb078e645c2facc2dd5f920a6d91491dd517a00bd34880ec3f02f030dd89",
    "source_kind": "directory",
-   "subject_hash": "sha256:47cf643b24b813c6ab3ac327780ff358a2bedf6024f8a3222594a0698fb1a994"
+   "subject_hash": "sha256:3ded5eafddae589df35cef6f3e7b1590b08d6046e37f88dd45ad568e58af68c4"
   },
   "not_analysed_by_extension": {},
   "not_analysed_reasons": {},

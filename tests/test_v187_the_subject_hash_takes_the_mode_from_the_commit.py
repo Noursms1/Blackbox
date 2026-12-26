@@ -122,15 +122,14 @@ def test_a_directory_of_tracked_and_untracked_files_says_mixed(tmp_path: Path) -
     assert committed == {"app.py", "README.md"}, "both tracked files are still in the subject"
 
 
-def test_the_two_builders_read_one_subject_the_same_way(tmp_path: Path) -> None:
-    """One subject, read through the working-tree path and through the directory path.
+def test_one_material_read_two_ways_is_one_subject(tmp_path: Path) -> None:
+    """The same material through the working-tree path and through the directory path.
 
-    The two builders do **not** produce the same hash, and that is a fact about the subject's
-    definition rather than a defect in either: `subject_fields` opens with `source_kind`, so a
-    checkout and a directory are different subjects even when their files are identical. What
-    is proved here is the part that must agree - every file's kind, path, content digest and
-    committed mode - and that the two hashes differ by nothing else, which is shown by
-    rebuilding each one from the other's material under its own source kind.
+    The subject is the material and the source is the route to it, so the hash must agree when
+    the files agree: same paths, same bytes, same committed modes. What differs is provenance,
+    and it travels in the metadata - `source_kind` reads `git` on one side and `directory` on
+    the other - rather than in the value. This is the assertion that would have failed while
+    `source_kind` was the first field of the preimage, which is why it was moved out.
     """
 
     subject = tmp_path / "subject"
@@ -153,26 +152,18 @@ def test_the_two_builders_read_one_subject_the_same_way(tmp_path: Path) -> None:
 
     assert through_the_tree.mode_source == "git-tree"
     assert through_the_directory.mode_source == "git-tree"
-
-    def material(manifest):
-        return [
-            (entry.kind, entry.path, entry.content_sha, entry.executable)
-            for entry in sorted(manifest.entries, key=lambda e: e.path)
-            if entry.kind == "file"
-        ]
-
-    assert material(through_the_tree) == material(through_the_directory), (
-        "the two builders read different material for one subject"
-    )
     assert through_the_tree.source_kind != through_the_directory.source_kind, (
-        "if the source kinds were equal the hashes would have to be equal"
+        "the provenance must differ, or this test proves nothing about provenance"
     )
-    prefix = [SCHEMA_VERSION, HASH_ALGORITHM]
-    for manifest in (through_the_tree, through_the_directory):
-        assert (
-            _digest(prefix + [manifest.source_kind] + _fields(manifest)) == manifest.subject_hash
-        ), "the hash is not the digest of the fields this test reads"
-    assert (
-        _digest(prefix + ["directory"] + _fields(through_the_tree))
-        == _digest(prefix + ["directory"] + _fields(through_the_directory))
-    ), "the same source kind over the same material must give one hash"
+    assert through_the_tree.subject_hash == through_the_directory.subject_hash, (
+        "one material read two ways must be one subject"
+    )
+
+
+def test_the_hash_is_the_digest_of_the_material_and_nothing_else(tmp_path: Path) -> None:
+    """The preimage is the schema, the algorithm and the files - no route, no mode source."""
+
+    root = _repo(tmp_path)
+    manifest = build_manifest(str(root))
+    assert _digest([SCHEMA_VERSION, HASH_ALGORITHM] + _fields(manifest)) == manifest.subject_hash
+    assert manifest.source_kind not in _fields(manifest)

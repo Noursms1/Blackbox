@@ -737,7 +737,11 @@ def build_manifest(path, *, scope: dict | None = None, engine: dict | None = Non
     }
 
     # --- the two subject hashes
-    subject_fields = [SCHEMA_VERSION, HASH_ALGORITHM, source_kind]
+    # The subject is the material; the source is the route to it. `source_kind` is recorded
+    # beside the hash and not inside it, so one material read two ways - as a checkout and as a
+    # directory - is one subject with one hash, and the difference in how it was read travels
+    # in the metadata rather than in the value. `mode_source` says the same about the modes.
+    subject_fields = [SCHEMA_VERSION, HASH_ALGORITHM]
     for entry in sorted(entries, key=lambda e: e.path.encode("utf-8", "surrogateescape")):
         identity = (entry.content_sha or entry.target or entry.gitlink_sha or "absent")
         subject_fields += [entry.kind, entry.path, identity,
@@ -1009,7 +1013,8 @@ def _build_directory_manifest(root: str, scope_cfg: dict, engine_cfg: dict) -> M
         },
     }
 
-    subject_fields = [SCHEMA_VERSION, HASH_ALGORITHM, "directory"]
+    # See the working-tree builder: the source kind is provenance, not material.
+    subject_fields = [SCHEMA_VERSION, HASH_ALGORITHM]
     for entry in sorted(entries, key=lambda e: e.path.encode("utf-8", "surrogateescape")):
         identity = entry.content_sha or entry.target or "absent"
         subject_fields += [entry.kind, entry.path, identity, "x" if entry.executable else "-"]
