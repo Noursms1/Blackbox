@@ -81,3 +81,27 @@ def test_java_quoted_is_proved_against_the_renderers_output() -> None:
     )
     assert SECRET not in edited
     assert render_mod.PLACEHOLDER in edited
+
+
+def test_go_quoted_is_proved_against_the_renderers_output() -> None:
+    """Go, quoted: the renderer's own rendering, in a real statement, parsed."""
+
+    rendered = render_mod.render("Go", render_mod.QUOTED, render_mod.REDACT_PLACEHOLDER)
+    original = 'package cell\n\nvar password = "' + SECRET + '"\n'
+    edited = "package cell\n\nvar password = " + rendered + "\n"
+
+    assert "Go/quoted" in render_mod.matrix()["expressible_cells"]
+
+    tree = _tree("tree_sitter_go", edited)
+    assert not tree.root_node.has_error, "the edited Go does not parse"
+
+    literals = [n for n in _nodes(tree.root_node) if n.type == "interpreted_string_literal"]
+    assert literals, "no interpreted_string_literal node in the edited tree"
+    values = [edited.encode()[n.start_byte : n.end_byte].decode() for n in literals]
+    assert rendered in values, f"the replacement is not a string literal: {values}"
+
+    assert original.replace('"' + SECRET + '"', rendered) == edited, (
+        "the edit is not confined to the span"
+    )
+    assert SECRET not in edited
+    assert render_mod.PLACEHOLDER in edited
