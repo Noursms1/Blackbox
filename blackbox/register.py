@@ -81,16 +81,11 @@ def justification(
     )
 
     if priority == "critical":
-        if impact_status == "conditional":
-            return (
-                f"Critical: {factors} - critical needs all four conditions, and "
-                "all four hold; the business impact is inferred and conditional on "
-                "owner facts not supplied, so it is not attested."
-            )
         return (
             f"Critical: {factors} - critical needs all four conditions, and all "
-            "four hold; the business impact is inferred from what the analysis "
-            "read, not attested by the owner."
+            "four hold; the business impact is inferred rather than attested, "
+            "because the analysis read the code and nobody stated the business "
+            "consequence."
         )
 
     failed = []

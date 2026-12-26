@@ -83,7 +83,7 @@ def test_a_critical_band_says_the_impact_is_inferred_and_conditional(tmp_path: P
         assert "critical needs all four conditions" in line
         assert "inferred" in line
         assert "conditional on owner facts not supplied" in line
-        assert "not attested" in line
+        assert "inferred rather than attested" in line
 
 
 def test_the_unit_says_which_condition_is_the_inferred_one():
@@ -97,7 +97,7 @@ def test_the_unit_says_which_condition_is_the_inferred_one():
         impact_status="conditional",
     )
     assert "business impact high (inferred, conditional on owner facts not supplied)" in conditional
-    assert "not attested" in conditional
+    assert "inferred rather than attested" in conditional
 
     inferred = justification(
         priority="high",
