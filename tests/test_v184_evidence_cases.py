@@ -510,6 +510,23 @@ def test_f7_prints_the_gap_around_the_claim():
     )
 
 
+def test_f7_the_predicate_row_and_the_gap_agree_on_the_edges():
+    row = verdicts(report_for("mta-sts-f7"))["C3"]
+    gap = row["temporal_scope"]["continuity"][0]
+    pred = next(
+        p for p in row["temporal_scope"]["predicates"]
+        if p["predicate"] == "target_serves_no_content"
+    )
+    assert pred["observed_from"] == gap["check_before"], (
+        "the predicate row reports the coverage the predicate actually got. The record "
+        "starts on 2026-11-10 and the claim is dated the 15th, so a row reading the "
+        f"record's start contradicts the gap the verdict rests on. got {pred}"
+    )
+    assert pred["observed_through"] == gap["check_after"], pred
+    assert pred["observed_from"] == "2026-11-15T00:00:00Z", pred
+    assert pred["observed_through"] == "2026-11-15T12:00:00Z", pred
+
+
 def test_f7_the_gap_at_the_start_of_the_record_does_not_reach_the_claim():
     row = verdicts(report_for("mta-sts-f7"))["C3"]
     assert row["verdict"] == "unsupported", (

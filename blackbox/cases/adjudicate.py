@@ -312,6 +312,23 @@ def _best_reason(reasons: set[str]) -> str:
     return sorted(reasons)[0]
 
 
+def _edges(item: Mapping[str, Any], claim_at: str) -> tuple[str, str]:
+    """The two times a predicate row may report for an item.
+
+    For a monitoring record the edges that matter are the checks either side of the
+    claim, because those are what the predicate was judged on. Reporting the record's
+    own start beside a claim dated later would put a number in the row that
+    contradicts the number the verdict rests on.
+    """
+
+    if item.get("temporal_basis") == rules.PROVEN_CONTINUITY:
+        gap = continuity_gap(item, parse(claim_at))
+        if gap is not None:
+            return str(gap["check_before"]), str(gap["check_after"])
+    stamp = str(item.get("observed_at"))
+    return stamp, stamp
+
+
 def _scope(rows, claim_at: str, admitted=()) -> dict:
     out = []
     within = False
@@ -319,6 +336,12 @@ def _scope(rows, claim_at: str, admitted=()) -> dict:
     by_id = {str(item["id"]): item for item in admitted}
     for row in rows:
         stamps = [str(value) for value in row.get("stamps") or []]
+        if by_id:
+            stamps = [
+                edge
+                for identifier in row.get("covering") or []
+                for edge in _edges(by_id.get(str(identifier)) or {}, claim_at)
+            ]
         if row.get("direct_cover"):
             within = True
         for identifier in row.get("covering") or []:
