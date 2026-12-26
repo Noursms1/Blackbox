@@ -609,8 +609,8 @@ def build_manifest(path, *, scope: dict | None = None, engine: dict | None = Non
             lfs_state[p] = "lfs_pointer_malformed"
             continue
         contents[p] = data
-        add(Entry(path=p, kind="file", present=True, tracked=False,
-                  executable=os.access(abspath, os.X_OK),
+        # Untracked: no commit records a mode for it, so the disk does not get a vote.
+        add(Entry(path=p, kind="file", present=True, tracked=False, executable=False,
                   content_sha=_sha256_bytes(data)))
 
     # --- content identities and their locations
@@ -792,6 +792,31 @@ def _enclosing_working_tree(root: str) -> str:
     return "" if real_top == os.path.realpath(root) else real_top
 
 
+def _committed_modes(root: str) -> dict[str, str]:
+    """The mode each path has in the commit of the working tree that encloses it.
+
+    The ruling this exists for: the mode recorded in the commit is part of the subject, and
+    the mode on disk is not a source of truth. A checkout that has been chmod-ed, a restored
+    sandbox and a fresh clone are the same subject and must hash the same; a commit that
+    changes a mode is a different subject and must hash differently. A path with no entry in
+    that tree - untracked, or no enclosing tree at all - records no mode, and the executable
+    bit contributes nothing rather than whatever the filesystem happens to say.
+    """
+
+    enclosing = _enclosing_working_tree(root)
+    if not enclosing:
+        return {}
+    prefix = os.path.relpath(os.path.realpath(root), os.path.realpath(enclosing))
+    prefix = "" if prefix == "." else prefix.replace(os.sep, "/")
+    modes: dict[str, str] = {}
+    for path, mode in _read_head_tree(enclosing).items():
+        if not prefix:
+            modes[path] = mode
+        elif path.startswith(prefix + "/"):
+            modes[path[len(prefix) + 1:]] = mode
+    return modes
+
+
 def _build_directory_manifest(root: str, scope_cfg: dict, engine_cfg: dict) -> Manifest:
     """The second contract: a plain directory, with denominators of its own.
 
@@ -805,6 +830,8 @@ def _build_directory_manifest(root: str, scope_cfg: dict, engine_cfg: dict) -> M
     comparable.
     """
 
+    # The mode comes from the commit that encloses this directory, never from the disk.
+    committed_modes = _committed_modes(root)
     entries: list[Entry] = []
     dispositions: dict[str, str] = {}
     refusal_reasons: dict[str, str] = {}
@@ -836,10 +863,7 @@ def _build_directory_manifest(root: str, scope_cfg: dict, engine_cfg: dict) -> M
                 continue
             if not os.path.isfile(abspath):
                 continue
-            try:
-                executable = bool(os.stat(abspath).st_mode & 0o111)
-            except OSError:
-                executable = False
+            executable = committed_modes.get(rel) == "100755"
             data, error = _read_bytes(abspath)
             if data is None:
                 entries.append(

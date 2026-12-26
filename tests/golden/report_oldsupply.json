@@ -291,7 +291,7 @@
    "scope_hash": "sha256:a4157e165bbc005a98b21d7c71e65b92057ddc50151bebe6d22e668ad4408726",
    "snapshot_state_hash": "sha256:285548e6e4afe232002d4b4afa5204eab12c173d6a7714ee9dfc1ee1863f263d",
    "source_kind": "directory",
-   "subject_hash": "sha256:0dc8415f10bd84d80d993bdee986bc478c1ff73e9c795f956efdcdcd3dfe30a8"
+   "subject_hash": "sha256:614f27d722df65c4f84c62bb3ef207bb8ebed83fc5327929c4e155f9c935a3d0"
   },
   "not_analysed_by_extension": {
    ".csv": 3
