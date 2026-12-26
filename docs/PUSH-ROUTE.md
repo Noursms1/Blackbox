@@ -122,6 +122,32 @@ has the entry" as two different facts, and check the second one where the push w
 - A route that only one agent knows is a single point of failure. This file is the fix;
   keep it current rather than telling the next agent privately.
 
+## The revocation, 26 December 2026
+
+Both credentials this document records as having carried pushes are **dead**, and the record is
+corrected rather than left in the future tense:
+
+- `GitHub token (Noursms1/Blackbox, read-write)` and `GitHub write access: Noursms1/Blackbox only
+  (token or deploy key)` were revoked by the owner at GitHub. Proven, not assumed: `GET
+  https://api.github.com/user` returned **401** for each materialised value, against **200** for the
+  live one in the same run. Two 401s alone would prove nothing - a broken network looks the same -
+  which is why the 200 beside them is the control.
+- Both **vault entries were deleted**, then their materialised files, then `/tmp/askpass.sh` and
+  `/tmp/askpass-narrow.sh`. A sweep of `/tmp` and `/home` for anything holding a token value found
+  nothing outside the live entry.
+- The live credential is **`GitHub contents token: Noursms1/Blackbox (Dec 2026)`**: Contents
+  read/write, one repository, `sandbox_access` on, materialised at
+  `/home/sandbox/.vault/github-contents-token-noursms1-blackbox-dec-2026-*/password`. The shim that
+  reads it is `/tmp/askpass-contents.sh`, which resolves the entry by glob and **fails closed** on
+  zero or more than one match.
+- **Push scope was proven by a push, not by a read.** The intent branch was pushed through this
+  entry and the remote returned the pushed sha on a new branch. Nothing short of a push proves it:
+  the repository answers every read the same way to everybody, which the section above records.
+
+The Arsenal credential (`GitHub token (Noursms1/curated-arsenal, read-write)`) was **not** touched
+and is alive (200, `login: Noursms1`); whether that line's pushes use it is its own agent's to
+confirm, not this document's to guess.
+
 ## What was actually used, and what is not verified
 
 Recorded on 26 December 2026 because the declared scope of a credential turned out to be
