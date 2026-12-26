@@ -25,6 +25,9 @@ CONTRACT
 ``build_manifest(path, *, scope=None, engine=None) -> Manifest``
 
 Manifest
+  .schema_version        str   the version of this contract, "input-manifest/2" today.
+                               It is recorded in the report as schema_version, and a
+                               comparison refuses a record that carries none or another.
   .head                  str   the commit the snapshot came from, or "unborn" when
                                the tree has no first commit. The number travels in
                                the record rather than being inferred from it.

@@ -260,6 +260,15 @@ does.
   `source_kind` and `mode_source`. A comparison across the two kinds is still refused
   by name - `different_source_kind`, and `source_kind_missing` when a side records
   none at all.
+- **The contract version.** The rules above are named by `input-manifest/2`, and the
+  name is recorded rather than implied: the report carries it as `schema_version` in
+  `input_contract`, read from the one constant in `blackbox/input_manifest.py`. It opens
+  the preimage of all four digests, so a version that moves moves all four values, and a
+  comparison refuses a record that carries none (`schema_version_missing`) or a different
+  one (`different_schema_version`) instead of comparing across two definitions. What the
+  version did not do while it stood at `input-manifest/1` is move when the definition
+  moved: the mode rule and the source kind both changed what the hashes cover under the
+  same string, which is the defect the bump closes.
 - **Accepted by.** The owner's contract, and a report on a plain directory that
   states its own denominator and its own exclusions. No measure is set beyond that;
   the item's acceptance is the contract being met on a named tree.

@@ -284,15 +284,16 @@
   "files_not_analysed": 3,
   "files_total": 16,
   "input_contract": {
-   "analyser_digest": "sha256:3dfa2b6ac15498552e2eb4def8669f32f314a4eec09fb930b83550b5b7d4c3e6",
+   "analyser_digest": "sha256:8322f2011a32b5d057d8903c2a26e783cc710fa3e5eef711cc6ffee44f24f01c",
    "boundary": "manifest",
    "head": "no_git",
    "mode_source": "git-tree",
    "note": "",
-   "scope_hash": "sha256:a4157e165bbc005a98b21d7c71e65b92057ddc50151bebe6d22e668ad4408726",
-   "snapshot_state_hash": "sha256:285548e6e4afe232002d4b4afa5204eab12c173d6a7714ee9dfc1ee1863f263d",
+   "schema_version": "input-manifest/2",
+   "scope_hash": "sha256:50218ecc62a3f98c1a2a3fbf83bb9599df1fd97cc21a35456997902d6412c84e",
+   "snapshot_state_hash": "sha256:f82aa20ed7d1b9a3632fdaa6123441ef6a6b3e4fde0ebb447397562203f4af31",
    "source_kind": "directory",
-   "subject_hash": "sha256:d4abf8b121f02d95d48421abbd224b9e38f3f4cfcfade6b5abfeb77d894ae62e"
+   "subject_hash": "sha256:4a1c8a53f87b7bb152fe5d48ab829b4e1ea3aacf907ba6873903e59e3fbda1fb"
   },
   "not_analysed_by_extension": {
    ".csv": 3

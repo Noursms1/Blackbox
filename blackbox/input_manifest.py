@@ -52,6 +52,14 @@ ignored state was deliberately not read.
 Still refused with ``unsupported_source_kind``: a path that is not a directory, a
 bare repository, and a git directory.
 
+The contract has a version, and it is recorded rather than implied. The report
+carries it as ``schema_version`` in ``input_contract``, read from this module's
+constant and never typed a second time in the scanner. It opens the preimage of all
+four digests - subject, snapshot state, scope and analyser - so a version that moves
+moves all four values. A comparison refuses a record that carries none,
+``schema_version_missing``, and one that carries a different one,
+``different_schema_version``.
+
 Standard library only.
 """
 
@@ -67,7 +75,16 @@ from pathlib import Path, PurePosixPath
 
 from blackbox.repo.gitrunner import GitError, run_git
 
-SCHEMA_VERSION = "input-manifest/1"
+#: The version of the input contract this module writes. It names the rules that
+#: produce a record, not one run of them: the subject preimage, the snapshot-state
+#: preimage, the scope hash and the analyser digest all open with it, so a version
+#: that moves moves all four values at once. That is the intent - a digest that kept
+#: its old value under a new version would be naming rules that did not produce it.
+#: The report records it as ``schema_version``, and a comparison refuses a record
+#: that carries none or a different one, exactly as it refuses a missing
+#: ``source_kind``: recording a version is not enough if two records can be compared
+#: without checking it.
+SCHEMA_VERSION = "input-manifest/2"
 HASH_ALGORITHM = "sha256"
 
 # Languages this slice has a parser for. Everything else is no_parser, which is an
@@ -120,6 +137,11 @@ class Entry:
 class Manifest:
     root: str
     source_kind: str
+    #: The contract version this manifest was built under, from ``SCHEMA_VERSION``. It is
+    #: recorded, not inferred: the report carries it as ``schema_version`` so a reader can
+    #: tell which rules produced the hashes beside it, and a comparison refuses a record
+    #: that does not name it or names a different one.
+    schema_version: str
     head: str
     subject_hash: str
     #: Where each file's mode came from when the subject hash was made: ``git-tree`` when every
@@ -771,6 +793,7 @@ def build_manifest(path, *, scope: dict | None = None, engine: dict | None = Non
     return Manifest(
         root=root,
         source_kind=source_kind,
+        schema_version=SCHEMA_VERSION,
         head=head_sha or "unborn",
         subject_hash=_digest(subject_fields),
         mode_source=_mode_source(
@@ -1052,6 +1075,7 @@ def _build_directory_manifest(root: str, scope_cfg: dict, engine_cfg: dict) -> M
     return Manifest(
         root=root,
         source_kind="directory",
+        schema_version=SCHEMA_VERSION,
         head="no_git",
         subject_hash=_digest(subject_fields),
         mode_source=_mode_source(entries, committed_modes),

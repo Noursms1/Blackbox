@@ -901,6 +901,33 @@ def _refuse_if_not_comparable(baseline: Baseline, current: Baseline) -> None:
             "working tree of the same files have different boundaries and different "
             "denominators, so a difference between them is the contract, not the code",
         )
+    # The contract version, refused on the same pattern as the source kind and for the
+    # same reason: the version names the rules that produced the record, so a record that
+    # does not name one cannot be shown to have been read under these rules, and a record
+    # that names another was read under a different contract. Either way a difference
+    # between the two is the contract, not the code.
+    unversioned = [
+        side
+        for side, snapshot in (("baseline", baseline), ("current", current))
+        if not str(snapshot.schema_version or "").strip()
+    ]
+    if unversioned:
+        raise DeltaRefused(
+            "schema_version_missing",
+            f"the {', '.join(unversioned)} record carries no input-contract version, so the"
+            " two sides cannot be shown to have been read under the same rules: an"
+            " unrecorded contract is not the same contract, and a comparison that assumed"
+            " it was would attribute a difference in the record's shape to the code",
+        )
+    versions = {baseline.schema_version, current.schema_version}
+    if len(versions) > 1:
+        raise DeltaRefused(
+            "different_schema_version",
+            f"the baseline was produced under {baseline.schema_version!r} and this analysis"
+            f" under {current.schema_version!r}: the contract defines what the hashes cover"
+            " and what the record counts, so a difference between two versions is the"
+            " contract, not the code",
+        )
     for side, snapshot in (("baseline", baseline), ("current", current)):
         if not snapshot.limits.get("run_complete", True):
             raise DeltaRefused(
