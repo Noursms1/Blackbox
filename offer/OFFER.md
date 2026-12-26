@@ -115,8 +115,11 @@ wrong was a Java method call to a name defined twice in its file: the analysis k
 method by its name, so the arguments never entered the decision and the link landed on
 the other definition. The error is in the tool, it is known, and it is written here
 rather than rounded away. The sample was checked by the analyst who ran the
-measurement, not by an outside party, and 150 rows is a small sample. Treat 149 of 150
-as what it is: the rate on that sample, not a promise about your system.
+measurement, not by an outside party, and 150 rows is a small sample. Most of those rows,
+112 of 150, were calls resolved inside a single file, which are the easiest edges to get
+right; only 38 crossed into another file, which is where a wrong target is most likely,
+so read the rate as a rate about mostly same-file calls. Treat 149 of 150 as what it is:
+the rate on that sample, not a promise about your system.
 
 ## The pilot terms
 

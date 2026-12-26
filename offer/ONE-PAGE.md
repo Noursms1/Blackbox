@@ -32,7 +32,9 @@ Five open-source legacy systems were measured on 25 December 2026: boto, ruby-sa
 fleet, struts1 and PHPExcel. Across those five the analysis resolved between 10.4% and
 25.2% of each project's own call sites, and an assessment names the tree it read and
 the share its conclusions rest on. Of 150 resolved links checked by hand, 149 were
-right; the one error was a Java method keyed by name that ignored its arguments.
+right; the one error was a Java method keyed by name that ignored its arguments. Most of
+those links, 112 of 150, were calls inside a single file, the easiest edges to get right,
+and only 38 crossed into another file, where a wrong target is most likely.
 
 **Pilot terms.** The first two assessments are USD 950 instead of USD 2,500, in exchange
 for permission to use the work as a case study. You can require that your code is not
