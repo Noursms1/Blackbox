@@ -83,6 +83,14 @@ def test_the_roster_carries_the_ten_roles_in_the_owners_words() -> None:
         assert role.name_ar.strip(), role.key
 
 
+def test_the_role_table_is_the_one_the_other_repository_pins() -> None:
+    """A role edited in one repository must fail here, not drift into two contracts."""
+
+    assert roster.role_table_digest() == roster.ROLE_TABLE_SHA256
+    assert len(roster.ROLE_TABLE_SHA256) == 64
+    assert roster.ROLE_TABLE_SHA256 == roster.ROLE_TABLE_SHA256.lower()
+
+
 def test_the_document_and_the_module_name_the_same_roles() -> None:
     """A contract in one place and a table in another drift; this holds them together."""
 

@@ -156,6 +156,34 @@ ROLES: tuple[Role, ...] = (
 ROLE_KEYS: tuple[str, ...] = tuple(role.key for role in ROLES)
 _BY_KEY: dict[str, Role] = {role.key: role for role in ROLES}
 
+# The digest of the ten rows above, in the canonical form both repositories hash:
+# sorted keys, no insignificant whitespace, UTF-8. It is pinned in
+# `Noursms1/curated-arsenal` as `engine/roster.py:ROLE_TABLE_SHA256` with the same
+# value, so a role edited in either repository fails its own test instead of
+# drifting into two contracts with one name. The two repositories cannot import
+# each other, so the constant is the join: change a role and this fails until the
+# other side changes with it.
+ROLE_TABLE_SHA256 = "628f80e7a3bacf6d9aa75a9eabef1431b2e5115e899e322ecf0f00d783695f88"
+
+
+def role_table_digest() -> str:
+    """The one digest of the ten rows, computed from the data rather than typed."""
+
+    rows = [
+        {
+            "key": role.key,
+            "name": role.name,
+            "name_ar": role.name_ar,
+            "owns": role.owns,
+            "may_not": list(role.may_not),
+            "emits": role.emits,
+            "output_kind": role.output_kind,
+        }
+        for role in ROLES
+    ]
+    payload = json.dumps(rows, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
 
 # --------------------------------------------------------------------------
 # Refusals: a closed set, so a new one cannot be added without a fixture
