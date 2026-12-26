@@ -396,6 +396,10 @@ line above names the layer; these name the steps that put it there.
   later decision on the same patch and base replaces the earlier one - and is not
   recency choosing between candidates.
 
+- 2026-12-26 - pipeline. `00e1db4`. the behaviour fixture for selection by identity in the other direction: an older matching verification wins over a newer row about another patch, which carries the result that would refuse if recency chose it. Coverage of behaviour that exists, green against the tree, not a fix
+  Leaves open: the refusal direction was already covered; this closes the pair B-9/4
+  named, and the static scan is unchanged.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
