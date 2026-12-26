@@ -453,6 +453,10 @@ line above names the layer; these name the steps that put it there.
   Leaves open: the two builders cannot produce the same subject hash while the source
   kind is in the preimage, and the goldens' subject hashes are unchanged by this commit.
 
+- 2026-12-26 - The source kind is provenance, not material. `3872b1a`. one material read as a checkout and as a directory gives one subject hash, with the source kind recorded beside it, and the preimage holds only the schema, the algorithm and the files
+  Leaves open: both goldens move their subject hash once, and the recorded modes for the
+  docs and json files stay as they are.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
