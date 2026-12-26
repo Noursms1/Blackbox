@@ -132,3 +132,37 @@ def test_the_refusal_names_the_oldest_decision_and_the_message_does_not_move(
     _record(ctx, patch_sha="b" * 64, decision="rejected")
     second = refusal("c" * 64)
     assert second == first, "a newer unrelated decision must not change what the refusal says"
+
+
+def test_a_newer_verification_of_another_patch_does_not_hide_the_matching_one(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """The other direction: an old matching row wins over a newer row about another patch.
+
+    Seeded state, not a verification the real path can produce: a newer row naming this
+    proposal but a different patch, with the result that would refuse if recency chose it.
+    The apply must still find the row that matches, because selection is by identity.
+    """
+
+    ctx = seed_ready_apply(tmp_path)
+    monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
+
+    other_sha = linkdigest.digest(b"a patch that is not this one")
+    conn = storage.open_db(ctx["db"])
+    try:
+        conn.execute(
+            "INSERT INTO verifications(proposal_id, project_id, item_id, patch_sha256,"
+            " digest_alg, created_at, result, exit_code, summary, details_json, actor)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                ctx["proposal_id"], ctx["project_id"], ctx["item_id"], other_sha,
+                linkdigest.current_alg(), "2099-01-01T00:00:00Z", "not_fixed", 0,
+                "a newer row about a different patch", "{}", "seeding a state",
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    applied = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    assert applied["status"] == "applied", applied
