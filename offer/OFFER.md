@@ -55,23 +55,23 @@ You receive:
   drawn from the gaps the assessment found.
 
 What the last measurement produced. Five open-source legacy systems were measured on
-25 December 2026: boto (Python), ruby-sass (Ruby), fleet (Go), struts1 (Java) and
-PHPExcel (PHP). None of them is a client system; they are public repositories, chosen
+26 December 2026, each at a recorded commit: boto (Python), ruby-sass (Ruby), fleet (Go),
+struts1 (Java) and PHPExcel (PHP). None of them is a client system; they are public repositories, chosen
 for the spread of languages.
 
 | System | Language | Project call sites | Resolved | Share |
 | --- | --- | --- | --- | --- |
-| boto | Python | 10,869 | 1,132 | 10.4% |
-| ruby-sass | Ruby | 8,296 | 1,161 | 14.0% |
-| fleet | Go | 1,914 | 441 | 23.0% |
-| struts1 | Java | 19,011 | 4,800 | 25.2% |
-| PHPExcel | PHP | 17,143 | 2,791 | 16.3% |
+| boto | Python | 11,411 | 1,110 | 9.7% |
+| ruby-sass | Ruby | 8,271 | 1,161 | 14.0% |
+| fleet | Go | 2,013 | 502 | 24.9% |
+| struts1 | Java | 15,010 | 3,893 | 25.9% |
+| PHPExcel | PHP | 17,139 | 2,791 | 16.3% |
 
 The share is the part of the project's own call sites that the analysis could resolve
 to a definition. The denominator counts the calls it resolved plus the calls it refused
 for a reason inside the code; calls it refused as external, into a library or outside
 the module, are reported separately and left out of the share. Across those five
-systems the share runs from 10.4% to 25.2%. Every assessment names the tree it read and
+systems the share runs from 9.7% to 25.9%. Every assessment names the tree it read and
 the share its conclusions rest on. A call the analysis cannot resolve is not evidence
 that no call exists, which is why every assessment states that share beside its
 conclusions rather than under them.
