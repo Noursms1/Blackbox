@@ -457,6 +457,10 @@ line above names the layer; these name the steps that put it there.
   Leaves open: both goldens move their subject hash once, and the recorded modes for the
   docs and json files stay as they are.
 
+- 2026-12-26 - The no-shared-hash guarantee is retired. `4915e6f`. two source kinds with equal material share one subject hash, their provenance stays recorded, and a comparison with no source kind on one side is refused as source_kind_missing
+  Leaves open: the two goldens keep the subject hashes the previous change gave them,
+  and the modes recorded for the docs and json files are still untouched.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
