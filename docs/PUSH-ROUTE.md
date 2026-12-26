@@ -95,9 +95,14 @@ one shim existed.
   `GitHub token (Noursms1/Blackbox, read-write)`. That entry was revoked by the owner at about
   00:19. **Whether its actual grant was wider than its description was not measured**, and this
   document does not claim either way.
-- **26 December 00:20 to 01:30** - sixteen commits, `2c8819d` through `4509b35`, went out
-  through `/tmp/askpass-narrow.sh`, which reads `GitHub write access: Noursms1/Blackbox only
-  (token or deploy key)`.
+- **26 December 00:20 onwards** - **54 commits, `2c8819d` through `01dbcec`**, the last push at
+  02:18:53, went out through `/tmp/askpass-narrow.sh`, which reads `GitHub write access:
+  Noursms1/Blackbox only (token or deploy key)`. This paragraph said "sixteen commits to
+  `4509b35`" when it was written and that was true then; it is corrected here rather than left,
+  because a route document that is wrong about its own count is the kind that survives longest.
+  The count is a snapshot: it is the range as of the time this line was written, and the pushes
+  after it are the ones in the git reflog of `origin/master`, which is the only place a count
+  like this should be read from.
 - **That entry is admin-capable, and the limit of that statement matters.** Measured by another
   agent with the same entry: `GET https://api.github.com/repos/Noursms1/Blackbox` returned 200
   with `"permissions": {"admin": true, "maintain": true, "push": true, "triage": true,
@@ -106,7 +111,7 @@ one shim existed.
   the token's own granted scopes. So what is established is that **the credential authenticates
   as an account that holds admin on `Noursms1/Blackbox`**; the token's own scope set was not
   enumerated, and **no admin action was exercised** - no settings write was attempted with it.
-- What is provable about those sixteen commits is therefore bounded: the vault entry name, the
+- What is provable about those 54 commits is therefore bounded: the vault entry name, the
   identity the credential authenticates as, the permission the API reports for that account on
   this repository, and that the push made with it succeeded. The token value itself cannot be
   compared with the one that pushed them, so the record does not claim a byte-for-byte match.
