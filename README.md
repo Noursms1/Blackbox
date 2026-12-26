@@ -417,6 +417,10 @@ line above names the layer; these name the steps that put it there.
 - 2026-12-26 - doc. `10b6364`. docs/PUSH-ROUTE.md now states three route facts: Noursms1/Blackbox is readable anonymously so a successful git ls-remote proves nothing about a credential and the proof must be a read that fails without it (GET /user 200 with, 401 without), push scope can only be proven by a push; deleting a materialised file is not deleting the vault entry and neither revokes the token; /tmp does not survive a restart so a shim there is not durable evidence. The commit count now carries the commit it was taken at
   Leaves open: no revocation line, because neither entry has been revoked at GitHub yet.
 
+- 2026-12-26 - doc. `290661f`. docs/PUSH-ROUTE.md records as an open question whether a vault entry materialises into every sandbox that can push or only the one that requested it, with what is known (the file path a shim reads, and two agents describing the same vault contents on the same night) and why it matters: a credential swap has to be proven from the sandbox that will push
+  Leaves open: whether a new entry reaches the other agent's sandbox is untested; 'the
+  entry exists' and 'the pushing sandbox has it' are two different facts until it is.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
