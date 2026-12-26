@@ -90,7 +90,22 @@ def test_what_could_not_be_read_is_named(tmp_path: Path):
     assert [row["path"] for row in manifest.provenance["could_not_read"]] == ["src/locked.py"]
 
 
-def test_the_two_kinds_never_share_a_subject_hash(tmp_path: Path):
+def test_the_two_kinds_share_a_subject_hash_when_the_material_agrees(tmp_path: Path):
+    """One material, two routes: the hash agrees and the provenance does not.
+
+    This replaces `test_the_two_kinds_never_share_a_subject_hash`, and it is a guarantee being
+    retired rather than a test being fixed. The old rule - that a plain directory and a working
+    tree can never share a subject hash - was what `source_kind` was the first field of the
+    preimage to provide. The owner retired it on 26 December 2026: the hash defines the
+    **material**, and `source_kind` and `mode_source` carry the **provenance**. A comparison
+    across the two kinds is still refused, by name, in the delta test below.
+
+    Equality is not a law for any two trees: a recorded mode is part of the material, so a
+    working tree whose files are executable hashes differently from a plain copy that records no
+    mode at all. This test therefore builds the case where the material **is** equal - no file
+    executable on either side - and proves it entry by entry before it looks at the hash.
+    """
+
     plain = _plain_tree(tmp_path / "plain")
     tree = _plain_tree(tmp_path / "tree")
     subprocess.run(["git", "init", "-q", str(tree)], check=True)
@@ -102,9 +117,45 @@ def test_the_two_kinds_never_share_a_subject_hash(tmp_path: Path):
     )
     directory_manifest = build_manifest(plain, scope=SCOPE)
     tree_manifest = build_manifest(tree, scope=SCOPE)
+
     assert directory_manifest.source_kind == "directory"
     assert tree_manifest.source_kind == "working_tree"
-    assert directory_manifest.subject_hash != tree_manifest.subject_hash
+    assert directory_manifest.mode_source == "none"
+    assert tree_manifest.mode_source == "git-tree"
+
+    def material(manifest):
+        return [
+            (entry.kind, entry.path, entry.content_sha, entry.executable)
+            for entry in sorted(manifest.entries, key=lambda e: e.path)
+        ]
+
+    assert material(directory_manifest) == material(tree_manifest), (
+        "this case is only about equal material, so the material has to be equal"
+    )
+    assert not any(entry.executable for entry in directory_manifest.entries)
+    assert directory_manifest.subject_hash == tree_manifest.subject_hash, (
+        "one material read two ways is one subject; the source kind is provenance"
+    )
+
+
+def test_a_comparison_with_no_source_kind_on_one_side_is_refused(tmp_path: Path):
+    """An unrecorded provenance is not the same provenance."""
+
+    plain = _plain_tree(tmp_path / "plain")
+    tree = _plain_tree(tmp_path / "tree")
+    subprocess.run(["git", "init", "-q", str(tree)], check=True)
+    subprocess.run(["git", "-C", str(tree), "add", "-A"], check=True)
+    subprocess.run(
+        ["git", "-C", str(tree), "-c", "user.name=t", "-c", "user.email=t@example.com",
+         "commit", "-qm", "init"],
+        check=True,
+    )
+    directory = from_tree(plain, project="same", name="directory")
+    working_tree = from_tree(tree, project="same", name="tree")
+    working_tree.source_kind = ""
+    with pytest.raises(DeltaRefused) as caught:
+        compare(working_tree, directory)
+    assert caught.value.reason == "source_kind_missing"
 
 
 def test_a_delta_refuses_a_comparison_across_source_kinds(tmp_path: Path):

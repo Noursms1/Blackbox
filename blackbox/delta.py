@@ -876,7 +876,23 @@ def _refuse_if_not_comparable(baseline: Baseline, current: Baseline) -> None:
             "only when the code that produced both records is the same, and the digest "
             "covers the rules, the adapters and the collector that writes each record",
         )
-    kinds = {baseline.source_kind, current.source_kind} - {""}
+    # An unrecorded provenance is not the same provenance. Dropping the empty value from the
+    # set below would let a record with no source kind pass as though it had been read under
+    # the other side's contract, which is the one thing this check exists to prevent.
+    missing = [
+        side
+        for side, snapshot in (("baseline", baseline), ("current", current))
+        if not str(snapshot.source_kind or "").strip()
+    ]
+    if missing:
+        raise DeltaRefused(
+            "source_kind_missing",
+            f"the {', '.join(missing)} record carries no source kind, so the two sides cannot"
+            " be shown to have been read under the same contract: an unrecorded provenance is"
+            " not the same provenance, and a comparison that assumed it was would attribute a"
+            " difference in boundaries to the code",
+        )
+    kinds = {baseline.source_kind, current.source_kind}
     if len(kinds) > 1:
         raise DeltaRefused(
             "different_source_kind",

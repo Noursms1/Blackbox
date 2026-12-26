@@ -118,7 +118,7 @@ field set for every item.
 | 4 | `test_version_consistency` no longer an open red | done | named skip + inventory row at `079ee9c`; CI runs 3.11 and 3.12 | nothing; the second interpreter case is stated in `docs/SKIP_INVENTORY.md` |
 | 5 | The occurrence named: one content, several locations | done | `occurrence_of` on the finding, `findings_distinct` and `finding_occurrences` in the summary, and a baseline holding one item per content at its first location with `items_at_a_second_location` printed beside the count; `66a5584`, `a68425b`, `f826929` | nothing; 1 item plus 2 second locations equals the 3 the old baseline held |
 | 6 | D1 comparison purity | done | pruned directories recorded with the reason that stopped the walk, `content_not_read` when the snapshot cannot say what it pruned (`2c87d8b`, `ecc1b2c`), and `content_read` with `read_at`, `pruned_at_walk`, `pruned_at_read` and `same_tree`, refusing `content_changed_since_the_walk` (`dbdda10`, `d5d01e1`) | nothing in the comparison; an edit in place that keeps path and length is still invisible, which is stated in the specification |
-| 7 | Directory mode as its own item | done | `blackbox/input_manifest.py` reads a source that is not the root of a working tree under `source_kind=directory`: every regular file with its sha256, declared exclusions only and no `.gitignore`, no tracked, ignored or deleted sets, the kind inside the subject hash for both contracts, and a subdirectory of a working tree read the same way; `69aef41`, `4e0bbba` | nothing in the contract; a subtree reads every file on disk beneath it, an ignored directory included, which the manifest states in a warning |
+| 7 | Directory mode as its own item | done | `blackbox/input_manifest.py` reads a source that is not the root of a working tree under `source_kind=directory`: every regular file with its sha256, declared exclusions only and no `.gitignore`, no tracked, ignored or deleted sets, the kind recorded beside the subject hash rather than inside it (the owner retired the in-hash guarantee on 26 December 2026: the hash defines the material, `source_kind` and `mode_source` carry the provenance), and a subdirectory of a working tree read the same way; `69aef41`, `4e0bbba` | nothing in the contract; a subtree reads every file on disk beneath it, an ignored directory included, which the manifest states in a warning |
 | 8 | PL/SQL: pinned, isolated, gaps named | done | `1ee43fe`, `56d506e`, `44dedc0`, merge `5d0691a`, `8bca9d5` | nothing in the slice; the fork question stays with the owner |
 | 9 | The three third-party gaps | done | `pyproject.toml` declares `tomli` where it is imported; `THIRD_PARTY-NOTICES.md` establishes flask's identifier from the distribution's own `License-Expression` with its text at T-59, and names both container base images by digest; `b1b04fd` | the Debian package sets inside those images are still not read, which the notice states |
 | 10 | One platform sentence in three places | not started, and blocked | the repository description is still "Security scanner with external repo workspace" (checked 25 December 2026, 21:07 UTC) | a write path to repository settings, and the sentence in the capability register |
@@ -252,9 +252,14 @@ does.
 ### 7. Directory mode, as its own item
 
 - **Outcome.** A source that is not the root of a working tree is read under a
-  second contract: `source_kind=directory` inside the tree identity hash, declared
-  exclusions only, no tracked, ignored or deleted files, and denominators that are
-  never mixed with the working-tree source.
+  second contract: `source_kind=directory`, recorded beside the subject hash and not
+  inside it, declared exclusions only, no tracked, ignored or deleted files, and
+  denominators that are never mixed with the working-tree source. The kind was inside
+  the hash until 26 December 2026, when the owner retired that guarantee: one material
+  read two ways is one subject with one hash, and the provenance travels in
+  `source_kind` and `mode_source`. A comparison across the two kinds is still refused
+  by name - `different_source_kind`, and `source_kind_missing` when a side records
+  none at all.
 - **Accepted by.** The owner's contract, and a report on a plain directory that
   states its own denominator and its own exclusions. No measure is set beyond that;
   the item's acceptance is the contract being met on a named tree.

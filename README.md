@@ -246,7 +246,7 @@ line above names the layer; these name the steps that put it there.
   before this and one taken after look like the same analyser, and comparing them is not
   the like-for-like the digest promises.
 
-- 2026-12-25 - directory mode as its own contract. `69aef41`. a path outside any git working tree is read under source_kind=directory with its own denominators, no tracked/ignored/deleted sets, exclusions from declared rules only and no .gitignore consulted, the kind inside the subject hash for both contracts so a comparison across them is refused with different_source_kind, and a report on the named directory /tmp/blackbox-docs-source states boundary manifest, kind directory, head no_git, its subject hash, denominator 38 with 38 Analysed, exclusions [] and could_not_read []
+- 2026-12-25 - directory mode as its own contract. `69aef41`. a path outside any git working tree is read under source_kind=directory with its own denominators, no tracked/ignored/deleted sets, exclusions from declared rules only and no .gitignore consulted, the kind inside the subject hash for both contracts so a comparison across them is refused with different_source_kind (superseded 26 Dec 2026: the kind is recorded beside the hash now, not inside it - `3872b1a`), and a report on the named directory /tmp/blackbox-docs-source states boundary manifest, kind directory, head no_git, its subject hash, denominator 38 with 38 Analysed, exclusions [] and could_not_read []
   Leaves open: a subdirectory of a working tree is still refused, because its tracked
   and ignored state exists one level up and neither contract can read it without
   attributing the parent's state to the subtree; and the directory walk reads every file
