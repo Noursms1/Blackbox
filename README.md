@@ -421,6 +421,12 @@ line above names the layer; these name the steps that put it there.
   Leaves open: whether a new entry reaches the other agent's sandbox is untested; 'the
   entry exists' and 'the pushing sandbox has it' are two different facts until it is.
 
+- 2026-12-26 - intent-only materialisation for a secret, and a defect the integration test found. `903695b`. propose, verify and apply for SEC-SECRET work end to end: the proposal stores the kind, the source identity and the key generation, the patch is built from the live file and fed to git apply on stdin, a changed file refuses stale_source with no nearby-line search, the detector runs again on the span, the edited file must parse, an approval names the materialised digest, a rotated key refuses digest_key_rotated rather than accusing an unchanged file of being stale, a failed apply restores the bytes and refuses if the tree does not hash back, and no artefact holds the value; the test also found that the tool's own placeholder REDACTED_SECRET was read as a secret, so a redaction could never verify as fixed; 12 tests in tests/test_v180_the_patch_is_materialised_from_the_live_file.py
+  Leaves open: a proposal that records a patch path is still read from that file, so a
+  hand-written patch keeps the path it had; env_reference and config_reference still
+  have no rendering; the identity shares the patch's key generation and is voided by a
+  rotation on purpose.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
