@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import ast
 import configparser
+import importlib
 import json
 
 REMOVE_VALUE = "remove_value"
@@ -63,6 +64,15 @@ LANGUAGES = (
 #: Why a cell cannot be expressed. Two reasons, and each cell carries one of them.
 NO_RENDERING = "no_rendering_keeps_the_value_type"
 NO_PARSER = "no_parser_in_this_environment_to_prove_the_edit"
+#: YAML is refused for a different reason, and conflating the two sends the next reader looking
+#: for an install. A YAML parse is not evidence that the structure survived - a parser carries
+#: anchors, aliases, tags and duplicate keys, so it can expand or swallow while "parsing" - so the
+#: condition is a safe parser plus a structural comparison, and neither exists here.
+YAML_UNPROVABLE = "yaml_parse_does_not_prove_the_structure"
+
+
+class OutputDoesNotParse(Exception):
+    """The edited file does not parse: the repair would have broken it."""
 
 
 class ReplacementNotExpressible(Exception):
@@ -89,6 +99,69 @@ def _parse_ini(text: str) -> None:
     parser.read_string("[cell]\n" + text if not text.lstrip().startswith("[") else text)
 
 
+#: The tree-sitter grammar modules, by the language name this module uses. They are the same
+#: distributions and the same versions `pyproject.toml` pins for the analyser: two versions of
+#: one grammar are two judgements about the same file.
+GRAMMARS = {
+    "Java": "tree_sitter_java",
+    "JavaScript": "tree_sitter_javascript",
+    "Go": "tree_sitter_go",
+    "PHP": "tree_sitter_php",
+}
+
+_TREE_SITTER_PARSERS: dict[str, object] = {}
+
+
+def _tree_sitter_parser(language: str):
+    """One parser per language, built once: a grammar is a C library and rebuilding it is waste."""
+
+    parser = _TREE_SITTER_PARSERS.get(language)
+    if parser is None:
+        import tree_sitter
+
+        module = importlib.import_module(GRAMMARS[language])
+        build = getattr(module, "language_php", None) or module.language
+        parser = tree_sitter.Parser(tree_sitter.Language(build()))
+        _TREE_SITTER_PARSERS[language] = parser
+    return parser
+
+
+def _parse_with_grammar(language: str, text: str) -> None:
+    """Parse with the language's own grammar, and refuse on any error node.
+
+    An error node is the grammar saying it could not read the file, which is the same answer as
+    a syntax error to a compiler: the repair would have broken it.
+    """
+
+    tree = _tree_sitter_parser(language).parse(text.encode("utf-8"))
+    if tree.root_node.has_error:
+        error = next((n for n in _walk(tree.root_node) if n.type == "ERROR"), None)
+        where = f" at byte {error.start_byte}" if error is not None else ""
+        raise ValueError(f"{language}: the edited text does not parse{where}")
+
+
+def _walk(node):
+    yield node
+    for child in node.children:
+        yield from _walk(child)
+
+
+def _parse_javascript(text: str) -> None:
+    _parse_with_grammar("JavaScript", text)
+
+
+def _parse_java(text: str) -> None:
+    _parse_with_grammar("Java", text)
+
+
+def _parse_go(text: str) -> None:
+    _parse_with_grammar("Go", text)
+
+
+def _parse_php(text: str) -> None:
+    _parse_with_grammar("PHP", text)
+
+
 def _parse_env(text: str) -> None:
     for line in text.splitlines():
         stripped = line.strip()
@@ -101,6 +174,10 @@ def _parse_env(text: str) -> None:
 #: cell -> (rendered form for redact_placeholder, the probe that must accept the edit)
 _PROVED = {
     ("Python", QUOTED): ('"' + PLACEHOLDER + '"', _parse_python),
+    ("JavaScript", QUOTED): ('"' + PLACEHOLDER + '"', _parse_javascript),
+    ("Java", QUOTED): ('"' + PLACEHOLDER + '"', _parse_java),
+    ("Go", QUOTED): ('"' + PLACEHOLDER + '"', _parse_go),
+    ("PHP", QUOTED): ('"' + PLACEHOLDER + '"', _parse_php),
     ("JSON", QUOTED): ('"' + PLACEHOLDER + '"', _parse_json),
     ("INI Configuration", BARE): (PLACEHOLDER, _parse_ini),
     ("Environment File", BARE): (PLACEHOLDER, _parse_env),
@@ -109,19 +186,15 @@ _PROVED = {
 #: cell -> why it is refused. Every cell not in _PROVED is here, and a test holds that.
 _REFUSED = {
     ("Python", BARE): (NO_RENDERING, "a bare token is a syntax error where a value is expected, and quoting it would make the value a string it was not"),
-    ("Java", QUOTED): (NO_PARSER, "no Java parser is installed here, so the edit cannot be shown to compile"),
     ("Java", BARE): (NO_RENDERING, "the value is not a bare token in this language: a bare identifier where a string value belongs is a different type, and in Java it does not compile"),
-    ("JavaScript", QUOTED): (NO_PARSER, "no JavaScript parser is installed here, so the edit cannot be shown to parse"),
     ("JavaScript", BARE): (NO_RENDERING, "the value is not a bare token in this language: a bare identifier where a string value belongs is a different type, and in JavaScript it does not compile"),
-    ("Go", QUOTED): (NO_PARSER, "no Go parser is installed here, so the edit cannot be shown to compile"),
     ("Go", BARE): (NO_RENDERING, "the value is not a bare token in this language: a bare identifier where a string value belongs is a different type, and in Go it does not compile"),
-    ("PHP", QUOTED): (NO_PARSER, "no PHP parser is installed here, so the edit cannot be shown to parse"),
     ("PHP", BARE): (NO_RENDERING, "the value is not a bare token in this language: a bare identifier where a string value belongs is a different type, and in PHP it does not compile"),
     ("JSON", BARE): (NO_RENDERING, "a bare token is not a JSON value"),
     ("INI Configuration", QUOTED): (NO_RENDERING, "an INI value is a string already; adding quotes would put them in the value"),
     ("Environment File", QUOTED): (NO_RENDERING, "an environment value is a string already; adding quotes would put them in the value"),
-    ("YAML", BARE): (NO_PARSER, "no YAML parser is installed here, so the edit cannot be shown to parse"),
-    ("YAML", QUOTED): (NO_PARSER, "no YAML parser is installed here, so the edit cannot be shown to parse"),
+    ("YAML", BARE): (YAML_UNPROVABLE, "a YAML parse is not proof that the structure survived: a parser carries anchors, aliases, tags and duplicate keys, so the condition is a safe parser plus a structural comparison before and after, and this build has neither"),
+    ("YAML", QUOTED): (YAML_UNPROVABLE, "a YAML parse is not proof that the structure survived: a parser carries anchors, aliases, tags and duplicate keys, so the condition is a safe parser plus a structural comparison before and after, and this build has neither"),
 }
 
 
@@ -186,6 +259,39 @@ def render(language: str, context: str, kind: str) -> str:
     raise ReplacementNotExpressible(language, context, reason, detail)
 
 
+#: The parser each proved language is checked with. A language without one cannot be
+#: proved at all, and its cells are refused above rather than parsed on trust.
+_PARSERS = {
+    "Python": _parse_python,
+    "JavaScript": _parse_javascript,
+    "Java": _parse_java,
+    "Go": _parse_go,
+    "PHP": _parse_php,
+    "JSON": _parse_json,
+    "INI Configuration": _parse_ini,
+    "Environment File": _parse_env,
+}
+
+
+def parse_edited(language: str, text: str) -> None:
+    """Run this language's parser over the whole edited file.
+
+    `prove` checks a fixture once, at the moment the cell was added to the matrix. This
+    checks the file that is actually about to be written, which is a different claim: the
+    cell was proved against a fixture, and this file is not that fixture.
+    """
+
+    parser = _PARSERS.get(language)
+    if parser is None:
+        raise ReplacementNotExpressible(
+            language, BARE, NO_PARSER, "no parser for this language in this build"
+        )
+    try:
+        parser(text)
+    except Exception as exc:  # noqa: BLE001 - any parse failure is the same refusal
+        raise OutputDoesNotParse(f"{language}: {exc}") from exc
+
+
 def prove(language: str, context: str, kind: str = REDACT_PLACEHOLDER) -> None:
     """Run the cell's parser over an edited fixture. Raises if the edit does not parse.
 
@@ -203,6 +309,22 @@ def prove(language: str, context: str, kind: str = REDACT_PLACEHOLDER) -> None:
         original = 'password = "s3cr3t-value"\n'
         edited = "password = " + rendered + "\n"
         _parse_python(edited)
+        return
+    if language == "JavaScript":
+        edited = "const password = " + rendered + ";\n"
+        _parse_javascript(edited)
+        return
+    if language == "Java":
+        edited = "class App { String password = " + rendered + "; }\n"
+        _parse_java(edited)
+        return
+    if language == "Go":
+        edited = "package cell\n\nvar password = " + rendered + "\n"
+        _parse_go(edited)
+        return
+    if language == "PHP":
+        edited = "<?php\n$password = " + rendered + ";\n"
+        _parse_php(edited)
         return
     original = "password=s3cr3t-value\n"
     edited = "password=" + rendered + "\n"

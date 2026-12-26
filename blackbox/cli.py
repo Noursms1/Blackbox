@@ -14,6 +14,7 @@ from blackbox.compatibility import coverage_summary
 from blackbox.ledger import store as ledger_store
 from blackbox.ledger.export import export_csv, export_json, export_sarif
 from blackbox.ledger.state import TransitionError
+from blackbox import linkdigest
 from blackbox.repo.apply import ApplyError, apply_proposal, rollback_proposal
 from blackbox.repo.gitrunner import GitError
 from blackbox.repo.propose import ProposeError, propose_fix
@@ -510,6 +511,7 @@ def _run_repo(argv: list[str]) -> int:
     apply_p.add_argument("--item", type=int, default=None, help="Ledger item ID (defaults to proposal item).")
     apply_p.add_argument("--yes", action="store_true", help="Non-interactive confirmation (required if not a TTY).")
     apply_p.add_argument("--verify-timeout", type=int, default=600, help="Sandbox re-verify timeout in seconds (default: 600).")
+    apply_p.add_argument("--applied-by", required=True, help="The identity applying this change. Required, and it may not be the proposer: the separation of duties is checked against it.")
     _add_db_arg(apply_p)
 
     rollback_p = sub.add_parser("rollback", help="Rollback an applied proposal on its apply branch.")
@@ -526,10 +528,15 @@ def _run_repo(argv: list[str]) -> int:
 
     verify_p = sub.add_parser("verify", help="Verify a patch in a sandbox (read-only).")
     verify_p.add_argument("name")
-    verify_p.add_argument("--patch", type=Path, required=True, help="Patch file to verify.")
+    verify_p.add_argument("--patch", type=Path, default=None, help="Patch file to verify. Omit it with --proposal: an intent is materialised from the file it names.")
     verify_p.add_argument("--item", type=int, default=None, help="Ledger item ID to verify against.")
     verify_p.add_argument("--proposal", type=int, default=None, help="Proposal ID this patch belongs to; the verification is recorded against it.")
     _add_db_arg(verify_p)
+
+    key_p = sub.add_parser("key", help="The link key: its generation, or rotate it.")
+    key_p.add_argument("--rotate", action="store_true", help="Retire the current key and create the next one. Every row made under the retired key refuses by name.")
+    key_p.add_argument("--yes", action="store_true", help="Non-interactive confirmation for --rotate.")
+    _add_db_arg(key_p)
 
     args = parser.parse_args(argv)
     cmd = args.repo_command
@@ -557,6 +564,25 @@ def _run_repo(argv: list[str]) -> int:
                 print("Prechecks: none")
             if res.get('read_only_warning'):
                 print(f"Warning: {res['read_only_warning']}")
+            return 0
+
+        if cmd == "key":
+            if not args.rotate:
+                try:
+                    print(f"algorithm: {linkdigest.current_alg(create=False)}")
+                except linkdigest.LinkKeyMissing as missing:
+                    print(str(missing))
+                    return 2
+                print(f"key file: {linkdigest.key_path()}")
+                return 0
+            if not args.yes and not sys.stdin.isatty():
+                print("Refusing to rotate the link key without --yes in non-interactive mode")
+                return 2
+            res = linkdigest.rotate()
+            print(f"retired: {res['retired']}")
+            print(f"current: {res['current']}")
+            print(f"retired key kept at: {res['retired_path']}")
+            print("Verifications made under the retired key refuse by name from now on.")
             return 0
 
         if cmd == "list":
@@ -649,6 +675,7 @@ def _run_repo(argv: list[str]) -> int:
         if cmd == "apply":
             try:
                 res = apply_proposal(
+                    actor=args.applied_by,
                     name=args.name,
                     proposal_id=args.proposal,
                     item_id=args.item,
@@ -698,7 +725,15 @@ def _run_repo(argv: list[str]) -> int:
             except ProposeError as exc:
                 print(str(exc), file=sys.stderr)
                 return exc.exit_code
-            print(f"Patch: {res['patch_path']}")
+            if res.get("patch_stored", True):
+                print(f"Patch: {res['patch_path']}")
+            else:
+                print(
+                    "Patch: not stored - this proposal is an intent, and the patch is"
+                    " materialised from the file at verify and apply time"
+                )
+                if res.get("masked_path"):
+                    print(f"Masked view: {res['masked_path']} (to read, not to apply)")
             print(f"SHA-256: {res['sha256']}")
             print(f"Item: {res['item_id']}")
             print(f"Proposal: {res['proposal_id']}")

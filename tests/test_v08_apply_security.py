@@ -25,7 +25,7 @@ def test_no_network_commands_in_gitrunner_argv(tmp_path: Path, monkeypatch) -> N
         return real(args, **kwargs)
 
     monkeypatch.setattr(gr, "run_git", spy)
-    res = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    res = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert res["status"] == "applied"
 
     forbidden = {"push", "fetch", "pull", "remote", "submodule", "clone"}
@@ -88,7 +88,7 @@ def test_apply_uses_allowlist_and_disables_hooks(tmp_path: Path, monkeypatch) ->
 
     monkeypatch.setattr(subprocess, "Popen", popen_spy)
 
-    apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
 
     # allowlist: every command through the wrapper must be an allowed subcommand
     assert wrapper_calls, "expected wrapper git calls"
@@ -136,7 +136,7 @@ def test_patch_sha256_verified_before_apply(tmp_path: Path, monkeypatch) -> None
     ctx["patch_path"].write_text(ctx["patch_text"] + "\n# evil\n", encoding="utf-8")
     before_head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ctx["src"], capture_output=True, text=True, check=True).stdout.strip()
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert e.value.exit_code == 2
     after_head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ctx["src"], capture_output=True, text=True, check=True).stdout.strip()
     assert after_head == before_head

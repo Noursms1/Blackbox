@@ -94,9 +94,11 @@ def test_a_proposal_carries_the_verification_plan(tmp_path: Path, monkeypatch) -
     res = propose_fix(name="demo", item_id=item_id, db=db)
 
     plan = res["evidence"]["verification"]
-    assert plan["command"].startswith("blackbox repo verify --name demo --patch ")
-    assert plan["command"].endswith(f"--item {item_id}")
-    assert str(res["patch_path"]) in plan["command"]
+    # The command names the proposal, because there is no patch file to name: this
+    # proposal is an intent and verify materialises the patch from the file.
+    assert plan["command"] == (
+        f"blackbox repo verify --name demo --proposal {res['proposal_id']}"
+    )
     assert plan["expects"]["result"] == "fixed"
     assert plan["expects"]["item"] == res["evidence"]["item"]["shape"]
     assert "delta.compare" in plan["compares"]
@@ -123,11 +125,23 @@ def test_the_evidence_is_stored_with_the_proposal(tmp_path: Path, monkeypatch) -
     finally:
         conn.close()
 
-    # The digest the approval will name is the digest of the file that was written.
+    # The digest the approval will name is the digest of the patch this intent
+    # materialises to, computed again here from the file it was made against.
     from blackbox import linkdigest
+    from blackbox.repo import intent as intent_mod
 
-    on_disk = Path(res["patch_path"]).read_bytes()
-    assert linkdigest.digest(on_disk) == res["sha256"]
+    assert res["patch_path"] == ""
+    assert stored["patch"]["stored"] is False
+    conn = storage.open_db(db)
+    try:
+        row = conn.execute("SELECT * FROM proposals WHERE id = ?", (res["proposal_id"],)).fetchone()
+        again = intent_mod.from_proposal(
+            conn, proposal=row, source_root=ws / "source"
+        )
+    finally:
+        conn.close()
+    assert again.digest == res["sha256"]
+    assert linkdigest.digest(again.patch_text.encode("utf-8")) == res["sha256"]
     assert stored["patch"]["sha256"] == res["sha256"]
 
 
@@ -138,7 +152,7 @@ def test_the_evidence_holds_no_secret(tmp_path: Path, monkeypatch) -> None:
 
     res = propose_fix(name="demo", item_id=item_id, db=db)
 
-    patch_text = Path(res["patch_path"]).read_text(encoding="utf-8")
+    patch_text = res["masked_patch"]
     evidence_text = json.dumps(res["evidence"], sort_keys=True)
     assert "SuperSecret123" not in patch_text
     assert "SuperSecret123" not in evidence_text

@@ -214,6 +214,11 @@ analysis, not a change in the code. Those entries are `unverified` with cause
    files it did not read whole, the headline says partial and gives both counts.
 9. No silent pairing: `edit_candidates` is a labelled guess and the two rows stay.
 10. No field compared where one side did not record it in the same form.
+11. No comparison across two input-contract versions, and none over a record that
+    does not name one: `different_schema_version` when the two sides were produced
+    under different contracts, `schema_version_missing` when a side carries no
+    version at all. The version defines what the hashes cover and what the record
+    counts, so a difference between two of them is the contract, not the code.
 
 Refusal 7 changed while this was built. The first draft also refused a delta
 across a moved tree root. Paths in a baseline are relative, so a moved root is

@@ -68,7 +68,11 @@ def test_every_cell_is_proved_or_refused_by_name() -> None:
             continue
         with pytest.raises(render.ReplacementNotExpressible) as refused:
             render.render(language, context, render.REDACT_PLACEHOLDER)
-        assert refused.value.reason in {render.NO_RENDERING, render.NO_PARSER}
+        assert refused.value.reason in {
+            render.NO_RENDERING,
+            render.NO_PARSER,
+            render.YAML_UNPROVABLE,
+        }
 
 
 def test_the_proved_cells_parse_after_the_edit() -> None:
@@ -95,10 +99,14 @@ def test_the_unparsed_languages_are_frozen_for_the_reason_that_is_true() -> None
     """A quoted value needs a parser to prove it; a bare one needs none, because it is a
     different type whatever the parser says."""
 
-    for language in ("JavaScript", "Java", "Go", "PHP"):
-        with pytest.raises(render.ReplacementNotExpressible) as quoted:
-            render.render(language, render.QUOTED, render.REDACT_PLACEHOLDER)
-        assert quoted.value.reason == render.NO_PARSER, language
+    # None of these four is frozen any more: each quoted cell is proved against the renderer's
+    # own output in tests/test_v181, so what remains to hold here is the bare half, which is a
+    # type question and not a parser question.
+    assert render.render("JavaScript", render.QUOTED, render.REDACT_PLACEHOLDER)
+    assert render.render("Java", render.QUOTED, render.REDACT_PLACEHOLDER)
+    assert render.render("Go", render.QUOTED, render.REDACT_PLACEHOLDER)
+    assert render.render("PHP", render.QUOTED, render.REDACT_PLACEHOLDER)
+    for language in ("Java", "JavaScript", "Go", "PHP"):
         with pytest.raises(render.ReplacementNotExpressible) as bare:
             render.render(language, render.BARE, render.REDACT_PLACEHOLDER)
         assert bare.value.reason == render.NO_RENDERING, language
@@ -117,8 +125,10 @@ def test_a_free_text_kind_is_not_a_kind() -> None:
 
 def test_propose_refuses_where_the_cell_is_not_proved(tmp_path: Path, monkeypatch) -> None:
     home = tmp_path / "home"
+    # A YAML file, because the four quoted cells are proved one by one and this test is about a
+    # cell that is not: YAML stays refused for its own reasons, which the ruling set.
     ws, db, item_id = _seed(
-        home, filename="app.js", line='const password = "SuperSecret123";\n'
+        home, filename="app.yaml", line="password: SuperSecret123\n"
     )
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
 
@@ -143,7 +153,7 @@ def test_propose_quotes_a_python_value_and_it_still_parses(tmp_path: Path, monke
 
     res = propose_fix(name="demo", item_id=item_id, db=db)
 
-    patch_text = Path(res["patch_path"]).read_text(encoding="utf-8")
+    patch_text = res["masked_patch"]
     assert '+password = "REDACTED_SECRET"' in patch_text, patch_text
     import ast
 
@@ -157,7 +167,7 @@ def test_propose_renders_a_proved_cell(tmp_path: Path, monkeypatch) -> None:
 
     res = propose_fix(name="demo", item_id=item_id, db=db)
 
-    patch_text = Path(res["patch_path"]).read_text(encoding="utf-8")
+    patch_text = res["masked_patch"]
     assert "+password=REDACTED_SECRET" in patch_text
     conn = storage.open_db(db)
     try:
@@ -182,7 +192,7 @@ def test_a_proposal_from_an_older_renderer_is_not_applicable(tmp_path: Path, mon
         conn.close()
 
     with pytest.raises(ApplyError) as refused:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
 
     assert "proposal_predates_the_renderer" in str(refused.value)
 
@@ -214,7 +224,7 @@ def test_selection_is_by_identity_not_recency(tmp_path: Path, monkeypatch) -> No
     finally:
         conn.close()
 
-    applied = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    applied = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert applied["status"] == "applied", applied
 
 
@@ -241,6 +251,6 @@ def test_two_answers_for_one_patch_is_a_conflict(tmp_path: Path, monkeypatch) ->
         conn.close()
 
     with pytest.raises(ApplyError) as refused:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
 
     assert "verification_conflict" in str(refused.value)

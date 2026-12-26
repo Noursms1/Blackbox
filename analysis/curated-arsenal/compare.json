@@ -2,10 +2,4261 @@
   "schema": "blackbox.compare.v1",
   "findings": {
     "before": 463,
-    "after": 463,
-    "added": [],
+    "after": 500,
+    "added": [
+      "F-0464",
+      "F-0465",
+      "F-0466",
+      "F-0467",
+      "F-0468",
+      "F-0469",
+      "F-0470",
+      "F-0471",
+      "F-0472",
+      "F-0473",
+      "F-0474",
+      "F-0475",
+      "F-0476",
+      "F-0477",
+      "F-0478",
+      "F-0479",
+      "F-0480",
+      "F-0481",
+      "F-0482",
+      "F-0483",
+      "F-0484",
+      "F-0485",
+      "F-0486",
+      "F-0487",
+      "F-0488",
+      "F-0489",
+      "F-0490",
+      "F-0491",
+      "F-0492",
+      "F-0493",
+      "F-0494",
+      "F-0495",
+      "F-0496",
+      "F-0497",
+      "F-0498",
+      "F-0499",
+      "F-0500"
+    ],
     "removed": [],
-    "changed": []
+    "changed": [
+      {
+        "kind": "finding",
+        "key": "F-0176",
+        "file": "static/js/admin.js",
+        "line": 870,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.36,
+            "after": 0.61
+          },
+          {
+            "field": "confidence",
+            "before": 0.83,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.36 -> 0.61, confidence 0.83 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0183",
+        "file": "static/js/admin.js",
+        "line": 1217,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0184",
+        "file": "static/js/admin.js",
+        "line": 1253,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0185",
+        "file": "static/js/admin.js",
+        "line": 1293,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0186",
+        "file": "static/js/admin.js",
+        "line": 1315,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0187",
+        "file": "static/js/admin.js",
+        "line": 1709,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0188",
+        "file": "static/js/admin.js",
+        "line": 1878,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0189",
+        "file": "static/js/admin.js",
+        "line": 1917,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.28,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.59,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.28 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.59 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0190",
+        "file": "static/js/admin.js",
+        "line": 1939,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0191",
+        "file": "static/js/admin.js",
+        "line": 2125,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.28,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.59,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.28 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.59 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0192",
+        "file": "static/js/admin.js",
+        "line": 2126,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0193",
+        "file": "static/js/admin.js",
+        "line": 2127,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0194",
+        "file": "static/js/admin.js",
+        "line": 2128,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0195",
+        "file": "static/js/admin.js",
+        "line": 2129,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0196",
+        "file": "static/js/admin.js",
+        "line": 2130,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0197",
+        "file": "static/js/admin.js",
+        "line": 2131,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0198",
+        "file": "static/js/admin.js",
+        "line": 2132,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0207",
+        "file": "static/js/arsenal-client.js",
+        "line": 1618,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.28
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.59
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.28, confidence 0.71 -> 0.59"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0212",
+        "file": "static/js/arsenal-client.js",
+        "line": 2011,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0213",
+        "file": "static/js/arsenal-client.js",
+        "line": 2020,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0214",
+        "file": "static/js/arsenal-client.js",
+        "line": 2021,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0215",
+        "file": "static/js/arsenal-client.js",
+        "line": 2062,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0216",
+        "file": "static/js/arsenal-client.js",
+        "line": 2333,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0217",
+        "file": "static/js/arsenal-client.js",
+        "line": 2596,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0218",
+        "file": "static/js/arsenal-client.js",
+        "line": 2632,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0219",
+        "file": "static/js/suggestions.js",
+        "line": 45,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0220",
+        "file": "static/js/suggestions.js",
+        "line": 108,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0221",
+        "file": "static/js/suggestions.js",
+        "line": 137,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.28
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.59
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.28, confidence 0.71 -> 0.59"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0222",
+        "file": "static/js/suggestions.js",
+        "line": 175,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0223",
+        "file": "data/scripts/rest_api_fuzzer_endpoint_discovery_metho.py",
+        "line": 291,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0224",
+        "file": "engine/investigation.py",
+        "line": 18,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0225",
+        "file": "scripts/sweep_clean_negatives.py",
+        "line": 11,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0226",
+        "file": "tests/test_admission.py",
+        "line": 14,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0227",
+        "file": "tests/test_admission.py",
+        "line": 331,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.91,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.91 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0228",
+        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
+        "line": 166,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.5
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.5, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0229",
+        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
+        "line": 356,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.91,
+            "after": 0.5
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.91 -> 0.5, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0230",
+        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
+        "line": 405,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0231",
+        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
+        "line": 441,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0232",
+        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
+        "line": 447,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0233",
+        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
+        "line": 462,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0234",
+        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
+        "line": 485,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0235",
+        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
+        "line": 542,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0236",
+        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
+        "line": 675,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0237",
+        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
+        "line": 681,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0238",
+        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
+        "line": 749,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0239",
+        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
+        "line": 844,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0240",
+        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
+        "line": 865,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0241",
+        "file": "static/js/admin.js",
+        "line": 389,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0242",
+        "file": "static/js/admin.js",
+        "line": 419,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0243",
+        "file": "static/js/admin.js",
+        "line": 420,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0244",
+        "file": "static/js/admin.js",
+        "line": 421,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0245",
+        "file": "static/js/admin.js",
+        "line": 422,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0246",
+        "file": "static/js/admin.js",
+        "line": 423,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0247",
+        "file": "static/js/admin.js",
+        "line": 424,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0248",
+        "file": "static/js/admin.js",
+        "line": 425,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0249",
+        "file": "static/js/admin.js",
+        "line": 426,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0250",
+        "file": "static/js/admin.js",
+        "line": 1706,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0251",
+        "file": "static/js/admin.js",
+        "line": 1712,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0252",
+        "file": "static/js/admin.js",
+        "line": 1715,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0253",
+        "file": "static/js/admin.js",
+        "line": 1817,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0255",
+        "file": "static/js/admin.js",
+        "line": 2100,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.91
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.91"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0257",
+        "file": "static/js/admin.js",
+        "line": 2143,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.91
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.91"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0258",
+        "file": "static/js/arsenal-client.js",
+        "line": 2353,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0259",
+        "file": "static/js/arsenal-client.js",
+        "line": 2382,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0260",
+        "file": "static/js/arsenal-client.js",
+        "line": 2422,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0261",
+        "file": "static/js/arsenal-client.js",
+        "line": 2517,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0262",
+        "file": "static/js/arsenal-client.js",
+        "line": 2524,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0263",
+        "file": "static/js/arsenal-client.js",
+        "line": 2537,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0264",
+        "file": "static/js/arsenal-client.js",
+        "line": 2543,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0265",
+        "file": "static/js/arsenal-client.js",
+        "line": 2558,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0266",
+        "file": "static/js/arsenal-client.js",
+        "line": 2572,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0267",
+        "file": "static/js/arsenal-client.js",
+        "line": 152,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0268",
+        "file": "static/js/arsenal-client.js",
+        "line": 169,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0269",
+        "file": "static/js/arsenal-client.js",
+        "line": 214,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0270",
+        "file": "static/js/arsenal-client.js",
+        "line": 246,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0271",
+        "file": "static/js/arsenal-client.js",
+        "line": 283,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0272",
+        "file": "static/js/arsenal-client.js",
+        "line": 411,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0273",
+        "file": "static/js/arsenal-client.js",
+        "line": 490,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0274",
+        "file": "static/js/arsenal-client.js",
+        "line": 2514,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0275",
+        "file": "engine/tool_simulator.py",
+        "line": 110,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0276",
+        "file": "engine/tool_simulator.py",
+        "line": 144,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0277",
+        "file": "tests/test_admission.py",
+        "line": 8,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0278",
+        "file": "tests/test_admission.py",
+        "line": 177,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0279",
+        "file": "tests/test_admission.py",
+        "line": 179,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0280",
+        "file": "tests/test_admission.py",
+        "line": 314,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0281",
+        "file": "tests/test_admission.py",
+        "line": 343,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0282",
+        "file": "tests/test_admission.py",
+        "line": 376,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.61,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.61 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0301",
+        "file": "static/js/admin.js",
+        "line": 36,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.36,
+            "after": 0.61
+          },
+          {
+            "field": "confidence",
+            "before": 0.83,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.36 -> 0.61, confidence 0.83 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0305",
+        "file": "static/js/admin.js",
+        "line": 40,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0306",
+        "file": "static/js/admin.js",
+        "line": 41,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0307",
+        "file": "static/js/admin.js",
+        "line": 42,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0308",
+        "file": "static/js/admin.js",
+        "line": 43,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0309",
+        "file": "static/js/admin.js",
+        "line": 45,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0310",
+        "file": "static/js/admin.js",
+        "line": 77,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0311",
+        "file": "static/js/admin.js",
+        "line": 99,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0312",
+        "file": "static/js/admin.js",
+        "line": 100,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0313",
+        "file": "static/js/admin.js",
+        "line": 111,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0314",
+        "file": "static/js/admin.js",
+        "line": 114,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0315",
+        "file": "static/js/admin.js",
+        "line": 125,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0316",
+        "file": "static/js/admin.js",
+        "line": 127,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0317",
+        "file": "static/js/admin.js",
+        "line": 146,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0318",
+        "file": "static/js/admin.js",
+        "line": 163,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0319",
+        "file": "static/js/admin.js",
+        "line": 167,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.83,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.83 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0320",
+        "file": "static/js/admin.js",
+        "line": 169,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0321",
+        "file": "static/js/admin.js",
+        "line": 170,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0322",
+        "file": "static/js/admin.js",
+        "line": 178,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.83,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.83 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0323",
+        "file": "static/js/admin.js",
+        "line": 196,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0324",
+        "file": "static/js/admin.js",
+        "line": 205,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0325",
+        "file": "static/js/admin.js",
+        "line": 212,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0326",
+        "file": "static/js/admin.js",
+        "line": 227,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0327",
+        "file": "static/js/admin.js",
+        "line": 228,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0328",
+        "file": "static/js/admin.js",
+        "line": 229,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0329",
+        "file": "static/js/admin.js",
+        "line": 230,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0330",
+        "file": "static/js/admin.js",
+        "line": 233,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0331",
+        "file": "static/js/admin.js",
+        "line": 238,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0332",
+        "file": "static/js/admin.js",
+        "line": 253,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0333",
+        "file": "static/js/admin.js",
+        "line": 117,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0334",
+        "file": "static/js/admin.js",
+        "line": 156,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0335",
+        "file": "static/js/admin.js",
+        "line": 380,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0336",
+        "file": "static/js/admin.js",
+        "line": 510,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0337",
+        "file": "static/js/admin.js",
+        "line": 805,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0338",
+        "file": "static/js/admin.js",
+        "line": 998,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0339",
+        "file": "static/js/admin.js",
+        "line": 2061,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0340",
+        "file": "static/js/admin.js",
+        "line": 2073,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.83,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.83 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0341",
+        "file": "static/js/arsenal-client.js",
+        "line": 1095,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.83,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.83 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0343",
+        "file": "static/js/arsenal-client.js",
+        "line": 1784,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.83,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.83 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0346",
+        "file": "static/js/arsenal-client.js",
+        "line": 2194,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.83,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.83 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0355",
+        "file": "app.py",
+        "line": 737,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.83
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.83"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0359",
+        "file": "app.py",
+        "line": 996,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.83,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.83 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0361",
+        "file": "app.py",
+        "line": 7001,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.83,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.83 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0362",
+        "file": "app.py",
+        "line": 7002,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.83,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.83 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0363",
+        "file": "app.py",
+        "line": 7542,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.58,
+            "after": 0.53
+          },
+          {
+            "field": "claim",
+            "before": "execution",
+            "after": "none"
+          },
+          {
+            "field": "reachability_established",
+            "before": true,
+            "after": false
+          },
+          {
+            "field": "confidence",
+            "before": 0.85,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.58 -> 0.53, claim 'execution' -> 'none', reachability_established True -> False, confidence 0.85 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0364",
+        "file": "app.py",
+        "line": 7543,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0365",
+        "file": "data/scripts/access_control.py",
+        "line": 52,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.83,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.83 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0366",
+        "file": "data/scripts/access_control.py",
+        "line": 53,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.83,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.83 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0367",
+        "file": "data/scripts/advanced_domain_scanner_v2.py",
+        "line": 166,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.28,
+            "after": 0.53
+          },
+          {
+            "field": "confidence",
+            "before": 0.59,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.28 -> 0.53, confidence 0.59 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0368",
+        "file": "data/scripts/advanced_scanner.py",
+        "line": 35,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.28,
+            "after": 0.53
+          },
+          {
+            "field": "confidence",
+            "before": 0.59,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.28 -> 0.53, confidence 0.59 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0369",
+        "file": "data/scripts/api_key_leak_v5.py",
+        "line": 189,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.28,
+            "after": 0.53
+          },
+          {
+            "field": "confidence",
+            "before": 0.59,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.28 -> 0.53, confidence 0.59 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0370",
+        "file": "data/scripts/api_key_leak_v5.py",
+        "line": 199,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.83,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.83 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0371",
+        "file": "data/scripts/cloud_metadata_ssrf_tester_aws_gcp_azure.py",
+        "line": 49,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.83,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.83 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0373",
+        "file": "data/scripts/cookie_security_analyzer.py",
+        "line": 26,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.45,
+            "after": 0.53
+          },
+          {
+            "field": "confidence",
+            "before": 0.59,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.45 -> 0.53, confidence 0.59 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0374",
+        "file": "data/scripts/cookie_security_analyzer.py",
+        "line": 29,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.2,
+            "after": 0.53
+          },
+          {
+            "field": "confidence",
+            "before": 0.47,
+            "after": 0.71
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.2 -> 0.53, confidence 0.47 -> 0.71"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0379",
+        "file": "data/scripts/email_breach_aggregator_hibp_leakcheck_d.py",
+        "line": 40,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.83
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.83"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0380",
+        "file": "data/scripts/email_breach_aggregator_hibp_leakcheck_d.py",
+        "line": 55,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.83
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.83"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0382",
+        "file": "data/scripts/email_breach_aggregator_hibp_leakcheck_d.py",
+        "line": 71,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.83
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.83"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0385",
+        "file": "data/scripts/github_secrets.py",
+        "line": 28,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.83
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.83"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0389",
+        "file": "data/scripts/graphql_security_scanner_introspection_f.py",
+        "line": 51,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0390",
+        "file": "data/scripts/hardcoded_keys.py",
+        "line": 155,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0394",
+        "file": "data/scripts/http_security_header_scanner.py",
+        "line": 37,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0395",
+        "file": "data/scripts/idor_test.py",
+        "line": 41,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.5,
+            "after": 0.53
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.5 -> 0.53"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0397",
+        "file": "data/scripts/integer_overflow.py",
+        "line": 121,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.83
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.83"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0398",
+        "file": "data/scripts/integer_overflow.py",
+        "line": 144,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.83
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.83"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0399",
+        "file": "static/js/admin.js",
+        "line": 147,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0400",
+        "file": "static/js/admin.js",
+        "line": 279,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.61
+          },
+          {
+            "field": "claim",
+            "before": "none",
+            "after": "execution"
+          },
+          {
+            "field": "reachability_established",
+            "before": false,
+            "after": true
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.85
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.61, claim 'none' -> 'execution', reachability_established False -> True, confidence 0.71 -> 0.85"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0402",
+        "file": "scripts/verify_tools.py",
+        "line": 99,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.83
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.83"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0403",
+        "file": "scripts/verify_tools.py",
+        "line": 690,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.83
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.83"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0404",
+        "file": "tests/re_fixtures.py",
+        "line": 523,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.28
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.59
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.28, confidence 0.71 -> 0.59"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0405",
+        "file": "tests/test_dex_code.py",
+        "line": 54,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.28
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.59
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.28, confidence 0.71 -> 0.59"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0406",
+        "file": "tests/test_secret_precision.py",
+        "line": 32,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.28
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.59
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.28, confidence 0.71 -> 0.59"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0407",
+        "file": "tests/test_secrets_extraction.py",
+        "line": 22,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.83
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.83"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0408",
+        "file": "tests/test_secrets_family_control.py",
+        "line": 54,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.83
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.83"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0410",
+        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
+        "line": 126,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.45
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.59
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.45, confidence 0.71 -> 0.59"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0411",
+        "file": "tests/test_access_state_version.py",
+        "line": 223,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.2
+          },
+          {
+            "field": "confidence",
+            "before": 0.71,
+            "after": 0.47
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.2, confidence 0.71 -> 0.47"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0426",
+        "file": "harness/intent/src/com/pct/intentharness/HarnessActivity.java",
+        "line": 862,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0427",
+        "file": "harness/intent/src/com/pct/intentharness/ResultsProvider.java",
+        "line": 34,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0431",
+        "file": "data/scripts/taint_flow.py",
+        "line": 4,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      },
+      {
+        "kind": "finding",
+        "key": "F-0432",
+        "file": "tests/test_build_audit_tools.py",
+        "line": 159,
+        "changes": [
+          {
+            "field": "probability",
+            "before": 0.53,
+            "after": 0.5
+          }
+        ],
+        "evidence_changed": true,
+        "reason": "the evidence behind this finding changed: ",
+        "summary": "probability 0.53 -> 0.5"
+      }
+    ]
   },
   "risks": {
     "before": 27,
@@ -15,7 +4266,7 @@
   "gate": {
     "passed": true,
     "unexplained": 0,
-    "explained": 0,
+    "explained": 167,
     "note": "a movement with no evidence change fails the gate; a movement whose evidence changed is reported and passes"
   }
 }

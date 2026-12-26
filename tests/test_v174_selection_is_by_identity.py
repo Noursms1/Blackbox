@@ -51,7 +51,7 @@ def test_a_newer_decision_about_another_patch_does_not_decide_this_one(
     # Newer, and about a patch that is not this one.
     _record(ctx, patch_sha="f" * 64, decision="rejected")
 
-    applied = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    applied = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert applied["status"] == "applied", applied
 
 
@@ -65,7 +65,7 @@ def test_a_later_decision_on_the_same_patch_supersedes_the_earlier_one(
     _record(ctx, patch_sha=patch_sha, decision="rejected")
 
     with pytest.raises(ApplyError) as refused:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
 
     assert "approval_rejected" in str(refused.value)
 
@@ -88,3 +88,82 @@ def test_no_function_on_the_apply_path_selects_a_verification_by_recency() -> No
     # It orders for determinism and returns every row; it does not pick one.
     assert "LIMIT 1" not in source
     assert "fetchall()" in source
+
+
+def test_the_refusal_names_the_oldest_decision_and_the_message_does_not_move(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """A row named in a refusal decides nothing, and its name must not move.
+
+    The message is evidence a reader acts on. Naming the newest unrelated decision made the
+    text change when a later row arrived, which is recency deciding what the reader is told
+    even though it decided nothing about the outcome.
+    """
+
+    ctx = seed_ready_apply(tmp_path)
+    monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
+
+    def refusal(patch_sha: str) -> str:
+        conn = storage.open_db(ctx["db"])
+        try:
+            governance.require(
+                conn,
+                project_id=ctx["project_id"],
+                target_type="proposal",
+                target_id=ctx["proposal_id"],
+                patch_sha256=patch_sha,
+                base_sha=subprocess.run(
+                    ["git", "rev-parse", "HEAD"],
+                    cwd=ctx["src"],
+                    capture_output=True,
+                    text=True,
+                    check=True,
+                ).stdout.strip(),
+                action="apply",
+                applied_by="test-applier",
+            )
+        except governance.ApprovalRefused as refused:
+            return str(refused)
+        finally:
+            conn.close()
+        raise AssertionError("the refusal did not happen")
+
+    first = refusal("c" * 64)
+    _record(ctx, patch_sha="a" * 64, decision="rejected")
+    _record(ctx, patch_sha="b" * 64, decision="rejected")
+    second = refusal("c" * 64)
+    assert second == first, "a newer unrelated decision must not change what the refusal says"
+
+
+def test_a_newer_verification_of_another_patch_does_not_hide_the_matching_one(
+    tmp_path: Path, monkeypatch
+) -> None:
+    """The other direction: an old matching row wins over a newer row about another patch.
+
+    Seeded state, not a verification the real path can produce: a newer row naming this
+    proposal but a different patch, with the result that would refuse if recency chose it.
+    The apply must still find the row that matches, because selection is by identity.
+    """
+
+    ctx = seed_ready_apply(tmp_path)
+    monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
+
+    other_sha = linkdigest.digest(b"a patch that is not this one")
+    conn = storage.open_db(ctx["db"])
+    try:
+        conn.execute(
+            "INSERT INTO verifications(proposal_id, project_id, item_id, patch_sha256,"
+            " digest_alg, created_at, result, exit_code, summary, details_json, actor)"
+            " VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (
+                ctx["proposal_id"], ctx["project_id"], ctx["item_id"], other_sha,
+                linkdigest.current_alg(), "2099-01-01T00:00:00Z", "not_fixed", 0,
+                "a newer row about a different patch", "{}", "seeding a state",
+            ),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    applied = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    assert applied["status"] == "applied", applied

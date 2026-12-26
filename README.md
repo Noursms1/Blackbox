@@ -246,7 +246,7 @@ line above names the layer; these name the steps that put it there.
   before this and one taken after look like the same analyser, and comparing them is not
   the like-for-like the digest promises.
 
-- 2026-12-25 - directory mode as its own contract. `69aef41`. a path outside any git working tree is read under source_kind=directory with its own denominators, no tracked/ignored/deleted sets, exclusions from declared rules only and no .gitignore consulted, the kind inside the subject hash for both contracts so a comparison across them is refused with different_source_kind, and a report on the named directory /tmp/blackbox-docs-source states boundary manifest, kind directory, head no_git, its subject hash, denominator 38 with 38 Analysed, exclusions [] and could_not_read []
+- 2026-12-25 - directory mode as its own contract. `69aef41`. a path outside any git working tree is read under source_kind=directory with its own denominators, no tracked/ignored/deleted sets, exclusions from declared rules only and no .gitignore consulted, the kind inside the subject hash for both contracts so a comparison across them is refused with different_source_kind (superseded 26 Dec 2026: the kind is recorded beside the hash now, not inside it - `3872b1a`), and a report on the named directory /tmp/blackbox-docs-source states boundary manifest, kind directory, head no_git, its subject hash, denominator 38 with 38 Analysed, exclusions [] and could_not_read []
   Leaves open: a subdirectory of a working tree is still refused, because its tracked
   and ignored state exists one level up and neither contract can read it without
   attributing the parent's state to the subtree; and the directory walk reads every file
@@ -378,6 +378,93 @@ line above names the layer; these name the steps that put it there.
 - 2026-12-26 - governance. `094a117`. the digest algorithm is required at the one place a decision is recorded, so a call site cannot forget it into a legacy-shaped row, and scripts/merge_gate.sh --push is the only thing that pushes - the gate first, the push only on a pass, tested with a fake git that must not be reached when the gate refuses
   Leaves open: rotation and the Windows ACL are still not built.
 
+- 2026-12-26 - doc. `e3e72aa`. docs/PUSH-ROUTE.md now records which credential each push used and which claim about it is unverified - the pre-00:20 wide entry, the sixteen commits from 2c8819d to 4509b35 on the narrow entry with the admin claim marked unverified, and no settings change at all
+  Leaves open: whether the narrow entry carries administration is another agent's claim
+  and is not yet pinned to a call and a response field.
+
+- 2026-12-26 - doc. `2692cbe`. docs/PUSH-ROUTE.md now states the admin finding with its limit: the credential authenticates as an account holding admin on Noursms1/Blackbox per GET /repos permissions, the token's own scopes were not enumerated, no admin action was exercised, and the provable facts about the sixteen commits are the entry name, the identity, the reported permission and a successful push
+  Leaves open: the token's own granted scope set is not enumerated, and the token value
+  cannot be compared with the one that pushed the sixteen commits.
+
+- 2026-12-26 - pipeline. `56119eb`. the link key has a contract: a rotation is recorded in the row as the key generation, so an old verification refuses digest_key_rotated at verify and at apply instead of reading as a changed patch; rotation retires the old key under its own name and never writes over a key; a platform that cannot set 0600 refuses by name. tests/test_v179 (7), five of them red before the change
+  Leaves open: the key file mode is a POSIX property with a named refusal elsewhere and
+  no ACL written; a retired key stays on disk and nothing claims it is unusable; the
+  generation is a 32-bit fingerprint.
+
+- 2026-12-26 - pipeline. `397af7c`. the row a refusal names is the oldest decision rather than the newest, so the message does not move when an unrelated later row arrives; the outcome was already decided by identity, and apply and governance now answer the same question the same way. tests/test_v174 (one more, red before the change)
+  Leaves open: the approval supersession that remains is the document's own rule - a
+  later decision on the same patch and base replaces the earlier one - and is not
+  recency choosing between candidates.
+
+- 2026-12-26 - pipeline. `00e1db4`. the behaviour fixture for selection by identity in the other direction: an older matching verification wins over a newer row about another patch, which carries the result that would refuse if recency chose it. Coverage of behaviour that exists, green against the tree, not a fix
+  Leaves open: the refusal direction was already covered; this closes the pair B-9/4
+  named, and the static scan is unchanged.
+
+- 2026-12-26 - pipeline. `5c5dd1e`. the four quoted cells the parser ruling covers are measured rather than expected: JavaScript, Java, Go and PHP at the pinned grammar versions each parse a rendered placeholder with no error node, keep the value a string literal, change no byte outside the span, and carry no secret; and each grammar is asserted to be the version pyproject pins
+  Leaves open: this proves parsing in this environment, not containment inside the
+  attempt image, and the cells stay refused in render.py until each is flipped with the
+  proof behind it.
+
+- 2026-12-26 - pipeline. `fe02358`. the containment image's grammar pins are declared: exec/requirements-parsers.txt carries the engine's own versions, exec/Dockerfile installs them, and exec/IMAGE-MANIFEST.md states what a build must produce and what a builder must record, with the artifacts this environment resolved and their hashes
+  Leaves open: the image is unbuilt and unverified - no SBOM entry exists for it, the
+  recorded hashes are for CPython 3.10 x86_64 while the image is 3.11, and the four cell
+  measurements were made outside the image.
+
+- 2026-12-26 - doc. `b07895c`. docs/PUSH-ROUTE.md now says 54 commits from 2c8819d to 01dbcec went out on the narrow entry, last push 02:18:53, and names the reflog of origin/master as the only place a count like that should be read from instead of a snapshot in prose
+  Leaves open: no revocation line is written because neither entry has been revoked at
+  GitHub yet; that line lands when it is a fact.
+
+- 2026-12-26 - doc. `10b6364`. docs/PUSH-ROUTE.md now states three route facts: Noursms1/Blackbox is readable anonymously so a successful git ls-remote proves nothing about a credential and the proof must be a read that fails without it (GET /user 200 with, 401 without), push scope can only be proven by a push; deleting a materialised file is not deleting the vault entry and neither revokes the token; /tmp does not survive a restart so a shim there is not durable evidence. The commit count now carries the commit it was taken at
+  Leaves open: no revocation line, because neither entry has been revoked at GitHub yet.
+
+- 2026-12-26 - doc. `290661f`. docs/PUSH-ROUTE.md records as an open question whether a vault entry materialises into every sandbox that can push or only the one that requested it, with what is known (the file path a shim reads, and two agents describing the same vault contents on the same night) and why it matters: a credential swap has to be proven from the sandbox that will push
+  Leaves open: whether a new entry reaches the other agent's sandbox is untested; 'the
+  entry exists' and 'the pushing sandbox has it' are two different facts until it is.
+
+- 2026-12-26 - intent-only materialisation for a secret, and a defect the integration test found. `903695b`. propose, verify and apply for SEC-SECRET work end to end: the proposal stores the kind, the source identity and the key generation, the patch is built from the live file and fed to git apply on stdin, a changed file refuses stale_source with no nearby-line search, the detector runs again on the span, the edited file must parse, an approval names the materialised digest, a rotated key refuses digest_key_rotated rather than accusing an unchanged file of being stale, a failed apply restores the bytes and refuses if the tree does not hash back, and no artefact holds the value; the test also found that the tool's own placeholder REDACTED_SECRET was read as a secret, so a redaction could never verify as fixed; 12 tests in tests/test_v180_the_patch_is_materialised_from_the_live_file.py
+  Leaves open: a proposal that records a patch path is still read from that file, so a
+  hand-written patch keeps the path it had; env_reference and config_reference still
+  have no rendering; the identity shares the patch's key generation and is voided by a
+  rotation on purpose.
+
+- 2026-12-26 - pipeline. `8c5b49d`. the four quoted cells in Java, JavaScript, Go and PHP are proved against render()'s own output - no error node, the value still a string literal, every byte outside the span identical, the secret absent - and the matrix is computed at 8 of 18 expressible with no_parser down by exactly the four that moved, leaving only the two YAML cells carrying it
+  Leaves open: the six bare cells stay refused for the type, which a parser would not
+  change; YAML is held back by the ruling's own condition and no tag-executing parser is
+  used.
+
+- 2026-12-26 - doc. `f47c88e`. docs/PUSH-ROUTE.md now records the revocation as fact: both old credentials dead and proven by two 401s against a 200 in the same run, both vault entries and their materialised files and shims deleted, the live entry named with its path and its fail-closed shim, and push scope proven by a push rather than a read
+  Leaves open: the Arsenal credential is alive and untouched, and whether that line's
+  pushes use it is its own agent's to confirm.
+
+- 2026-12-26 - pipeline. `e3d34f6`. separation of duties is enforced in governance.require() with five named refusals including the legacy row refused as unprovable, applied_by and the CLI's --applied-by are required so the rule cannot be checked against a value nobody supplied, and every approval carries a nonce generated inside record() from the act rather than from a caller. tests/test_v183 (5)
+  Leaves open: the receipt's ALREADY_APPLIED return is unreachable through the real path
+  because an earlier already-applied check fires first, and the crash-point tests are
+  not written.
+
+- 2026-12-26 - doc. `48b8198`. docs/ROUTE-SCOPE.md carries a superseded banner that keeps its finding, points at the generated inventory in Noursms1/curated-arsenal at docs/ROUTE-SCOPE.md as the copy to read, and says a number here that disagrees with the generated one is the stale one
+  Leaves open: the generated inventory is the Arsenal tree's to maintain; this copy is
+  not updated and will drift.
+
+- 2026-12-26 - The subject hash takes its mode from the commit. `6467557`. a chmod without a commit cannot move the hash, a committed mode does move it, and a directory inside no working tree records no mode at all
+  Leaves open: a manifest still does not record which rule produced its hash, so a
+  reader cannot tell a commit-derived mode from an absent one.
+
+- 2026-12-26 - The manifest says where the hash's modes came from. `5acef6a`. mode_source is beside the subject hash and outside its preimage, git-tree, none and mixed each reached by a test, and the two builders read one subject the same way
+  Leaves open: the two builders cannot produce the same subject hash while the source
+  kind is in the preimage, and the goldens' subject hashes are unchanged by this commit (superseded 26 Dec 2026: the source kind left the preimage, so the two paths now share one hash - `3872b1a`).
+
+- 2026-12-26 - The source kind is provenance, not material. `3872b1a`. one material read as a checkout and as a directory gives one subject hash, with the source kind recorded beside it, and the preimage holds only the schema, the algorithm and the files
+  Leaves open: both goldens move their subject hash once, and the recorded modes for the
+  docs and json files stay as they are.
+
+- 2026-12-26 - The no-shared-hash guarantee is retired. `4915e6f`. two source kinds with equal material share one subject hash, their provenance stays recorded, and a comparison with no source kind on one side is refused as source_kind_missing
+  Leaves open: the two goldens keep the subject hashes the previous change gave them,
+  and the modes recorded for the docs and json files are still untouched.
+
+- 2026-12-26 - input contract version. `310e07b`. the contract's version is recorded in the report as schema_version from the one constant and refused by the delta when a record carries none or another; the four digests move because the version seeds them, and no other field moves
+  Leaves open: a stored baseline written under the earlier version is refused by name
+  rather than compared, and an analyser or scope identity that survives a version change
+  is a separate decision with its own digest definition, not taken here.
 - 2026-12-26 - agent roster: ten roles, one gate, and guards. `b51724c`. the roster is a contract and a gate before any agent exists: entering needs a permission, a scope, the scope's own policy sentence and an input identity, and leaving checks numbers against the engine's facts, claims against their evidence, three-state verdicts with UNKNOWN visible, secrets absent, proposals carrying a kind rather than text, applies carrying a bound verification, and an external output carrying a stamp only this gate mints - 39 tests, including one that fails if a refusal the module can emit has no fixture, and three deliberate breaks (policy sentence, number check, secret scan) each caught
   Leaves open: no model, provider or agent is wired or deployed; the eighteen agents'
   names are not in this repository, so the distribution counts 18/8/3 are the owner's

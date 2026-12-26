@@ -1,0 +1,11 @@
+# The grammars the containment image must carry, at the versions the engine pins.
+#
+# These are the versions in pyproject.toml, not a second choice of them: two versions of one
+# grammar are two judgements about the same file, so a different version is a separate
+# decision and not a bump. exec/IMAGE-MANIFEST.md carries the artifacts and their hashes,
+# and says what a build still has to record before this file describes an image that exists.
+tree-sitter==0.26.1
+tree-sitter-javascript==0.25.0
+tree-sitter-java==0.23.5
+tree-sitter-go==0.25.0
+tree-sitter-php==0.24.1

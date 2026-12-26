@@ -20,7 +20,7 @@ from pathlib import Path
 
 import pytest
 
-from blackbox import governance, storage
+from blackbox import governance, linkdigest, storage
 from blackbox.repo.apply import ApplyError, apply_proposal
 from blackbox.repo.verify import VerifyError, verify_patch
 
@@ -70,7 +70,10 @@ def _seed(tmp_path: Path, *, patch_text: str | None = None, approve: bool = Fals
                 approved_by="Nour Omar",
                 requested_by="blackbox",
                 scope={"item_ids": [item_id]},
-                digest_alg="hmac-sha256",
+                # The generation that made this digest, not the bare family name: a new row
+                # that recorded the family would be indistinguishable from a pre-rotation one
+                # (see test_v179).
+                digest_alg=linkdigest.current_alg(),
             )
     finally:
         conn.close()
@@ -97,7 +100,7 @@ def test_a_real_verify_then_a_real_apply_gets_past_the_verification_gate(tmp_pat
     # Before the link existed this raised "No verification found for proposal (run repo
     # verify first)" on a caller who had just run verify: the row it wrote named no
     # proposal. Now the apply finds the row and applies.
-    applied = apply_proposal(name="demo", proposal_id=proposal_id, yes=True, db=db)
+    applied = apply_proposal(actor="test-applier", name="demo", proposal_id=proposal_id, yes=True, db=db)
     assert applied["status"] == "applied", applied
     # The apply links the row it used, and that row is the one verify wrote for this
     # proposal - the pre-apply re-verification writes another, and both name the proposal.
@@ -127,7 +130,7 @@ def test_the_verification_records_the_proposal_and_the_patch(tmp_path: Path, mon
     from blackbox import linkdigest
 
     assert row["patch_sha256"] == linkdigest.digest(patch_path.read_bytes())
-    assert row["digest_alg"] == linkdigest.ALG
+    assert row["digest_alg"] == linkdigest.current_alg(create=False)
     assert row["result"] == "fixed"
     assert res["proposal_id"] == proposal_id
     assert res["patch_sha256"] == row["patch_sha256"]
@@ -154,7 +157,7 @@ def test_the_refusal_names_what_is_missing(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
 
     with pytest.raises(ApplyError) as refused:
-        apply_proposal(name="demo", proposal_id=proposal_id, yes=True, db=db)
+        apply_proposal(actor="test-applier", name="demo", proposal_id=proposal_id, yes=True, db=db)
 
     message = str(refused.value)
     from blackbox import linkdigest
@@ -189,7 +192,7 @@ def test_an_unlinked_verification_is_a_different_refusal(tmp_path: Path, monkeyp
         conn.close()
 
     with pytest.raises(ApplyError) as refused:
-        apply_proposal(name="demo", proposal_id=proposal_id, yes=True, db=db)
+        apply_proposal(actor="test-applier", name="demo", proposal_id=proposal_id, yes=True, db=db)
 
     message = str(refused.value)
     assert "verification_unlinked" in message, message
@@ -258,13 +261,13 @@ def test_a_verification_of_a_different_patch_is_its_own_refusal(tmp_path: Path, 
             base_sha=head,
             approved_by="Nour Omar",
             requested_by="blackbox",
-            digest_alg=linkdigest.ALG,
+            digest_alg=linkdigest.current_alg(),
         )
     finally:
         conn.close()
 
     with pytest.raises(ApplyError) as refused:
-        apply_proposal(name="demo", proposal_id=proposal_id, yes=True, db=db)
+        apply_proposal(actor="test-applier", name="demo", proposal_id=proposal_id, yes=True, db=db)
 
     message = str(refused.value)
     assert "verification_patch_mismatch" in message, message

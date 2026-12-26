@@ -33,9 +33,12 @@ A **plain directory** - a path that is not inside any git working tree - is read
 under its own contract: ``source_kind=directory``, no tracked state, no ignored
 state, no deleted state, exclusions from declared scope rules only (never a
 ``.gitignore``, which a plain directory may still contain and which is deliberately
-not read), and denominators of its own. The kind is inside the subject hash, so a
-directory and a working tree holding the same files have different identities by
-construction and a comparison across the two is a refusal rather than a difference.
+not read), and denominators of its own. The kind is recorded **beside** the subject
+hash, in ``source_kind``, and not inside it: the hash defines the material, so a
+directory and a working tree holding the same files and the same recorded modes are
+one subject with one hash. What keeps them apart is the recorded provenance - a
+comparison across two kinds is refused by name, ``different_source_kind``, and a side
+that records no kind at all is refused as ``source_kind_missing``.
 
 A **subdirectory of a working tree** is read under that same second contract. The
 owner's wording is a source that is not the root of a working tree, and a
@@ -48,6 +51,14 @@ ignored state was deliberately not read.
 
 Still refused with ``unsupported_source_kind``: a path that is not a directory, a
 bare repository, and a git directory.
+
+The contract has a version, and it is recorded rather than implied. The report
+carries it as ``schema_version`` in ``input_contract``, read from this module's
+constant and never typed a second time in the scanner. It opens the preimage of all
+four digests - subject, snapshot state, scope and analyser - so a version that moves
+moves all four values. A comparison refuses a record that carries none,
+``schema_version_missing``, and one that carries a different one,
+``different_schema_version``.
 
 Standard library only.
 """
@@ -64,7 +75,16 @@ from pathlib import Path, PurePosixPath
 
 from blackbox.repo.gitrunner import GitError, run_git
 
-SCHEMA_VERSION = "input-manifest/1"
+#: The version of the input contract this module writes. It names the rules that
+#: produce a record, not one run of them: the subject preimage, the snapshot-state
+#: preimage, the scope hash and the analyser digest all open with it, so a version
+#: that moves moves all four values at once. That is the intent - a digest that kept
+#: its old value under a new version would be naming rules that did not produce it.
+#: The report records it as ``schema_version``, and a comparison refuses a record
+#: that carries none or a different one, exactly as it refuses a missing
+#: ``source_kind``: recording a version is not enough if two records can be compared
+#: without checking it.
+SCHEMA_VERSION = "input-manifest/2"
 HASH_ALGORITHM = "sha256"
 
 # Languages this slice has a parser for. Everything else is no_parser, which is an
@@ -117,8 +137,19 @@ class Entry:
 class Manifest:
     root: str
     source_kind: str
+    #: The contract version this manifest was built under, from ``SCHEMA_VERSION``. It is
+    #: recorded, not inferred: the report carries it as ``schema_version`` so a reader can
+    #: tell which rules produced the hashes beside it, and a comparison refuses a record
+    #: that does not name it or names a different one.
+    schema_version: str
     head: str
     subject_hash: str
+    #: Where each file's mode came from when the subject hash was made: ``git-tree`` when every
+    #: file's mode was resolved from a commit, ``none`` when none was, ``mixed`` when only some
+    #: were. It sits beside the hash and outside its preimage, because it describes how the hash
+    #: was made rather than what it covers - without it a reader cannot tell a hash that included
+    #: committed modes from one that had none to include.
+    mode_source: str
     snapshot_state_hash: str
     scope_hash: str
     analyser_digest: str
@@ -609,8 +640,8 @@ def build_manifest(path, *, scope: dict | None = None, engine: dict | None = Non
             lfs_state[p] = "lfs_pointer_malformed"
             continue
         contents[p] = data
-        add(Entry(path=p, kind="file", present=True, tracked=False,
-                  executable=os.access(abspath, os.X_OK),
+        # Untracked: no commit records a mode for it, so the disk does not get a vote.
+        add(Entry(path=p, kind="file", present=True, tracked=False, executable=False,
                   content_sha=_sha256_bytes(data)))
 
     # --- content identities and their locations
@@ -731,7 +762,11 @@ def build_manifest(path, *, scope: dict | None = None, engine: dict | None = Non
     }
 
     # --- the two subject hashes
-    subject_fields = [SCHEMA_VERSION, HASH_ALGORITHM, source_kind]
+    # The subject is the material; the source is the route to it. `source_kind` is recorded
+    # beside the hash and not inside it, so one material read two ways - as a checkout and as a
+    # directory - is one subject with one hash, and the difference in how it was read travels
+    # in the metadata rather than in the value. `mode_source` says the same about the modes.
+    subject_fields = [SCHEMA_VERSION, HASH_ALGORITHM]
     for entry in sorted(entries, key=lambda e: e.path.encode("utf-8", "surrogateescape")):
         identity = (entry.content_sha or entry.target or entry.gitlink_sha or "absent")
         subject_fields += [entry.kind, entry.path, identity,
@@ -758,8 +793,17 @@ def build_manifest(path, *, scope: dict | None = None, engine: dict | None = Non
     return Manifest(
         root=root,
         source_kind=source_kind,
+        schema_version=SCHEMA_VERSION,
         head=head_sha or "unborn",
         subject_hash=_digest(subject_fields),
+        mode_source=_mode_source(
+            entries,
+            {
+                entry.path: "100755" if entry.executable else "100644"
+                for entry in entries
+                if getattr(entry, "tracked", False)
+            },
+        ),
         snapshot_state_hash=_digest(state_fields),
         scope_hash=_digest([SCHEMA_VERSION, json.dumps(scope_cfg, sort_keys=True, ensure_ascii=False)]),
         analyser_digest=_digest([SCHEMA_VERSION, json.dumps(engine_cfg, sort_keys=True, ensure_ascii=False)]),
@@ -792,6 +836,59 @@ def _enclosing_working_tree(root: str) -> str:
     return "" if real_top == os.path.realpath(root) else real_top
 
 
+def _committed_modes(root: str) -> dict[str, str]:
+    """The mode each path has in the commit of the working tree that encloses it.
+
+    The ruling this exists for: the mode recorded in the commit is part of the subject, and
+    the mode on disk is not a source of truth. A checkout that has been chmod-ed, a restored
+    sandbox and a fresh clone are the same subject and must hash the same; a commit that
+    changes a mode is a different subject and must hash differently. A path with no entry in
+    that tree - untracked, or no enclosing tree at all - records no mode, and the executable
+    bit contributes nothing rather than whatever the filesystem happens to say.
+
+    What that means for the hash, stated so nobody infers more from it than it says: being
+    stable under a chmod is a property of a subject whose modes are *not* in a commit. Make the
+    same files tracked, or record a mode for them, and the recorded mode enters the definition
+    and the hash may change - the subject changed, so the hash should. ``Manifest.mode_source``
+    is what tells the two situations apart: ``none`` when no mode was resolved from a commit,
+    ``git-tree`` when every one was, ``mixed`` when only some were.
+    """
+
+    top = _git_text(root, "rev-parse", "--show-toplevel", check=False).strip()
+    if not top:
+        return {}
+    enclosing = os.path.realpath(top)
+    prefix = os.path.relpath(os.path.realpath(root), enclosing)
+    prefix = "" if prefix == "." else prefix.replace(os.sep, "/")
+    modes: dict[str, str] = {}
+    for path, mode in _read_head_tree(enclosing).items():
+        if not prefix:
+            modes[path] = mode
+        elif path.startswith(prefix + "/"):
+            modes[path[len(prefix) + 1:]] = mode
+    return modes
+
+
+def _mode_source(entries, committed: dict[str, str]) -> str:
+    """Whether the subject hash's modes came from a commit, from nothing, or from both.
+
+    ``git-tree`` - every file's mode was resolved from a commit. ``none`` - none was, so the
+    executable bit contributed nothing and the hash is a function of bytes and paths alone.
+    ``mixed`` - some were and some were not, which is a directory holding both tracked and
+    untracked files, and a reader who is told only the hash cannot see the difference.
+    """
+
+    files = [entry for entry in entries if entry.kind == "file"]
+    if not files:
+        return "none"
+    resolved = sum(1 for entry in files if entry.path in committed)
+    if resolved == 0:
+        return "none"
+    if resolved == len(files):
+        return "git-tree"
+    return "mixed"
+
+
 def _build_directory_manifest(root: str, scope_cfg: dict, engine_cfg: dict) -> Manifest:
     """The second contract: a plain directory, with denominators of its own.
 
@@ -805,6 +902,8 @@ def _build_directory_manifest(root: str, scope_cfg: dict, engine_cfg: dict) -> M
     comparable.
     """
 
+    # The mode comes from the commit that encloses this directory, never from the disk.
+    committed_modes = _committed_modes(root)
     entries: list[Entry] = []
     dispositions: dict[str, str] = {}
     refusal_reasons: dict[str, str] = {}
@@ -836,10 +935,7 @@ def _build_directory_manifest(root: str, scope_cfg: dict, engine_cfg: dict) -> M
                 continue
             if not os.path.isfile(abspath):
                 continue
-            try:
-                executable = bool(os.stat(abspath).st_mode & 0o111)
-            except OSError:
-                executable = False
+            executable = committed_modes.get(rel) == "100755"
             data, error = _read_bytes(abspath)
             if data is None:
                 entries.append(
@@ -943,7 +1039,8 @@ def _build_directory_manifest(root: str, scope_cfg: dict, engine_cfg: dict) -> M
         },
     }
 
-    subject_fields = [SCHEMA_VERSION, HASH_ALGORITHM, "directory"]
+    # See the working-tree builder: the source kind is provenance, not material.
+    subject_fields = [SCHEMA_VERSION, HASH_ALGORITHM]
     for entry in sorted(entries, key=lambda e: e.path.encode("utf-8", "surrogateescape")):
         identity = entry.content_sha or entry.target or "absent"
         subject_fields += [entry.kind, entry.path, identity, "x" if entry.executable else "-"]
@@ -978,8 +1075,10 @@ def _build_directory_manifest(root: str, scope_cfg: dict, engine_cfg: dict) -> M
     return Manifest(
         root=root,
         source_kind="directory",
+        schema_version=SCHEMA_VERSION,
         head="no_git",
         subject_hash=_digest(subject_fields),
+        mode_source=_mode_source(entries, committed_modes),
         snapshot_state_hash=_digest(state_fields),
         scope_hash=_digest([SCHEMA_VERSION, json.dumps(scope_cfg, sort_keys=True, ensure_ascii=False)]),
         analyser_digest=_digest([SCHEMA_VERSION, json.dumps(engine_cfg, sort_keys=True, ensure_ascii=False)]),

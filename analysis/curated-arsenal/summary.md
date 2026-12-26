@@ -1,25 +1,25 @@
 # BLACKBOX analysis of Noursms1/curated-arsenal
 
-- commit: `7fa5c9664d3787da9bc26d57c1abcfeaf47e8585`
-- analysed: 2026-12-25T13:43:14Z
-- engine: v0.8.6 at `eaefbc3`
+- commit: `da4f558dba3d5c3d4a870e5a2c3cb2205db37cec`
+- analysed: 2026-12-26T05:50:19Z
+- engine: v0.8.6 at `f46edac`
 - status: **ok** (analysis exit 0)
-- run: https://github.com/Noursms1/Blackbox/actions/runs/51793974966
+- run: https://github.com/Noursms1/Blackbox/actions/runs/51905079539
 
 ## What it found
 
-- total files: 1202
+- total files: 1246
 - legacy files: 1
-- dependencies: 5182
-- symbols: 9399
+- dependencies: 5372
+- symbols: 9799
 - compatibility findings: 27
 - risks: 27
-- graph edges: 5191
-- evidence items: 5182
-- priority items: 463
-- call edges: 13516
-- unresolved calls: 46199
-- coverage: 1154 of 1202 files analysed
+- graph edges: 5381
+- evidence items: 5372
+- priority items: 500
+- call edges: 13946
+- unresolved calls: 47913
+- coverage: 1198 of 1246 files analysed
 
 ## Criteria
 
@@ -32,5 +32,5 @@
 
 ## Against the previous run
 
-- findings 463 -> 463: 0 added, 0 removed, 0 changed
+- findings 463 -> 500: 37 added, 0 removed, 167 changed
 - gate: passed (0 movement(s) with no evidence change)

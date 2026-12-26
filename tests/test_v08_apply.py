@@ -50,6 +50,8 @@ def test_apply_happy_path(tmp_path: Path, monkeypatch, capsys) -> None:
             "--proposal",
             str(ctx["proposal_id"]),
             "--yes",
+            "--applied-by",
+            "test-applier",
             "--db",
             str(ctx["db"]),
         ]
@@ -91,7 +93,7 @@ def test_apply_refuses_without_yes_non_interactive(tmp_path: Path, monkeypatch) 
     ctx = seed_ready_apply(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=False, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=False, db=ctx["db"])
     assert e.value.exit_code == 2
 
 
@@ -99,7 +101,7 @@ def test_apply_refuses_missing_proposal(tmp_path: Path, monkeypatch) -> None:
     ctx = seed_ready_apply(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name=ctx["name"], proposal_id=999999, yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=999999, yes=True, db=ctx["db"])
     assert e.value.exit_code == 2
 
 
@@ -115,7 +117,7 @@ def test_apply_refuses_foreign_proposal(tmp_path: Path, monkeypatch) -> None:
     scan_project(src2, project_name="other", db=ctx["db"])
     with pytest.raises(ApplyError) as e:
         # proposal belongs to demo, but we pass name=other
-        apply_proposal(name="other", proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name="other", proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert e.value.exit_code == 2
 
 
@@ -125,7 +127,7 @@ def test_apply_refuses_patch_sha_mismatch(tmp_path: Path, monkeypatch) -> None:
     # tamper patch on disk
     ctx["patch_path"].write_text(ctx["patch_text"] + "\n# tampered\n", encoding="utf-8")
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert e.value.exit_code == 2
 
 
@@ -142,7 +144,7 @@ def test_apply_refuses_no_verification(tmp_path: Path, monkeypatch) -> None:
     finally:
         conn.close()
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name="demo", proposal_id=proposal_id, yes=True, db=db)
+        apply_proposal(actor="test-applier", name="demo", proposal_id=proposal_id, yes=True, db=db)
     assert e.value.exit_code == 2
 
 
@@ -156,7 +158,7 @@ def test_apply_refuses_not_fixed_verification(tmp_path: Path, monkeypatch) -> No
         conn.close()
     # latest is not_fixed
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert e.value.exit_code == 2
 
 
@@ -170,7 +172,7 @@ def test_apply_refuses_regressed_verification(tmp_path: Path, monkeypatch) -> No
     finally:
         conn.close()
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert e.value.exit_code == 2
 
 
@@ -180,7 +182,7 @@ def test_apply_refuses_dirty_tree(tmp_path: Path, monkeypatch) -> None:
     (ctx["src"] / "dirty.txt").write_text("dirty\n", encoding="utf-8")
     subprocess.run(["git", "add", "dirty.txt"], cwd=ctx["src"], check=True, capture_output=True)
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert e.value.exit_code == 2
 
 
@@ -207,7 +209,7 @@ def test_apply_refuses_non_git_workspace(tmp_path: Path, monkeypatch) -> None:
         conn.close()
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name="demo", proposal_id=1, yes=True, db=db)
+        apply_proposal(actor="test-applier", name="demo", proposal_id=1, yes=True, db=db)
     assert e.value.exit_code == 2
 
 
@@ -224,18 +226,18 @@ def test_apply_refuses_branch_collision(tmp_path: Path, monkeypatch) -> None:
     branch = f"blackbox/apply/p{ctx['proposal_id']}-i{ctx['item_id']}-{patch_sha8}"
     subprocess.run(["git", "branch", branch], cwd=ctx["src"], check=True, capture_output=True)
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert e.value.exit_code == 2
 
 
 def test_apply_refuses_double_apply(tmp_path: Path, monkeypatch) -> None:
     ctx = seed_ready_apply(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
-    res = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    res = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert res["status"] == "applied"
     # go back to base branch so not dirty/HEAD mismatch confusion? rollback not used; but double apply should be refused regardless
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert e.value.exit_code == 2
 
 
@@ -247,7 +249,7 @@ def test_apply_refuses_drift(tmp_path: Path, monkeypatch) -> None:
     subprocess.run(["git", "add", "-A"], cwd=ctx["src"], check=True, capture_output=True)
     subprocess.run(["git", "commit", "-m", "drift", "--no-gpg-sign"], cwd=ctx["src"], check=True, capture_output=True)
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert e.value.exit_code == 2
 
 
@@ -271,7 +273,7 @@ def test_apply_refuses_dotgit_path(tmp_path: Path, monkeypatch) -> None:
     ctx = _seed_with_patch(tmp_path, patch_touching_dotgit())
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert e.value.exit_code == 2
 
 
@@ -279,7 +281,7 @@ def test_apply_refuses_dotgitignore_path(tmp_path: Path, monkeypatch) -> None:
     ctx = _seed_with_patch(tmp_path, patch_touching_gitignore())
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert e.value.exit_code == 2
 
 
@@ -287,7 +289,7 @@ def test_apply_refuses_dotgitattributes_path(tmp_path: Path, monkeypatch) -> Non
     ctx = _seed_with_patch(tmp_path, patch_touching_gitattributes())
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert e.value.exit_code == 2
 
 
@@ -295,7 +297,7 @@ def test_apply_refuses_dotgitmodules_path(tmp_path: Path, monkeypatch) -> None:
     ctx = _seed_with_patch(tmp_path, patch_touching_gitmodules())
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert e.value.exit_code == 2
 
 
@@ -304,7 +306,7 @@ def test_apply_refuses_path_traversal(tmp_path: Path, monkeypatch) -> None:
     ctx = _seed_with_patch(tmp_path, traversal)
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     with pytest.raises(ApplyError) as e:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert e.value.exit_code == 2
 
 
@@ -327,7 +329,7 @@ def test_apply_on_readonly_source_succeeds(tmp_path: Path, monkeypatch) -> None:
     except Exception:
         pass
 
-    res = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    res = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert res["status"] == "applied"
     assert _head(ctx["src"]) == res["apply_commit_sha"]
 
@@ -337,6 +339,6 @@ def test_apply_user_lands_on_apply_branch_base_unchanged(tmp_path: Path, monkeyp
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     base_sha = _head(ctx["src"])
     base_branch = _branch(ctx["src"])
-    res = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    res = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert _branch(ctx["src"]).startswith("blackbox/apply/")
     assert subprocess.run(["git", "rev-parse", base_branch], cwd=ctx["src"], capture_output=True, text=True, check=True).stdout.strip() == base_sha

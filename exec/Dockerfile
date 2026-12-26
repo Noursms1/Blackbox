@@ -14,6 +14,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
+# The grammars the engine parses with, at the engine's own versions, so the sandbox judges a
+# file with the same grammar that judged it outside. UNBUILT AND UNVERIFIED: see
+# exec/IMAGE-MANIFEST.md, which states what a build must produce and what it must record. No
+# SBOM entry exists for these until an image has been built and read.
+COPY requirements-parsers.txt /tmp/requirements-parsers.txt
+RUN pip install --no-cache-dir -r /tmp/requirements-parsers.txt \
+ && rm -f /tmp/requirements-parsers.txt
+
 RUN groupadd --gid 10001 runner \
  && useradd --uid 10001 --gid 10001 --create-home --shell /usr/sbin/nologin runner \
  && mkdir -p /work /out \

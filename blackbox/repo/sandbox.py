@@ -143,6 +143,27 @@ class Sandbox:
         finally:
             _chmod_readonly(self.path)
 
+    def apply_patch_text(self, text: str) -> None:
+        """Apply a patch held in memory, through stdin: it is never written to a file."""
+
+        if self.path is None:
+            raise SandboxError("Sandbox not created", exit_code=2)
+        paths = _parse_patch_paths(text)
+        _validate_patch_paths(paths, self.path)
+        make_writable_best_effort(self.path)
+        try:
+            for extra in (["--check"], []):
+                run_git(
+                    ["-C", str(self.path), "apply", *extra, "--whitespace=nowarn", "-"],
+                    home=self.home,
+                    cwd=self.path,
+                    input_text=text,
+                )
+        except GitError as exc:
+            raise SandboxError(f"Patch apply failed: {exc}", exit_code=2) from exc
+        finally:
+            _chmod_readonly(self.path)
+
     def scan(self, *, db: Path | None = None, project_name: str = "sandbox") -> dict[str, Any]:
         if self.path is None:
             raise SandboxError("Sandbox not created", exit_code=2)

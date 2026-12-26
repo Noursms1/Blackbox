@@ -7,6 +7,11 @@ from dataclasses import dataclass
 
 REDACTED = "[REDACTED]"
 
+#: The markers this tool writes where it replaced a value. A marker is not a value: a line
+#: the tool has already redacted is not a new finding, and a scan that kept reporting it
+#: would mean a redaction could never verify as a fix.
+TOOL_MARKERS = frozenset({REDACTED, "<REDACTED_SECRET>", "REDACTED_SECRET"})
+
 # Told to the system owner on every secret finding, in its own field so it
 # never mixes with the evidence text.
 SECRET_OWNER_ACTION = (
@@ -163,6 +168,8 @@ def find_secret_spans(
         if not inner or _NOT_A_VALUE.match(inner):
             continue
         if is_safe_indirection(value):
+            continue
+        if inner in TOOL_MARKERS:
             continue
         if inner in protect:
             # A name that holds a secret elsewhere in the file is a reference to

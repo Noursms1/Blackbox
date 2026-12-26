@@ -21,6 +21,7 @@ from blackbox import storage, workspaces
 from blackbox.baseline import Baseline, BaselineItem, _coverage_of, _tree_digest
 from blackbox.delta import compare
 from blackbox.fileoutcome import ANALYSED, FileOutcome
+from blackbox.input_manifest import SCHEMA_VERSION
 
 #: Every table the layer sits above. The dump below reads all of them, so a row
 #: written anywhere in the engine's own schema shows up as a difference.
@@ -82,6 +83,10 @@ def snapshot(*, items: tuple[BaselineItem, ...], name: str, project: str = "lega
         coverage=_coverage_of(outcomes, items),
         limits={"run_complete": True, "excerpts": True, "severity_kind": "index"},
         source_kind="working_tree",
+        # A record this code would write carries the contract version it was written
+        # under; a helper that left it empty would build a shape the product never
+        # produces and would be refused as `schema_version_missing`.
+        schema_version=SCHEMA_VERSION,
         name=name,
     )
 
@@ -168,7 +173,7 @@ def test_the_new_tables_exist_and_a_system_has_one_workspace_column(tmp_path: Pa
                 "system_aliases", "system_sources", "evidence_bindings"} <= tables
         columns = [row[1] for row in conn.execute("PRAGMA table_info(systems)").fetchall()]
         assert columns.count("workspace_id") == 1
-        assert conn.execute("SELECT MAX(version) FROM schema_version").fetchone()[0] == 12
+        assert conn.execute("SELECT MAX(version) FROM schema_version").fetchone()[0] == 14
     finally:
         conn.close()
 

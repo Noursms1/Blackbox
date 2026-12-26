@@ -138,7 +138,7 @@ def insert_proposal(
     patch_path: Path,
     patch_text: str,
     status: str = "proposed",
-    digest_alg: str = linkdigest.ALG,
+    digest_alg: str | None = None,
 ) -> int:
     """A proposal row as this build writes one: a keyed digest and a replacement kind.
 
@@ -146,6 +146,9 @@ def insert_proposal(
     keyed digest reads the key from there.
     """
 
+    # A new row records the key generation that made its digest, so a rotation is visible in
+    # the row rather than only in a mismatch (see test_v179).
+    digest_alg = digest_alg or linkdigest.current_alg()
     sha = linkdigest.digest(patch_text.encode("utf-8"), alg=digest_alg)
     cur = conn.execute(
         """
@@ -245,12 +248,14 @@ def seed_ready_apply(tmp_path: Path, *, name: str = "demo", patch_text: str | No
             action="apply",
             target_type="proposal",
             target_id=proposal_id,
-            patch_sha256=linkdigest.digest(patch_text.encode("utf-8"), alg=linkdigest.ALG),
+            patch_sha256=linkdigest.digest(
+                patch_text.encode("utf-8"), alg=linkdigest.current_alg()
+            ),
             base_sha=head,
             approved_by="Nour Omar",
             requested_by="blackbox",
             scope={"item_ids": [item_id]},
-            digest_alg=linkdigest.ALG,
+            digest_alg=linkdigest.current_alg(),
         )["id"]
     finally:
         conn.close()

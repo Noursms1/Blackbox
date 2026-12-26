@@ -840,8 +840,13 @@ def analyse_project(
         input_contract = {
             "boundary": "manifest",
             "source_kind": input_manifest.source_kind,
+            # The contract version, from the constant that defines it rather than a
+            # second copy of the string here: a scanner that typed its own version could
+            # disagree with the rules that produced the hashes beside it.
+            "schema_version": input_manifest.schema_version,
             "head": input_manifest.head,
             "subject_hash": input_manifest.subject_hash,
+            "mode_source": input_manifest.mode_source,
             "snapshot_state_hash": input_manifest.snapshot_state_hash,
             "scope_hash": input_manifest.scope_hash,
             "analyser_digest": input_manifest.analyser_digest,

@@ -120,7 +120,14 @@ def run_git(
     allow_file_protocol: bool = False,
     extra_env: dict[str, str] | None = None,
     log_dir: Path | None = None,
+    input_text: str | None = None,
 ) -> GitResult:
+    """Run git. `input_text` is fed on stdin and is never written to a file or a log.
+
+    It exists for one caller: a patch materialised from a secret-bearing file is applied
+    with `git apply -`, because a patch on disk is an artefact that gets copied, and this
+    one carries a value that must not be copied.
+    """
     if timeout <= 0:
         raise GitError("git timeout must be > 0", exit_code=2)
     base, allow_proto = _safe_base_args(home, allow_file_protocol=allow_file_protocol)
@@ -142,6 +149,7 @@ def run_git(
         proc = subprocess.Popen(
             cmd,
             cwd=str(cwd) if cwd else None,
+            stdin=subprocess.PIPE if input_text is not None else None,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
             text=True,
@@ -152,7 +160,7 @@ def run_git(
             start_new_session=True,
         )
         try:
-            stdout, stderr = proc.communicate(timeout=timeout)
+            stdout, stderr = proc.communicate(input=input_text, timeout=timeout)
             returncode = proc.returncode
         except subprocess.TimeoutExpired:
             try:
@@ -240,6 +248,7 @@ def run_git_for_apply(
     allow_file_protocol: bool = False,
     extra_env: dict[str, str] | None = None,
     log_dir: Path | None = None,
+    input_text: str | None = None,
 ) -> GitResult:
     """Wrapper around run_git for the v0.8 apply path.
 
@@ -275,6 +284,7 @@ def run_git_for_apply(
         allow_file_protocol=allow_file_protocol,
         extra_env=extra_env,
         log_dir=log_dir,
+        input_text=input_text,
     )
 
 
