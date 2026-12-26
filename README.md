@@ -461,6 +461,11 @@ line above names the layer; these name the steps that put it there.
   Leaves open: the two goldens keep the subject hashes the previous change gave them,
   and the modes recorded for the docs and json files are still untouched.
 
+- 2026-12-26 - input contract version. `310e07b`. the contract's version is recorded in the report as schema_version from the one constant and refused by the delta when a record carries none or another; the four digests move because the version seeds them, and no other field moves
+  Leaves open: a stored baseline written under the earlier version is refused by name
+  rather than compared, and an analyser or scope identity that survives a version change
+  is a separate decision with its own digest definition, not taken here.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
