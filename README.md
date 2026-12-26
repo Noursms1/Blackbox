@@ -441,6 +441,10 @@ line above names the layer; these name the steps that put it there.
   because an earlier already-applied check fires first, and the crash-point tests are
   not written.
 
+- 2026-12-26 - doc. `48b8198`. docs/ROUTE-SCOPE.md carries a superseded banner that keeps its finding, points at the generated inventory in Noursms1/curated-arsenal at docs/ROUTE-SCOPE.md as the copy to read, and says a number here that disagrees with the generated one is the stale one
+  Leaves open: the generated inventory is the Arsenal tree's to maintain; this copy is
+  not updated and will drift.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
