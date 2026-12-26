@@ -105,3 +105,56 @@ def test_go_quoted_is_proved_against_the_renderers_output() -> None:
     )
     assert SECRET not in edited
     assert render_mod.PLACEHOLDER in edited
+
+
+def test_php_quoted_is_proved_against_the_renderers_output() -> None:
+    """PHP, quoted: the renderer's own rendering, in a real statement, parsed."""
+
+    rendered = render_mod.render("PHP", render_mod.QUOTED, render_mod.REDACT_PLACEHOLDER)
+    original = '<?php\n$password = "' + SECRET + '";\n'
+    edited = "<?php\n$password = " + rendered + ";\n"
+
+    assert "PHP/quoted" in render_mod.matrix()["expressible_cells"]
+
+    tree = _tree("tree_sitter_php", edited)
+    assert not tree.root_node.has_error, "the edited PHP does not parse"
+
+    literals = [
+        n for n in _nodes(tree.root_node) if n.type in {"string", "encapsed_string"}
+    ]
+    assert literals, "no string node in the edited tree"
+    values = [edited.encode()[n.start_byte : n.end_byte].decode() for n in literals]
+    assert rendered in values, f"the replacement is not a string literal: {values}"
+
+    assert original.replace('"' + SECRET + '"', rendered) == edited, (
+        "the edit is not confined to the span"
+    )
+    assert SECRET not in edited
+    assert render_mod.PLACEHOLDER in edited
+
+
+def test_the_matrix_moved_cell_by_cell_and_no_parser_is_down_by_the_same_count() -> None:
+    """The count is computed, and the reason that shrinks is the one that should."""
+
+    matrix = render_mod.matrix()
+    assert matrix["cells"] == 18
+    assert matrix["expressible"] == 8
+    assert matrix["refused"] == 10
+    assert sorted(matrix["expressible_cells"]) == [
+        "Environment File/bare",
+        "Go/quoted",
+        "INI Configuration/bare",
+        "JSON/quoted",
+        "Java/quoted",
+        "JavaScript/quoted",
+        "PHP/quoted",
+        "Python/quoted",
+    ]
+    # Four cells moved from "no parser" to proved, so that reason is down by four: the two YAML
+    # cells are the only ones left that are waiting for a parser, and they wait for their own
+    # reason (no tag execution), not for an install.
+    assert render_mod.NO_PARSER in {reason for reason, _ in render_mod._REFUSED.values()}
+    assert [cell for cell, (reason, _) in render_mod._REFUSED.items() if reason == render_mod.NO_PARSER] == [
+        ("YAML", render_mod.BARE),
+        ("YAML", render_mod.QUOTED),
+    ]

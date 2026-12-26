@@ -153,6 +153,10 @@ def _parse_go(text: str) -> None:
     _parse_with_grammar("Go", text)
 
 
+def _parse_php(text: str) -> None:
+    _parse_with_grammar("PHP", text)
+
+
 def _parse_env(text: str) -> None:
     for line in text.splitlines():
         stripped = line.strip()
@@ -168,6 +172,7 @@ _PROVED = {
     ("JavaScript", QUOTED): ('"' + PLACEHOLDER + '"', _parse_javascript),
     ("Java", QUOTED): ('"' + PLACEHOLDER + '"', _parse_java),
     ("Go", QUOTED): ('"' + PLACEHOLDER + '"', _parse_go),
+    ("PHP", QUOTED): ('"' + PLACEHOLDER + '"', _parse_php),
     ("JSON", QUOTED): ('"' + PLACEHOLDER + '"', _parse_json),
     ("INI Configuration", BARE): (PLACEHOLDER, _parse_ini),
     ("Environment File", BARE): (PLACEHOLDER, _parse_env),
@@ -179,7 +184,6 @@ _REFUSED = {
     ("Java", BARE): (NO_RENDERING, "the value is not a bare token in this language: a bare identifier where a string value belongs is a different type, and in Java it does not compile"),
     ("JavaScript", BARE): (NO_RENDERING, "the value is not a bare token in this language: a bare identifier where a string value belongs is a different type, and in JavaScript it does not compile"),
     ("Go", BARE): (NO_RENDERING, "the value is not a bare token in this language: a bare identifier where a string value belongs is a different type, and in Go it does not compile"),
-    ("PHP", QUOTED): (NO_PARSER, "no PHP parser is installed here, so the edit cannot be shown to parse"),
     ("PHP", BARE): (NO_RENDERING, "the value is not a bare token in this language: a bare identifier where a string value belongs is a different type, and in PHP it does not compile"),
     ("JSON", BARE): (NO_RENDERING, "a bare token is not a JSON value"),
     ("INI Configuration", QUOTED): (NO_RENDERING, "an INI value is a string already; adding quotes would put them in the value"),
@@ -257,6 +261,7 @@ _PARSERS = {
     "JavaScript": _parse_javascript,
     "Java": _parse_java,
     "Go": _parse_go,
+    "PHP": _parse_php,
     "JSON": _parse_json,
     "INI Configuration": _parse_ini,
     "Environment File": _parse_env,
@@ -311,6 +316,10 @@ def prove(language: str, context: str, kind: str = REDACT_PLACEHOLDER) -> None:
     if language == "Go":
         edited = "package cell\n\nvar password = " + rendered + "\n"
         _parse_go(edited)
+        return
+    if language == "PHP":
+        edited = "<?php\n$password = " + rendered + ";\n"
+        _parse_php(edited)
         return
     original = "password=s3cr3t-value\n"
     edited = "password=" + rendered + "\n"

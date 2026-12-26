@@ -95,16 +95,14 @@ def test_the_unparsed_languages_are_frozen_for_the_reason_that_is_true() -> None
     """A quoted value needs a parser to prove it; a bare one needs none, because it is a
     different type whatever the parser says."""
 
-    # JavaScript/quoted is no longer in this list: its grammar is in the environment and the
-    # cell is proved against the renderer's own output (tests/test_v181). The three that remain
-    # are frozen for the reason that is still true of them.
+    # None of these four is frozen any more: each quoted cell is proved against the renderer's
+    # own output in tests/test_v181, so what remains to hold here is the bare half, which is a
+    # type question and not a parser question.
     assert render.render("JavaScript", render.QUOTED, render.REDACT_PLACEHOLDER)
     assert render.render("Java", render.QUOTED, render.REDACT_PLACEHOLDER)
     assert render.render("Go", render.QUOTED, render.REDACT_PLACEHOLDER)
-    for language in ("PHP",):
-        with pytest.raises(render.ReplacementNotExpressible) as quoted:
-            render.render(language, render.QUOTED, render.REDACT_PLACEHOLDER)
-        assert quoted.value.reason == render.NO_PARSER, language
+    assert render.render("PHP", render.QUOTED, render.REDACT_PLACEHOLDER)
+    for language in ("Java", "JavaScript", "Go", "PHP"):
         with pytest.raises(render.ReplacementNotExpressible) as bare:
             render.render(language, render.BARE, render.REDACT_PLACEHOLDER)
         assert bare.value.reason == render.NO_RENDERING, language
