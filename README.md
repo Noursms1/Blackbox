@@ -445,6 +445,10 @@ line above names the layer; these name the steps that put it there.
   Leaves open: the generated inventory is the Arsenal tree's to maintain; this copy is
   not updated and will drift.
 
+- 2026-12-26 - The subject hash takes its mode from the commit. `6467557`. a chmod without a commit cannot move the hash, a committed mode does move it, and a directory inside no working tree records no mode at all
+  Leaves open: a manifest still does not record which rule produced its hash, so a
+  reader cannot tell a commit-derived mode from an absent one.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
