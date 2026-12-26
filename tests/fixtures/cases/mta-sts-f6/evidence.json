@@ -1,0 +1,73 @@
+{
+  "evidence": [
+    {
+      "id": "E1",
+      "kind": "dns_record",
+      "subject": "mta-sts.hackerone.com",
+      "target": "mta-sts.hackerone.com IN CNAME",
+      "scope": "exact",
+      "observed": {
+        "CNAME": "hacker0x01.github.io",
+        "A": [
+          "185.199.108.153",
+          "185.199.109.153",
+          "185.199.110.153",
+          "185.199.111.153"
+        ]
+      },
+      "instrument": "dig +short mta-sts.hackerone.com CNAME; dig +short mta-sts.hackerone.com A",
+      "observed_at": "2026-12-26T09:52:00Z",
+      "content_at": null,
+      "temporal_basis": "direct_observation",
+      "covers_from": "2026-12-26T09:52:00Z",
+      "covers_until": "2026-12-26T09:52:00Z",
+      "collected_by": "operator:nour",
+      "raw": "mta-sts.hackerone.com. CNAME hacker0x01.github.io.\nmta-sts.hackerone.com. A 185.199.108.153\n",
+      "raw_sha256": "0e821c6322f0a629b6382743135f5b0d05edda4b1f42ce4d3f46c9bd93230066"
+    },
+    {
+      "id": "E2",
+      "kind": "http_get",
+      "subject": "https://mta-sts.hackerone.com/.well-known/mta-sts.txt",
+      "target": "https://mta-sts.hackerone.com/.well-known/mta-sts.txt",
+      "scope": "exact",
+      "observed": {
+        "status": 200,
+        "body_head": "version: STSv1\nmode: enforce\nmx: *.mail.protection.outlook.com\nmax_age: 1209600"
+      },
+      "instrument": "curl -sS https://mta-sts.hackerone.com/.well-known/mta-sts.txt",
+      "observed_at": "2026-12-26T09:55:00Z",
+      "content_at": null,
+      "temporal_basis": "direct_observation",
+      "covers_from": "2026-12-26T09:55:00Z",
+      "covers_until": "2026-12-26T09:55:00Z",
+      "collected_by": "operator:nour",
+      "raw": "HTTP/2 200\n\nversion: STSv1\nmode: enforce\nmax_age: 1209600\n",
+      "raw_sha256": "9a407cfb9b6190004a4f798fe62e9826b7e634e93330d0f7c87af3f0ef3c03fe",
+      "response_id": "response:mta-sts-well-known:2026-12-26T09:55:00Z"
+    },
+    {
+      "id": "E3",
+      "kind": "http_headers",
+      "subject": "https://mta-sts.hackerone.com/.well-known/mta-sts.txt",
+      "target": "https://mta-sts.hackerone.com/.well-known/mta-sts.txt",
+      "scope": "exact",
+      "observed": {
+        "status": 200,
+        "server": "GitHub.com",
+        "last-modified": "Fri, 12 Apr 2019 03:55:33 GMT"
+      },
+      "instrument": "curl -sS -D - -o /dev/null https://mta-sts.hackerone.com/.well-known/mta-sts.txt",
+      "observed_at": "2026-12-26T09:55:00Z",
+      "content_at": "2019-04-12T03:55:33Z",
+      "temporal_basis": "direct_observation",
+      "covers_from": "2026-12-26T09:55:00Z",
+      "covers_until": "2026-12-26T09:55:00Z",
+      "collected_by": "operator:nour",
+      "raw": "HTTP/2 200\nserver: GitHub.com\nlast-modified: Fri, 12 Apr 2019 03:55:33 GMT\n",
+      "raw_sha256": "b20ef167a12eb0d99a3999a65b45f6b10461e390b0a831eaa83b12c04a35efaa",
+      "creation_event": "mta_sts_policy_2019",
+      "response_id": "response:mta-sts-well-known:2026-12-26T09:55:00Z"
+    }
+  ]
+}

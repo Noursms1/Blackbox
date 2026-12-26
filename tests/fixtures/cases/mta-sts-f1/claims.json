@@ -1,0 +1,63 @@
+{
+  "case_id": "mta-sts-2026-12-26-f1",
+  "evidence_class": "measured",
+  "assessed_at": "2026-12-26T11:00:00Z",
+  "subject": {
+    "kind": "host",
+    "name": "mta-sts.hackerone.com"
+  },
+  "claims": [
+    {
+      "id": "C1",
+      "text": "mta-sts.hackerone.com has a dangling CNAME pointing at a GitHub Pages site that no longer exists",
+      "family": "dns_target_state",
+      "asserts": {
+        "all_of": [
+          {
+            "predicate": "cname_points_at",
+            "target": "hacker0x01.github.io"
+          },
+          {
+            "predicate": "target_serves_no_content",
+            "subject": "https://mta-sts.hackerone.com/.well-known/mta-sts.txt"
+          }
+        ]
+      },
+      "claimed_as_of": "2026-10-24T05:41:29Z"
+    },
+    {
+      "id": "C2",
+      "text": "a third party could claim that Pages namespace and serve content from mta-sts.hackerone.com",
+      "family": "namespace_ownership",
+      "claimed_as_of": "2026-10-24T05:41:29Z",
+      "asserts": {
+        "all_of": [
+          {
+            "predicate": "namespace_claimable_by_third_party",
+            "namespace": "hacker0x01.github.io"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C3",
+      "text": "this constitutes a subdomain takeover",
+      "family": "composite",
+      "claimed_as_of": "2026-10-24T05:41:29Z",
+      "depends_on": [
+        "C1",
+        "C2"
+      ],
+      "asserts": {
+        "all_of": [
+          {
+            "claim": "C1"
+          },
+          {
+            "claim": "C2"
+          }
+        ]
+      }
+    }
+  ]
+}

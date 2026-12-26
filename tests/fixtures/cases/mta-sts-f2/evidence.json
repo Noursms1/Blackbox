@@ -1,0 +1,51 @@
+{
+  "evidence": [
+    {
+      "id": "E1",
+      "kind": "dns_record",
+      "subject": "mta-sts.hackerone.com",
+      "target": "mta-sts.hackerone.com IN CNAME",
+      "scope": "exact",
+      "observed": {
+        "CNAME": "hacker0x01.github.io",
+        "A": [
+          "185.199.108.153",
+          "185.199.109.153",
+          "185.199.110.153",
+          "185.199.111.153"
+        ]
+      },
+      "instrument": "dig +short mta-sts.hackerone.com CNAME; dig +short mta-sts.hackerone.com A",
+      "observed_at": "2026-12-26T09:52:00Z",
+      "content_at": null,
+      "temporal_basis": "direct_observation",
+      "covers_from": "2026-12-26T09:52:00Z",
+      "covers_until": "2026-12-26T09:52:00Z",
+      "collected_by": "operator:nour",
+      "raw": "mta-sts.hackerone.com. CNAME hacker0x01.github.io.\nmta-sts.hackerone.com. A 185.199.108.153\n",
+      "raw_sha256": "0e821c6322f0a629b6382743135f5b0d05edda4b1f42ce4d3f46c9bd93230066"
+    },
+    {
+      "id": "E5",
+      "kind": "http_get",
+      "subject": "https://hacker0x01.github.io/",
+      "target": "https://hacker0x01.github.io/",
+      "scope": "namespace_root",
+      "observed": {
+        "status": 404,
+        "also": {
+          "https://hacker0x01.github.io/.well-known/mta-sts.txt": 404
+        }
+      },
+      "instrument": "curl -sS -o /dev/null -w '%{http_code}' https://hacker0x01.github.io/",
+      "observed_at": "2026-12-26T09:54:00Z",
+      "content_at": null,
+      "temporal_basis": "direct_observation",
+      "covers_from": "2026-12-26T09:54:00Z",
+      "covers_until": "2026-12-26T09:54:00Z",
+      "collected_by": "operator:nour",
+      "raw": "HTTP/2 404\n",
+      "raw_sha256": "72830d49dc5302cb932a8cebcd19dda340fddba60d5fe0b19c55f27e9adece42"
+    }
+  ]
+}

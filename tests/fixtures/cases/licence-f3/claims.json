@@ -1,0 +1,25 @@
+{
+  "case_id": "licence-2026-12-26-f3",
+  "evidence_class": "measured",
+  "assessed_at": "2026-12-26T11:00:00Z",
+  "subject": {
+    "kind": "dependency",
+    "name": "some-package@1.2.3"
+  },
+  "claims": [
+    {
+      "id": "C1",
+      "text": "this dependency's licence is incompatible with the client's distribution",
+      "family": "licence_compatibility",
+      "claimed_as_of": "2026-12-26T10:00:00Z",
+      "asserts": {
+        "all_of": [
+          {
+            "predicate": "licence_incompatible",
+            "package": "some-package@1.2.3"
+          }
+        ]
+      }
+    }
+  ]
+}

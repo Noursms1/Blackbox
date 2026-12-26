@@ -1,0 +1,29 @@
+{
+  "case_id": "unprovenanced-2026-12-26-f4",
+  "evidence_class": "measured",
+  "assessed_at": "2026-12-26T11:00:00Z",
+  "subject": {
+    "kind": "host",
+    "name": "mta-sts.hackerone.com"
+  },
+  "claims": [
+    {
+      "id": "C1",
+      "text": "mta-sts.hackerone.com has a dangling CNAME pointing at a GitHub Pages site that no longer exists",
+      "family": "dns_target_state",
+      "asserts": {
+        "all_of": [
+          {
+            "predicate": "cname_points_at",
+            "target": "hacker0x01.github.io"
+          },
+          {
+            "predicate": "target_serves_no_content",
+            "subject": "https://mta-sts.hackerone.com/.well-known/mta-sts.txt"
+          }
+        ]
+      },
+      "claimed_as_of": "2026-12-26T10:00:00Z"
+    }
+  ]
+}

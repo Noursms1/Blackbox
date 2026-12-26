@@ -1,0 +1,88 @@
+{
+  "evidence": [
+    {
+      "id": "E1",
+      "kind": "dns_record",
+      "subject": "demo.example",
+      "target": "demo.example IN CNAME",
+      "scope": "exact",
+      "observed": {
+        "CNAME": "gone-project.github.io",
+        "A": [
+          "185.199.108.153",
+          "185.199.109.153",
+          "185.199.110.153",
+          "185.199.111.153"
+        ]
+      },
+      "instrument": "dig +short demo.example CNAME; dig +short demo.example A",
+      "observed_at": "2026-12-20T08:58:00Z",
+      "content_at": null,
+      "temporal_basis": "direct_observation",
+      "covers_from": "2026-12-20T08:58:00Z",
+      "covers_until": "2026-12-20T08:58:00Z",
+      "collected_by": "fixture",
+      "raw": "demo.example. CNAME gone-project.github.io.\n",
+      "raw_sha256": "d77e7840a4d1b1e57d70b0b859f86524348f11f92d57c2d27b0ec99a8c69e062"
+    },
+    {
+      "id": "E2",
+      "kind": "http_get",
+      "subject": "https://demo.example/.well-known/mta-sts.txt",
+      "target": "https://demo.example/.well-known/mta-sts.txt",
+      "scope": "exact",
+      "observed": {
+        "status": 404
+      },
+      "instrument": "curl -sS -o /dev/null -w '%{http_code}' https://demo.example/.well-known/mta-sts.txt",
+      "observed_at": "2026-12-20T09:00:00Z",
+      "content_at": null,
+      "temporal_basis": "direct_observation",
+      "covers_from": "2026-12-20T09:00:00Z",
+      "covers_until": "2026-12-20T09:00:00Z",
+      "collected_by": "fixture",
+      "raw": "HTTP/2 404\n",
+      "raw_sha256": "72830d49dc5302cb932a8cebcd19dda340fddba60d5fe0b19c55f27e9adece42"
+    },
+    {
+      "id": "E3",
+      "kind": "api_get",
+      "subject": "https://api.github.com/users/gone-project",
+      "target": "https://api.github.com/users/gone-project",
+      "scope": "exact",
+      "observed": {
+        "status": 404,
+        "authenticated": false
+      },
+      "instrument": "curl -sS https://api.github.com/users/gone-project",
+      "observed_at": "2026-12-20T09:05:00Z",
+      "content_at": null,
+      "temporal_basis": "direct_observation",
+      "covers_from": "2026-12-20T09:05:00Z",
+      "covers_until": "2026-12-20T09:05:00Z",
+      "collected_by": "fixture",
+      "raw": "HTTP/2 404\n{\"message\":\"Not Found\"}\n",
+      "raw_sha256": "bb538a72f835390b2ec3ec83316b88a01c13ae2f59a32f2eac6303c8d75b17c3"
+    },
+    {
+      "id": "E4",
+      "kind": "api_get",
+      "subject": "https://api.github.com/repos/gone-project/gone-project.github.io",
+      "target": "https://api.github.com/repos/gone-project/gone-project.github.io",
+      "scope": "exact",
+      "observed": {
+        "status": 404,
+        "authenticated": false
+      },
+      "instrument": "curl -sS https://api.github.com/repos/gone-project/gone-project.github.io",
+      "observed_at": "2026-12-20T09:05:00Z",
+      "content_at": null,
+      "temporal_basis": "direct_observation",
+      "covers_from": "2026-12-20T09:05:00Z",
+      "covers_until": "2026-12-20T09:05:00Z",
+      "collected_by": "fixture",
+      "raw": "HTTP/2 404\n{\"message\":\"Not Found\"}\n",
+      "raw_sha256": "bb538a72f835390b2ec3ec83316b88a01c13ae2f59a32f2eac6303c8d75b17c3"
+    }
+  ]
+}

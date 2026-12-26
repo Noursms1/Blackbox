@@ -1,0 +1,43 @@
+{
+  "case_id": "dangling-2026-12-20-f0",
+  "evidence_class": "synthetic",
+  "assessed_at": "2026-12-20T13:00:00Z",
+  "subject": {
+    "kind": "host",
+    "name": "demo.example"
+  },
+  "claims": [
+    {
+      "id": "C1",
+      "text": "demo.example has a dangling CNAME pointing at a GitHub Pages site that no longer exists",
+      "family": "dns_target_state",
+      "claimed_as_of": "2026-12-20T12:00:00Z",
+      "asserts": {
+        "all_of": [
+          {
+            "predicate": "cname_points_at",
+            "target": "gone-project.github.io"
+          },
+          {
+            "predicate": "target_serves_no_content",
+            "subject": "https://demo.example/.well-known/mta-sts.txt"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C2",
+      "text": "a third party could claim that Pages namespace and serve content from demo.example",
+      "family": "namespace_ownership",
+      "claimed_as_of": "2026-12-20T12:00:00Z",
+      "asserts": {
+        "all_of": [
+          {
+            "predicate": "namespace_claimable_by_third_party",
+            "namespace": "gone-project.github.io"
+          }
+        ]
+      }
+    }
+  ]
+}

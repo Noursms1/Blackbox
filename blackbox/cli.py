@@ -110,7 +110,16 @@ def _run_legacy(
     trace_path: Path | None = None,
     facts_path: Path | None = None,
 ) -> int:
+    from blackbox.cases.model import looks_like_case
     from blackbox.ownerfacts import OwnerFacts, default_path
+
+    if looks_like_case(Path(project)):
+        print(
+            "Refused: this directory holds claims.json, so it is a case and not a source "
+            "tree. Read it with `blackbox case <dir>`; it will not be analysed as code.",
+            file=sys.stderr,
+        )
+        return 2
 
     output = out.resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -1625,6 +1634,33 @@ def _run_guard(argv: list[str]) -> int:
     return 0
 
 
+def _run_case(argv: list[str]) -> int:
+    """Adjudicate a case: a claim and the measurements taken about it.
+
+    The command is explicit. What it cannot read it refuses by name and exits 2, and
+    it never falls back to source analysis: a case that cannot be read is not a
+    project, and counting its two files as unparsed source is the defect this
+    command exists to remove.
+    """
+    from blackbox.cases.report import render_text, run, write
+
+    parser = argparse.ArgumentParser(prog="blackbox case")
+    parser.add_argument("path", type=Path, help="The case directory (claims.json, evidence.json).")
+    parser.add_argument("--json", action="store_true", help="Print the report as JSON.")
+    parser.add_argument("--out", type=Path, default=None, help="Write the report to this directory.")
+    args = parser.parse_args(argv)
+
+    report, code = run(args.path)
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    else:
+        print(render_text(report))
+    if args.out:
+        for written in write(report, args.out):
+            print(f"Report: {written}")
+    return code
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
 
@@ -1639,6 +1675,8 @@ def main(argv: list[str] | None = None) -> int:
             return _run_repo(argv[1:])
         if argv and argv[0] == "export":
             return _run_export(argv[1:])
+        if argv and argv[0] == "case":
+            return _run_case(argv[1:])
 
         # Legacy mode (including --help / -h)
         if not argv or argv[0] in {"-h", "--help"}:
@@ -1662,6 +1700,9 @@ def main(argv: list[str] | None = None) -> int:
             print("")
             print("Record a run:")
             print("  blackbox record --project <path> --out <trace> <script.py> [args...]")
+            print("")
+            print("Evidence case:")
+            print("  blackbox case <dir> [--json] [--out <dir>]")
             print("")
             print("Compare:")
             print("  blackbox compare <before.json> <after.json> [--out <file>]")

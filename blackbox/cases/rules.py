@@ -1,0 +1,121 @@
+"""The rule set: what this engine can adjudicate, and the bound it tolerates.
+
+A rule is a promise. Each one names a family, the predicate it can settle, the
+kinds of measurement it reads, the basis it needs to reach a claim's date, and the
+measurement that would settle the predicate when nothing does. A claim whose
+family is absent is refused by name; there is no fallback, and no rule is inferred
+from a similar one.
+
+The bound is a declared policy tolerance, not a physical fact. A DNS record can
+change a minute after it is read, whatever its TTL says, and a page can change
+between two requests. So the rule does not pretend to know how long a state lasts:
+it tolerates one day between a claim and the observation offered as evidence,
+prints that tolerance on the verdict as an assumption, and assumes nothing outside
+it.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from typing import Any
+
+RULESET = "evidence-cases@1"
+VERSION = 1
+
+BOUND_HOURS = 24
+ARCHIVE_TOLERANCE_HOURS = 24
+BOUND_REASON = (
+    "policy tolerance: the rule tolerates one day between a claim and the observation "
+    "offered as evidence, and outside one day it assumes nothing"
+)
+
+# An archive is a moment, not an open interval. It covers the capture and the same
+# declared tolerance around it; a wider span is continuity, and continuity needs its
+# own evidence - two captures that bracket the date, with their digests recorded.
+ARCHIVE_REASON = (
+    "policy tolerance: an archive covers the moment it was captured and one day around "
+    "it; a wider interval is continuity, not an archive"
+)
+
+# The four bases, and what each may cover.
+DIRECT_OBSERVATION = "direct_observation"
+CONTENT_DATE = "content_date"
+ARCHIVE = "archive"
+PROVEN_CONTINUITY = "proven_continuity"
+BASES: tuple[str, ...] = (DIRECT_OBSERVATION, CONTENT_DATE, ARCHIVE, PROVEN_CONTINUITY)
+CONTINUITY_BASES: tuple[str, ...] = (ARCHIVE, PROVEN_CONTINUITY)
+NONE_COVERING = "none_covering"
+
+RULE_TABLE: tuple[dict[str, Any], ...] = (
+    {
+        "id": "dns_target_state/cname_points_at@1",
+        "family": "dns_target_state",
+        "predicate": "cname_points_at",
+        "kinds": ("dns_record",),
+        "bound_hours": BOUND_HOURS,
+        "bound_reason": BOUND_REASON,
+        "missing": (
+            "a DNS read of {subject} CNAME dated on or before {date}, or an archived or "
+            "passive DNS record whose interval covers it"
+        ),
+    },
+    {
+        "id": "dns_target_state/target_serves_no_content@1",
+        "family": "dns_target_state",
+        "predicate": "target_serves_no_content",
+        "kinds": ("http_get", "http_headers"),
+        "bound_hours": BOUND_HOURS,
+        "bound_reason": BOUND_REASON,
+        "missing": (
+            "GET {subject} dated on or before {date}, or an archived fetch whose interval "
+            "covers it"
+        ),
+    },
+    {
+        "id": "namespace_ownership/namespace_claimable_by_third_party@1",
+        "family": "namespace_ownership",
+        "predicate": "namespace_claimable_by_third_party",
+        "kinds": ("api_get",),
+        "bound_hours": BOUND_HOURS,
+        "bound_reason": BOUND_REASON,
+        "missing": (
+            "a read of https://api.github.com/users/{owner} dated on or before {date}, or "
+            "an archived record whose interval covers it"
+        ),
+    },
+    {
+        "id": "composite/all_of@1",
+        "family": "composite",
+        "predicate": None,
+        "kinds": (),
+        "bound_hours": BOUND_HOURS,
+        "bound_reason": "the weakest bound of the claims it is built from",
+        "missing": "",
+    },
+)
+
+BY_PREDICATE: dict[str, dict[str, Any]] = {
+    rule["predicate"]: rule for rule in RULE_TABLE if rule["predicate"]
+}
+BY_FAMILY: dict[str, dict[str, Any]] = {rule["family"]: rule for rule in RULE_TABLE}
+
+COMPOSITE_RULE = "composite/all_of@1"
+
+
+def rule_for_predicate(predicate: str) -> dict[str, Any] | None:
+    return BY_PREDICATE.get(predicate)
+
+
+def family_supported(family: str) -> bool:
+    return family in BY_FAMILY
+
+
+def rule_set_sha256() -> str:
+    """The hash of the rule table, so a verdict can be replayed against it."""
+
+    canonical = json.dumps(RULE_TABLE, sort_keys=True, separators=(",", ":"), default=list)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
+RULE_SET_SHA256 = rule_set_sha256()

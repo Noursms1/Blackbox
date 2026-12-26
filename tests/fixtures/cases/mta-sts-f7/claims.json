@@ -1,0 +1,65 @@
+{
+  "case_id": "mta-sts-2026-12-26-f7",
+  "evidence_class": "synthetic",
+  "assessed_at": "2026-12-26T11:00:00Z",
+  "subject": {
+    "kind": "host",
+    "name": "mta-sts.hackerone.com"
+  },
+  "claims": [
+    {
+      "id": "C1",
+      "text": "mta-sts.hackerone.com has a dangling CNAME pointing at a GitHub Pages site that no longer exists",
+      "family": "dns_target_state",
+      "claimed_as_of": "2026-10-24T05:41:29Z",
+      "asserts": {
+        "all_of": [
+          {
+            "predicate": "cname_points_at",
+            "target": "hacker0x01.github.io"
+          },
+          {
+            "predicate": "target_serves_no_content",
+            "subject": "https://mta-sts.hackerone.com/.well-known/mta-sts.txt"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C2",
+      "text": "mta-sts.hackerone.com has a dangling CNAME pointing at a GitHub Pages site that no longer exists",
+      "family": "dns_target_state",
+      "claimed_as_of": "2026-10-26T00:00:00Z",
+      "asserts": {
+        "all_of": [
+          {
+            "predicate": "cname_points_at",
+            "target": "hacker0x01.github.io"
+          },
+          {
+            "predicate": "target_serves_no_content",
+            "subject": "https://mta-sts.hackerone.com/.well-known/mta-sts.txt"
+          }
+        ]
+      }
+    },
+    {
+      "id": "C3",
+      "text": "mta-sts.hackerone.com has a dangling CNAME pointing at a GitHub Pages site that no longer exists",
+      "family": "dns_target_state",
+      "claimed_as_of": "2026-09-01T00:00:00Z",
+      "asserts": {
+        "all_of": [
+          {
+            "predicate": "cname_points_at",
+            "target": "hacker0x01.github.io"
+          },
+          {
+            "predicate": "target_serves_no_content",
+            "subject": "https://mta-sts.hackerone.com/.well-known/mta-sts.txt"
+          }
+        ]
+      }
+    }
+  ]
+}

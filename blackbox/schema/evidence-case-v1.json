@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://blackbox.local/schema/evidence-case-v1.json",
+  "title": "BLACKBOX evidence case report",
+  "type": "object",
+  "required": ["schema", "case", "counts", "verdicts", "refusals"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "blackbox.evidence_case.v1"},
+    "case": {
+      "type": "object",
+      "required": ["case_id", "evidence_class", "claims", "evidence_items", "rule_set",
+                   "rule_set_sha256", "engine", "inputs"],
+      "additionalProperties": false,
+      "properties": {
+        "case_id": {"type": ["string", "null"]},
+        "evidence_class": {"enum": ["measured", "synthetic", null]},
+        "claims": {"type": "integer", "minimum": 0},
+        "evidence_items": {"type": "integer", "minimum": 0},
+        "rule_set": {"type": "string"},
+        "rule_set_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "engine": {"type": "string"},
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "sha256", "state"],
+            "additionalProperties": false,
+            "properties": {
+              "path": {"type": "string"},
+              "sha256": {"type": "string"},
+              "state": {"enum": ["read_as_case", "absent"]}
+            }
+          }
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "required": ["claims", "answered", "refused", "evidence_items", "evidence_refused"],
+      "additionalProperties": false,
+      "properties": {
+        "claims": {"type": "integer", "minimum": 0},
+        "answered": {"type": "integer", "minimum": 0},
+        "refused": {"type": "integer", "minimum": 0},
+        "evidence_items": {"type": "integer", "minimum": 0},
+        "evidence_refused": {"type": "integer", "minimum": 0}
+      }
+    },
+    "verdicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["claim_id", "verdict", "verdict_text", "as_of", "date_assumed",
+                     "temporal_basis", "temporal_scope", "evidence_state", "basis", "rule_id",
+                     "evidence_class", "predicates", "depends_on", "evidence_considered",
+                     "evidence_for", "evidence_against", "evidence_refused", "evidence_notes",
+                     "witnesses", "missing_measurements", "assumptions"],
+        "additionalProperties": false,
+        "properties": {
+          "claim_id": {"type": "string"},
+          "verdict": {"enum": ["supported", "unsupported", "cannot_determine"]},
+          "verdict_text": {"type": "string",
+                           "pattern": "^(supported|unsupported|cannot_determine) as of [0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+          "as_of": {"type": "string"},
+          "date_assumed": {"type": "boolean"},
+          "temporal_basis": {"enum": ["direct_observation", "content_date", "archive",
+                                      "proven_continuity", "none_covering"]},
+          "temporal_scope": {
+            "type": "object",
+            "required": ["claim_date", "bound_hours", "bound_reason", "within_bound", "predicates"],
+            "additionalProperties": false,
+            "properties": {
+              "claim_date": {"type": "string"},
+              "bound_hours": {"type": "integer", "minimum": 1},
+              "bound_reason": {"type": "string", "minLength": 1},
+              "within_bound": {"type": "boolean"},
+              "predicates": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": ["predicate", "covering_items", "observed_from", "observed_through"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "predicate": {"type": "string"},
+                    "covering_items": {"type": "array", "items": {"type": "string"}},
+                    "observed_from": {"type": ["string", "null"]},
+                    "observed_through": {"type": ["string", "null"]}
+                  }
+                }
+              }
+            }
+          },
+          "evidence_state": {"enum": ["OBSERVED_EXECUTION", "OBSERVED_NOT_EXECUTED",
+                                      "NOT_OBSERVED", "INSUFFICIENT_COVERAGE"]},
+          "basis": {"enum": ["rule", "dependency"]},
+          "rule_id": {"type": "string", "minLength": 1},
+          "evidence_class": {"enum": ["measured", "synthetic"]},
+          "predicates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["predicate", "evidence_state"],
+              "additionalProperties": false,
+              "properties": {
+                "predicate": {"type": "string"},
+                "evidence_state": {"enum": ["OBSERVED_EXECUTION", "OBSERVED_NOT_EXECUTED",
+                                            "NOT_OBSERVED", "INSUFFICIENT_COVERAGE"]}
+              }
+            }
+          },
+          "depends_on": {"type": "array", "items": {"type": "string"}},
+          "evidence_considered": {"type": "array", "items": {"type": "string"}},
+          "evidence_for": {"type": "array", "items": {"type": "string"}},
+          "evidence_against": {"type": "array", "items": {"type": "string"}},
+          "evidence_refused": {"type": "array", "items": {"type": "string"}},
+          "evidence_notes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["evidence_id", "role", "reason"],
+              "additionalProperties": false,
+              "properties": {
+                "evidence_id": {"type": "string"},
+                "role": {"const": "neutral"},
+                "reason": {"type": "string"}
+              }
+            }
+          },
+          "witnesses": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["kind", "group_id", "evidence_ids", "counts_as"],
+              "additionalProperties": false,
+              "properties": {
+                "kind": {"enum": ["creation", "response"]},
+                "group_id": {"type": "string"},
+                "evidence_ids": {"type": "array", "items": {"type": "string"}},
+                "counts_as": {"const": 1}
+              }
+            }
+          },
+          "missing_measurements": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["predicate", "measurement", "why"],
+              "additionalProperties": false,
+              "properties": {
+                "predicate": {"type": "string"},
+                "measurement": {"type": "string", "minLength": 1},
+                "why": {"type": "string"}
+              }
+            }
+          },
+          "assumptions": {"type": "array", "items": {"type": "string"}}
+        }
+      }
+    },
+    "refusals": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["refusal", "reason"],
+        "additionalProperties": false,
+        "properties": {
+          "refusal": {"enum": ["no_rule_for_claim_family", "claim_not_structured",
+                               "dependency_unresolved", "evidence_without_provenance",
+                               "unknown_evidence_kind", "coverage_exceeds_basis",
+                               "unknown_temporal_basis", "malformed_case", "ambiguous_input"]},
+          "reason": {"type": "string", "minLength": 1},
+          "claim_id": {"type": "string"},
+          "evidence_id": {"type": "string"}
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "evidence": [
+    {
+      "id": "E1",
+      "kind": "file_fact",
+      "subject": "some-package@1.2.3/LICENSE",
+      "target": "some-package@1.2.3/LICENSE",
+      "scope": "exact",
+      "observed": {
+        "declared": "GPL-3.0-only"
+      },
+      "instrument": "read the licence text from the installed distribution",
+      "observed_at": "2026-12-26T10:00:00Z",
+      "content_at": null,
+      "temporal_basis": "direct_observation",
+      "covers_from": "2026-12-26T10:00:00Z",
+      "covers_until": "2026-12-26T10:00:00Z",
+      "collected_by": "operator:nour",
+      "raw": "License: GPL-3.0-only\n",
+      "raw_sha256": "5f438d794f866a31db862a10bd1b9df63ee53f6e556132cbda611264c8011388"
+    }
+  ]
+}

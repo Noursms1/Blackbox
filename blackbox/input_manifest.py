@@ -1094,3 +1094,33 @@ def _external_sources(root: str, ignored_paths: set[str]) -> dict:
         "affected": False,   # this slice classifies by user scope rule only
     }
     return sources
+
+
+CASE_INPUT_FILES = ("claims.json", "evidence.json")
+
+
+def case_inputs(path):
+    """The files a case directory holds, each with its hash and its one final state.
+
+    A case is the third source kind. It is never parsed for code, so its files are
+    not analysed: they are read as the case, and the manifest says so rather than
+    counting them as unsupported source. A missing file is stated as absent, never
+    as empty, for the same reason a state nothing measured is never printed as a
+    number.
+    """
+
+    root = Path(path)
+    rows = []
+    for name in CASE_INPUT_FILES:
+        candidate = root / name
+        if candidate.is_file():
+            rows.append(
+                {
+                    "path": name,
+                    "sha256": _sha256_bytes(candidate.read_bytes()),
+                    "state": "read_as_case",
+                }
+            )
+        else:
+            rows.append({"path": name, "sha256": "", "state": "absent"})
+    return rows
