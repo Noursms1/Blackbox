@@ -100,7 +100,7 @@ def test_a_real_verify_then_a_real_apply_gets_past_the_verification_gate(tmp_pat
     # Before the link existed this raised "No verification found for proposal (run repo
     # verify first)" on a caller who had just run verify: the row it wrote named no
     # proposal. Now the apply finds the row and applies.
-    applied = apply_proposal(name="demo", proposal_id=proposal_id, yes=True, db=db)
+    applied = apply_proposal(actor="test-applier", name="demo", proposal_id=proposal_id, yes=True, db=db)
     assert applied["status"] == "applied", applied
     # The apply links the row it used, and that row is the one verify wrote for this
     # proposal - the pre-apply re-verification writes another, and both name the proposal.
@@ -157,7 +157,7 @@ def test_the_refusal_names_what_is_missing(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
 
     with pytest.raises(ApplyError) as refused:
-        apply_proposal(name="demo", proposal_id=proposal_id, yes=True, db=db)
+        apply_proposal(actor="test-applier", name="demo", proposal_id=proposal_id, yes=True, db=db)
 
     message = str(refused.value)
     from blackbox import linkdigest
@@ -192,7 +192,7 @@ def test_an_unlinked_verification_is_a_different_refusal(tmp_path: Path, monkeyp
         conn.close()
 
     with pytest.raises(ApplyError) as refused:
-        apply_proposal(name="demo", proposal_id=proposal_id, yes=True, db=db)
+        apply_proposal(actor="test-applier", name="demo", proposal_id=proposal_id, yes=True, db=db)
 
     message = str(refused.value)
     assert "verification_unlinked" in message, message
@@ -267,7 +267,7 @@ def test_a_verification_of_a_different_patch_is_its_own_refusal(tmp_path: Path, 
         conn.close()
 
     with pytest.raises(ApplyError) as refused:
-        apply_proposal(name="demo", proposal_id=proposal_id, yes=True, db=db)
+        apply_proposal(actor="test-applier", name="demo", proposal_id=proposal_id, yes=True, db=db)
 
     message = str(refused.value)
     assert "verification_patch_mismatch" in message, message

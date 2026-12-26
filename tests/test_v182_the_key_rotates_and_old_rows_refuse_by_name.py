@@ -104,7 +104,7 @@ def test_a_rotation_makes_an_old_verification_refuse_by_name(tmp_path: Path) -> 
     rotation = linkdigest.rotate()
 
     with pytest.raises(ApplyError) as refused:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     message = str(refused.value)
     assert "digest_key_rotated" in message, message
     assert rotation["retired"] in message and rotation["current"] in message

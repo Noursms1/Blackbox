@@ -213,7 +213,7 @@ def apply_proposal(
     yes: bool = False,
     db: str | Path | None = None,
     verify_timeout: int = 600,
-    actor: str = "local-user",
+    actor: str,
 ) -> dict[str, Any]:
     home = resolve_home()
     ws, source_root, _meta = _load_workspace(name, home=home)
@@ -332,11 +332,76 @@ def apply_proposal(
                 patch_sha256=actual_sha,
                 base_sha=base_sha,
                 action=governance.ACTION_APPLY,
+                applied_by=actor,
             )
         except governance.ApprovalRefused as refused:
             raise ApplyError(
                 f"Apply refused: {refused.reason} - {refused.detail}", exit_code=2
             ) from refused
+
+        # The receipt, reserved before anything is written. An apply is a git commit and a
+        # row, and those are not one transaction: reserving first means a crash leaves a
+        # state that says so, and a retry with the same nonce and the same request is the
+        # same apply rather than a second one. The digest is computed here, once, because
+        # governance stores what it is given and computes nothing.
+        request_digest = linkdigest.digest(
+            json.dumps(
+                governance.receipt_fields(
+                    project_id=int(project["id"]),
+                    action=governance.ACTION_APPLY,
+                    target_type="proposal",
+                    target_id=int(proposal["id"]),
+                    patch_sha256=actual_sha,
+                    base_sha=base_sha,
+                    approved_by=str(approval["approved_by"]),
+                ),
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8"),
+            alg=str(approval["digest_alg"]),
+        )
+        try:
+            reserved = governance.reserve(
+                conn,
+                approval=approval,
+                applied_by=actor,
+                request_digest=request_digest,
+                digest_alg=str(approval["digest_alg"]),
+            )
+        except governance.ApprovalRefused as refused:
+            raise ApplyError(
+                f"Apply refused: {refused.reason} - {refused.detail}", exit_code=2
+            ) from refused
+        nonce = str(approval["nonce"])
+        if reserved["state"] == "existing":
+            existing = reserved["receipt"]
+            if existing["state"] == governance.APPLIED:
+                stored = json.loads(existing["result_json"] or "{}")
+                stored["status"] = governance.ALREADY_APPLIED
+                stored["receipt_state"] = governance.APPLIED
+                return stored
+            if existing["state"] == governance.FAILED:
+                stored = json.loads(existing["result_json"] or "{}")
+                raise ApplyError(
+                    f"{governance.ALREADY_APPLIED}: nonce {nonce[:12]} was already attempted"
+                    f" and failed ({stored.get('error') or 'no detail recorded'}); a retry"
+                    " needs a new decision, not the same nonce",
+                    exit_code=2,
+                )
+            # reserved or interrupted: settle it by asking git what actually happened.
+            existing = governance.reconcile(
+                conn, nonce, probe=lambda receipt: _reconcile_probe(receipt, source_root, home)
+            )
+            if existing["state"] == governance.APPLIED:
+                stored = json.loads(existing["result_json"] or "{}")
+                stored["status"] = governance.ALREADY_APPLIED
+                stored["receipt_state"] = governance.APPLIED
+                return stored
+            raise ApplyError(
+                f"Apply refused: receipt {nonce[:12]} is {existing['state']} and could not be"
+                " settled from the repository; inspect the workspace before applying again",
+                exit_code=2,
+            )
 
         if str(approval.get("digest_alg") or linkdigest.LEGACY_ALG) != proposal_alg:
             raise ApplyError(
@@ -547,7 +612,7 @@ def apply_proposal(
         )
         conn.commit()
 
-        return {
+        outcome = {
             "status": "applied",
             "applied_id": applying_id,
             "project": name,
@@ -558,8 +623,31 @@ def apply_proposal(
             "apply_commit_sha": apply_commit_sha,
             "patch_sha256": actual_sha,
         }
+        # The receipt is settled after the commit exists, so a crash between the two leaves
+        # `reserved` - a state `reconcile` can settle from git - rather than a claim.
+        governance.settle(
+            conn,
+            nonce,
+            state=governance.APPLIED,
+            result=outcome,
+            branch_name=branch,
+            apply_commit_sha=apply_commit_sha,
+        )
+        return outcome
+
 
     except ApplyError as exc:
+        try:
+            if "nonce" in dir():
+                governance.settle(
+                    conn,
+                    nonce,
+                    state=governance.FAILED,
+                    result={"error": redact_text(str(exc))[:500]},
+                    branch_name=branch if "branch" in dir() else "",
+                )
+        except Exception:  # noqa: BLE001 - settling is bookkeeping; the failure is the news
+            pass
         if applying_id is not None:
             restored = _undo(
                 source_root=source_root,

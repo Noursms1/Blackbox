@@ -28,6 +28,8 @@ def test_apply_rollback_roundtrip_cli(tmp_path: Path, monkeypatch, capsys) -> No
         [
             "repo",
             "apply",
+            "--applied-by",
+            "test-applier",
             ctx["name"],
             "--proposal",
             str(ctx["proposal_id"]),

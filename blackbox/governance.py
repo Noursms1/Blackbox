@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -46,6 +47,28 @@ BASE_MISMATCH = "approval_base_mismatch"
 EXPIRED_APPROVAL = "approval_expired"
 REJECTED_APPROVAL = "approval_rejected"
 NOT_AN_IDENTITY = "approval_not_an_identity"
+#: Separation of duties. An approval that cannot show three distinct identities is not a
+#: decision this build will act on, and each failure is named so a caller can act on it.
+REQUESTED_BY_NOT_AN_IDENTITY = "approval_requested_by_not_an_identity"
+NOT_SEPARATED = "approval_not_separated"
+APPLIER_NOT_AN_IDENTITY = "approval_applier_not_an_identity"
+APPLIER_IS_THE_PROPOSER = "approval_applier_is_the_proposer"
+SEPARATION_UNPROVABLE = "approval_separation_unprovable"
+
+#: Receipt states. A receipt is reserved before anything runs, so a crash leaves a state
+#: that says what happened rather than a silence that could be read as either outcome.
+RESERVED = "reserved"
+APPLIED = "applied"
+FAILED = "failed"
+INTERRUPTED = "interrupted"
+STATES = (RESERVED, APPLIED, FAILED, INTERRUPTED)
+
+ALREADY_APPLIED = "ALREADY_APPLIED"
+NONCE_REUSE = "nonce_reuse"
+
+#: The separation this build records. A row below it was written before the rule existed and
+#: cannot prove the separation, so it is refused by name - the same shape as the legacy digest.
+SEPARATION_VERSION = 1
 
 
 class ApprovalRefused(Exception):
@@ -113,6 +136,28 @@ def record(
     problem = _identity_problem(approved_by)
     if problem:
         raise ApprovalRefused(NOT_AN_IDENTITY, problem)
+    # The proposer is an identity too, and the person who approves may not be it. Both are
+    # refusals at the moment the decision is recorded, not at the moment it is used: a row
+    # that cannot show the separation should never exist, and one written before this rule
+    # is refused by name when it is read.
+    proposer = (requested_by or "").strip()
+    if not proposer:
+        raise ApprovalRefused(
+            REQUESTED_BY_NOT_AN_IDENTITY,
+            "the approval must name what proposed the change: an empty requested_by cannot"
+            " be separated from anything",
+        )
+    if proposer.lower() in {"local-user", "user", "agent", "instinct", "system", "unknown"}:
+        raise ApprovalRefused(
+            REQUESTED_BY_NOT_AN_IDENTITY,
+            f"{proposer!r} is a placeholder, not the thing that proposed the change",
+        )
+    if proposer == approved_by.strip():
+        raise ApprovalRefused(
+            NOT_SEPARATED,
+            f"approval {approved_by.strip()!r} names the proposer as its own approver: the"
+            " person who accepts a change is not the thing that proposed it",
+        )
     if not patch_sha256:
         raise ApprovalRefused(PATCH_MISMATCH, "the approval must name the patch digest")
     if not base_sha:
@@ -124,11 +169,15 @@ def record(
         stamp = datetime.fromisoformat(created)
         expires_at = (stamp + timedelta(days=expires_in_days)).isoformat(timespec="seconds")
 
+    # The nonce comes from the act of approval, not from the caller: nothing outside this
+    # function chooses it, so a caller cannot reserve a receipt for a decision that has not
+    # been made, and two approvals never share one.
+    nonce = secrets.token_hex(16)
     cur = conn.execute(
         "INSERT INTO approvals(created_at, project_id, action, target_type, target_id,"
         " patch_sha256, base_sha, scope_json, requested_by, approved_by, decision,"
-        " decided_at, expires_at, note, supersedes_id, digest_alg)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        " decided_at, expires_at, note, supersedes_id, digest_alg, separation_version, nonce)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             created,
             int(project_id),
@@ -146,6 +195,8 @@ def record(
             note,
             supersedes_id,
             digest_alg,
+            SEPARATION_VERSION,
+            nonce,
         ),
     )
     approval_id = int(cur.lastrowid)
@@ -204,12 +255,17 @@ def require(
     base_sha: str,
     action: str = ACTION_APPLY,
     now: str | None = None,
+    applied_by: str,
 ) -> dict[str, Any]:
     """The approval this apply may proceed on, or a refusal naming what is missing.
 
     The order is the document's: presence first, then the patch, then the base, then
-    the decision and the expiry. Each failure is its own reason, because a refusal a
-    reader cannot act on is not a control.
+    the decision and the expiry, then the separation of duties. Each failure is its own
+    reason, because a refusal a reader cannot act on is not a control.
+
+    `applied_by` has no default on purpose. An apply names the identity that is applying,
+    and the rule that it is not the proposer cannot be checked against a value the caller
+    never had to supply.
     """
 
     rows = rows_for(conn, target_type=target_type, target_id=target_id, action=action)
@@ -265,4 +321,213 @@ def require(
         raise ApprovalRefused(
             EXPIRED_APPROVAL, f"approval {row['id']} expired at {row['expires_at']}"
         )
+
+    # Separation of duties, last because it is about who rather than what, and a refusal
+    # about the patch is more useful to the caller than one about the roster.
+    if int(row.get("separation_version") or 0) < SEPARATION_VERSION:
+        raise ApprovalRefused(
+            SEPARATION_UNPROVABLE,
+            f"approval {row['id']} was recorded before separation of duties was checked, so"
+            " it cannot show that the approver was not the proposer and that the applier is"
+            " neither. It is refused by name rather than read as if it could: record the"
+            " decision again",
+        )
+    proposer = str(row.get("requested_by") or "").strip()
+    if not proposer:
+        raise ApprovalRefused(
+            REQUESTED_BY_NOT_AN_IDENTITY,
+            f"approval {row['id']} records no proposer, so its separation cannot be shown",
+        )
+    if proposer.lower() in {"local-user", "user", "agent", "instinct", "system", "unknown"}:
+        raise ApprovalRefused(
+            REQUESTED_BY_NOT_AN_IDENTITY,
+            f"approval {row['id']} records {proposer!r} as the proposer, which is a"
+            " placeholder rather than the thing that proposed the change",
+        )
+    if str(row["approved_by"]).strip() == proposer:
+        raise ApprovalRefused(
+            NOT_SEPARATED,
+            f"approval {row['id']} was given by {proposer!r}, which is also what proposed"
+            " the change: the person who accepts a change is not the thing that made it",
+        )
+    applier = (applied_by or "").strip()
+    if not applier or applier.lower() in {"local-user", "user", "agent", "instinct", "system", "unknown"}:
+        raise ApprovalRefused(
+            APPLIER_NOT_AN_IDENTITY,
+            f"the apply names {applier!r} as the identity applying it, which is empty or a"
+            " placeholder: an apply names the thing that is doing it",
+        )
+    if applier == proposer:
+        raise ApprovalRefused(
+            APPLIER_IS_THE_PROPOSER,
+            f"{applier!r} both proposed this change and is applying it: an independent"
+            " applier is the point of the separation, and the same identity cannot be both",
+        )
     return row
+
+
+# --- receipts ---------------------------------------------------------------------------
+#
+# An apply is a git commit and a database row, and those are not one transaction. So the
+# record does not claim atomicity: it reserves a receipt under the approval's nonce before
+# anything runs, writes a result after, and leaves `reserved` or `interrupted` as a state a
+# reader can act on rather than a silence. `reconcile` settles those by asking git, because
+# git is the only thing that knows whether the commit happened.
+
+
+def receipt_fields(
+    *,
+    project_id: int,
+    action: str,
+    target_type: str,
+    target_id: int,
+    patch_sha256: str,
+    base_sha: str,
+    approved_by: str,
+) -> dict[str, Any]:
+    """The lawful fields a request digest is made over. This module does not digest them.
+
+    One computation point stays the caller's - the rule this module already keeps for the
+    patch digest - so this returns the canonical fields and the caller passes the digest in.
+    """
+
+    return {
+        "project_id": int(project_id),
+        "action": action,
+        "target_type": target_type,
+        "target_id": int(target_id),
+        "patch_sha256": patch_sha256,
+        "base_sha": base_sha,
+        "approved_by": approved_by,
+    }
+
+
+def receipt_for(conn: sqlite3.Connection, nonce: str) -> dict[str, Any] | None:
+    row = conn.execute("SELECT * FROM apply_receipts WHERE nonce = ?", (nonce,)).fetchone()
+    return {key: row[key] for key in row.keys()} if row is not None else None
+
+
+def reserve(
+    conn: sqlite3.Connection,
+    *,
+    approval: dict[str, Any],
+    applied_by: str,
+    request_digest: str,
+    digest_alg: str,
+    now: str | None = None,
+) -> dict[str, Any]:
+    """Reserve this apply under the approval's nonce, or recognise the one already there.
+
+    Same nonce and same digest is the same request: the caller gets the existing receipt and
+    decides from its state. Same nonce and a different digest is a refusal - one nonce is one
+    request, and a second request wearing the first one's name is how a record stops meaning
+    anything.
+    """
+
+    nonce = str(approval.get("nonce") or "")
+    if not nonce:
+        raise ApprovalRefused(
+            SEPARATION_UNPROVABLE,
+            f"approval {approval.get('id')} carries no nonce: it was recorded before receipts"
+            " existed, so an apply under it cannot be told apart from a retry. Record the"
+            " decision again",
+        )
+    existing = receipt_for(conn, nonce)
+    if existing is not None:
+        if existing["request_digest"] != request_digest:
+            raise ApprovalRefused(
+                NONCE_REUSE,
+                f"nonce {nonce[:12]} was used for a different request (digest"
+                f" {existing['request_digest'][:12]} against {request_digest[:12]}): one"
+                " nonce is one request, and a second request is not this one",
+            )
+        return {"state": "existing", "receipt": existing}
+
+    stamp = now or utc_now()
+    conn.execute(
+        "INSERT INTO apply_receipts(nonce, project_id, action, target_type, target_id,"
+        " request_digest, digest_alg, approved_by, applied_by, base_sha, state, created_at,"
+        " updated_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        (
+            nonce,
+            int(approval["project_id"]),
+            str(approval["action"]),
+            str(approval["target_type"]),
+            int(approval["target_id"]),
+            request_digest,
+            digest_alg,
+            str(approval["approved_by"]),
+            applied_by.strip(),
+            str(approval["base_sha"]),
+            RESERVED,
+            stamp,
+            stamp,
+        ),
+    )
+    conn.commit()
+    return {"state": "reserved", "receipt": receipt_for(conn, nonce)}
+
+
+def settle(
+    conn: sqlite3.Connection,
+    nonce: str,
+    *,
+    state: str,
+    result: dict[str, Any] | None = None,
+    branch_name: str = "",
+    apply_commit_sha: str = "",
+    now: str | None = None,
+) -> dict[str, Any]:
+    """Write the outcome of a reserved apply. A settled receipt is never re-settled blindly."""
+
+    if state not in STATES or state == RESERVED:
+        raise ApprovalRefused("unknown_receipt_state", state)
+    stamp = now or utc_now()
+    conn.execute(
+        "UPDATE apply_receipts SET state=?, result_json=?, branch_name=?, apply_commit_sha=?,"
+        " updated_at=? WHERE nonce=?",
+        (
+            state,
+            json.dumps(result or {}, sort_keys=True),
+            branch_name,
+            apply_commit_sha,
+            stamp,
+            nonce,
+        ),
+    )
+    conn.commit()
+    receipt = receipt_for(conn, nonce)
+    if receipt is None:
+        raise ApprovalRefused(MISSING, f"no receipt for nonce {nonce[:12]}")
+    return receipt
+
+
+def reconcile(
+    conn: sqlite3.Connection, nonce: str, *, probe, now: str | None = None
+) -> dict[str, Any]:
+    """Settle a receipt that was reserved and never finished, by asking git what happened.
+
+    `probe` is the caller's read of the repository - it takes the receipt and returns
+    `(state, result)` - because this module never looks at the source, and a receipt that
+    claims an outcome it did not observe is the failure this exists to prevent.
+    """
+
+    receipt = receipt_for(conn, nonce)
+    if receipt is None:
+        raise ApprovalRefused(MISSING, f"no receipt for nonce {nonce[:12]}")
+    if receipt["state"] in (APPLIED, FAILED):
+        return receipt
+    state, result = probe(receipt)
+    if state not in (APPLIED, FAILED):
+        # The probe could not tell. Saying "interrupted" is the honest answer, and it keeps
+        # the receipt in the state that asks a human to look rather than guessing an outcome.
+        state = INTERRUPTED
+    return settle(
+        conn,
+        nonce,
+        state=state,
+        result=result,
+        branch_name=receipt.get("branch_name") or "",
+        apply_commit_sha=receipt.get("apply_commit_sha") or "",
+        now=now,
+    )

@@ -23,7 +23,7 @@ def test_rollback_happy_path(tmp_path: Path, monkeypatch) -> None:
     ctx = seed_ready_apply(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     base_sha = _head(ctx["src"])
-    applied = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    applied = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert applied["status"] == "applied"
 
     rb = rollback_proposal(name=ctx["name"], applied_id=applied["applied_id"], yes=True, db=ctx["db"])
@@ -42,7 +42,7 @@ def test_rollback_happy_path(tmp_path: Path, monkeypatch) -> None:
 def test_rollback_refuses_without_yes(tmp_path: Path, monkeypatch) -> None:
     ctx = seed_ready_apply(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
-    applied = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    applied = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     with pytest.raises(ApplyError) as e:
         rollback_proposal(name=ctx["name"], applied_id=applied["applied_id"], yes=False, db=ctx["db"])
     assert e.value.exit_code == 2
@@ -51,7 +51,7 @@ def test_rollback_refuses_without_yes(tmp_path: Path, monkeypatch) -> None:
 def test_rollback_refuses_dirty_tree(tmp_path: Path, monkeypatch) -> None:
     ctx = seed_ready_apply(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
-    applied = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    applied = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     make_writable_best_effort(ctx["src"])
     (ctx["src"] / "dirty.txt").write_text("x\n", encoding="utf-8")
     subprocess.run(["git", "add", "dirty.txt"], cwd=ctx["src"], check=True, capture_output=True)
@@ -63,7 +63,7 @@ def test_rollback_refuses_dirty_tree(tmp_path: Path, monkeypatch) -> None:
 def test_rollback_refuses_wrong_status(tmp_path: Path, monkeypatch) -> None:
     ctx = seed_ready_apply(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
-    applied = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    applied = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     # mark as failed manually
     conn = storage.open_db(ctx["db"])
     try:
@@ -79,7 +79,7 @@ def test_rollback_refuses_wrong_status(tmp_path: Path, monkeypatch) -> None:
 def test_rollback_refuses_head_mismatch(tmp_path: Path, monkeypatch) -> None:
     ctx = seed_ready_apply(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
-    applied = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    applied = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     # create another commit on top
     make_writable_best_effort(ctx["src"])
     (ctx["src"] / "extra.txt").write_text("extra\n", encoding="utf-8")
@@ -93,7 +93,7 @@ def test_rollback_refuses_head_mismatch(tmp_path: Path, monkeypatch) -> None:
 def test_rollback_refuses_wrong_branch(tmp_path: Path, monkeypatch) -> None:
     ctx = seed_ready_apply(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
-    applied = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    applied = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     # switch to base branch
     make_writable_best_effort(ctx["src"])
     subprocess.run(["git", "checkout", "master"], cwd=ctx["src"], check=True, capture_output=True)
@@ -106,7 +106,7 @@ def test_rollback_restores_base_sha(tmp_path: Path, monkeypatch) -> None:
     ctx = seed_ready_apply(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(ctx["home"]))
     base_sha = _head(ctx["src"])
-    applied = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    applied = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert _head(ctx["src"]) != base_sha
     rollback_proposal(name=ctx["name"], applied_id=applied["applied_id"], yes=True, db=ctx["db"])
     assert _head(ctx["src"]) == base_sha

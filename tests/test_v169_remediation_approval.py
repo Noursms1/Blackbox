@@ -46,12 +46,18 @@ def _record(conn, **overrides):
         digest_alg="sha256",
     )
     kwargs.update(overrides)
+    kwargs.setdefault("requested_by", "blackbox")
     return governance.record(conn, **kwargs)
 
 
 def _require(conn, **overrides):
     kwargs = dict(
-        project_id=1, target_type="proposal", target_id=7, patch_sha256=PATCH, base_sha=BASE
+        project_id=1,
+        target_type="proposal",
+        target_id=7,
+        patch_sha256=PATCH,
+        base_sha=BASE,
+        applied_by="test-applier",
     )
     kwargs.update(overrides)
     return governance.require(conn, **kwargs)
@@ -154,7 +160,7 @@ def test_an_apply_with_no_approval_row_refuses_and_changes_nothing(tmp_path: Pat
     head_before = _head(ctx["src"])
 
     with pytest.raises(ApplyError) as caught:
-        apply_proposal(
+        apply_proposal(actor="test-applier", 
             name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"]
         )
     message = str(caught.value)
@@ -179,13 +185,14 @@ def test_an_apply_whose_approval_covers_another_base_refuses(tmp_path: Path, mon
         ),
         base_sha="0" * 40,
         approved_by="Nour Omar",
+        requested_by="blackbox",
         digest_alg="hmac-sha256",
     )
     conn.close()
     head_before = _head(ctx["src"])
 
     with pytest.raises(ApplyError) as caught:
-        apply_proposal(
+        apply_proposal(actor="test-applier", 
             name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"]
         )
     assert governance.BASE_MISMATCH in str(caught.value)

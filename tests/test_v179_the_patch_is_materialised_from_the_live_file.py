@@ -175,7 +175,7 @@ def test_propose_verify_apply_on_a_real_secret(tmp_path: Path) -> None:
 
     approve(ctx, proposed["proposal_id"], proposed["sha256"])
 
-    applied = apply_proposal(
+    applied = apply_proposal(actor="test-applier", 
         name=ctx["name"], proposal_id=proposed["proposal_id"], yes=True, db=ctx["db"]
     )
     assert applied["status"] == "applied"
@@ -220,7 +220,7 @@ def test_no_artefact_this_build_writes_carries_the_secret(tmp_path: Path) -> Non
     proposed = propose_fix(name=ctx["name"], item_id=ctx["item_id"], db=ctx["db"])
     verify_patch(name=ctx["name"], proposal_id=proposed["proposal_id"], db=ctx["db"])
     approve(ctx, proposed["proposal_id"], proposed["sha256"])
-    apply_proposal(name=ctx["name"], proposal_id=proposed["proposal_id"], yes=True, db=ctx["db"])
+    apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=proposed["proposal_id"], yes=True, db=ctx["db"])
 
     holding = artefacts_holding(ctx, SECRET)
     assert holding == [], f"the value is in {holding}"
@@ -263,7 +263,7 @@ def test_a_changed_file_refuses_stale_source(tmp_path: Path) -> None:
     assert "nearby line" in str(refused.value)
 
     with pytest.raises(ApplyError) as refused_apply:
-        apply_proposal(
+        apply_proposal(actor="test-applier", 
             name=ctx["name"], proposal_id=proposed["proposal_id"], yes=True, db=ctx["db"]
         )
     assert "stale_source" in str(refused_apply.value)
@@ -349,7 +349,7 @@ def test_a_failed_apply_puts_the_tree_back(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.setattr(apply_mod, "_run_git", failing_run)
 
     with pytest.raises(ApplyError) as failed:
-        apply_proposal(
+        apply_proposal(actor="test-applier", 
             name=ctx["name"], proposal_id=proposed["proposal_id"], yes=True, db=ctx["db"]
         )
     assert "apply_failed_and_the_tree_was_not_restored" not in str(failed.value)
@@ -383,7 +383,7 @@ def test_the_approval_must_name_the_materialised_patch(tmp_path: Path) -> None:
     approve(ctx, proposed["proposal_id"], "0" * 64)
 
     with pytest.raises(ApplyError) as refused:
-        apply_proposal(
+        apply_proposal(actor="test-applier", 
             name=ctx["name"], proposal_id=proposed["proposal_id"], yes=True, db=ctx["db"]
         )
     assert "approval_patch_mismatch" in str(refused.value)
@@ -434,7 +434,7 @@ def test_a_rotated_key_refuses_the_intent_by_name(tmp_path: Path) -> None:
     assert "stale_source" not in str(refused.value)
 
     with pytest.raises(ApplyError) as refused_apply:
-        apply_proposal(
+        apply_proposal(actor="test-applier", 
             name=ctx["name"], proposal_id=proposed["proposal_id"], yes=True, db=ctx["db"]
         )
     assert "digest_key_rotated" in str(refused_apply.value)

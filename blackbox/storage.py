@@ -467,6 +467,42 @@ MIGRATIONS: list[tuple[int, str]] = [
         ALTER TABLE proposals ADD COLUMN source_sha256 TEXT NOT NULL DEFAULT '';
         """,
     ),
+    (
+        14,
+        """
+        -- Separation of duties, and the receipt an apply leaves behind.
+        -- A decision is only a decision when three identities are distinct: the thing that
+        -- proposed, the person who approved, and the thing that applied. requested_by is
+        -- free text that could be empty, and nothing compared it with approved_by, so an
+        -- approval could name the proposer as its own approver. separation_version marks the
+        -- rows written after this rule existed: a row with 0 was written before it, cannot
+        -- prove the separation, and is refused by name rather than read as if it could.
+        -- nonce is generated when the approval is recorded - from the act, not from the
+        -- caller - and every apply reserves a receipt under it, so a retry with the same
+        -- nonce and the same request is the same apply rather than a second one.
+        ALTER TABLE approvals ADD COLUMN separation_version INTEGER NOT NULL DEFAULT 0;
+        ALTER TABLE approvals ADD COLUMN nonce TEXT NOT NULL DEFAULT '';
+        CREATE TABLE IF NOT EXISTS apply_receipts (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            nonce TEXT NOT NULL UNIQUE,
+            project_id INTEGER NOT NULL,
+            action TEXT NOT NULL,
+            target_type TEXT NOT NULL,
+            target_id INTEGER NOT NULL,
+            request_digest TEXT NOT NULL,
+            digest_alg TEXT NOT NULL,
+            approved_by TEXT NOT NULL,
+            applied_by TEXT NOT NULL,
+            base_sha TEXT NOT NULL,
+            state TEXT NOT NULL,
+            result_json TEXT NOT NULL DEFAULT '',
+            branch_name TEXT NOT NULL DEFAULT '',
+            apply_commit_sha TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        );
+        """,
+    ),
 ]
 
 

@@ -192,7 +192,7 @@ def test_a_proposal_from_an_older_renderer_is_not_applicable(tmp_path: Path, mon
         conn.close()
 
     with pytest.raises(ApplyError) as refused:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
 
     assert "proposal_predates_the_renderer" in str(refused.value)
 
@@ -224,7 +224,7 @@ def test_selection_is_by_identity_not_recency(tmp_path: Path, monkeypatch) -> No
     finally:
         conn.close()
 
-    applied = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    applied = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert applied["status"] == "applied", applied
 
 
@@ -251,6 +251,6 @@ def test_two_answers_for_one_patch_is_a_conflict(tmp_path: Path, monkeypatch) ->
         conn.close()
 
     with pytest.raises(ApplyError) as refused:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
 
     assert "verification_conflict" in str(refused.value)

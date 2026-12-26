@@ -51,7 +51,7 @@ def test_a_newer_decision_about_another_patch_does_not_decide_this_one(
     # Newer, and about a patch that is not this one.
     _record(ctx, patch_sha="f" * 64, decision="rejected")
 
-    applied = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    applied = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert applied["status"] == "applied", applied
 
 
@@ -65,7 +65,7 @@ def test_a_later_decision_on_the_same_patch_supersedes_the_earlier_one(
     _record(ctx, patch_sha=patch_sha, decision="rejected")
 
     with pytest.raises(ApplyError) as refused:
-        apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+        apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
 
     assert "approval_rejected" in str(refused.value)
 
@@ -120,6 +120,7 @@ def test_the_refusal_names_the_oldest_decision_and_the_message_does_not_move(
                     check=True,
                 ).stdout.strip(),
                 action="apply",
+                applied_by="test-applier",
             )
         except governance.ApprovalRefused as refused:
             return str(refused)
@@ -164,5 +165,5 @@ def test_a_newer_verification_of_another_patch_does_not_hide_the_matching_one(
     finally:
         conn.close()
 
-    applied = apply_proposal(name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
+    applied = apply_proposal(actor="test-applier", name=ctx["name"], proposal_id=ctx["proposal_id"], yes=True, db=ctx["db"])
     assert applied["status"] == "applied", applied

@@ -63,7 +63,7 @@ def test_t2_migration_v3_idempotent(tmp_path: Path) -> None:
         # kind and the source identity the patch is materialised from); the assertion
         # names the highest version the tree has, so a new migration has to change it on
         # purpose.
-        assert version == 13
+        assert version == 14
     finally:
         conn2.close()
 

@@ -511,6 +511,7 @@ def _run_repo(argv: list[str]) -> int:
     apply_p.add_argument("--item", type=int, default=None, help="Ledger item ID (defaults to proposal item).")
     apply_p.add_argument("--yes", action="store_true", help="Non-interactive confirmation (required if not a TTY).")
     apply_p.add_argument("--verify-timeout", type=int, default=600, help="Sandbox re-verify timeout in seconds (default: 600).")
+    apply_p.add_argument("--applied-by", required=True, help="The identity applying this change. Required, and it may not be the proposer: the separation of duties is checked against it.")
     _add_db_arg(apply_p)
 
     rollback_p = sub.add_parser("rollback", help="Rollback an applied proposal on its apply branch.")
@@ -674,6 +675,7 @@ def _run_repo(argv: list[str]) -> int:
         if cmd == "apply":
             try:
                 res = apply_proposal(
+                    actor=args.applied_by,
                     name=args.name,
                     proposal_id=args.proposal,
                     item_id=args.item,
