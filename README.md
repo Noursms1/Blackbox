@@ -400,6 +400,11 @@ line above names the layer; these name the steps that put it there.
   Leaves open: the refusal direction was already covered; this closes the pair B-9/4
   named, and the static scan is unchanged.
 
+- 2026-12-26 - pipeline. `5c5dd1e`. the four quoted cells the parser ruling covers are measured rather than expected: JavaScript, Java, Go and PHP at the pinned grammar versions each parse a rendered placeholder with no error node, keep the value a string literal, change no byte outside the span, and carry no secret; and each grammar is asserted to be the version pyproject pins
+  Leaves open: this proves parsing in this environment, not containment inside the
+  attempt image, and the cells stay refused in render.py until each is flipped with the
+  proof behind it.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
