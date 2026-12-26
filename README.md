@@ -79,7 +79,10 @@ finished.
   the verdict replays. Leaves open: no corpus has been run, so the register row in
   `docs/EVIDENCE-CASES.md` carries no agreement number and stays partial; `archive`
   and `proven_continuity` are exercised only by the `synthetic` fixture F7, and no
-  real archived record has been used.
+  real archived record has been used. `b891b7d` adds the continuity rule: a recorded
+  period is judged on the gap that contains the claim, a record whose own checks do
+  not reach its declared period is refused as an overclaim, and a record that simply
+  does not reach the moment stays a neutral item with the gap named.
 - 2026-12-25 - Licence. `e6b2e26`. The repository declares `LicenseRef-Proprietary`
   in `pyproject.toml` and now carries the notice at the root that the declaration
   points at, exactly as the owner approved it: evaluation-only permitted use,

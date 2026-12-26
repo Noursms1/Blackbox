@@ -1,6 +1,6 @@
 # Evidence cases: what the capability adjudicates, and what it refuses
 
-Status: landed at `5bd9366`, engine 0.8.6. The specification was written first as
+Status: landed at `b891b7d`, engine 0.8.6. The specification was written first as
 `tests/test_v184_evidence_cases.py`, red on `710f543`; this document describes what
 the implementation behind it proves.
 
@@ -21,7 +21,7 @@ of the case document and the rule set, so the same inputs replay to the same ans
 | Provenance requirement | every verdict carries `rule_id`, the four split evidence fields, `temporal_scope` per predicate and the assumption it makes; every item carries `instrument`, `observed_at`, `collected_by`, `target`, `raw` and `raw_sha256` |
 | Security surface | reads two JSON files; no network, no execution, no writes. A bounded parser for untrusted JSON, and claim text rendered escaped |
 | Kill condition | withdraw the row if agreement on the reference corpus falls below the owner's threshold, if any verdict is reachable without naming evidence and rule, or if the rule set cannot be kept inside a named maintenance budget |
-| Test | `tests/test_v184_evidence_cases.py` (39), `tests/test_v185_verdict_projection.py` (6) |
+| Test | `tests/test_v184_evidence_cases.py` (44), `tests/test_v185_verdict_projection.py` (6) |
 | Cost | the case document, the adjudicator and three families are mechanical; every further family is a product promise and needs its own review |
 
 ## What each family can and cannot adjudicate
@@ -47,13 +47,26 @@ of the case document and the rule set, so the same inputs replay to the same ans
 | `direct_observation` | the moment it was read, and a claim within one day of it | it declares a wider interval |
 | `content_date` | the content's own date, never a service predicate | it claims coverage past its content date |
 | `archive` | the capture moment and one day around it | it declares a span wider than that: a span is continuity, not an archive |
-| `proven_continuity` | a period a record actually covers, named in `raw` | it has no interval or no recorded proof |
+| `proven_continuity` | the claim's moment, when the check before it and the check after it are at most one day apart and agree | the declared period runs past its own last check (`coverage_exceeds_basis`) |
 | `inferred_continuity` | nothing: reserved | always, as `inferred_continuity_not_admitted` |
+
+A monitoring record is judged on the gap that contains the claim, not on its widest
+gap: a record from the 10th to the 20th with a three-day hole at its start still
+covers a claim dated the 15th, because the checks either side of the 15th are what
+speak to it. Two failures are kept apart. A genuine record whose gap around the claim
+is wider than a day is honest insufficiency: the item stays neutral with the reason
+`monitoring_gap_exceeds_bound` and the number it rested on, and the claim is
+`cannot_determine`. A record that declares a period its own checks do not reach is the
+collector overclaiming: that is refused as `coverage_exceeds_basis`, so a declared
+coverage is checked against the checks inside the record rather than trusted.
 
 Two captures that bracket a date are two moments, not a period. They do not prove the
 state held between them, and they do not prove it was not removed and restored. So a
 bracketed claim is `cannot_determine`, both captures sit in `evidence_considered` as
-neutral facts, and the missing measurement is the period evidence. The word for a
+neutral facts, and the missing measurement is the period evidence. F7 holds the three
+apart by date - an archive in October, a bracketing pair in September, a monitoring
+record in November - so each basis is judged alone and neither reaches another's
+claim. The word for a
 bracketing inference, `inferred_continuity`, is reserved and refused until the owner
 makes it policy.
 
@@ -65,6 +78,10 @@ the content is dated 2019, not that it was served then. The bound is a declared 
 tolerance of one day. Two fields from one creation event are one witness, and two
 reads of one response are one witness, and every witness carries the question it
 answers.
+
+When a continuity record decides a claim, the verdict prints the two checks either
+side of the claim, the gap between them and the bound it was measured against, and it
+speaks as of the claim's date rather than the record's start.
 
 When a claim falls inside the bound but not at the observation time, the verdict
 states the state at the observation time and says so in words. A claim outside every

@@ -70,8 +70,8 @@ sit there now.
   classification by marker and by .gitattributes, which are named as gaps in the row,
   and it is not landed in the repository yet.
 - **Row, evidence-case adjudication.** Status PARTIAL. Evidence: `docs/EVIDENCE-CASES.md`
-  and `tests/test_v184_evidence_cases.py` (39) with `tests/test_v185_verdict_projection.py`
-  (6), green at `5bd9366`. It proves the contract on eight fixtures and refuses every
+  and `tests/test_v184_evidence_cases.py` (44) with `tests/test_v185_verdict_projection.py`
+  (6), green at `b891b7d`. It proves the contract on eight fixtures and refuses every
   family it has no rule for. It leaves open the corpus: no reference adjudication has
   been run, so the row has no numerator and no denominator and no number may be
   published from it.
