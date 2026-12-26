@@ -842,6 +842,8 @@ def analyse_project(
             "source_kind": input_manifest.source_kind,
             "head": input_manifest.head,
             "subject_hash": input_manifest.subject_hash,
+            "mode_source": input_manifest.mode_source,
+            "mode_source": input_manifest.mode_source,
             "snapshot_state_hash": input_manifest.snapshot_state_hash,
             "scope_hash": input_manifest.scope_hash,
             "analyser_digest": input_manifest.analyser_digest,

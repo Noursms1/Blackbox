@@ -15,7 +15,7 @@ import os
 import subprocess
 from pathlib import Path
 
-from blackbox.input_manifest import build_manifest
+from blackbox.input_manifest import HASH_ALGORITHM, SCHEMA_VERSION, _digest, build_manifest
 
 
 def _git(root: Path, *args: str) -> str:
@@ -26,6 +26,14 @@ def _git(root: Path, *args: str) -> str:
         text=True,
         check=True,
     ).stdout
+
+
+def _fields(manifest) -> list[str]:
+    fields: list[str] = []
+    for entry in sorted(manifest.entries, key=lambda e: e.path.encode("utf-8", "surrogateescape")):
+        identity = entry.content_sha or entry.target or entry.gitlink_sha or "absent"
+        fields += [entry.kind, entry.path, identity, "x" if entry.executable else "-"]
+    return fields
 
 
 def _repo(tmp_path: Path) -> Path:
@@ -87,3 +95,84 @@ def test_a_mode_recorded_in_a_commit_changes_the_hash(tmp_path: Path) -> None:
     manifest = build_manifest(str(root))
     executable = {entry.path for entry in manifest.entries if entry.executable}
     assert executable == {"app.py"}, executable
+
+
+def test_mode_source_says_which_rule_produced_the_hash(tmp_path: Path) -> None:
+    """Beside the hash and outside its preimage, so a reader can tell the two cases apart."""
+
+    plain = tmp_path / "plain"
+    plain.mkdir()
+    (plain / "app.py").write_text("print('hello')\n", encoding="utf-8")
+    assert build_manifest(str(plain)).mode_source == "none"
+
+    root = _repo(tmp_path)
+    assert build_manifest(str(root)).mode_source == "git-tree"
+
+
+def test_a_directory_of_tracked_and_untracked_files_says_mixed(tmp_path: Path) -> None:
+    """Half the modes come from the commit and half from nowhere; the hash alone cannot say so."""
+
+    root = _repo(tmp_path)
+    (root / "scratch.py").write_text("print('new')\n", encoding="utf-8")
+
+    manifest = build_manifest(str(root))
+
+    assert manifest.mode_source == "mixed"
+    committed = {entry.path for entry in manifest.entries if entry.path in {"app.py", "README.md"}}
+    assert committed == {"app.py", "README.md"}, "both tracked files are still in the subject"
+
+
+def test_the_two_builders_read_one_subject_the_same_way(tmp_path: Path) -> None:
+    """One subject, read through the working-tree path and through the directory path.
+
+    The two builders do **not** produce the same hash, and that is a fact about the subject's
+    definition rather than a defect in either: `subject_fields` opens with `source_kind`, so a
+    checkout and a directory are different subjects even when their files are identical. What
+    is proved here is the part that must agree - every file's kind, path, content digest and
+    committed mode - and that the two hashes differ by nothing else, which is shown by
+    rebuilding each one from the other's material under its own source kind.
+    """
+
+    subject = tmp_path / "subject"
+    subject.mkdir()
+    (subject / "app.py").write_text("print('hello')\n", encoding="utf-8")
+    (subject / "docs.md").write_text("# docs\n", encoding="utf-8")
+    _git(subject, "init", "-q")
+    _git(subject, "add", "-A")
+    _git(subject, "commit", "-q", "-m", "the subject")
+    through_the_tree = build_manifest(str(subject))
+
+    enclosing = tmp_path / "enclosing"
+    (enclosing / "subject").mkdir(parents=True)
+    (enclosing / "subject" / "app.py").write_text("print('hello')\n", encoding="utf-8")
+    (enclosing / "subject" / "docs.md").write_text("# docs\n", encoding="utf-8")
+    _git(enclosing, "init", "-q")
+    _git(enclosing, "add", "-A")
+    _git(enclosing, "commit", "-q", "-m", "the subject under a prefix")
+    through_the_directory = build_manifest(str(enclosing / "subject"))
+
+    assert through_the_tree.mode_source == "git-tree"
+    assert through_the_directory.mode_source == "git-tree"
+
+    def material(manifest):
+        return [
+            (entry.kind, entry.path, entry.content_sha, entry.executable)
+            for entry in sorted(manifest.entries, key=lambda e: e.path)
+            if entry.kind == "file"
+        ]
+
+    assert material(through_the_tree) == material(through_the_directory), (
+        "the two builders read different material for one subject"
+    )
+    assert through_the_tree.source_kind != through_the_directory.source_kind, (
+        "if the source kinds were equal the hashes would have to be equal"
+    )
+    prefix = [SCHEMA_VERSION, HASH_ALGORITHM]
+    for manifest in (through_the_tree, through_the_directory):
+        assert (
+            _digest(prefix + [manifest.source_kind] + _fields(manifest)) == manifest.subject_hash
+        ), "the hash is not the digest of the fields this test reads"
+    assert (
+        _digest(prefix + ["directory"] + _fields(through_the_tree))
+        == _digest(prefix + ["directory"] + _fields(through_the_directory))
+    ), "the same source kind over the same material must give one hash"

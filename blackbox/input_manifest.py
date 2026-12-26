@@ -119,6 +119,12 @@ class Manifest:
     source_kind: str
     head: str
     subject_hash: str
+    #: Where each file's mode came from when the subject hash was made: ``git-tree`` when every
+    #: file's mode was resolved from a commit, ``none`` when none was, ``mixed`` when only some
+    #: were. It sits beside the hash and outside its preimage, because it describes how the hash
+    #: was made rather than what it covers - without it a reader cannot tell a hash that included
+    #: committed modes from one that had none to include.
+    mode_source: str
     snapshot_state_hash: str
     scope_hash: str
     analyser_digest: str
@@ -760,6 +766,14 @@ def build_manifest(path, *, scope: dict | None = None, engine: dict | None = Non
         source_kind=source_kind,
         head=head_sha or "unborn",
         subject_hash=_digest(subject_fields),
+        mode_source=_mode_source(
+            entries,
+            {
+                entry.path: "100755" if entry.executable else "100644"
+                for entry in entries
+                if getattr(entry, "tracked", False)
+            },
+        ),
         snapshot_state_hash=_digest(state_fields),
         scope_hash=_digest([SCHEMA_VERSION, json.dumps(scope_cfg, sort_keys=True, ensure_ascii=False)]),
         analyser_digest=_digest([SCHEMA_VERSION, json.dumps(engine_cfg, sort_keys=True, ensure_ascii=False)]),
@@ -801,12 +815,20 @@ def _committed_modes(root: str) -> dict[str, str]:
     changes a mode is a different subject and must hash differently. A path with no entry in
     that tree - untracked, or no enclosing tree at all - records no mode, and the executable
     bit contributes nothing rather than whatever the filesystem happens to say.
+
+    What that means for the hash, stated so nobody infers more from it than it says: being
+    stable under a chmod is a property of a subject whose modes are *not* in a commit. Make the
+    same files tracked, or record a mode for them, and the recorded mode enters the definition
+    and the hash may change - the subject changed, so the hash should. ``Manifest.mode_source``
+    is what tells the two situations apart: ``none`` when no mode was resolved from a commit,
+    ``git-tree`` when every one was, ``mixed`` when only some were.
     """
 
-    enclosing = _enclosing_working_tree(root)
-    if not enclosing:
+    top = _git_text(root, "rev-parse", "--show-toplevel", check=False).strip()
+    if not top:
         return {}
-    prefix = os.path.relpath(os.path.realpath(root), os.path.realpath(enclosing))
+    enclosing = os.path.realpath(top)
+    prefix = os.path.relpath(os.path.realpath(root), enclosing)
     prefix = "" if prefix == "." else prefix.replace(os.sep, "/")
     modes: dict[str, str] = {}
     for path, mode in _read_head_tree(enclosing).items():
@@ -815,6 +837,26 @@ def _committed_modes(root: str) -> dict[str, str]:
         elif path.startswith(prefix + "/"):
             modes[path[len(prefix) + 1:]] = mode
     return modes
+
+
+def _mode_source(entries, committed: dict[str, str]) -> str:
+    """Whether the subject hash's modes came from a commit, from nothing, or from both.
+
+    ``git-tree`` - every file's mode was resolved from a commit. ``none`` - none was, so the
+    executable bit contributed nothing and the hash is a function of bytes and paths alone.
+    ``mixed`` - some were and some were not, which is a directory holding both tracked and
+    untracked files, and a reader who is told only the hash cannot see the difference.
+    """
+
+    files = [entry for entry in entries if entry.kind == "file"]
+    if not files:
+        return "none"
+    resolved = sum(1 for entry in files if entry.path in committed)
+    if resolved == 0:
+        return "none"
+    if resolved == len(files):
+        return "git-tree"
+    return "mixed"
 
 
 def _build_directory_manifest(root: str, scope_cfg: dict, engine_cfg: dict) -> Manifest:
@@ -1004,6 +1046,7 @@ def _build_directory_manifest(root: str, scope_cfg: dict, engine_cfg: dict) -> M
         source_kind="directory",
         head="no_git",
         subject_hash=_digest(subject_fields),
+        mode_source=_mode_source(entries, committed_modes),
         snapshot_state_hash=_digest(state_fields),
         scope_hash=_digest([SCHEMA_VERSION, json.dumps(scope_cfg, sort_keys=True, ensure_ascii=False)]),
         analyser_digest=_digest([SCHEMA_VERSION, json.dumps(engine_cfg, sort_keys=True, ensure_ascii=False)]),

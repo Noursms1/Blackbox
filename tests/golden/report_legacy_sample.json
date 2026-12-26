@@ -364,6 +364,7 @@
    "analyser_digest": "sha256:3dfa2b6ac15498552e2eb4def8669f32f314a4eec09fb930b83550b5b7d4c3e6",
    "boundary": "manifest",
    "head": "no_git",
+   "mode_source": "git-tree",
    "note": "",
    "scope_hash": "sha256:a4157e165bbc005a98b21d7c71e65b92057ddc50151bebe6d22e668ad4408726",
    "snapshot_state_hash": "sha256:4209eb078e645c2facc2dd5f920a6d91491dd517a00bd34880ec3f02f030dd89",
