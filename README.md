@@ -445,6 +445,11 @@ line above names the layer; these name the steps that put it there.
   Leaves open: the generated inventory is the Arsenal tree's to maintain; this copy is
   not updated and will drift.
 
+- 2026-12-26 - pipeline. `0051dfa`. the proposer is recorded where the proposal is made and read where the apply is, so the separation of duties is between two acts in two processes rather than between two strings one of them supplied: migration 15 adds proposal_proposers bound to the project, the proposal, the patch digest and the base, repo propose requires --requested-by and refuses an empty or placeholder identity before it writes anything, governance.require() takes no proposer parameter and reads the record, an approval that contradicts the record is refused when recorded and when read, and the receipt carries the patch digest and the branch from the moment it is reserved so a process that died after its commit is settled from that commit rather than claimed. tests/test_v184 (12) runs propose, verify, approve and apply as separate processes; tests/test_v183 (+2) covers the probe's three answers and an apply settled from its own commit
+  Leaves open: the crash-point tests, which are the only thing that proves the recording
+  order rather than the settling, and a command for the approval act, which today is a
+  script or a hand-written row.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
