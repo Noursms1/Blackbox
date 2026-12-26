@@ -432,6 +432,10 @@ line above names the layer; these name the steps that put it there.
   change; YAML is held back by the ruling's own condition and no tag-executing parser is
   used.
 
+- 2026-12-26 - doc. `f47c88e`. docs/PUSH-ROUTE.md now records the revocation as fact: both old credentials dead and proven by two 401s against a 200 in the same run, both vault entries and their materialised files and shims deleted, the live entry named with its path and its fail-closed shim, and push scope proven by a push rather than a read
+  Leaves open: the Arsenal credential is alive and untouched, and whether that line's
+  pushes use it is its own agent's to confirm.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
