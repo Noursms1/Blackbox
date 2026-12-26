@@ -68,13 +68,33 @@
                                       "proven_continuity", "none_covering"]},
           "temporal_scope": {
             "type": "object",
-            "required": ["claim_date", "bound_hours", "bound_reason", "within_bound", "predicates"],
+            "required": ["claim_date", "bound_hours", "bound_reason",
+                         "direct_observation_within_bound", "continuity", "predicates"],
             "additionalProperties": false,
             "properties": {
               "claim_date": {"type": "string"},
               "bound_hours": {"type": "integer", "minimum": 1},
               "bound_reason": {"type": "string", "minLength": 1},
-              "within_bound": {"type": "boolean"},
+              "direct_observation_within_bound": {"type": "boolean"},
+              "continuity": {
+                "type": "array",
+                "description": "For each covering proven_continuity item: the check before the claim, the check after it, the gap between them and the bound it was measured against. The gap that contains the claim, not the widest gap in the record.",
+                "items": {
+                  "type": "object",
+                  "required": ["evidence_id", "predicate", "bound_hours", "check_before",
+                               "check_after", "gap_hours", "result"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "evidence_id": {"type": "string"},
+                    "predicate": {"type": "string"},
+                    "bound_hours": {"type": "integer", "minimum": 1},
+                    "check_before": {"type": "string"},
+                    "check_after": {"type": "string"},
+                    "gap_hours": {"type": "number", "minimum": 0},
+                    "result": {"type": ["string", "integer", "null"]}
+                  }
+                }
+              },
               "predicates": {
                 "type": "array",
                 "items": {
@@ -123,7 +143,11 @@
               "properties": {
                 "evidence_id": {"type": "string"},
                 "role": {"const": "neutral"},
-                "reason": {"type": "string"}
+                "reason": {"type": "string"},
+                "gap_hours": {"type": "number", "minimum": 0},
+                "bound_hours": {"type": "integer", "minimum": 1},
+                "check_before": {"type": "string"},
+                "check_after": {"type": "string"}
               }
             }
           },

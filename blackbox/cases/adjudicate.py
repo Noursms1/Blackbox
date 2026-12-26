@@ -22,7 +22,7 @@ from typing import Any, Mapping
 
 from blackbox.cases import rules
 from blackbox.cases.model import CaseDocument
-from blackbox.cases.time import basis_of, covers, covers_directly, parse
+from blackbox.cases.time import basis_of, continuity_gap, covers, covers_directly, gap_reason, parse
 from blackbox.trace import (
     INSUFFICIENT_COVERAGE,
     NOT_OBSERVED,
@@ -36,6 +36,9 @@ KNOWN_KINDS = ("dns_record", "http_get", "http_headers", "api_get", "file_fact")
 
 CONTENT_ONLY = "content_date_covers_content_not_service"
 OUTSIDE = "observed_outside_claim_date"
+# Honest insufficiency, not an overclaim: the record is genuine and its checks are
+# real, they just do not reach this moment. The item stays neutral.
+GAP = "monitoring_gap_exceeds_bound"
 SCOPE = "scope_does_not_cover_subject"
 NOT_DECISIVE = "not_decisive_for_this_predicate"
 
@@ -50,6 +53,14 @@ def _provenance_problem(item: Mapping[str, Any]) -> str | None:
 def _basis_reason(item: Mapping[str, Any], problem: str) -> str:
     if problem == "unknown_temporal_basis":
         return f"temporal_basis {item.get('temporal_basis')!r} is not one of {', '.join(rules.BASES)}"
+    if item.get("temporal_basis") == rules.PROVEN_CONTINUITY and problem == "coverage_exceeds_basis":
+        checks = [str(row.get("at")) for row in item.get("checks") or [] if isinstance(row, Mapping)]
+        run = f"{checks[0]} to {checks[-1]}" if checks else "no recorded checks"
+        return (
+            f"the record declares {item.get('covers_from')} to {item.get('covers_until')}, "
+            f"but its own checks run {run}: the collector is claiming a period the "
+            f"record does not support"
+        )
     return (
         f"the item declares coverage to {item.get('covers_until')}, which its basis "
         f"{item.get('temporal_basis')!r} cannot carry"
@@ -102,6 +113,16 @@ def _admit(evidence: list[Mapping[str, Any]]) -> tuple[list[dict], list[dict], l
     return admitted, refusals, refused
 
 
+def _coverage_reason(item: Mapping[str, Any], claim) -> str:
+    """Why a real item does not cover the claim's date."""
+
+    if item.get("temporal_basis") == rules.PROVEN_CONTINUITY:
+        reason = gap_reason(item, claim)
+        if reason:
+            return reason
+    return OUTSIDE
+
+
 def _neutral(item: Mapping[str, Any], default: str) -> str:
     if item.get("temporal_basis") == rules.CONTENT_DATE:
         return CONTENT_ONLY
@@ -117,7 +138,7 @@ def _settle(for_ids: list[str], against: list[str], neutral: list[tuple[str, str
         return OBSERVED_NOT_EXECUTED
     if for_ids:
         return OBSERVED_EXECUTION
-    if any(reason in (OUTSIDE, CONTENT_ONLY) for _, reason in neutral):
+    if any(reason in (OUTSIDE, CONTENT_ONLY, GAP) for _, reason in neutral):
         return INSUFFICIENT_COVERAGE
     return NOT_OBSERVED
 
@@ -149,7 +170,7 @@ def _cname_points_at(case, claim_at, pred, items) -> dict:
             neutral.append((item["id"], CONTENT_ONLY))
             continue
         if not covers(item, claim_at):
-            neutral.append((item["id"], OUTSIDE))
+            neutral.append((item["id"], _coverage_reason(item, claim_at)))
             continue
         covering.append(item["id"])
         if str(observed.get("CNAME")) == target:
@@ -173,7 +194,7 @@ def _target_serves_no_content(case, claim_at, pred, items) -> dict:
             neutral.append((item["id"], CONTENT_ONLY))
             continue
         if not covers(item, claim_at):
-            neutral.append((item["id"], OUTSIDE))
+            neutral.append((item["id"], _coverage_reason(item, claim_at)))
             continue
         covering.append(item["id"])
         status = _status(item)
@@ -211,7 +232,7 @@ def _namespace_claimable(case, claim_at, pred, items) -> dict:
             neutral.append((item["id"], CONTENT_ONLY))
             continue
         if not covers(item, claim_at):
-            neutral.append((item["id"], OUTSIDE))
+            neutral.append((item["id"], _coverage_reason(item, claim_at)))
             continue
         covering.append(item["id"])
         if status == 200:
@@ -281,7 +302,7 @@ def _witnesses(items, question_by_id: dict[str, str]) -> list[dict]:
     return out
 
 
-REASON_PRIORITY = (OUTSIDE, SCOPE, CONTENT_ONLY, NOT_DECISIVE)
+REASON_PRIORITY = (GAP, OUTSIDE, SCOPE, CONTENT_ONLY, NOT_DECISIVE)
 
 
 def _best_reason(reasons: set[str]) -> str:
@@ -291,13 +312,33 @@ def _best_reason(reasons: set[str]) -> str:
     return sorted(reasons)[0]
 
 
-def _scope(rows, claim_at: str) -> dict:
+def _scope(rows, claim_at: str, admitted=()) -> dict:
     out = []
     within = False
+    continuity: list[dict] = []
+    by_id = {str(item["id"]): item for item in admitted}
     for row in rows:
         stamps = [str(value) for value in row.get("stamps") or []]
         if row.get("direct_cover"):
             within = True
+        for identifier in row.get("covering") or []:
+            item = by_id.get(str(identifier)) or {}
+            if item.get("temporal_basis") != rules.PROVEN_CONTINUITY:
+                continue
+            gap = continuity_gap(item, parse(claim_at))
+            if gap is None:
+                continue
+            continuity.append(
+                {
+                    "evidence_id": str(identifier),
+                    "predicate": row["predicate"],
+                    "bound_hours": rules.BOUND_HOURS,
+                    "check_before": gap["check_before"],
+                    "check_after": gap["check_after"],
+                    "gap_hours": gap["gap_hours"],
+                    "result": gap["result_before"],
+                }
+            )
         out.append(
             {
                 "predicate": row["predicate"],
@@ -311,6 +352,7 @@ def _scope(rows, claim_at: str) -> dict:
         "bound_hours": rules.BOUND_HOURS,
         "bound_reason": rules.BOUND_REASON,
         "direct_observation_within_bound": within,
+        "continuity": continuity,
         "predicates": out,
     }
 
@@ -425,7 +467,14 @@ def _claim_row(case, claim_id, claim_at, date_assumed, rows, admitted, refused) 
     against = [value for row in rows for value in row["against"]]
     decisive = for_ids + against
     decisive_items = [item for item in admitted if item["id"] in decisive]
-    as_of = max((str(item["observed_at"]) for item in decisive_items), default=claim_at)
+    if decisive_items and all(
+        item.get("temporal_basis") == rules.PROVEN_CONTINUITY for item in decisive_items
+    ):
+        # A monitoring record's start is not the moment the verdict speaks to. The
+        # claim's date is, because the gap that was measured is the one around it.
+        as_of = claim_at
+    else:
+        as_of = max((str(item["observed_at"]) for item in decisive_items), default=claim_at)
     basis = _claim_basis(verdict, state, rows, admitted)
 
     considered = [str(item["id"]) for item in admitted] + list(refused)
@@ -446,6 +495,16 @@ def _claim_row(case, claim_id, claim_at, date_assumed, rows, admitted, refused) 
         {"evidence_id": identifier, "role": "neutral", "reason": _best_reason(collected[identifier])}
         for identifier in order
     ]
+    admitted_by_id = {str(item["id"]): item for item in admitted}
+    for note in notes:
+        if note["reason"] != GAP:
+            continue
+        gap = continuity_gap(admitted_by_id.get(note["evidence_id"]) or {}, parse(claim_at))
+        if gap:
+            note["gap_hours"] = gap["gap_hours"]
+            note["bound_hours"] = rules.BOUND_HOURS
+            note["check_before"] = gap["check_before"]
+            note["check_after"] = gap["check_after"]
 
     missing = []
     if verdict == CANNOT_DETERMINE:
@@ -480,7 +539,7 @@ def _claim_row(case, claim_id, claim_at, date_assumed, rows, admitted, refused) 
         for identifier, _reason in row["neutral"]:
             question_by_id.setdefault(identifier, row["predicate"])
 
-    scope = _scope(rows, claim_at)
+    scope = _scope(rows, claim_at, admitted)
     assumptions = []
     if scope["direct_observation_within_bound"] and as_of != claim_at:
         assumptions.append(
@@ -536,7 +595,7 @@ def _composite(case, claim, parts, admitted, refused, claim_at, date_assumed) ->
 
     for_ids, against, considered, notes = [], [], [], []
     witnesses: dict[tuple[str, str], dict] = {}
-    assumptions, missing, scope_rows = [], [], []
+    assumptions, missing, scope_rows, continuity = [], [], [], []
     within = False
     as_of = claim_at
     for part in parts:
@@ -559,6 +618,9 @@ def _composite(case, claim, parts, admitted, refused, claim_at, date_assumed) ->
                 assumptions.append(line)
         missing.extend(part["missing_measurements"])
         scope_rows.extend(part["temporal_scope"]["predicates"])
+        for gap in part["temporal_scope"].get("continuity") or []:
+            if gap not in continuity:
+                continuity.append(gap)
         within = within or part["temporal_scope"]["direct_observation_within_bound"]
         as_of = max(as_of, part["as_of"])
 
@@ -577,6 +639,7 @@ def _composite(case, claim, parts, admitted, refused, claim_at, date_assumed) ->
             "bound_hours": rules.BOUND_HOURS,
             "bound_reason": "the weakest bound of the claims it is built from",
             "direct_observation_within_bound": within,
+            "continuity": continuity,
             "predicates": scope_rows,
         },
         "evidence_state": state,

@@ -29,7 +29,7 @@
       "id": "C2",
       "text": "mta-sts.hackerone.com has a dangling CNAME pointing at a GitHub Pages site that no longer exists",
       "family": "dns_target_state",
-      "claimed_as_of": "2026-10-26T00:00:00Z",
+      "claimed_as_of": "2026-09-25T00:00:00Z",
       "asserts": {
         "all_of": [
           {
@@ -47,7 +47,7 @@
       "id": "C3",
       "text": "mta-sts.hackerone.com has a dangling CNAME pointing at a GitHub Pages site that no longer exists",
       "family": "dns_target_state",
-      "claimed_as_of": "2026-10-28T00:00:00Z",
+      "claimed_as_of": "2026-11-15T06:00:00Z",
       "asserts": {
         "all_of": [
           {

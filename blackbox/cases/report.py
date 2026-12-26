@@ -116,6 +116,12 @@ def render_text(report: dict) -> str:
             lines.append(f"  against: {', '.join(row['evidence_against'])}")
         if row["evidence_refused"]:
             lines.append(f"  refused: {', '.join(row['evidence_refused'])}")
+        for gap in row["temporal_scope"].get("continuity") or []:
+            lines.append(
+                f"  continuity {gap['evidence_id']}: checks {gap['check_before']} and "
+                f"{gap['check_after']}, gap {gap['gap_hours']:g} h within the "
+                f"{gap['bound_hours']}-hour bound, result {gap['result']}"
+            )
         for item in row["missing_measurements"]:
             lines.append(f"  missing {item['predicate']}: {item['measurement']}")
         for line in row["assumptions"]:

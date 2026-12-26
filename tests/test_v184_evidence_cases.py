@@ -53,13 +53,19 @@ Eight fixtures:
 - F4 `unprovenanced-f4`: provenance, and nothing else. The claim is inside the
   bound, so the only reason the content conjunct is unsettled is that E9 carries no
   instrument, no time, no collector and no raw record.
-- F7 `mta-sts-f7`: `synthetic`, both continuity bases, and the difference between
-  them. An archive is a moment: a capture at 2026-10-24T12:00 covers a claim at
-  05:41 because it is inside the same declared tolerance, and C1 comes out
-  `unsupported` on `temporal_basis: archive`. Two captures with one digest
-  bracketing 2026-10-25 are `proven_continuity`, and C2 comes out `unsupported` on
-  that basis instead. C3, dated 2026-09-01, is covered by neither and is
-  `cannot_determine`. It proves the mechanics and claims no real record.
+- F7 `mta-sts-f7`: `synthetic`, both continuity bases, each judged alone. The three
+  claims are isolated by date, because the evidence set is one and the verdict is per
+  predicate. C1 is dated 2026-10-24T05:41 and answered by an archive capture the same
+  day: an archive is a moment and the tolerance around it, so `unsupported` on
+  `temporal_basis: archive`. C2 is dated 2026-09-25 and bracketed only by captures on
+  the 20th and the 30th: two moments are not a period, both captures sit neutral in
+  `evidence_considered`, and it is `cannot_determine` with the period evidence named.
+  C3 is dated 2026-11-15T06:00 and covered by a monitoring record from the 10th to the
+  20th whose checks bracket the claim 12 hours apart: `unsupported` on
+  `proven_continuity`, and the gap around the claim is printed on the verdict. The
+  record's own 72-hour gap at its start does not reach the claim and does not count.
+  Each basis is checked not to reach the other two claims. It proves the mechanics and
+  claims no real record.
 - F6 `mta-sts-f6`: the refutation case, and the one that stops an engine that
   never says `unsupported`. The same claim, dated 2026-12-26T10:00:00Z, five
   minutes from the reads, so it falls inside the bound. Expected `unsupported as
@@ -455,6 +461,106 @@ def test_f7_is_classified_synthetic_beside_its_verdict():
     assert report["case"]["evidence_class"] == "synthetic"
     for cid, row in verdicts(report).items():
         assert row["evidence_class"] == "synthetic", cid
+
+
+def test_f7_each_basis_reaches_only_its_own_claim():
+    rows = verdicts(report_for("mta-sts-f7"))
+
+    def note(row, identifier):
+        return next((n for n in row["evidence_notes"] if n["evidence_id"] == identifier), None)
+
+    assert rows["C1"]["evidence_against"] == ["E1"], rows["C1"]["evidence_against"]
+    assert rows["C3"]["evidence_against"] == ["E4"], rows["C3"]["evidence_against"]
+    assert not set(rows["C1"]["evidence_against"]) & set(rows["C3"]["evidence_against"]), (
+        "the evidence set is one, so each claim has to be decided by its own item; two "
+        "claims decided by the same item are not isolated"
+    )
+    for identifier, row, why in (
+        ("E4", rows["C1"], "the monitoring record runs in November and cannot speak to an October claim"),
+        ("E1", rows["C3"], "an archive capture in October cannot speak to a November claim"),
+        ("E1", rows["C2"], "an archive capture in October cannot speak to a September claim"),
+        ("E4", rows["C2"], "the monitoring record runs in November and cannot speak to a September claim"),
+    ):
+        found = note(row, identifier)
+        assert found is not None, f"{identifier} must be considered for {row['claim_id']}"
+        assert found["role"] == "neutral", (row["claim_id"], found)
+        assert found["reason"] == "observed_outside_claim_date", (why, found)
+
+
+def test_f7_prints_the_gap_around_the_claim():
+    row = verdicts(report_for("mta-sts-f7"))["C3"]
+    gaps = row["temporal_scope"]["continuity"]
+    assert len(gaps) == 1, gaps
+    gap = gaps[0]
+    assert gap["evidence_id"] == "E4"
+    assert gap["check_before"] == "2026-11-15T00:00:00Z", gap
+    assert gap["check_after"] == "2026-11-15T12:00:00Z", gap
+    assert gap["gap_hours"] == 12.0, (
+        "the verdict prints the gap that contains the claim, not the record's general "
+        f"cadence: the reader sees the number the verdict rested on. got {gap}"
+    )
+    assert gap["bound_hours"] == 24, gap
+    proc = subprocess.run(
+        [sys.executable, "-m", "blackbox", "case", str(CASES / "mta-sts-f7")],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    assert proc.returncode == 0, proc.stderr[-400:]
+    assert "gap 12 h within the 24-hour bound" in proc.stdout, (
+        f"the gap has to be printed for a reader too. got:\n{proc.stdout[-900:]}"
+    )
+
+
+def test_f7_the_gap_at_the_start_of_the_record_does_not_reach_the_claim():
+    row = verdicts(report_for("mta-sts-f7"))["C3"]
+    assert row["verdict"] == "unsupported", (
+        "a record from the 10th to the 20th with a three-day gap at its start still "
+        "covers a claim dated the 15th: the gap that matters is the one around the "
+        f"claim. got {row['verdict']!r}"
+    )
+    assert row["temporal_scope"]["continuity"][0]["gap_hours"] == 12.0, (
+        "the 72-hour gap at the start is not the gap the verdict rests on"
+    )
+
+
+def test_a_monitoring_gap_wider_than_the_bound_leaves_the_item_neutral(tmp_path: Path):
+    _single_claim_case(tmp_path, [_item(
+        temporal_basis="proven_continuity",
+        covers_from="2026-10-20T00:00:00Z", covers_until="2026-10-28T00:00:00Z",
+        checks=[{"at": "2026-10-20T00:00:00Z", "result": 200},
+                {"at": "2026-10-28T00:00:00Z", "result": 200}],
+    )])
+    proc = run_case(tmp_path)
+    assert proc.returncode == 0, proc.stdout[-800:] + proc.stderr[-800:]
+    body = json.loads(proc.stdout)
+    assert body["refusals"] == [], (
+        "a genuine record whose gap is too wide is honest insufficiency, not an "
+        f"overclaim, so it is neutral and not refused. refusals were {body['refusals']}"
+    )
+    row = body["verdicts"][0]
+    assert row["verdict"] == "cannot_determine", row
+    note = row["evidence_notes"][0]
+    assert note["reason"] == "monitoring_gap_exceeds_bound", note
+    assert note["gap_hours"] == 192.0 and note["bound_hours"] == 24, (
+        f"the neutral note carries the number too. got {note}"
+    )
+    assert "E1" in row["evidence_considered"], row["evidence_considered"]
+
+
+def test_a_record_that_declares_more_than_its_own_checks_support_is_refused(tmp_path: Path):
+    _single_claim_case(tmp_path, [_item(
+        temporal_basis="proven_continuity",
+        covers_from="2026-10-20T00:00:00Z", covers_until="2026-10-28T00:00:00Z",
+        checks=[{"at": "2026-10-20T00:00:00Z", "result": 200},
+                {"at": "2026-10-26T00:00:00Z", "result": 200}],
+    )])
+    proc = run_case(tmp_path)
+    assert proc.returncode == 0, proc.stdout[-800:] + proc.stderr[-800:]
+    body = json.loads(proc.stdout)
+    assert [row["refusal"] for row in body["refusals"]] == ["coverage_exceeds_basis"], (
+        "a record that says it ran to the 28th while its own last check is the 26th is "
+        f"the collector overclaiming. refusals were {body['refusals']}"
+    )
+    assert "its own checks run" in body["refusals"][0]["reason"], body["refusals"][0]
 
 
 # --- F3 and F5: the refusal, alone and mixed -----------------------------

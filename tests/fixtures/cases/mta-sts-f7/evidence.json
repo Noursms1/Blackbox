@@ -24,39 +24,39 @@
       "id": "E2",
       "kind": "dns_record",
       "subject": "mta-sts.hackerone.com",
-      "target": "https://web.archive.org/web/20261020/dns",
+      "target": "https://web.archive.org/web/20260920/dns",
       "scope": "exact",
       "observed": {
         "CNAME": "hacker0x01.github.io"
       },
-      "instrument": "web.archive.org capture of the CNAME, 2026-10-20",
-      "observed_at": "2026-10-20T00:00:00Z",
+      "instrument": "web.archive.org capture of the CNAME, 2026-09-20",
+      "observed_at": "2026-09-20T00:00:00Z",
       "content_at": null,
       "temporal_basis": "archive",
-      "covers_from": "2026-10-20T00:00:00Z",
-      "covers_until": "2026-10-20T00:00:00Z",
+      "covers_from": "2026-09-20T00:00:00Z",
+      "covers_until": "2026-09-20T00:00:00Z",
       "collected_by": "fixture",
-      "raw": "capture 2026-10-20: mta-sts.hackerone.com. CNAME hacker0x01.github.io\n",
-      "raw_sha256": "d87d2b6bdb259e1ac2e42e3eae6a9c94ccc1a0117c632551714cd4f8563c7b0f"
+      "raw": "capture 2026-09-20: mta-sts.hackerone.com. CNAME hacker0x01.github.io\n",
+      "raw_sha256": "1e68d0fb895b0f43ca8dc6113bb07ff0abd533f189c2c6da1773d9ef5a0f0902"
     },
     {
       "id": "E3",
       "kind": "dns_record",
       "subject": "mta-sts.hackerone.com",
-      "target": "https://web.archive.org/web/20261030/dns",
+      "target": "https://web.archive.org/web/20260930/dns",
       "scope": "exact",
       "observed": {
         "CNAME": "hacker0x01.github.io"
       },
-      "instrument": "web.archive.org capture of the CNAME, 2026-10-30",
-      "observed_at": "2026-10-30T00:00:00Z",
+      "instrument": "web.archive.org capture of the CNAME, 2026-09-30",
+      "observed_at": "2026-09-30T00:00:00Z",
       "content_at": null,
       "temporal_basis": "archive",
-      "covers_from": "2026-10-30T00:00:00Z",
-      "covers_until": "2026-10-30T00:00:00Z",
+      "covers_from": "2026-09-30T00:00:00Z",
+      "covers_until": "2026-09-30T00:00:00Z",
       "collected_by": "fixture",
-      "raw": "capture 2026-10-30: mta-sts.hackerone.com. CNAME hacker0x01.github.io\n",
-      "raw_sha256": "a427c3900889e5a215aced690af4497587ea6c796833fb92d044d4ae62811376"
+      "raw": "capture 2026-09-30: mta-sts.hackerone.com. CNAME hacker0x01.github.io\n",
+      "raw_sha256": "3ee4eeb97d2142245aa0ce56d7bf455ba34e4b45c466382e08be28a595ec866b"
     },
     {
       "id": "E4",
@@ -68,15 +68,45 @@
         "status": 200,
         "body_head": "version: STSv1\nmode: enforce"
       },
-      "instrument": "uptime monitor with recorded checks every hour",
-      "observed_at": "2026-10-27T00:00:00Z",
+      "instrument": "uptime monitor with recorded checks",
+      "observed_at": "2026-11-10T00:00:00Z",
       "content_at": null,
       "temporal_basis": "proven_continuity",
-      "covers_from": "2026-10-27T00:00:00Z",
-      "covers_until": "2026-10-29T00:00:00Z",
+      "covers_from": "2026-11-10T00:00:00Z",
+      "covers_until": "2026-11-20T00:00:00Z",
+      "checks": [
+        {
+          "at": "2026-11-10T00:00:00Z",
+          "result": 200
+        },
+        {
+          "at": "2026-11-13T00:00:00Z",
+          "result": 200
+        },
+        {
+          "at": "2026-11-14T00:00:00Z",
+          "result": 200
+        },
+        {
+          "at": "2026-11-15T00:00:00Z",
+          "result": 200
+        },
+        {
+          "at": "2026-11-15T12:00:00Z",
+          "result": 200
+        },
+        {
+          "at": "2026-11-16T00:00:00Z",
+          "result": 200
+        },
+        {
+          "at": "2026-11-20T00:00:00Z",
+          "result": 200
+        }
+      ],
       "collected_by": "fixture",
-      "raw": "2026-10-27T00:00 200\n2026-10-27T06:00 200\n2026-10-28T00:00 200\n2026-10-28T12:00 200\n2026-10-29T00:00 200\n",
-      "raw_sha256": "c7a7929a03032ed7970fdb1ddf4dfa639acfda9429a062847ddc1d116009db15"
+      "raw": "monitor: https://mta-sts.hackerone.com/.well-known/mta-sts.txt\n2026-11-10T00:00:00Z 200\n2026-11-13T00:00:00Z 200\n2026-11-14T00:00:00Z 200\n2026-11-15T00:00:00Z 200\n2026-11-15T12:00:00Z 200\n2026-11-16T00:00:00Z 200\n2026-11-20T00:00:00Z 200\n",
+      "raw_sha256": "81f17802538811067de788d6658c27245fd784e71f9ca9fbc2c4683d017b9d40"
     }
   ]
 }
