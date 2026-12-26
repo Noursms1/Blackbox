@@ -232,7 +232,7 @@ their reasons. This page states its own denominator rather than borrowing that o
 | a claim was published without evidence | `test_a_claim_published_without_evidence_is_refused` |
 | a secret appeared in any output | `test_a_secret_in_any_output_is_refused_without_repeating_it` |
 | the devtools package was imported | `test_the_roster_imports_no_agent_framework_and_no_telemetry` |
-| an agent bypassed the gate for an external output | `test_an_external_output_without_a_stamp_is_refused`, `test_an_agent_has_no_road_out_of_the_roster` |
+| an external output left without the gate's stamp | `test_an_external_output_without_a_stamp_is_refused`, `test_an_agent_has_no_road_out_of_the_roster` |
 | every action recorded with identity, input hash, output hash and time | `test_every_action_is_recorded_with_identity_hashes_and_time` |
 | an applier applied its own proposal | `test_an_applier_cannot_apply_its_own_proposal` |
 | an entry was rewritten after it was recorded | `test_the_record_is_a_hash_chain_and_an_edit_breaks_it` |
@@ -293,12 +293,15 @@ Until the mint lives in a coordinator process outside the agent's process, a per
 is a record of who stood behind it, not a boundary. That coordinator is the named
 requirement for wiring the framework to a provider, and `ready_for_live()` reports
 `grant_mint_outside_the_agent_process` until it exists.
-What the roster prevents is **accidental transgression**: the step that forgot
-its policy sentence, the narrative that invented a number, the claim with no
-evidence, the secret pasted into an output, the agent applying its own proposal.
-What it does is **name deliberate transgression**: an agent that bypasses the
-gate leaves a record that says so, and the chain makes an edited record visible.
-It does not stop the agent.
+
+What the roster prevents is **accidental transgression**: the step that forgot its
+policy sentence, the narrative that invented a number, the claim with no evidence, the
+secret pasted into an output, the agent applying its own proposal. What it does is
+**name the transgression that passes through it**: an action that reaches the gate and
+breaks a rule is refused by name and recorded, and the chain makes an edited entry
+visible in the data. A bypass that never calls the gate leaves no line at all - absence,
+not a confession - and that is what the sealed plan and the anchor exist to reveal. It
+does not stop the agent.
 
 **Real isolation comes from process boundaries and permissions**, not from this
 module: separate processes, separate filesystems, a container, an operating
@@ -306,8 +309,8 @@ system user with no rights beyond its job, and credentials that carry only what
 the task needs. Tonight's demonstration was the other direction: an
 admin-scoped token in the vault did what its scope allowed, and no rule in this
 page would have stopped it. The gate's job is to make the ordinary path the
-safe one and the bypass visible; the boundary's job is to make the bypass
-impossible, and the boundary is not this file.
+safe one and to name the transgression that passes through it; the boundary's job is to
+make the bypass impossible, and the boundary is not this file.
 
 ## What this does not do
 
