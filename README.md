@@ -410,6 +410,10 @@ line above names the layer; these name the steps that put it there.
   recorded hashes are for CPython 3.10 x86_64 while the image is 3.11, and the four cell
   measurements were made outside the image.
 
+- 2026-12-26 - doc. `b07895c`. docs/PUSH-ROUTE.md now says 54 commits from 2c8819d to 01dbcec went out on the narrow entry, last push 02:18:53, and names the reflog of origin/master as the only place a count like that should be read from instead of a snapshot in prose
+  Leaves open: no revocation line is written because neither entry has been revoked at
+  GitHub yet; that line lands when it is a fact.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
