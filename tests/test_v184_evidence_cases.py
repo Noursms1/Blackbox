@@ -407,25 +407,43 @@ def test_f7_refutes_a_historical_claim_from_an_archive():
         f"covers it; the basis on the verdict must say so. got {row['temporal_basis']!r}"
     )
     assert row["evidence_against"] == ["E1"], row["evidence_against"]
-    assert "E2" in row["evidence_for"]
     assert row["temporal_scope"]["direct_observation_within_bound"] is False, (
         "the claim is outside the direct-observation bound; the archive is the reason "
         "it is answered anyway"
     )
 
 
-def test_f7_refutes_by_proven_continuity_where_two_captures_bracket_the_date():
+def test_f7_two_captures_bracketing_a_date_are_not_a_proven_period():
     row = verdicts(report_for("mta-sts-f7"))["C2"]
+    assert row["verdict"] == "cannot_determine", (
+        "captures on 20 and 30 October prove the content was there on those two days. "
+        "They do not prove it was served on the 26th, and they do not prove it was not "
+        f"removed and restored between them. got {row['verdict']!r}"
+    )
+    assert row["temporal_basis"] == "none_covering"
+    assert row["evidence_against"] == [] and row["evidence_for"] == []
+    held = notes(row)
+    assert held["E2"]["role"] == "neutral" and held["E3"]["role"] == "neutral"
+    assert held["E2"]["reason"] == "observed_outside_claim_date"
+    joined = " ".join(item["measurement"] for item in row["missing_measurements"])
+    assert "recorded period" in joined, (
+        "the measurement that would settle it is the period evidence, not another "
+        f"capture. got {joined!r}"
+    )
+
+
+def test_f7_refutes_by_proven_continuity_where_a_record_covers_the_period():
+    row = verdicts(report_for("mta-sts-f7"))["C3"]
     assert row["verdict"] == "unsupported", row
     assert row["temporal_basis"] == "proven_continuity", (
-        "a span between two captures is continuity, not an archive: an archive is a "
-        f"moment. got {row['temporal_basis']!r}"
+        "a monitoring history with recorded checks across the date is a period that is "
+        f"recorded, which is what proven means. got {row['temporal_basis']!r}"
     )
-    assert row["evidence_against"] == ["E3"], row["evidence_against"]
+    assert row["evidence_against"] == ["E4"], row["evidence_against"]
 
 
-def test_f7_cannot_answer_outside_both_coverages():
-    row = verdicts(report_for("mta-sts-f7"))["C3"]
+def test_f7_cannot_answer_outside_every_covering_item():
+    row = verdicts(report_for("mta-sts-f7"))["C2"]
     assert row["verdict"] == "cannot_determine", row
     assert row["temporal_basis"] == "none_covering"
     assert row["evidence_against"] == [] and row["evidence_for"] == []
@@ -635,3 +653,19 @@ def test_an_unknown_temporal_basis_is_refused_by_name(tmp_path: Path):
     assert proc.returncode == 0, proc.stdout[-800:] + proc.stderr[-800:]
     body = json.loads(proc.stdout)
     assert [row["refusal"] for row in body["refusals"]] == ["unknown_temporal_basis"]
+
+
+def test_inferred_continuity_is_reserved_and_refused_until_the_policy_exists(tmp_path: Path):
+    _single_claim_case(tmp_path, [_item(
+        temporal_basis="inferred_continuity", covers_from="2026-10-20T00:00:00Z",
+        covers_until="2026-10-30T00:00:00Z",
+    )])
+    proc = run_case(tmp_path)
+    assert proc.returncode == 0, proc.stdout[-800:] + proc.stderr[-800:]
+    body = json.loads(proc.stdout)
+    assert [row["refusal"] for row in body["refusals"]] == [
+        "inferred_continuity_not_admitted"
+    ], (
+        "a bracketing inference is not a recorded period. The word is reserved so the "
+        "refusal has a name, and it is refused until the owner makes it policy"
+    )

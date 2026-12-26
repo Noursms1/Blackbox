@@ -168,7 +168,8 @@
           "refusal": {"enum": ["no_rule_for_claim_family", "claim_not_structured",
                                "dependency_unresolved", "evidence_without_provenance",
                                "unknown_evidence_kind", "coverage_exceeds_basis",
-                               "unknown_temporal_basis", "malformed_case", "ambiguous_input"]},
+                               "unknown_temporal_basis", "inferred_continuity_not_admitted",
+                               "malformed_case", "ambiguous_input"]},
           "reason": {"type": "string", "minLength": 1},
           "claim_id": {"type": "string"},
           "evidence_id": {"type": "string"}

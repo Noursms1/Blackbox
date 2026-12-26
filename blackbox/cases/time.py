@@ -25,6 +25,7 @@ from blackbox.cases.rules import (
     CONTINUITY_BASES,
     DIRECT_OBSERVATION,
     PROVEN_CONTINUITY,
+    RESERVED_BASES,
 )
 
 
@@ -44,6 +45,8 @@ def basis_problem(item: Mapping[str, Any]) -> str | None:
     """A refusal name when the item's basis cannot carry the interval it declares."""
 
     basis = item.get("temporal_basis")
+    if basis in RESERVED_BASES:
+        return "inferred_continuity_not_admitted"
     if basis not in BASES:
         return "unknown_temporal_basis"
     until = item.get("covers_until")

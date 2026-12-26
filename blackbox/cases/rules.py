@@ -43,7 +43,18 @@ DIRECT_OBSERVATION = "direct_observation"
 CONTENT_DATE = "content_date"
 ARCHIVE = "archive"
 PROVEN_CONTINUITY = "proven_continuity"
-BASES: tuple[str, ...] = (DIRECT_OBSERVATION, CONTENT_DATE, ARCHIVE, PROVEN_CONTINUITY)
+# Reserved, not admitted. Two captures that bracket a date are two moments, not a
+# period: they do not prove the state held between them. If the owner ever accepts a
+# bracketing inference as policy, its name is this one, with its assumption printed.
+INFERRED_CONTINUITY = "inferred_continuity"
+BASES: tuple[str, ...] = (
+    DIRECT_OBSERVATION,
+    CONTENT_DATE,
+    ARCHIVE,
+    PROVEN_CONTINUITY,
+    INFERRED_CONTINUITY,
+)
+RESERVED_BASES: tuple[str, ...] = (INFERRED_CONTINUITY,)
 CONTINUITY_BASES: tuple[str, ...] = (ARCHIVE, PROVEN_CONTINUITY)
 NONE_COVERING = "none_covering"
 
@@ -56,8 +67,8 @@ RULE_TABLE: tuple[dict[str, Any], ...] = (
         "bound_hours": BOUND_HOURS,
         "bound_reason": BOUND_REASON,
         "missing": (
-            "a DNS read of {subject} CNAME dated on or before {date}, or an archived or "
-            "passive DNS record whose interval covers it"
+            "a DNS read of {subject} CNAME within one day of {date}, an archive capture "
+            "within a day of it, or a recorded period that contains it"
         ),
     },
     {
@@ -68,8 +79,8 @@ RULE_TABLE: tuple[dict[str, Any], ...] = (
         "bound_hours": BOUND_HOURS,
         "bound_reason": BOUND_REASON,
         "missing": (
-            "GET {subject} dated on or before {date}, or an archived fetch whose interval "
-            "covers it"
+            "GET {subject} within one day of {date}, an archive capture within a day of "
+            "it, or a recorded period that contains it"
         ),
     },
     {
@@ -80,8 +91,8 @@ RULE_TABLE: tuple[dict[str, Any], ...] = (
         "bound_hours": BOUND_HOURS,
         "bound_reason": BOUND_REASON,
         "missing": (
-            "a read of https://api.github.com/users/{owner} dated on or before {date}, or "
-            "an archived record whose interval covers it"
+            "a read of https://api.github.com/users/{owner} within one day of {date}, an "
+            "archive capture within a day of it, or a recorded period that contains it"
         ),
     },
     {
