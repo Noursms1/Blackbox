@@ -451,7 +451,7 @@ line above names the layer; these name the steps that put it there.
 
 - 2026-12-26 - The manifest says where the hash's modes came from. `5acef6a`. mode_source is beside the subject hash and outside its preimage, git-tree, none and mixed each reached by a test, and the two builders read one subject the same way
   Leaves open: the two builders cannot produce the same subject hash while the source
-  kind is in the preimage, and the goldens' subject hashes are unchanged by this commit.
+  kind is in the preimage, and the goldens' subject hashes are unchanged by this commit (superseded 26 Dec 2026: the source kind left the preimage, so the two paths now share one hash - `3872b1a`).
 
 - 2026-12-26 - The source kind is provenance, not material. `3872b1a`. one material read as a checkout and as a directory gives one subject hash, with the source kind recorded beside it, and the preimage holds only the schema, the algorithm and the files
   Leaves open: both goldens move their subject hash once, and the recorded modes for the
