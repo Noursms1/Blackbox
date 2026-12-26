@@ -143,7 +143,7 @@ def test_propose_quotes_a_python_value_and_it_still_parses(tmp_path: Path, monke
 
     res = propose_fix(name="demo", item_id=item_id, db=db)
 
-    patch_text = Path(res["patch_path"]).read_text(encoding="utf-8")
+    patch_text = res["masked_patch"]
     assert '+password = "REDACTED_SECRET"' in patch_text, patch_text
     import ast
 
@@ -157,7 +157,7 @@ def test_propose_renders_a_proved_cell(tmp_path: Path, monkeypatch) -> None:
 
     res = propose_fix(name="demo", item_id=item_id, db=db)
 
-    patch_text = Path(res["patch_path"]).read_text(encoding="utf-8")
+    patch_text = res["masked_patch"]
     assert "+password=REDACTED_SECRET" in patch_text
     conn = storage.open_db(db)
     try:

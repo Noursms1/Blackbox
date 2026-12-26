@@ -47,16 +47,20 @@ def test_propose_refuses_unknown_ledger_id(tmp_path: Path, monkeypatch) -> None:
     assert e.value.exit_code == 2
 
 
-def test_propose_writes_patch_outside_source(tmp_path: Path, monkeypatch) -> None:
+def test_propose_writes_no_patch_for_a_secret(tmp_path: Path, monkeypatch) -> None:
+    """A secret proposal stores an intent: there is no patch file to write, anywhere."""
+
     home, db, item_id = _seed_project(tmp_path)
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
     assert item_id is not None
     res = propose_fix(name="demo", item_id=item_id, db=db)
-    patch = Path(res["patch_path"])
-    assert patch.exists()
-    # patch must not be inside source
-    source_root = (home / "workspaces" / "demo" / "source").resolve()
-    assert not patch.resolve().is_relative_to(source_root)
+    assert res["patch_path"] == ""
+    assert res["patch_stored"] is False
+    proposals_dir = home / "workspaces" / "demo" / "proposals"
+    assert not proposals_dir.exists() or list(proposals_dir.glob("*.patch")) == []
+    # the masked view is the same change with the value replaced, and it holds no value
+    assert "SuperSecret123" not in res["masked_patch"]
+    assert res["masked_patch"].startswith("--- a/")
 
 
 def test_propose_rejects_patch_path_traversal(tmp_path: Path, monkeypatch) -> None:
@@ -64,7 +68,7 @@ def test_propose_rejects_patch_path_traversal(tmp_path: Path, monkeypatch) -> No
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
     # propose_fix itself must not generate traversal; this guards validator path
     res = propose_fix(name="demo", item_id=item_id, db=db)
-    text = Path(res["patch_path"]).read_text(encoding="utf-8")
+    text = res["masked_patch"]
     for line in text.splitlines():
         if line.startswith(("+++ ", "--- ")):
             assert "../" not in line
@@ -76,5 +80,5 @@ def test_propose_rejects_git_metadata_target(monkeypatch, tmp_path: Path) -> Non
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
     # direct validator via sandbox/propose internals: proposing must never target .git
     res = propose_fix(name="demo", item_id=item_id, db=db)
-    text = Path(res["patch_path"]).read_text(encoding="utf-8")
+    text = res["masked_patch"]
     assert ".git/" not in text

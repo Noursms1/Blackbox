@@ -11,6 +11,7 @@ from blackbox import governance, storage
 from blackbox.redact import redact_text
 from blackbox.repo.gitrunner import GitError
 from blackbox.repo import gitrunner as _gitrunner
+from blackbox.repo import intent as intent_mod
 from blackbox.repo import render as render_mod
 from blackbox.repo.sandbox import SandboxError, _parse_patch_paths, _validate_patch_paths
 from blackbox import linkdigest
@@ -33,13 +34,15 @@ def _sha256_file(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def _run_git(args: list[str], *, home: Path, cwd: Path) -> str:
+def _run_git(
+    args: list[str], *, home: Path, cwd: Path, input_text: str | None = None
+) -> str:
     # prefer wrapper if available (Step 5)
     run_for_apply = getattr(_gitrunner, "run_git_for_apply", None)
     if callable(run_for_apply):
-        r = run_for_apply(args, home=home, cwd=cwd)
+        r = run_for_apply(args, home=home, cwd=cwd, input_text=input_text)
     else:
-        r = _gitrunner.run_git(args, home=home, cwd=cwd)
+        r = _gitrunner.run_git(args, home=home, cwd=cwd, input_text=input_text)
     return (r.stdout or "").strip()
 
 
@@ -69,6 +72,63 @@ def _hash_tree(root: Path) -> str:
         h.update(rel.encode())
         h.update(p.read_bytes())
     return h.hexdigest()
+
+
+def _undo(
+    *,
+    source_root: Path,
+    branch: str | None,
+    base_sha: str | None,
+    originals: dict[str, bytes | None],
+    expected_hash: str,
+    home: Path,
+) -> bool:
+    """Put the source back the way it was, and say whether it is back.
+
+    `git reset --hard` restores tracked files, and the bytes are written back as well: a
+    reset that half-succeeds is exactly the failure that leaves a tree nobody can name.
+    The hash is the answer - the tree is restored when it hashes to what it hashed to
+    before the mutation started - and a caller that gets False must say so rather than
+    report a clean failure.
+    """
+
+    try:
+        make_writable_best_effort(source_root)
+        if branch and base_sha:
+            current = _current_branch(source_root, home=home)
+            if current == branch:
+                _run_git(["-C", str(source_root), "reset", "--hard", base_sha],
+                         home=home, cwd=source_root)
+                for candidate in ("master", "main"):
+                    try:
+                        _run_git(["-C", str(source_root), "checkout", candidate],
+                                 home=home, cwd=source_root)
+                        break
+                    except Exception:
+                        continue
+                try:
+                    _run_git(["-C", str(source_root), "branch", "-D", branch],
+                             home=home, cwd=source_root)
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
+    for rel, blob in originals.items():
+        target = source_root / rel
+        try:
+            if blob is None:
+                if target.exists():
+                    target.unlink()
+            else:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(blob)
+        except OSError:
+            return False
+    try:
+        return _hash_tree(source_root) == expected_hash
+    except Exception:
+        return False
 
 
 def _load_workspace(name: str, *, home: Path) -> tuple[Path, Path, dict[str, Any]]:
@@ -103,7 +163,12 @@ def _current_branch(source_root: Path, *, home: Path) -> str:
 
 
 def _validate_patch_for_apply(patch_path: Path, source_root: Path) -> str:
-    text = patch_path.read_text(encoding="utf-8", errors="replace")
+    return _validate_patch_for_apply_text(
+        patch_path.read_text(encoding="utf-8", errors="replace"), source_root
+    )
+
+
+def _validate_patch_for_apply_text(text: str, source_root: Path) -> str:
     paths = _parse_patch_paths(text)
     if not paths:
         raise ApplyError("Patch contains no file paths", exit_code=2)
@@ -165,28 +230,49 @@ def apply_proposal(
     applying_id: int | None = None
     base_sha = None
     branch = None
+    originals: dict[str, bytes | None] = {}
+    source_hash_before = ""
     try:
         project, proposal = _proposal_row(conn, name, proposal_id)
         if item_id is not None and int(item_id) != int(proposal["item_id"]):
             raise ApplyError("Proposal item_id does not match", exit_code=2)
 
-        patch_path = Path(str(proposal["patch_path"]))
-        if not patch_path.exists() or not patch_path.is_file():
-            raise ApplyError(f"Patch not found: {patch_path}", exit_code=2)
-        patch_text = patch_path.read_text(encoding="utf-8", errors="replace")
         # The digest is computed under the algorithm the proposal recorded, and a
         # comparison between digests made by different functions is refused rather than
         # made: that is why the algorithm travels with the digest.
         proposal_alg = str(proposal["digest_alg"] or linkdigest.LEGACY_ALG) if "digest_alg" in proposal.keys() else linkdigest.LEGACY_ALG
-        try:
-            actual_sha = linkdigest.digest(patch_text.encode("utf-8"), alg=proposal_alg)
-        except linkdigest.LinkKeyRotated as rotated:
-            # The proposal records the key generation that made its digest. When that is no
-            # longer the current key the refusal says rotation, not a patch that changed.
-            raise ApplyError(str(rotated), exit_code=2) from rotated
-        expected_sha = str(proposal["patch_sha256"] or "")
-        if actual_sha != expected_sha:
-            raise ApplyError("Patch SHA-256 mismatch (patch file changed)", exit_code=2)
+        stored_patch = str(proposal["patch_path"] or "").strip()
+        intent: "intent_mod.Intent | None" = None
+        patch_path: Path | None = None
+        if not stored_patch:
+            # An intent: no patch was stored, so it is built from the file the proposal
+            # named. The source identity and the keyed digest are checked there, the
+            # detector runs again on the span, and a file that changed refuses
+            # `stale_source` rather than searching for a nearby line. A rotated key
+            # refuses there too, as `digest_key_rotated`, for the source identity and the
+            # patch alike: the identity shares the patch's generation on purpose, because
+            # the approval is bound to a patch digest made under the old key.
+            try:
+                intent = intent_mod.from_proposal(conn, proposal=proposal, source_root=source_root)
+            except intent_mod.IntentError as refused:
+                raise ApplyError(str(refused), exit_code=refused.exit_code) from refused
+            patch_text = intent.patch_text
+            actual_sha = intent.digest
+        else:
+            patch_path = Path(stored_patch)
+            if not patch_path.exists() or not patch_path.is_file():
+                raise ApplyError(f"Patch not found: {patch_path}", exit_code=2)
+            patch_text = patch_path.read_text(encoding="utf-8", errors="replace")
+            try:
+                actual_sha = linkdigest.digest(patch_text.encode("utf-8"), alg=proposal_alg)
+            except linkdigest.LinkKeyRotated as rotated:
+                # The proposal records the key generation that made its digest. When that
+                # is no longer the current key the refusal says rotation, not a patch that
+                # changed.
+                raise ApplyError(str(rotated), exit_code=2) from rotated
+            expected_sha = str(proposal["patch_sha256"] or "")
+            if actual_sha != expected_sha:
+                raise ApplyError("Patch SHA-256 mismatch (patch file changed)", exit_code=2)
 
         # A rendering is part of a proposal's identity. A proposal written before the
         # renderer was versioned may carry a replacement that breaks the file, so it is not
@@ -233,7 +319,7 @@ def apply_proposal(
                     exit_code=2,
                 )
 
-        _validate_patch_for_apply(patch_path, source_root)
+        _validate_patch_for_apply_text(patch_text, source_root)
         _ensure_git_repo(source_root)
         _ensure_clean(source_root, home=home)
         base_sha = _current_head(source_root, home=home)
@@ -421,15 +507,33 @@ def apply_proposal(
         conn.commit()
         applying_id = int(conn.execute("SELECT last_insert_rowid()").fetchone()[0])
 
+        # The bytes of every file the patch touches, before the mutation window opens: the
+        # restore path writes these back, and the hash it checks is the tree these made.
+        touched = _parse_patch_paths(patch_text)
+        touched = [p[2:] if p.startswith(("a/", "b/")) else p for p in touched]
+        touched = [p for p in dict.fromkeys(touched) if p and p != "/dev/null"]
+        originals: dict[str, bytes | None] = {}
+        for rel in touched:
+            candidate = source_root / rel
+            originals[rel] = candidate.read_bytes() if candidate.is_file() else None
+
         # mutation window
         make_writable_best_effort(source_root)
         try:
             _run_git(["-C", str(source_root), "checkout", "-b", branch], home=home, cwd=source_root)
-            _run_git(["-C", str(source_root), "apply", "--check", "--whitespace=nowarn", str(patch_path.resolve())], home=home, cwd=source_root)
-            _run_git(["-C", str(source_root), "apply", "--whitespace=nowarn", str(patch_path.resolve())], home=home, cwd=source_root)
-            touched = _parse_patch_paths(patch_text)
-            touched = [p[2:] if p.startswith(("a/","b/")) else p for p in touched]
-            touched = [p for p in dict.fromkeys(touched) if p and p != "/dev/null"]
+            if intent is not None:
+                # Materialised from the file, applied through stdin: the patch is never
+                # written down, because this one carries a value that must not be copied.
+                for extra in (["--check"], []):
+                    _run_git(
+                        ["-C", str(source_root), "apply", *extra, "--whitespace=nowarn", "-"],
+                        home=home,
+                        cwd=source_root,
+                        input_text=patch_text,
+                    )
+            else:
+                _run_git(["-C", str(source_root), "apply", "--check", "--whitespace=nowarn", str(patch_path.resolve())], home=home, cwd=source_root)
+                _run_git(["-C", str(source_root), "apply", "--whitespace=nowarn", str(patch_path.resolve())], home=home, cwd=source_root)
             if touched:
                 _run_git(["-C", str(source_root), "add", "-A", "--", *touched], home=home, cwd=source_root)
             msg = f"blackbox apply: proposal {int(proposal['id'])} item {int(proposal['item_id'])}"
@@ -463,28 +567,16 @@ def apply_proposal(
 
     except ApplyError as exc:
         if applying_id is not None:
+            restored = _undo(
+                source_root=source_root,
+                branch=branch,
+                base_sha=base_sha,
+                originals=originals,
+                expected_hash=source_hash_before,
+                home=home,
+            )
             try:
-                # cleanup on apply branch only
-                if branch and base_sha and source_root.exists():
-                    make_writable_best_effort(source_root)
-                    try:
-                        cur = _current_branch(source_root, home=home)
-                        if cur == branch:
-                            _run_git(["-C", str(source_root), "reset", "--hard", base_sha], home=home, cwd=source_root)
-                            # checkout base branch if known
-                            # find a local base branch: prefer master/main/current default
-                            for cand in ("master", "main"):
-                                try:
-                                    _run_git(["-C", str(source_root), "checkout", cand], home=home, cwd=source_root)
-                                    break
-                                except Exception:
-                                    continue
-                            try:
-                                _run_git(["-C", str(source_root), "branch", "-D", branch], home=home, cwd=source_root)
-                            except Exception:
-                                pass
-                    finally:
-                        make_readonly_best_effort(source_root)
+                make_readonly_best_effort(source_root)
             except Exception:
                 pass
             try:
@@ -493,17 +585,43 @@ def apply_proposal(
                 conn.commit()
             except Exception:
                 pass
+            if not restored:
+                raise ApplyError(
+                    "apply_failed_and_the_tree_was_not_restored: the apply failed and the"
+                    " source does not hash to what it hashed to before the mutation, so the"
+                    f" workspace needs a person to look at it. The original failure: {exc}",
+                    exit_code=5,
+                ) from exc
         raise
     except SandboxError as exc:
         raise ApplyError(str(exc), exit_code=exc.exit_code) from exc
     except GitError as exc:
         if applying_id is not None:
+            restored = _undo(
+                source_root=source_root,
+                branch=branch,
+                base_sha=base_sha,
+                originals=originals,
+                expected_hash=source_hash_before,
+                home=home,
+            )
+            try:
+                make_readonly_best_effort(source_root)
+            except Exception:
+                pass
             try:
                 conn.execute("UPDATE applied_proposals SET status='failed', finished_at=?, error=? WHERE id=?",
                              (storage.utc_now(), redact_text(str(exc))[:500], applying_id))
                 conn.commit()
             except Exception:
                 pass
+            if not restored:
+                raise ApplyError(
+                    "apply_failed_and_the_tree_was_not_restored: the apply failed and the"
+                    " source does not hash to what it hashed to before the mutation, so the"
+                    f" workspace needs a person to look at it. The original failure: {exc}",
+                    exit_code=5,
+                ) from exc
         raise ApplyError(str(exc), exit_code=exc.exit_code) from exc
     finally:
         conn.close()

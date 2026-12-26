@@ -65,6 +65,10 @@ NO_RENDERING = "no_rendering_keeps_the_value_type"
 NO_PARSER = "no_parser_in_this_environment_to_prove_the_edit"
 
 
+class OutputDoesNotParse(Exception):
+    """The edited file does not parse: the repair would have broken it."""
+
+
 class ReplacementNotExpressible(Exception):
     """A cell where this tool will not write a replacement, with the reason."""
 
@@ -184,6 +188,35 @@ def render(language: str, context: str, kind: str) -> str:
         return _PROVED[cell][0]
     reason, detail = _REFUSED.get(cell, (NO_RENDERING, "this cell is not in the matrix"))
     raise ReplacementNotExpressible(language, context, reason, detail)
+
+
+#: The parser each proved language is checked with. A language without one cannot be
+#: proved at all, and its cells are refused above rather than parsed on trust.
+_PARSERS = {
+    "Python": _parse_python,
+    "JSON": _parse_json,
+    "INI Configuration": _parse_ini,
+    "Environment File": _parse_env,
+}
+
+
+def parse_edited(language: str, text: str) -> None:
+    """Run this language's parser over the whole edited file.
+
+    `prove` checks a fixture once, at the moment the cell was added to the matrix. This
+    checks the file that is actually about to be written, which is a different claim: the
+    cell was proved against a fixture, and this file is not that fixture.
+    """
+
+    parser = _PARSERS.get(language)
+    if parser is None:
+        raise ReplacementNotExpressible(
+            language, BARE, NO_PARSER, "no parser for this language in this build"
+        )
+    try:
+        parser(text)
+    except Exception as exc:  # noqa: BLE001 - any parse failure is the same refusal
+        raise OutputDoesNotParse(f"{language}: {exc}") from exc
 
 
 def prove(language: str, context: str, kind: str = REDACT_PLACEHOLDER) -> None:

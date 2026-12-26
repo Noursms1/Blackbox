@@ -527,7 +527,7 @@ def _run_repo(argv: list[str]) -> int:
 
     verify_p = sub.add_parser("verify", help="Verify a patch in a sandbox (read-only).")
     verify_p.add_argument("name")
-    verify_p.add_argument("--patch", type=Path, required=True, help="Patch file to verify.")
+    verify_p.add_argument("--patch", type=Path, default=None, help="Patch file to verify. Omit it with --proposal: an intent is materialised from the file it names.")
     verify_p.add_argument("--item", type=int, default=None, help="Ledger item ID to verify against.")
     verify_p.add_argument("--proposal", type=int, default=None, help="Proposal ID this patch belongs to; the verification is recorded against it.")
     _add_db_arg(verify_p)
@@ -723,7 +723,15 @@ def _run_repo(argv: list[str]) -> int:
             except ProposeError as exc:
                 print(str(exc), file=sys.stderr)
                 return exc.exit_code
-            print(f"Patch: {res['patch_path']}")
+            if res.get("patch_stored", True):
+                print(f"Patch: {res['patch_path']}")
+            else:
+                print(
+                    "Patch: not stored - this proposal is an intent, and the patch is"
+                    " materialised from the file at verify and apply time"
+                )
+                if res.get("masked_path"):
+                    print(f"Masked view: {res['masked_path']} (to read, not to apply)")
             print(f"SHA-256: {res['sha256']}")
             print(f"Item: {res['item_id']}")
             print(f"Proposal: {res['proposal_id']}")

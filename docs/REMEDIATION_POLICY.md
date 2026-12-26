@@ -76,14 +76,47 @@ Grounded in the code, not in intent.
 | Capability | State | Where | What is actually true |
 | --- | --- | --- | --- |
 | Detect | exists | `scanner.py`, `detector.py`, `compatibility.py`, `risks.py`, `quality.py`, `system.py`, `graph.py` | Files, languages, symbols, dependencies, compatibility signatures, risk register, system overview, all with file and line evidence |
-| Propose | exists | `repo/propose.py`, `proposals.evidence_json` (migration 9) | Writes a candidate patch outside the source tree, with the evidence an approver needs beside it: the files the patch touches, what the analysis says depends on them (resolved from the scan's own dependency rows, with the rows that name no file in the project counted rather than dropped), the base commit and the input contract, and the verification plan, including what that plan does not do. A real line edit only for `SEC-SECRET` items; every other reason code produces a template proposal with no code change. The replacement is a kind from a closed enum, rendered per language and context only where a fixture shows the edited file still parses, and refused as `replacement_not_expressible` everywhere else - `docs/REMEDIATION-RENDERING.md` carries the matrix and the finding it exists for. Patch paths are validated; patch content is not reviewed |
+| Propose | exists | `repo/propose.py`, `proposals.evidence_json` (migration 9) | Writes a candidate patch outside the source tree, with the evidence an approver needs beside it: the files the patch touches, what the analysis says depends on them (resolved from the scan's own dependency rows, with the rows that name no file in the project counted rather than dropped), the base commit and the input contract, and the verification plan, including what that plan does not do. A real line edit only for `SEC-SECRET` items; every other reason code produces a template proposal with no code change. A `SEC-SECRET` proposal stores the intent, never a patch: migration 13 adds `source_path`, `source_line` and `source_sha256`, and `patch_path` is empty, so no file carries the value. The replacement is a kind from a closed enum, rendered per language and context only where a fixture shows the edited file still parses, and refused as `replacement_not_expressible` everywhere else - `docs/REMEDIATION-RENDERING.md` carries the matrix and the finding it exists for. Patch paths are validated; patch content is not reviewed |
 | Isolate | exists | `repo/sandbox.py` | Source copied to a temporary tree, optionally read-only, symlinks not followed, source hash compared before and after. The copy is read under the same input contract as the source - a plain directory stays a plain directory, a working tree stays one - and the sandbox records which, so a caller can check it rather than assume it |
 | Validate | exists | `repo/verify.py`, `baseline.py`, `delta.py` | Both sides are `baseline.from_tree` - the analyser, the tree, the items and what was not read - and the difference between them is `delta.compare`, the same baseline and delta that produce every other comparison in the product. The result is `fixed`, `not_fixed` or `regressed` from the delta's own labels, or `refused` when the comparison cannot be made (a different source kind, a changed analyser, an incomplete run, an item the comparison cannot place), with the reason recorded and never a pass. `repo/apply.py` refuses anything that is not `fixed`. It does not run the project's tests: a green suite is evidence for an approver, never authority for the tool |
 | Approve | exists | `blackbox/governance.py`, `approvals` (migration 8) | A row naming the person, the patch digest, the base revision, the project and an expiry, written append-only with an `audit_log` row per decision; `--yes` remains the interactive confirmation and is no longer sufficient on its own |
-| Apply | partial | `repo/apply.py` | Applies on a new branch `blackbox/apply/p<id>-i<item>-<sha8>` inside the workspace, records base sha, patch digest and source hashes in `applied_proposals`, and writes an `audit_log` row. Since migration 8 it refuses without an approval row that matches the patch digest and the base revision, and refuses before anything is written. Since migration 10 a verification records the proposal it verified and the patch digest, so the apply's lookups find a real row instead of only the ones a test wrote by hand, and a verification of a different patch is not counted as evidence for this one. It does not touch the original source tree and does not merge |
+| Apply | partial | `repo/apply.py` | Applies on a new branch `blackbox/apply/p<id>-i<item>-<sha8>` inside the workspace, records base sha, patch digest and source hashes in `applied_proposals`, and writes an `audit_log` row. Since migration 8 it refuses without an approval row that matches the patch digest and the base revision, and refuses before anything is written. Since migration 10 a verification records the proposal it verified and the patch digest, so the apply's lookups find a real row instead of only the ones a test wrote by hand, and a verification of a different patch is not counted as evidence for this one. It does not touch the original source tree and does not merge. A `SEC-SECRET` proposal has no patch file: the patch is materialised from the live file at validate and apply time, a file whose bytes no longer match the recorded digest refuses `stale_source` with no search for a nearby line, the detector runs again on the span, and the apply is atomic - a failure writes the original bytes back and refuses with `apply_failed_and_the_tree_was_not_restored` when the tree does not hash to what it hashed to before the mutation |
 | Rollback | partial | `repo/apply.py` | `git reset --hard` to the recorded base sha on the apply branch, logged as `repo.rollback.applied`. Nothing re-verifies the resulting state |
 | Audit trail | exists | `storage.py` `audit_log` | Every apply and rollback writes a row with actor, action, from and to values, and detail |
 | Approval record | exists | `approvals` (migration 8), `blackbox/governance.py` | The table below, append-only, with the six rules enforced in `governance.require()` and a refusal reason per failure: `approval_missing`, `approval_patch_mismatch`, `approval_base_mismatch`, `approval_expired`, `approval_rejected`, `approval_not_an_identity` |
+
+## The intent, and why no patch is stored
+
+A patch for a secret carries the secret. A file is an artefact: it gets copied, backed up,
+indexed, attached to a ticket, and read by whatever crawls the workspace next. So a proposal
+for a `SEC-SECRET` item stores the **intent** instead - the replacement kind, its reference,
+and the source it was made against - and the patch is built at validate and apply time from
+the file as it is then, held in memory, and fed to `git apply` on stdin.
+
+`blackbox/repo/intent.py` is the one place that builds it, and propose, verify and apply all
+call it, so what is written and what is checked cannot drift apart. In order, it refuses:
+
+- `stale_source` - the file's bytes no longer match the digest the proposal recorded. There
+  is no search for a nearby line: a line that moved is a file that changed, and guessing
+  which line was meant is how a tool edits the wrong one.
+- `source_line_out_of_range` - the recorded line is not a line of this file.
+- `secret_not_found` - the detector, run again on the span, finds no secret there. The
+  proposal's word is not the check.
+- `multiple_secrets_in_span` - the span holds more than one value; one intent replaces one
+  value, and leaving the others behind would look like a fix.
+- `replacement_not_expressible` - the (language, context) cell is not proved
+  (`docs/REMEDIATION-RENDERING.md`).
+- `output_does_not_parse` - the edited file does not parse in its own language.
+- `proposal_patch_mismatch` - the materialised patch is not the patch the proposal's digest
+  names.
+
+The digest an approval names is the digest of the materialised patch, so an approval covers
+exactly the bytes that will be applied. A masked view - the same change with the value
+replaced - is what `--out` writes and what a report may show; it is not a patch, and verify
+refuses it by name (`proposal_is_an_intent`).
+
+What this does not do: a proposal that records a patch path is still read from that file, so
+a caller who writes a patch by hand keeps the path it had. The tool no longer writes one.
 
 ## The approval record
 

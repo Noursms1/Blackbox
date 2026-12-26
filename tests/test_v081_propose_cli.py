@@ -23,13 +23,10 @@ def test_propose_cli_happy_path(tmp_path: Path) -> None:
     project_id, item_id = seed_project_and_item(home, db, "demo", src)
     res = _run_propose(home, db, "demo", item_id)
     assert res == 0
-    # patch file created outside source
-    patch = Path(str(item_id) + "-*.patch")
-    # find the patch in proposals dir
+    # A secret proposal is an intent: nothing is written, so nothing can leak. The
+    # masked view is printed, not stored.
     proposals_dir = home / "workspaces" / "demo" / "proposals"
-    patches = list(proposals_dir.glob("*.patch"))
-    assert len(patches) == 1
-    assert patches[0].exists()
+    assert not proposals_dir.exists() or list(proposals_dir.glob("*.patch")) == []
 
 
 def test_propose_cli_refuses_unknown_item(tmp_path: Path) -> None:
@@ -46,4 +43,7 @@ def test_propose_cli_out_honored(tmp_path: Path) -> None:
     res = _run_propose(home, db, "demo", item_id, out=out)
     assert res == 0
     assert out.exists()
-    assert out.read_text(encoding="utf-8").startswith("--- a/")
+    # What `--out` writes for an intent is the masked view: the change, without the value.
+    text = out.read_text(encoding="utf-8")
+    assert text.startswith("--- a/")
+    assert "SuperSecret123" not in text

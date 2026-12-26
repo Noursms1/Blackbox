@@ -40,6 +40,7 @@ from blackbox.delta import (
     DeltaRefused,
 )
 from blackbox.redact import redact_text
+from blackbox.repo import intent as intent_mod
 from blackbox.repo.sandbox import Sandbox, SandboxError
 from blackbox.repo.workspace import resolve_home, validate_name, workspace_dir
 
@@ -186,10 +187,23 @@ def _record(
     return int(conn.execute("SELECT last_insert_rowid()").fetchone()[0])
 
 
+def _intent_for(conn: Any, *, proposal: Any, source_root: Path) -> "intent_mod.Intent":
+    """Build this proposal's patch from the live file, or refuse with the reason named.
+
+    One function for verify and apply, and it is the same function propose used to write
+    the digest: a second implementation would be a second answer to what the intent is.
+    """
+
+    try:
+        return intent_mod.from_proposal(conn, proposal=proposal, source_root=source_root)
+    except intent_mod.IntentError as refused:
+        raise VerifyError(str(refused), exit_code=refused.exit_code) from refused
+
+
 def verify_patch(
     *,
     name: str,
-    patch_path: Path,
+    patch_path: Path | None = None,
     against_item_id: int | None = None,
     proposal_id: int | None = None,
     db: str | Path | None = None,
@@ -201,9 +215,14 @@ def verify_patch(
     if not source_root.exists():
         raise VerifyError(f"Workspace source not found: {source_root}", exit_code=2)
 
-    patch_path = Path(patch_path)
-    if not patch_path.exists() or not patch_path.is_file():
-        raise VerifyError(f"Patch not found: {patch_path}", exit_code=2)
+    if patch_path is None and proposal_id is None:
+        raise VerifyError(
+            "a verification needs a patch or a proposal: pass --patch <file>, or"
+            " --proposal <id> and this build materialises the patch from the file",
+            exit_code=2,
+        )
+    if patch_path is not None:
+        patch_path = Path(patch_path)
 
     conn = storage.open_db(db)
     try:
@@ -212,7 +231,8 @@ def verify_patch(
             raise VerifyError(f"Project not found in DB: {name}", exit_code=2)
 
         digest_alg = linkdigest.LEGACY_ALG
-        patch_sha256 = linkdigest.digest(patch_path.read_bytes(), alg=digest_alg)
+        intent: "intent_mod.Intent | None" = None
+        patch_sha256 = ""
 
         if proposal_id is not None:
             # The verification is of one proposal's patch. Without this link the row it
@@ -226,12 +246,6 @@ def verify_patch(
             if int(proposal["project_id"]) != int(project["id"]):
                 raise VerifyError("Proposal does not belong to this project", exit_code=2)
             digest_alg = str(proposal["digest_alg"] or linkdigest.LEGACY_ALG)
-            try:
-                patch_sha256 = linkdigest.digest(patch_path.read_bytes(), alg=digest_alg)
-            except linkdigest.LinkKeyRotated as rotated:
-                # Named, because the alternative reads as a patch that changed when the key
-                # did: the row records which generation made its digest.
-                raise VerifyError(str(rotated), exit_code=2) from rotated
             item_row = conn.execute(
                 "SELECT reason_code FROM update_items WHERE id = ?", (int(proposal["item_id"]),)
             ).fetchone()
@@ -246,15 +260,49 @@ def verify_patch(
                     " oracle for it. Propose the item again so the link is keyed",
                     exit_code=2,
                 )
-            if str(proposal["patch_sha256"] or "") != patch_sha256:
-                raise VerifyError(
-                    f"Proposal {proposal_id} names patch {str(proposal['patch_sha256'] or '')[:12]}"
-                    f" and this file is {patch_sha256[:12]}: a verification of one patch is "
-                    "not evidence about another",
-                    exit_code=2,
-                )
+            stored_patch = str(proposal["patch_path"] or "").strip()
+            if not stored_patch:
+                # An intent: there is no patch to read, so it is built from the file the
+                # proposal named, and the identity it recorded is checked first.
+                intent = _intent_for(conn, proposal=proposal, source_root=source_root)
+                patch_sha256 = intent.digest
+                if patch_path is not None:
+                    raise VerifyError(
+                        f"proposal_is_an_intent: proposal {proposal_id} stores no patch and"
+                        " materialises one from the file; a patch file is not evidence about"
+                        " it",
+                        exit_code=2,
+                    )
+            else:
+                if patch_path is None:
+                    patch_path = Path(stored_patch)
+                if not patch_path.exists() or not patch_path.is_file():
+                    raise VerifyError(f"Patch not found: {patch_path}", exit_code=2)
+                try:
+                    patch_sha256 = linkdigest.digest(patch_path.read_bytes(), alg=digest_alg)
+                except linkdigest.LinkKeyRotated as rotated:
+                    # Named, because the alternative reads as a patch that changed when the
+                    # key did: the row records which generation made its digest.
+                    raise VerifyError(str(rotated), exit_code=2) from rotated
+                if str(proposal["patch_sha256"] or "") != patch_sha256:
+                    raise VerifyError(
+                        f"Proposal {proposal_id} names patch "
+                        f"{str(proposal['patch_sha256'] or '')[:12]}"
+                        f" and this file is {patch_sha256[:12]}: a verification of one patch"
+                        " is not evidence about another",
+                        exit_code=2,
+                    )
             if against_item_id is None:
                 against_item_id = int(proposal["item_id"])
+        else:
+            if not patch_path.exists() or not patch_path.is_file():  # type: ignore[union-attr]
+                raise VerifyError(f"Patch not found: {patch_path}", exit_code=2)
+            try:
+                patch_sha256 = linkdigest.digest(  # type: ignore[union-attr]
+                    patch_path.read_bytes(), alg=digest_alg
+                )
+            except linkdigest.LinkKeyRotated as rotated:
+                raise VerifyError(str(rotated), exit_code=2) from rotated
 
         target_id = None
         if against_item_id is not None:
@@ -290,7 +338,10 @@ def verify_patch(
                         "code": REFUSAL_EXIT_CODE,
                     }
                 else:
-                    sb.apply_patch(patch_path)
+                    if intent is not None:
+                        sb.apply_patch_text(intent.patch_text)
+                    else:
+                        sb.apply_patch(patch_path)
                     try:
                         after = _run_verify_scan(sb.path, project_name=name)  # type: ignore[arg-type]
                     except TimeoutError as exc:
@@ -365,6 +416,8 @@ def verify_patch(
             )
 
         details = {
+            "materialised": intent is not None,
+            "source_sha256": intent.source_sha256 if intent is not None else "",
             "baseline_before": before.id,
             "baseline_after": after.id,
             "delta_id": delta.id,

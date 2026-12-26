@@ -58,10 +58,12 @@ def test_t2_migration_v3_idempotent(tmp_path: Path) -> None:
         version = conn2.execute("SELECT MAX(version) FROM schema_version").fetchone()[0]
         # v0.8.7 adds migration v6 (the shape identity on update_items), v7 (the
         # workspace layer above the engine), v8 (the approval record), v9 (the evidence
-        # a proposal carries), v10 (the patch a verification was of) and v11 (the renderer
-        # that wrote a proposal's replacement); the assertion names the highest version the
-        # tree has, so a new migration has to change it on purpose.
-        assert version == 12
+        # a proposal carries), v10 (the patch a verification was of), v11 (the renderer
+        # that wrote a proposal's replacement) and v12/v13 (the intent: the replacement
+        # kind and the source identity the patch is materialised from); the assertion
+        # names the highest version the tree has, so a new migration has to change it on
+        # purpose.
+        assert version == 13
     finally:
         conn2.close()
 
@@ -335,7 +337,9 @@ def test_t15_git_timeout_exit_5(monkeypatch, tmp_path: Path) -> None:
         returncode = None
         def __init__(self):
             self.calls = 0
-        def communicate(self, timeout=None):
+        def communicate(self, timeout=None, input=None):
+            # The runner feeds a materialised patch on stdin; the fake matches the real
+            # signature rather than only the call this test happens to make.
             self.calls += 1
             if self.calls == 1:
                 raise sp.TimeoutExpired(cmd="git", timeout=timeout, output="out", stderr="err")

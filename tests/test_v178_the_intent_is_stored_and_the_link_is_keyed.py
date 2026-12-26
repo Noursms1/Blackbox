@@ -59,14 +59,26 @@ def test_a_proposal_stores_its_kind_and_a_keyed_digest(tmp_path: Path) -> None:
         row = conn.execute("SELECT * FROM proposals WHERE id = ?", (proposal_id,)).fetchone()
         assert row["replacement_kind"] == "redact_placeholder"
         assert row["replacement_ref"] == "REDACTED_SECRET"
-        # The recorded algorithm names the key generation that made the digest, so a
-        # rotation is visible in the row itself (see test_v179).
+        # The recorded algorithm names the key generation that made the digests, so a
+        # rotation is visible in the row itself.
         assert row["digest_alg"].startswith(linkdigest.ALG + ":")
-        patch_bytes = Path(row["patch_path"]).read_bytes()
-        assert row["patch_sha256"] == linkdigest.digest(patch_bytes)
-        assert row["patch_sha256"] != __import__("hashlib").sha256(patch_bytes).hexdigest()
+        # No patch is stored: the row records the intent and the source it was made
+        # against, and the digest names the patch materialised from that file.
+        assert str(row["patch_path"] or "") == ""
+        assert row["source_path"] == "config.ini"
+        assert row["source_line"] == 1
+        from blackbox.repo import intent as intent_mod
+
+        again = intent_mod.from_proposal(conn, proposal=row, source_root=ws / "source")
+        assert row["patch_sha256"] == linkdigest.digest(
+            again.patch_text.encode("utf-8"), alg=row["digest_alg"]
+        )
+        assert row["patch_sha256"] != __import__("hashlib").sha256(
+            again.patch_text.encode("utf-8")
+        ).hexdigest()
         evidence = json.loads(row["evidence_json"])
         assert evidence["replacement"]["kind"] == "redact_placeholder"
+        assert evidence["materialisation"]["patch_stored"] is False
         assert "SuperSecret123" not in json.dumps(evidence)
     finally:
         conn.close()

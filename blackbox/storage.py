@@ -450,6 +450,23 @@ MIGRATIONS: list[tuple[int, str]] = [
         ALTER TABLE approvals ADD COLUMN digest_alg TEXT NOT NULL DEFAULT 'sha256';
         """,
     ),
+    (
+        13,
+        """
+        -- What a proposal's patch is made of, so it can be built again from the file.
+        -- A proposal for a secret used to carry a patch file, and a patch file carries the
+        -- secret's bytes. It now carries the intent instead: the kind and its reference,
+        -- the path and line it was made against, and a keyed digest of the file's bytes at
+        -- that moment. An empty patch_path is how such a row is recognised - there is no
+        -- patch to read - and an apply materialises one from the live file and refuses
+        -- `stale_source` when the file's digest no longer matches. The default is the
+        -- empty string, which reads as "this row records no source identity", so a row
+        -- written before this migration is not mistaken for one that was checked.
+        ALTER TABLE proposals ADD COLUMN source_path TEXT NOT NULL DEFAULT '';
+        ALTER TABLE proposals ADD COLUMN source_line INTEGER;
+        ALTER TABLE proposals ADD COLUMN source_sha256 TEXT NOT NULL DEFAULT '';
+        """,
+    ),
 ]
 
 

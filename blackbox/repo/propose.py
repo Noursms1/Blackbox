@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Any
 
 from blackbox import linkdigest, storage
+from blackbox.repo import intent as intent_mod
 from blackbox.repo import render as render_mod
 from blackbox.repo.sandbox import _parse_patch_paths
 from blackbox.repo.workspace import (
@@ -80,28 +81,9 @@ def _with_replacement(line: str, rendered: str) -> str:
 
 
 def _make_patch(rel_path: str, original: str, updated: str) -> str:
-    # Minimal unified diff (single hunk) for full file replacement.
-    old_lines = original.splitlines(keepends=True)
-    new_lines = updated.splitlines(keepends=True)
-    # ensure trailing newline for patch stability
-    def norm(lines):
-        if not lines:
-            return []
-        if not lines[-1].endswith("\n"):
-            lines = lines[:-1] + [lines[-1] + "\n"]
-        return lines
-    old_lines = norm(old_lines)
-    new_lines = norm(new_lines)
-    out = []
-    out.append(f"--- a/{rel_path}\n")
-    out.append(f"+++ b/{rel_path}\n")
-    out.append(f"@@ -1,{len(old_lines)} +1,{len(new_lines)} @@\n")
-    for l in old_lines:
-        out.append(f"-{l}")
-    for l in new_lines:
-        out.append(f"+{l}")
-    # ensure final newline
-    return "".join(out)
+    """A patch is built in one place: `repo/intent.build_patch`."""
+
+    return intent_mod.build_patch(rel_path, original, updated)
 
 
 def _names_of(rel_path: str) -> set[str]:
@@ -198,6 +180,8 @@ def _evidence(
     name: str,
     source_root: Path,
     meta: dict[str, Any],
+    intent: "intent_mod.Intent | None" = None,
+    proposal_id: int | None = None,
 ) -> dict[str, Any]:
     files = []
     for path in dict.fromkeys(_parse_patch_paths(patch_text)):
@@ -213,6 +197,35 @@ def _evidence(
             }
         )
 
+    if intent is not None:
+        patch_block: dict[str, Any] = {
+            "path": "",
+            "sha256": patch_sha256,
+            "bytes": len(patch_text.encode("utf-8")),
+            "stored": False,
+            "note": (
+                "no patch file: this proposal is an intent, and the patch is materialised "
+                "from the file at verify and apply time. The digest names that patch, not "
+                "a file, so an approval covers exactly the bytes that will be applied"
+            ),
+        }
+        command = (
+            f"blackbox repo verify --name {name} --proposal {proposal_id}"
+            if proposal_id is not None
+            else f"blackbox repo verify --name {name} --proposal <this proposal>"
+        )
+    else:
+        patch_block = {
+            "path": str(patch_path),
+            "sha256": patch_sha256,
+            "bytes": len(patch_text.encode("utf-8")),
+            "stored": True,
+        }
+        command = (
+            f"blackbox repo verify --name {name} --patch {patch_path}"
+            f" --item {int(item['id'])}"
+        )
+
     return {
         "schema": EVIDENCE_SCHEMA,
         "item": {
@@ -223,11 +236,8 @@ def _evidence(
             "file": rel_path,
             "line": item["last_line"],
         },
-        "patch": {
-            "path": str(patch_path),
-            "sha256": patch_sha256,
-            "bytes": len(patch_text.encode("utf-8")),
-        },
+        "patch": patch_block,
+        "materialisation": intent.evidence() if intent is not None else None,
         "base": {
             "commit": str(meta.get("commit_sha") or ""),
             "source_kind": source_kind_of(source_root),
@@ -245,10 +255,7 @@ def _evidence(
             rel_path=rel_path,
         ),
         "verification": {
-            "command": (
-                f"blackbox repo verify --name {name} --patch {patch_path}"
-                f" --item {int(item['id'])}"
-            ),
+            "command": command,
             "compares": (
                 "baseline.from_tree on the source and on the sandbox, then "
                 "delta.compare between them"
@@ -269,6 +276,13 @@ def _evidence(
             "analysis's, the change itself is the template's",
             "a real line edit is produced for SEC-SECRET items only; every other reason "
             "code produces a template proposal with no code change",
+            (
+                "a SEC-SECRET proposal stores no patch: the patch is materialised from the "
+                "file at verify and apply time, and a file that changed since the proposal "
+                "is refused rather than searched for a nearby line"
+                if intent is not None
+                else "this proposal stores a patch file, and the patch is what is verified"
+            ),
         ],
     }
 
@@ -333,55 +347,97 @@ def propose_fix(
         if not target.exists() or not target.is_file():
             raise ProposeError(f"Source file not found: {rel_path}", exit_code=2)
 
-        original = target.read_text(encoding="utf-8", errors="replace")
-        lines = original.splitlines()
+        reason_code = str(item["reason_code"])
         line_no = int(item["last_line"]) if item["last_line"] is not None else None
         language = str(file_row["language"] or "") or "Environment File"
-        updated_lines = list(lines)
-        if line_no and 1 <= line_no <= len(updated_lines):
-            # The replacement is a kind from a closed enum, rendered only where a fixture
-            # has shown the edit still parses. A cell that is not proved is a refusal: a
-            # repair that breaks the file is a second kind of damage.
-            target_line = updated_lines[line_no - 1]
-            context = render_mod.context_of(target_line)
-            try:
-                rendered = render_mod.render(language, context, render_mod.REDACT_PLACEHOLDER)
-            except render_mod.ReplacementNotExpressible as refused:
-                raise ProposeError(str(refused), exit_code=2) from refused
-            updated_lines[line_no - 1] = _with_replacement(target_line, rendered)
-        else:
-            # fallback: replace first non-empty line containing '=' or ':'
-            replaced = False
-            for i, l in enumerate(updated_lines):
-                if ("=" in l or ":" in l) and l.strip() and not l.strip().startswith("#"):
-                    updated_lines[i] = _sanitize_replacement(l)
-                    replaced = True
-                    break
-            if not replaced and updated_lines:
-                updated_lines[0] = _sanitize_replacement(updated_lines[0])
-
-        updated = "\n".join(updated_lines) + ("\n" if original.endswith("\n") or not original else "")
-        # Build patch; redact secret-bearing old lines in the emitted diff to avoid leaking secrets.
-        redacted_original = original
-        if str(item["reason_code"]) == "SEC-SECRET" and line_no and 1 <= line_no <= len(lines):
-            red_lines = list(lines)
-            red_lines[line_no - 1] = _sanitize_replacement(red_lines[line_no - 1])
-            redacted_original = "\n".join(red_lines) + ("\n" if original.endswith("\n") or not original else "")
-        patch_text = _make_patch(rel_path, redacted_original, updated)
-        # Keyed, because a digest over a patch that carries a real secret is an offline
-        # guessing oracle for a weak secret. The algorithm is stored beside it.
         # The algorithm names the key generation that made the digest, so a rotation later
-        # is visible in this row rather than only in a mismatch.
+        # is visible in the row rather than only in a mismatch. One field for this act: the
+        # intent's source identity and its patch digest are made here, together, under the
+        # same key.
         digest_alg = linkdigest.current_alg()
-        sha = linkdigest.digest(patch_text.encode("utf-8"), alg=digest_alg)
 
-        proposals_dir = ws / "proposals"
-        proposals_dir.mkdir(parents=True, exist_ok=True)
-        patch_path = Path(out) if out else (proposals_dir / f"{item_id}-{_now_ts()}.patch")
-        if patch_path.resolve().is_relative_to(source_root.resolve()):
-            raise ProposeError("Patch output must not be inside source root", exit_code=2)
-        patch_path.parent.mkdir(parents=True, exist_ok=True)
-        patch_path.write_text(patch_text, encoding="utf-8")
+        if reason_code == "SEC-SECRET":
+            # An intent, not a patch. The replacement is a kind; the patch is built from
+            # the file at verify and apply time; and nothing written here carries the
+            # value - not the proposal, not a patch file, not the evidence.
+            try:
+                intent = intent_mod.materialise(
+                    source_root=source_root,
+                    rel_path=rel_path,
+                    line=line_no,
+                    language=language,
+                    kind=render_mod.REDACT_PLACEHOLDER,
+                    ref=render_mod.PLACEHOLDER,
+                    alg=digest_alg,
+                )
+            except intent_mod.IntentError as refused:
+                raise ProposeError(str(refused), exit_code=refused.exit_code) from refused
+            patch_text = intent.patch_text  # in memory only; never written
+            patch_path = Path("")
+            sha = intent.digest
+            source_sha256 = intent.source_sha256
+            source_line = intent.line
+            masked_patch = intent.masked_patch
+            masked_path: Path | None = None
+            if out is not None:
+                # What `--out` writes for an intent is the masked view: the same change
+                # with the value replaced. It is a thing to read, not a patch to apply,
+                # and the proposal is what verify and apply read.
+                masked_path = Path(out)
+                if masked_path.resolve().is_relative_to(source_root.resolve()):
+                    raise ProposeError("Patch output must not be inside source root", exit_code=2)
+                masked_path.parent.mkdir(parents=True, exist_ok=True)
+                masked_path.write_text(masked_patch, encoding="utf-8")
+        else:
+            intent = None
+            masked_patch = ""
+            masked_path = None
+            source_sha256 = ""
+            source_line = None
+            original = target.read_text(encoding="utf-8", errors="replace")
+            lines = original.splitlines()
+            updated_lines = list(lines)
+            if line_no and 1 <= line_no <= len(updated_lines):
+                # The replacement is a kind from a closed enum, rendered only where a
+                # fixture has shown the edit still parses. A cell that is not proved is a
+                # refusal: a repair that breaks the file is a second kind of damage.
+                target_line = updated_lines[line_no - 1]
+                context = render_mod.context_of(target_line)
+                try:
+                    rendered = render_mod.render(language, context, render_mod.REDACT_PLACEHOLDER)
+                except render_mod.ReplacementNotExpressible as refused:
+                    raise ProposeError(str(refused), exit_code=2) from refused
+                updated_lines[line_no - 1] = _with_replacement(target_line, rendered)
+            else:
+                # fallback: replace first non-empty line containing '=' or ':'
+                replaced = False
+                for i, l in enumerate(updated_lines):
+                    if ("=" in l or ":" in l) and l.strip() and not l.strip().startswith("#"):
+                        updated_lines[i] = _sanitize_replacement(l)
+                        replaced = True
+                        break
+                if not replaced and updated_lines:
+                    updated_lines[0] = _sanitize_replacement(updated_lines[0])
+
+            updated = "\n".join(updated_lines) + (
+                "\n" if original.endswith("\n") or not original else ""
+            )
+            patch_text = _make_patch(rel_path, original, updated)
+            # Keyed, because a digest over a patch that carries a real secret is an
+            # offline guessing oracle for a weak secret.
+            sha = linkdigest.digest(patch_text.encode("utf-8"), alg=digest_alg)
+
+            proposals_dir = ws / "proposals"
+            proposals_dir.mkdir(parents=True, exist_ok=True)
+            patch_path = Path(out) if out else (proposals_dir / f"{item_id}-{_now_ts()}.patch")
+            if patch_path.resolve().is_relative_to(source_root.resolve()):
+                raise ProposeError("Patch output must not be inside source root", exit_code=2)
+            patch_path.parent.mkdir(parents=True, exist_ok=True)
+            patch_path.write_text(patch_text, encoding="utf-8")
+
+        # A Path("") is "." when it is printed, and an empty patch_path is how an intent
+        # is recognised. The row records the empty string, never a dot.
+        stored_path = "" if intent is not None else str(patch_path)
 
         evidence = _evidence(
             conn=conn,
@@ -394,35 +450,75 @@ def propose_fix(
             name=name,
             source_root=source_root,
             meta=meta,
+            intent=intent,
+            proposal_id=None,
         )
 
         conn.execute(
             """
-            INSERT INTO proposals(project_id, item_id, scan_id, created_at, status, patch_path, patch_sha256, summary, risk_note, actor, evidence_json, renderer_version, replacement_kind, replacement_ref, digest_alg)
-            VALUES (?, ?, ?, ?, 'proposed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO proposals(project_id, item_id, scan_id, created_at, status, patch_path, patch_sha256, summary, risk_note, actor, evidence_json, renderer_version, replacement_kind, replacement_ref, digest_alg, source_path, source_line, source_sha256)
+            VALUES (?, ?, ?, ?, 'proposed', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 int(project["id"]),
                 int(item["id"]),
                 int(item["last_seen_scan"]) if item["last_seen_scan"] is not None else None,
                 datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-                str(patch_path),
+                stored_path,
                 sha,
-                f"Template proposal for {item['reason_code']} in {rel_path}",
-                "Template-based proposal; verify in sandbox before any apply.",
+                (
+                    f"Intent proposal for {reason_code} in {rel_path}: line {source_line}"
+                    if intent is not None
+                    else f"Template proposal for {reason_code} in {rel_path}"
+                ),
+                (
+                    "Intent-only proposal; the patch is materialised from the file at verify"
+                    " and apply time and is not stored."
+                    if intent is not None
+                    else "Template-based proposal; verify in sandbox before any apply."
+                ),
                 "local-user",
                 json.dumps(evidence, sort_keys=True, ensure_ascii=False),
                 render_mod.RENDERER_VERSION,
                 render_mod.REDACT_PLACEHOLDER,
                 render_mod.PLACEHOLDER,
                 digest_alg,
+                rel_path if intent is not None else "",
+                source_line,
+                source_sha256,
             ),
         )
         conn.commit()
         proposal_id = int(conn.execute("SELECT last_insert_rowid()").fetchone()[0])
+        if intent is not None:
+            # The evidence names the command that verifies it, and that command names this
+            # proposal, which did not have an id until the row existed.
+            evidence = _evidence(
+                conn=conn,
+                project_id=int(project["id"]),
+                item=item,
+                rel_path=rel_path,
+                patch_text=patch_text,
+                patch_path=patch_path,
+                patch_sha256=sha,
+                name=name,
+                source_root=source_root,
+                meta=meta,
+                intent=intent,
+                proposal_id=proposal_id,
+            )
+            conn.execute(
+                "UPDATE proposals SET evidence_json = ? WHERE id = ?",
+                (json.dumps(evidence, sort_keys=True, ensure_ascii=False), proposal_id),
+            )
+            conn.commit()
         return {
-            "patch_path": str(patch_path),
+            "patch_path": stored_path,
+            "patch_stored": intent is None,
+            "masked_patch": masked_patch,
+            "masked_path": str(masked_path) if masked_path is not None else "",
             "sha256": sha,
+            "source_sha256": source_sha256,
             "item_id": int(item_id),
             "proposal_id": proposal_id,
             "evidence": evidence,
