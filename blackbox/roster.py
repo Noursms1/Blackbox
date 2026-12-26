@@ -214,6 +214,10 @@ APPLY_WITHOUT_BOUND_VERIFICATION = "apply_without_bound_verification"
 EXTERNAL_OUTPUT_WITHOUT_STAMP = "external_output_without_stamp"
 STAMP_DOES_NOT_MATCH_OUTPUT = "stamp_does_not_match_output"
 RECORD_IS_APPEND_ONLY = "record_is_append_only"
+SELF_GRANTED_PERMISSION = "self_granted_permission"
+STEP_WITHOUT_ENTRANCE = "step_without_entrance"
+RECORD_ANCHOR_MISMATCH = "record_anchor_mismatch"
+CLAIM_WITHOUT_INDEPENDENT_VERIFICATION = "claim_without_independent_verification"
 STATUS_UNKNOWN = "status_unknown"
 AGENT_DUPLICATE = "agent_duplicate"
 STOPPED_AGENT_MOVED_SILENTLY = "stopped_agent_moved_silently"
@@ -249,6 +253,10 @@ REFUSALS: frozenset[str] = frozenset(
         EXTERNAL_OUTPUT_WITHOUT_STAMP,
         STAMP_DOES_NOT_MATCH_OUTPUT,
         RECORD_IS_APPEND_ONLY,
+        SELF_GRANTED_PERMISSION,
+        STEP_WITHOUT_ENTRANCE,
+        RECORD_ANCHOR_MISMATCH,
+        CLAIM_WITHOUT_INDEPENDENT_VERIFICATION,
         STATUS_UNKNOWN,
         AGENT_DUPLICATE,
         STOPPED_AGENT_MOVED_SILENTLY,
@@ -394,10 +402,17 @@ class Permission:
 
 @dataclass(frozen=True)
 class Verification:
-    """A verifier's output: the identity it verified and the verdict it reached."""
+    """A verifier's output: the identity it verified, the verdict, and who judged it.
+
+    `claim_identity` and `verifier_role` are what a supported claim needs before it
+    can leave: the verification has to name that claim, and the role that judged it
+    has to be a role other than the one that built the claim.
+    """
 
     proposal_identity: str
     verdict: str
+    claim_identity: str = ""
+    verifier_role: str = ""
 
 
 @dataclass(frozen=True)
@@ -584,8 +599,19 @@ class Gate:
         self._records.append(record)
         return record
 
-    def verify_record(self) -> int:
-        """Walk the chain. An edited entry shows as a break, not as a refusal nobody reaches."""
+    def verify_record(
+        self,
+        *,
+        expected_steps: Sequence[str] | None = None,
+        anchor: Mapping[str, Any] | None = None,
+    ) -> int:
+        """Walk the chain, then check what the chain cannot see by itself.
+
+        The chain proves no entry was edited. It does not prove none was left out:
+        an agent that never entered leaves absence, not a line. Two optional checks
+        close that, and both need something from outside the record - the plan's
+        steps, and a head digest published where this process cannot rewrite it.
+        """
 
         previous = ""
         for index, record in enumerate(self._records):
@@ -600,7 +626,37 @@ class Gate:
                     f"record {index}: the entry's contents do not match its digest",
                 )
             previous = record.digest
+        if anchor is not None:
+            if str(anchor.get("head") or "") != previous:
+                raise RosterRefusal(
+                    RECORD_ANCHOR_MISMATCH,
+                    "the record ends at %r and the anchor published outside this process "
+                    "says %r: entries were removed from the end"
+                    % (previous, anchor.get("head")),
+                )
+            if int(anchor.get("entries") or 0) != len(self._records):
+                raise RosterRefusal(
+                    RECORD_ANCHOR_MISMATCH,
+                    "the record holds %d entries and the anchor says %r"
+                    % (len(self._records), anchor.get("entries")),
+                )
+        if expected_steps is not None:
+            entered = {record.step for record in self._records if record.outcome == "entered"}
+            for step in expected_steps:
+                if str(step) not in entered:
+                    raise RosterRefusal(
+                        STEP_WITHOUT_ENTRANCE,
+                        f"step {step!r} is in the plan and has no entrance in the record: "
+                        "a step that never passed the gate leaves absence, and the plan "
+                        "is what makes it visible",
+                    )
         return len(self._records)
+
+    def anchor(self) -> dict[str, Any]:
+        """The head digest to publish outside this process, into the run record."""
+
+        head = self._records[-1].digest if self._records else ""
+        return {"entries": len(self._records), "head": head}
 
     # -- entering ----------------------------------------------------------
 
@@ -638,6 +694,16 @@ class Gate:
             raise refuse(
                 PERMISSION_NOT_FOR_THIS_ROLE,
                 f"the permission names {permission.role!r}, the agent is {role_key!r}",
+            )
+        if str(permission.granted_by or "") == str(role_key):
+            # A name is what this can check. The function that mints a grant is a
+            # callable in the same process, so a role that imports this module can
+            # call it; what the check stops is a grant that arrives saying the role
+            # granted itself, not the call itself. The page says so.
+            raise refuse(
+                SELF_GRANTED_PERMISSION,
+                f"the grant for {role_key!r} names {permission.granted_by!r} as the party "
+                "that minted it: a role does not grant itself",
             )
         if scope is None:
             raise refuse(SCOPE_MISSING, "no scope was given for this step")
@@ -883,6 +949,20 @@ class Gate:
                 STAMP_DOES_NOT_MATCH_OUTPUT,
                 "the output changed after it was stamped; the stamp is for other bytes",
             )
+        for claim in stamped.output.claims:
+            if claim.verdict != SUPPORTED:
+                continue
+            verification = stamped.output.verification
+            if (
+                verification is None
+                or verification.claim_identity != claim.id
+                or verification.verifier_role in ("", "claim_builder")
+            ):
+                raise RosterRefusal(
+                    CLAIM_WITHOUT_INDEPENDENT_VERIFICATION,
+                    f"claim {claim.id!r} is supported and no verification by another role "
+                    "names it: the builder agreeing with itself is not a verification",
+                )
         self._record(
             role_key=stamped.stamp.role,
             agent_id=stamped.stamp.agent_id,
@@ -1026,6 +1106,10 @@ def ready_for_live(distribution: Distribution) -> tuple[str, ...]:
         unmet.append("incident_recorder_unowned")
     if not owners.get("narrative_writer"):
         unmet.append("narrative_writer_unowned_provider_decision")
+    # The named requirement for wiring the framework to a provider: the mint has to
+    # live in a coordinator outside the agent's process, because a callable in the
+    # same process cannot refuse the caller.
+    unmet.append("grant_mint_outside_the_agent_process")
     return tuple(unmet)
 
 

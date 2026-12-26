@@ -725,6 +725,111 @@ def _tampered_publication():
     )
 
 
+def _self_granted():
+    gate = _gate()
+    return gate.enter(
+        role_key="planner",
+        permission=roster.Permission(role="planner", scope_id="scope-1",
+                                     granted_by="planner"),
+        scope=_scope(),
+        step="1",
+        policy_sentence="read the tree, change nothing",
+        input_identity="input-1",
+        input_payload={"tree": "abc"},
+        agent_id="agent-1",
+    )
+
+
+def _step_without_entrance():
+    gate = _gate()
+    _stamp(gate, "planner", "1")
+    return gate.verify_record(expected_steps=["1", "2"])
+
+
+def _anchored_truncation():
+    gate = _gate()
+    _stamp(gate, "planner", "1")
+    anchor = gate.anchor()
+    del gate._records[-1]
+    return gate.verify_record(anchor=anchor)
+
+
+def _publish_supported_claim(verifier_role: str = ""):
+    gate = _gate()
+    gate.register_facts("1", [])
+    stamp = _stamp(gate, "narrative_writer")
+    output = roster.Output(
+        kind="narrative",
+        text="The host is exposed.",
+        sentences=(roster.Sentence("The host is exposed.", ("e1",)),),
+        claims=(roster.Claim(id="c1", text="The host is exposed.",
+                             verdict=roster.SUPPORTED, evidence=("e1",)),),
+        evidence=_pack(_fact()),
+        verification=(None if not verifier_role else roster.Verification(
+            proposal_identity="", verdict=roster.SUPPORTED,
+            claim_identity="c1", verifier_role=verifier_role)),
+        external=True,
+    )
+    stamped = gate.leave(stamp=stamp, role_key="narrative_writer", output=output,
+                         agent_id="agent-1")
+    return gate.publish(stamped=stamped, audience="owner")
+
+
+def test_a_grant_minted_by_the_role_it_grants_is_refused() -> None:
+    with pytest.raises(roster.RosterRefusal) as refused:
+        _self_granted()
+    assert refused.value.code == roster.SELF_GRANTED_PERMISSION
+    gate = _gate()
+    stamp = _stamp(gate, "planner")
+    assert stamp.id
+
+
+def test_a_step_with_no_entrance_is_named_against_the_plan() -> None:
+    with pytest.raises(roster.RosterRefusal) as refused:
+        _step_without_entrance()
+    assert refused.value.code == roster.STEP_WITHOUT_ENTRANCE
+    assert "'2'" in str(refused.value)
+
+
+def test_the_anchor_shows_an_entrance_removed_from_the_tail() -> None:
+    with pytest.raises(roster.RosterRefusal) as refused:
+        _anchored_truncation()
+    assert refused.value.code == roster.RECORD_ANCHOR_MISMATCH
+
+
+def test_a_supported_claim_needs_an_independent_verification() -> None:
+    with pytest.raises(roster.RosterRefusal) as refused:
+        _publish_supported_claim()
+    assert refused.value.code == roster.CLAIM_WITHOUT_INDEPENDENT_VERIFICATION
+    with pytest.raises(roster.RosterRefusal) as itself:
+        _publish_supported_claim(verifier_role="claim_builder")
+    assert itself.value.code == roster.CLAIM_WITHOUT_INDEPENDENT_VERIFICATION
+    published = _publish_supported_claim(verifier_role="independent_verifier")
+    assert published.output_hash
+
+
+def test_the_document_states_the_refusal_denominators() -> None:
+    text = DOCUMENT.read_text(encoding="utf-8")
+    stated = dict(re.findall(
+        r"^- (total|raised and fixtured here|shared applier codes not raised here|"
+        r"waiting on an agent inventory|refused upstream by the policy reader): (\d+)$",
+        text, re.M))
+    assert set(stated) == {"total", "raised and fixtured here",
+                           "shared applier codes not raised here",
+                           "waiting on an agent inventory",
+                           "refused upstream by the policy reader"}
+    assert int(stated["total"]) == len(roster.REFUSALS)
+    assert int(stated["raised and fixtured here"]) == len(roster.REFUSALS)
+    for group in ("shared applier codes not raised here", "waiting on an agent inventory",
+                  "refused upstream by the policy reader"):
+        assert int(stated[group]) == 0, group
+    for code in ("replacement_not_a_kind", "apply_without_bound_verification",
+                 "proposer_is_the_applier", "proposer_not_recorded", "status_unknown",
+                 "agent_duplicate", "stopped_agent_moved_silently",
+                 "policy_sentence_not_in_scope"):
+        assert code in roster.REFUSALS, code
+
+
 FIXTURES = {
     roster.ROLE_UNKNOWN: lambda: roster.role("chief_of_staff"),
     roster.PERMISSION_MISSING: lambda: _gate().enter(
@@ -803,6 +908,10 @@ FIXTURES = {
     roster.PROPOSER_IS_THE_APPLIER: lambda: _self_apply(),
     roster.PROPOSER_NOT_RECORDED: lambda: _apply(_gate(), identity="never-proposed"),
     roster.RECORD_CHAIN_BROKEN: lambda: _broken_chain(),
+    roster.SELF_GRANTED_PERMISSION: _self_granted,
+    roster.STEP_WITHOUT_ENTRANCE: _step_without_entrance,
+    roster.RECORD_ANCHOR_MISMATCH: _anchored_truncation,
+    roster.CLAIM_WITHOUT_INDEPENDENT_VERIFICATION: _publish_supported_claim,
     roster.RECORDER_IS_THE_EXECUTOR: lambda: roster.distribute(
         [roster.AgentCard("a", role="executor", also=("incident_recorder",))]),
 }
@@ -919,6 +1028,7 @@ def test_the_roster_is_not_live_until_the_recorder_is_owned() -> None:
     assert roster.ready_for_live(empty) == (
         "incident_recorder_unowned",
         "narrative_writer_unowned_provider_decision",
+        "grant_mint_outside_the_agent_process",
     )
     staffed = roster.distribute(
         [
@@ -927,5 +1037,5 @@ def test_the_roster_is_not_live_until_the_recorder_is_owned() -> None:
             roster.AgentCard("agent-3", role="narrative_writer"),
         ]
     )
-    assert roster.ready_for_live(staffed) == ()
+    assert roster.ready_for_live(staffed) == ("grant_mint_outside_the_agent_process",)
     assert staffed.owners()["incident_recorder"] == "agent-2"

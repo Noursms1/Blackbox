@@ -5,8 +5,10 @@ roster without a gate is names. So this is a contract first. It states what each
 role owns, what it may not touch and what it emits; it states the one gate every
 agent passes in both directions; and it names the tests that fail when the
 contract is broken. The code is `blackbox/roster.py` and the guards are
-`tests/test_v179_the_roster_is_a_contract_and_a_gate.py`. Where the two disagree
-the test is wrong, because the test is what runs.
+`tests/test_v179_the_roster_is_a_contract_and_a_gate.py`. The reference is the
+approved contract, and the test runs against it: a test that passes a behaviour the
+contract forbids is the defect, and a test that fails a behaviour the contract requires
+is the defect too. Changing the contract is the owner's decision, not the test's.
 
 ## Where this sits
 
@@ -58,6 +60,12 @@ scope carries for that step, so an agent cannot write itself permission. A
 permission names one role and one scope; a permission for another role or
 another scope is refused rather than stretched.
 
+The permission also names the party that granted it, and a permission whose granting
+party is the role it grants is refused as `self_granted_permission`. That check sees
+the self-grant that arrives as a field. It cannot see a role that calls the function
+that mints a permission, because that function is a callable in the same process; the
+section below says what that leaves open and what closes it.
+
 On success the gate mints a **stamp** carrying the role, the step, the scope's
 digest, the policy sentence, the input identity, the input hash and the time. A
 stamp built by hand has the right fields and is still refused, because the gate
@@ -85,6 +93,15 @@ Every exit condition is a check, and every check has a name:
 | an external output carries the gate's stamp | `external_output_without_stamp` |
 | the stamp covers the bytes actually published | `stamp_does_not_match_output` |
 | the record is appended, never edited | `record_is_append_only` |
+| a supported claim leaves with a verification by another role | `claim_without_independent_verification` |
+
+The secret check is **known values, not patterns**: the gate is constructed with the
+secret byte sequences it must never publish and refuses any output that contains one.
+Its false negative is a secret the gate was never given, which passes. Its false
+positive is a registered value that occurs innocently, which is refused. A gate built
+on patterns has the opposite shape - a secret matching no pattern passes, and a pattern
+hit that is not a secret is refused rather than redacted - and neither shape detects a
+secret nobody has seen before.
 
 The refusal set is closed: `roster.REFUSALS` is a `frozenset`, and
 `test_every_refusal_in_the_closed_set_is_raised_by_a_fixture` fails when a code
@@ -115,6 +132,13 @@ no `publish`, no `send`, no `write` and no `emit_external`, and
 trusting the prose. A publication that is not a stamped, external narrative, or
 whose bytes changed after the stamp, is refused.
 
+A supported claim carried in a published narrative also needs an independent
+verification: a `Verification` whose `claim_identity` is that claim's id and whose
+`verifier_role` is a role other than the claim builder's. Without it the publication is
+refused as `claim_without_independent_verification`, and the builder agreeing with
+itself does not count.
+`test_a_supported_claim_needs_an_independent_verification` holds both directions.
+
 ### The record
 
 Every entrance, every stamp and every publication is recorded with the role, the
@@ -126,12 +150,52 @@ page.
 
 The record is also a **hash chain**: each entry carries the digest of the entry
 before it, and `Gate.verify_record()` walks the chain and raises
-`record_chain_broken` at the entry that does not link. That is the difference
-between a rule and a mechanism. A function that refuses an edit only helps
-someone who calls it; a chain shows the edit in the data, so an entry rewritten
-by reaching the store - not by calling the gate - still fails to verify.
-`test_the_record_is_a_hash_chain_and_an_edit_breaks_it` edits an entry in place
-and proves the chain breaks, and names the entry it broke at.
+`record_chain_broken` at the entry that does not link. A function that refuses an edit
+only helps someone who calls it; a chain shows the edit in the data, so an entry
+rewritten by reaching the store - not by calling the gate - still fails to verify.
+`test_the_record_is_a_hash_chain_and_an_edit_breaks_it` edits an entry in place and
+proves the chain breaks, and names the entry it broke at.
+
+What the chain proves is that no entry was **edited**. What it does not prove is that
+no entry was **left out**: an agent that bypasses the gate leaves absence, not a line
+saying it bypassed, and a record that is internally consistent can be missing the
+entrance that matters. Two things close the absence, and both need something from
+outside the record:
+
+- **an expected sequence.** `verify_record(expected_steps=...)` takes the plan's steps
+  and names the step that has no entrance, refused as `step_without_entrance`. A
+  missing entrance is then visible against the plan rather than against the record that
+  is missing it. `test_a_step_with_no_entrance_is_named_against_the_plan` removes a
+  step's entrance and proves the step is named.
+- **an external anchor.** `Gate.anchor()` returns the head digest and the entry count
+  to publish outside the process, into the run record. A record truncated at the tail
+  still verifies on its own; against the anchor it fails as `record_anchor_mismatch`.
+  `test_the_anchor_shows_an_entrance_removed_from_the_tail` removes the tail and proves
+  the chain still verifies and the anchor does not.
+
+## Refusal denominators
+
+One table and one denominator: 36 codes, all of them raised and fixtured in this
+repository. The numbers below are the sets in `blackbox/roster.py`, and
+`test_the_document_states_the_refusal_denominators` fails when this page and the sets
+disagree.
+
+- total: 36
+- raised and fixtured here: 36
+- shared applier codes not raised here: 0
+- waiting on an agent inventory: 0
+- refused upstream by the policy reader: 0
+
+| group | codes | count | of the total |
+| --- | --- | --- | --- |
+| raised and fixtured in this repository | `roster.REFUSALS` | 36 | 36 |
+| the applier's four, not raised here | none: `replacement_not_a_kind`, `apply_without_bound_verification`, `proposer_is_the_applier`, `proposer_not_recorded` are all raised here | 0 | 36 |
+| waiting on an agent inventory | none: `status_unknown`, `agent_duplicate`, `stopped_agent_moved_silently` are raised here by `distribute()` | 0 | 36 |
+| refused upstream by the policy reader | none: `policy_sentence_not_in_scope` is raised here by the scope check | 0 | 36 |
+
+The other repository is the one with groups it cannot raise: it has no applier and no
+agent inventory, so four shared codes and three more are declared unraised there with
+their reasons. This page states its own denominator rather than borrowing that one.
 
 ## The acceptance tests
 
@@ -191,6 +255,15 @@ Said plainly, because a page that implies a sandbox is worse than no page:
 **This is mechanics inside a Python process.** An agent that can write code can
 go around every check here - it can import the module and not call it, build its
 own stamp-shaped object, write its own record, or open a socket in one line.
+
+**The permission is minted by a callable in this process.** A role that imports this
+module can construct a `Permission` or call whatever mints one, so the check cannot
+stop a self-grant that arrives that way. What it stops is the permission that is
+forgotten, borrowed, or that names the role it grants. Until the mint lives in a
+coordinator process outside the agent's process, a permission is a record of who stood
+behind it, not a boundary. That coordinator is the named requirement for wiring the
+framework to a provider, and `ready_for_live()` reports
+`grant_mint_outside_the_agent_process` until it exists.
 What the roster prevents is **accidental transgression**: the step that forgot
 its policy sentence, the narrative that invented a number, the claim with no
 evidence, the secret pasted into an output, the agent applying its own proposal.
