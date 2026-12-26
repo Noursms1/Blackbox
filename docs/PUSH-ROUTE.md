@@ -72,6 +72,27 @@ fails.
   credential. The equivalent read is `git ls-remote` against this repository and
   against another: the second one failing is the proof of scope.
 
+## Two things a route document has to say out loud
+
+- **Deleting a materialised file is not deleting the vault entry.** The file under
+  `/home/sandbox/.vault/<entry>/password` is a copy the vault wrote for the sandbox; the item
+  itself stays in the vault and can be materialised again. Removing the file changes nothing
+  about whether the credential works, and removing the entry does not revoke the token at
+  GitHub either - revocation happens at GitHub, and the vault entry is deleted after it.
+- **`/tmp` does not survive a sandbox restart.** A shim under `/tmp` is recreated rather than
+  relied on: the sandbox restarted twice on the night of 26 December and the shim had to be
+  rewritten from the entry path both times. So a shim under `/tmp` is not durable evidence of
+  which credential a past push used - the vault entry, the reflog and the entry's own
+  materialisation time are.
+
+- **A successful `git ls-remote` is not evidence that a credential works.** `Noursms1/Blackbox`
+  is readable **anonymously**: on 26 December `git ls-remote origin refs/heads/master` returned
+  the tip both with the credential and with `GIT_ASKPASS=/bin/false` and no credential helper, so
+  the read proves the network works and says nothing about the token. A proof of a credential has
+  to be a read that fails without it - `GET https://api.github.com/user` answers 200 with the
+  token and 401 without it - and a proof of *push* scope can only be a push, or a `push
+  --dry-run` followed by a read showing the ref was not created.
+
 ## Rules this document exists to keep
 
 - A permission is never tested with a write. `GET` the resource and read the status;
@@ -102,7 +123,8 @@ one shim existed.
   because a route document that is wrong about its own count is the kind that survives longest.
   The count is a snapshot: it is the range as of the time this line was written, and the pushes
   after it are the ones in the git reflog of `origin/master`, which is the only place a count
-  like this should be read from.
+  like this should be read from. The snapshot was taken at `b07895c`, the commit that wrote this
+  line.
 - **That entry is admin-capable, and the limit of that statement matters.** Measured by another
   agent with the same entry: `GET https://api.github.com/repos/Noursms1/Blackbox` returned 200
   with `"permissions": {"admin": true, "maintain": true, "push": true, "triage": true,
