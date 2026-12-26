@@ -122,10 +122,32 @@ def family_supported(family: str) -> bool:
     return family in BY_FAMILY
 
 
-def rule_set_sha256() -> str:
-    """The hash of the rule table, so a verdict can be replayed against it."""
+# The policy the rules are read with. The table alone is not the rule set: the bound,
+# the tolerance an archive gets, which bases are admitted and which are reserved are
+# all part of what a verdict rested on, so the hash covers them too. A hash over the
+# table alone would let the bound move without the hash moving.
+RULE_SET_POLICY: dict[str, Any] = {
+    "bound_hours": BOUND_HOURS,
+    "bound_reason": BOUND_REASON,
+    "archive_tolerance_hours": ARCHIVE_TOLERANCE_HOURS,
+    "archive_reason": ARCHIVE_REASON,
+    "bases": list(BASES),
+    "reserved_bases": list(RESERVED_BASES),
+    "continuity_gap": "the check before the claim and the check after it, at most bound_hours apart, carrying the same result",
+    "continuity_overclaim": "coverage_exceeds_basis",
+    "continuity_insufficient": "monitoring_gap_exceeds_bound",
+}
 
-    canonical = json.dumps(RULE_TABLE, sort_keys=True, separators=(",", ":"), default=list)
+
+def rule_set_sha256() -> str:
+    """The hash of the rules and the policy they are read with, so a verdict replays."""
+
+    canonical = json.dumps(
+        {"rules": RULE_TABLE, "policy": RULE_SET_POLICY},
+        sort_keys=True,
+        separators=(",", ":"),
+        default=list,
+    )
     return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
 
 
