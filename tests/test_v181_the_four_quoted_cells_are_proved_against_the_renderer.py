@@ -150,11 +150,12 @@ def test_the_matrix_moved_cell_by_cell_and_no_parser_is_down_by_the_same_count()
         "PHP/quoted",
         "Python/quoted",
     ]
-    # Four cells moved from "no parser" to proved, so that reason is down by four: the two YAML
-    # cells are the only ones left that are waiting for a parser, and they wait for their own
-    # reason (no tag execution), not for an install.
-    assert render_mod.NO_PARSER in {reason for reason, _ in render_mod._REFUSED.values()}
-    assert [cell for cell, (reason, _) in render_mod._REFUSED.items() if reason == render_mod.NO_PARSER] == [
+    # Four cells moved from "no parser" to proved, so that reason is down by four - and it is
+    # now carried by nothing at all. The two YAML cells are refused for their own reason, which is
+    # about what a YAML parse can prove and not about an install: sending the next reader to look
+    # for a parser would be a wrong instruction dressed as a reason.
+    assert [cell for cell, (reason, _) in render_mod._REFUSED.items() if reason == render_mod.NO_PARSER] == []
+    assert [cell for cell, (reason, _) in render_mod._REFUSED.items() if reason == render_mod.YAML_UNPROVABLE] == [
         ("YAML", render_mod.BARE),
         ("YAML", render_mod.QUOTED),
     ]

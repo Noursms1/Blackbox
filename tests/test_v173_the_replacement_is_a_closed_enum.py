@@ -68,7 +68,11 @@ def test_every_cell_is_proved_or_refused_by_name() -> None:
             continue
         with pytest.raises(render.ReplacementNotExpressible) as refused:
             render.render(language, context, render.REDACT_PLACEHOLDER)
-        assert refused.value.reason in {render.NO_RENDERING, render.NO_PARSER}
+        assert refused.value.reason in {
+            render.NO_RENDERING,
+            render.NO_PARSER,
+            render.YAML_UNPROVABLE,
+        }
 
 
 def test_the_proved_cells_parse_after_the_edit() -> None:

@@ -64,6 +64,11 @@ LANGUAGES = (
 #: Why a cell cannot be expressed. Two reasons, and each cell carries one of them.
 NO_RENDERING = "no_rendering_keeps_the_value_type"
 NO_PARSER = "no_parser_in_this_environment_to_prove_the_edit"
+#: YAML is refused for a different reason, and conflating the two sends the next reader looking
+#: for an install. A YAML parse is not evidence that the structure survived - a parser carries
+#: anchors, aliases, tags and duplicate keys, so it can expand or swallow while "parsing" - so the
+#: condition is a safe parser plus a structural comparison, and neither exists here.
+YAML_UNPROVABLE = "yaml_parse_does_not_prove_the_structure"
 
 
 class OutputDoesNotParse(Exception):
@@ -188,8 +193,8 @@ _REFUSED = {
     ("JSON", BARE): (NO_RENDERING, "a bare token is not a JSON value"),
     ("INI Configuration", QUOTED): (NO_RENDERING, "an INI value is a string already; adding quotes would put them in the value"),
     ("Environment File", QUOTED): (NO_RENDERING, "an environment value is a string already; adding quotes would put them in the value"),
-    ("YAML", BARE): (NO_PARSER, "no YAML parser is installed here, so the edit cannot be shown to parse"),
-    ("YAML", QUOTED): (NO_PARSER, "no YAML parser is installed here, so the edit cannot be shown to parse"),
+    ("YAML", BARE): (YAML_UNPROVABLE, "a YAML parse is not proof that the structure survived: a parser carries anchors, aliases, tags and duplicate keys, so the condition is a safe parser plus a structural comparison before and after, and this build has neither"),
+    ("YAML", QUOTED): (YAML_UNPROVABLE, "a YAML parse is not proof that the structure survived: a parser carries anchors, aliases, tags and duplicate keys, so the condition is a safe parser plus a structural comparison before and after, and this build has neither"),
 }
 
 
