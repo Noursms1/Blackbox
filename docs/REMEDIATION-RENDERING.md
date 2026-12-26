@@ -63,8 +63,11 @@ The contexts are a quoted value and a bare value.
 | INI Configuration / quoted | refused | an INI value is a string already; quotes would land in the value |
 | Environment File / quoted | refused | an environment value is a string already; quotes would land in the value |
 | Java, JavaScript, Go, PHP / bare | refused | the value is not a bare token in these languages: a bare identifier where a string value belongs is a different type, and in each of them it does not compile. A parser would not change this |
-| Java, JavaScript, Go, PHP / quoted | refused | no parser for that language is installed here, so the edit cannot be shown to parse |
-| YAML / quoted and bare | refused | no YAML parser is installed here |
+| Java / quoted | expressible | `"REDACTED_SECRET"`; the tree-sitter Java grammar at the pinned version accepts the edit and the value is still a `string_literal` |
+| JavaScript / quoted | expressible | `"REDACTED_SECRET"`; the pinned JavaScript grammar accepts it and the value is still a `string` |
+| Go / quoted | expressible | `"REDACTED_SECRET"`; the pinned Go grammar accepts it and the value is still an `interpreted_string_literal` |
+| PHP / quoted | expressible | `"REDACTED_SECRET"`; the pinned PHP grammar accepts it and the value is still a `string` |
+| YAML / quoted and bare | refused | held back by the ruling for its own reason - a YAML parser carries anchors, aliases, tags and duplicate keys, so a parse is not proof that the structure survived. No tag-executing parser is used here |
 
 The first distribution this table carried was **wrong and was corrected**, and it is recorded
 here rather than replaced silently, because the reason for a refusal is part of the evidence: it
@@ -74,9 +77,20 @@ same eighteen cells is: **4 proved, 6 waiting on a parser, 6 bare-value type cha
 quoting-inside-a-value cells** (the INI and environment quoted cells, where the value is a
 string already and quotes would land in it).
 
-**Four expressible, fourteen refused, eighteen cells** - and of the fourteen, four are
-refused because no rendering keeps the value's type and ten because no parser is installed
-here to prove the edit. `render.matrix()` computes the counts
+**Correction, 26 December 2026 (second): the four quoted cells in Java, JavaScript, Go and PHP
+are proved, and the distribution moved again.** The four grammars entered the environment at the
+versions `pyproject.toml` pins, and each cell was proved **against `render()`'s own output** placed
+in a real statement in that language - no error node, the value still a string literal, every byte
+outside the replaced span identical, and the secret absent - in
+`tests/test_v181_the_four_quoted_cells_are_proved_against_the_renderer.py`, one cell per commit.
+The distribution is now: **8 proved, 2 waiting on a parser, 6 bare-value type changes, 2
+quoting-inside-a-value cells** over the same eighteen. The `no_parser` reason is down by exactly
+the four that moved, and the only cells left carrying it are the two YAML cells, which are held
+back by the ruling's own condition rather than by a missing install. The earlier figures are kept
+above rather than replaced, because a count that quietly changes is not evidence.
+
+**Eight expressible, ten refused, eighteen cells** - and of the ten, six are refused because no
+rendering keeps the value's type and four because the YAML cells are held back. `render.matrix()` computes the counts
 from the table rather than stating them, `render.prove()` runs the parser for every
 expressible cell, and `tests/test_v173_the_replacement_is_a_closed_enum.py` holds that every
 cell is in exactly one of the two sets and that each expressible one parses.
