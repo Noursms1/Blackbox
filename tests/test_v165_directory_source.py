@@ -3,7 +3,8 @@
 The owner's ruling: a source that is not the root of a working tree is read under a
 second contract, because refusing it removes the engine's basic use. The contract:
 
-- ``source_kind=directory`` is inside the tree identity hash;
+- ``source_kind=directory`` is recorded beside the subject hash, not inside it, so one
+  material read two ways is one subject with one hash and the provenance is what differs;
 - there is no tracked, ignored or deleted classification for a plain directory;
 - exclusions are declared rules only - a ``.gitignore`` in the tree is not read;
 - its denominators are its own and are never mixed with a working tree's.

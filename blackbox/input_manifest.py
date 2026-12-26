@@ -33,9 +33,12 @@ A **plain directory** - a path that is not inside any git working tree - is read
 under its own contract: ``source_kind=directory``, no tracked state, no ignored
 state, no deleted state, exclusions from declared scope rules only (never a
 ``.gitignore``, which a plain directory may still contain and which is deliberately
-not read), and denominators of its own. The kind is inside the subject hash, so a
-directory and a working tree holding the same files have different identities by
-construction and a comparison across the two is a refusal rather than a difference.
+not read), and denominators of its own. The kind is recorded **beside** the subject
+hash, in ``source_kind``, and not inside it: the hash defines the material, so a
+directory and a working tree holding the same files and the same recorded modes are
+one subject with one hash. What keeps them apart is the recorded provenance - a
+comparison across two kinds is refused by name, ``different_source_kind``, and a side
+that records no kind at all is refused as ``source_kind_missing``.
 
 A **subdirectory of a working tree** is read under that same second contract. The
 owner's wording is a source that is not the root of a working tree, and a
