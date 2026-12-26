@@ -218,6 +218,11 @@ SELF_GRANTED_PERMISSION = "self_granted_permission"
 STEP_WITHOUT_ENTRANCE = "step_without_entrance"
 RECORD_ANCHOR_MISMATCH = "record_anchor_mismatch"
 CLAIM_WITHOUT_INDEPENDENT_VERIFICATION = "claim_without_independent_verification"
+PERMISSION_NOT_FOR_THIS_AGENT = "permission_not_for_this_agent"
+MINTING_IDENTITY_NOT_A_CAPABILITY = "minting_identity_not_a_capability"
+PLAN_NOT_SEALED = "plan_not_sealed"
+STEP_NOT_IN_THE_SEALED_PLAN = "step_not_in_the_sealed_plan"
+UNKNOWN_WITHOUT_A_NAMED_GAP = "unknown_without_a_named_gap"
 STATUS_UNKNOWN = "status_unknown"
 AGENT_DUPLICATE = "agent_duplicate"
 STOPPED_AGENT_MOVED_SILENTLY = "stopped_agent_moved_silently"
@@ -257,6 +262,11 @@ REFUSALS: frozenset[str] = frozenset(
         STEP_WITHOUT_ENTRANCE,
         RECORD_ANCHOR_MISMATCH,
         CLAIM_WITHOUT_INDEPENDENT_VERIFICATION,
+        PERMISSION_NOT_FOR_THIS_AGENT,
+        MINTING_IDENTITY_NOT_A_CAPABILITY,
+        PLAN_NOT_SEALED,
+        STEP_NOT_IN_THE_SEALED_PLAN,
+        UNKNOWN_WITHOUT_A_NAMED_GAP,
         STATUS_UNKNOWN,
         AGENT_DUPLICATE,
         STOPPED_AGENT_MOVED_SILENTLY,
@@ -345,6 +355,7 @@ class Claim:
     verdict: str
     evidence: tuple[str, ...] = ()
     counted_as_success: bool = False
+    gap: str = ""
 
 
 @dataclass(frozen=True)
@@ -392,12 +403,37 @@ class Scope:
 
 @dataclass(frozen=True)
 class Permission:
-    """The grant an agent acts under. It names one role and one scope."""
+    """The grant an agent acts under: one role, one scope, one agent, one session.
+
+    `granted_by` is descriptive. What the gate checks is `session`: a capability it
+    issued to one agent, so the minting identity is not a string the permission
+    declares about itself. `agent` is the agent the grant is for, and the entrance
+    compares that identity rather than the role.
+    """
 
     role: str
     scope_id: str
     granted_by: str
     handle: str = ""
+    agent: str = ""
+    session: str = ""
+
+
+@dataclass(frozen=True)
+class Session:
+    """A capability the gate issued to one agent. A grant is minted against one."""
+
+    id: str
+    agent: str
+
+
+@dataclass(frozen=True)
+class Plan:
+    """The steps, sealed with their hash before the first one runs."""
+
+    id: str
+    steps: tuple[str, ...]
+    sealed_at: str
 
 
 @dataclass(frozen=True)
@@ -412,7 +448,8 @@ class Verification:
     proposal_identity: str
     verdict: str
     claim_identity: str = ""
-    verifier_role: str = ""
+    verifier: str = ""
+    evidence_hash: str = ""
 
 
 @dataclass(frozen=True)
@@ -432,6 +469,16 @@ class Output:
 
     def hash(self) -> str:
         return hashlib.sha256(self.text.encode("utf-8")).hexdigest()
+
+    def pack_hash(self) -> str:
+        """The hash a verification covers: the pack's items, in one canonical shape."""
+
+        body = json.dumps(
+            [{"id": item.id, "kind": item.kind, "step": item.step, "value": item.value}
+             for item in self.evidence.items],
+            sort_keys=True, separators=(",", ":"),
+        )
+        return hashlib.sha256(body.encode("utf-8")).hexdigest()
 
 
 @dataclass(frozen=True)
@@ -540,6 +587,8 @@ class Gate:
         self._facts: dict[str, set[str]] = {}
         self._issued: set[str] = set()
         self._proposers: dict[str, str] = {}
+        self._sessions: dict[str, Session] = {}
+        self._plan: Plan | None = None
         self._records: list[ActionRecord] = []
         self._clock = clock or (lambda: datetime.now(timezone.utc))
 
@@ -599,10 +648,31 @@ class Gate:
         self._records.append(record)
         return record
 
+    def open_session(self, agent: str) -> Session:
+        """Issue one agent a capability. A grant is minted against a session, not a string."""
+
+        session = Session(id=_digest([str(agent), len(self._sessions) + 1]), agent=str(agent))
+        self._sessions[session.id] = session
+        return session
+
+    def seal_plan(self, steps: Sequence[str]) -> Plan:
+        """Seal the plan's steps before the first one runs, so a missing entrance shows."""
+
+        ordered = [str(step) for step in steps]
+        if not ordered:
+            raise ValueError("a plan with no steps cannot be sealed")
+        if len(set(ordered)) != len(ordered):
+            raise ValueError(f"a step appears twice in the plan: {ordered!r}")
+        plan = Plan(id=_digest([ordered]), steps=tuple(ordered), sealed_at=self._now())
+        self._plan = plan
+        return plan
+
+    def plan(self) -> Plan | None:
+        return self._plan
+
     def verify_record(
         self,
         *,
-        expected_steps: Sequence[str] | None = None,
         anchor: Mapping[str, Any] | None = None,
     ) -> int:
         """Walk the chain, then check what the chain cannot see by itself.
@@ -627,6 +697,12 @@ class Gate:
                 )
             previous = record.digest
         if anchor is not None:
+            if str(anchor.get("plan") or "") != (self._plan.id if self._plan else ""):
+                raise RosterRefusal(
+                    RECORD_ANCHOR_MISMATCH,
+                    "the anchor was taken on plan %r and this record is judged against %r"
+                    % (anchor.get("plan"), self._plan.id if self._plan else None),
+                )
             if str(anchor.get("head") or "") != previous:
                 raise RosterRefusal(
                     RECORD_ANCHOR_MISMATCH,
@@ -640,23 +716,35 @@ class Gate:
                     "the record holds %d entries and the anchor says %r"
                     % (len(self._records), anchor.get("entries")),
                 )
-        if expected_steps is not None:
+        plan = self._plan
+        if plan is not None:
             entered = {record.step for record in self._records if record.outcome == "entered"}
-            for step in expected_steps:
-                if str(step) not in entered:
+            for step in plan.steps:
+                if step not in entered:
                     raise RosterRefusal(
                         STEP_WITHOUT_ENTRANCE,
-                        f"step {step!r} is in the plan and has no entrance in the record: "
-                        "a step that never passed the gate leaves absence, and the plan "
-                        "is what makes it visible",
+                        f"step {step!r} is in the sealed plan {plan.id!r} and has no "
+                        "entrance in the record: a step that never passed the gate leaves "
+                        "absence, and the plan is what makes it visible",
                     )
+            for step in sorted(entered - set(plan.steps)):
+                raise RosterRefusal(
+                    STEP_NOT_IN_THE_SEALED_PLAN,
+                    f"the record holds an entrance for {step!r}, which the sealed plan "
+                    "does not contain",
+                )
         return len(self._records)
 
     def anchor(self) -> dict[str, Any]:
-        """The head digest to publish outside this process, into the run record."""
+        """What is published outside this process: the sealed plan and the record head.
+
+        Taken on both, because a head written at the end by the same process proves
+        the final chain and says nothing about what was removed before it was written.
+        """
 
         head = self._records[-1].digest if self._records else ""
-        return {"entries": len(self._records), "head": head}
+        return {"plan": self._plan.id if self._plan is not None else "",
+                "entries": len(self._records), "head": head}
 
     # -- entering ----------------------------------------------------------
 
@@ -695,15 +783,28 @@ class Gate:
                 PERMISSION_NOT_FOR_THIS_ROLE,
                 f"the permission names {permission.role!r}, the agent is {role_key!r}",
             )
-        if str(permission.granted_by or "") == str(role_key):
-            # A name is what this can check. The function that mints a grant is a
-            # callable in the same process, so a role that imports this module can
-            # call it; what the check stops is a grant that arrives saying the role
-            # granted itself, not the call itself. The page says so.
+        issued = self._sessions.get(str(permission.session or ""))
+        if issued is None:
+            # A declared name is not a capability. The page says what this leaves
+            # open: a session opened for another agent is a disguised minting
+            # identity, and no run of this check establishes the absence of one.
+            raise refuse(
+                MINTING_IDENTITY_NOT_A_CAPABILITY,
+                f"the grant names {permission.granted_by or permission.session!r} as its "
+                "minting party, and that is not a session this gate issued",
+            )
+        if issued.agent == str(permission.agent or ""):
             raise refuse(
                 SELF_GRANTED_PERMISSION,
-                f"the grant for {role_key!r} names {permission.granted_by!r} as the party "
-                "that minted it: a role does not grant itself",
+                f"agent {issued.agent!r} minted the grant it is itself given for "
+                f"{role_key!r}: the same agent may wear two roles, and the identity is "
+                "what this compares",
+            )
+        if str(permission.agent or "") != str(agent_id):
+            raise refuse(
+                PERMISSION_NOT_FOR_THIS_AGENT,
+                f"the grant is for agent {permission.agent!r} and this agent is "
+                f"{agent_id!r}",
             )
         if scope is None:
             raise refuse(SCOPE_MISSING, "no scope was given for this step")
@@ -724,6 +825,17 @@ class Gate:
             )
         if not (input_identity or "").strip():
             raise refuse(INPUT_IDENTITY_MISSING, "the input carries no identity")
+
+        if self._plan is None:
+            raise refuse(
+                PLAN_NOT_SEALED,
+                "no plan is sealed, so a missing entrance could not be shown against it",
+            )
+        if str(step) not in self._plan.steps:
+            raise refuse(
+                STEP_NOT_IN_THE_SEALED_PLAN,
+                f"step {step!r} is not in the sealed plan {list(self._plan.steps)!r}",
+            )
 
         stamp = Stamp(
             id=_digest(
@@ -949,19 +1061,39 @@ class Gate:
                 STAMP_DOES_NOT_MATCH_OUTPUT,
                 "the output changed after it was stamped; the stamp is for other bytes",
             )
+        pack = stamped.output.pack_hash()
         for claim in stamped.output.claims:
-            if claim.verdict != SUPPORTED:
+            if claim.verdict == UNKNOWN:
+                if not str(claim.gap or "").strip():
+                    raise RosterRefusal(
+                        UNKNOWN_WITHOUT_A_NAMED_GAP,
+                        f"claim {claim.id!r} is UNKNOWN and names no gap: what could not be "
+                        "determined is part of the record, not a silence",
+                    )
                 continue
             verification = stamped.output.verification
-            if (
-                verification is None
-                or verification.claim_identity != claim.id
-                or verification.verifier_role in ("", "claim_builder")
-            ):
+            if verification is None or verification.claim_identity != claim.id:
                 raise RosterRefusal(
                     CLAIM_WITHOUT_INDEPENDENT_VERIFICATION,
-                    f"claim {claim.id!r} is supported and no verification by another role "
-                    "names it: the builder agreeing with itself is not a verification",
+                    f"claim {claim.id!r} is {claim.verdict} and no verification names it: "
+                    "a wrong claim can be a false negative as much as a false positive",
+                )
+            if verification.verdict != claim.verdict:
+                raise RosterRefusal(
+                    CLAIM_WITHOUT_INDEPENDENT_VERIFICATION,
+                    f"claim {claim.id!r} is {claim.verdict} and its verification says "
+                    f"{verification.verdict!r}",
+                )
+            if verification.evidence_hash != pack:
+                raise RosterRefusal(
+                    CLAIM_WITHOUT_INDEPENDENT_VERIFICATION,
+                    f"claim {claim.id!r} was verified against another evidence pack",
+                )
+            if verification.verifier == stamped.stamp.agent_id:
+                raise RosterRefusal(
+                    CLAIM_WITHOUT_INDEPENDENT_VERIFICATION,
+                    f"claim {claim.id!r} was verified by {verification.verifier!r}, which "
+                    "is the agent that built it: another role is not another agent",
                 )
         self._record(
             role_key=stamped.stamp.role,

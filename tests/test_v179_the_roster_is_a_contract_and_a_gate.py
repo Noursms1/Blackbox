@@ -38,8 +38,27 @@ def _scope(**overrides) -> roster.Scope:
     return roster.Scope(**fields)
 
 
-def _permission(role_key: str = "planner", scope_id: str = "scope-1") -> roster.Permission:
-    return roster.Permission(role=role_key, scope_id=scope_id, granted_by="owner", handle="handle-1")
+def _permission(gate: roster.Gate, role_key: str = "planner", scope_id: str = "scope-1",
+                agent: str = "", session=None) -> roster.Permission:
+    issued = session or gate.open_session("owner")
+    return roster.Permission(role=role_key, scope_id=scope_id, granted_by="owner",
+                             handle="handle-1", agent=agent, session=issued.id)
+
+
+def _entered(gate: roster.Gate, role_key: str = "executor", **overrides):
+    """One entrance with everything it needs, so a fixture refuses for its own reason."""
+
+    fields = dict(
+        role_key=role_key,
+        permission=_permission(gate, role_key, agent=overrides.get("agent_id", "")),
+        scope=_scope(),
+        step="1",
+        policy_sentence="read the tree, change nothing",
+        input_identity="input-1",
+        agent_id="",
+    )
+    fields.update(overrides)
+    return gate.enter(**fields)
 
 
 def _gate(**kwargs) -> roster.Gate:
@@ -47,9 +66,11 @@ def _gate(**kwargs) -> roster.Gate:
 
 
 def _stamp(gate: roster.Gate, role_key: str = "planner", step: str = "1") -> roster.Stamp:
+    if gate.plan() is None:
+        gate.seal_plan([str(step)])
     return gate.enter(
         role_key=role_key,
-        permission=_permission(role_key),
+        permission=_permission(gate, role_key, agent="agent-1"),
         scope=_scope(),
         step=step,
         policy_sentence="read the tree, change nothing",
@@ -124,7 +145,7 @@ def test_an_executor_without_a_policy_sentence_never_reaches_the_engine() -> Non
 
     with pytest.raises(roster.RosterRefusal) as refused:
         agent.act(
-            permission=_permission("executor"),
+            permission=_permission(gate, "executor", agent="agent-x"),
             scope=_scope(),
             step="1",
             policy_sentence="",
@@ -137,81 +158,40 @@ def test_an_executor_without_a_policy_sentence_never_reaches_the_engine() -> Non
 
 
 def test_a_policy_sentence_the_scope_does_not_carry_is_refused() -> None:
-    gate = _gate()
     with pytest.raises(roster.RosterRefusal) as refused:
-        gate.enter(
-            role_key="executor",
-            permission=_permission("executor"),
-            scope=_scope(),
-            step="1",
-            policy_sentence="delete everything",
-            input_identity="input-1",
-        )
+        _entered(_gate(), policy_sentence="delete everything")
     assert refused.value.code == roster.POLICY_SENTENCE_NOT_IN_SCOPE
 
 
 def test_no_permission_is_a_named_refusal() -> None:
     with pytest.raises(roster.RosterRefusal) as refused:
-        _gate().enter(
-            role_key="executor",
-            permission=None,
-            scope=_scope(),
-            step="1",
-            policy_sentence="read the tree, change nothing",
-            input_identity="input-1",
-        )
+        _entered(_gate(), permission=None)
     assert refused.value.code == roster.PERMISSION_MISSING
 
 
 def test_a_permission_for_another_role_is_refused() -> None:
+    gate = _gate()
     with pytest.raises(roster.RosterRefusal) as refused:
-        _gate().enter(
-            role_key="executor",
-            permission=_permission("planner"),
-            scope=_scope(),
-            step="1",
-            policy_sentence="read the tree, change nothing",
-            input_identity="input-1",
-        )
+        _entered(gate, permission=_permission(gate, "planner"))
     assert refused.value.code == roster.PERMISSION_NOT_FOR_THIS_ROLE
 
 
 def test_a_permission_for_another_scope_is_refused() -> None:
+    gate = _gate()
     with pytest.raises(roster.RosterRefusal) as refused:
-        _gate().enter(
-            role_key="executor",
-            permission=_permission("executor", scope_id="scope-2"),
-            scope=_scope(),
-            step="1",
-            policy_sentence="read the tree, change nothing",
-            input_identity="input-1",
-        )
+        _entered(gate, permission=_permission(gate, "executor", scope_id="scope-2"))
     assert refused.value.code == roster.PERMISSION_SCOPE_MISMATCH
 
 
 def test_no_scope_is_a_named_refusal() -> None:
     with pytest.raises(roster.RosterRefusal) as refused:
-        _gate().enter(
-            role_key="executor",
-            permission=_permission("executor"),
-            scope=None,
-            step="1",
-            policy_sentence="read the tree, change nothing",
-            input_identity="input-1",
-        )
+        _entered(_gate(), scope=None)
     assert refused.value.code == roster.SCOPE_MISSING
 
 
 def test_an_input_without_an_identity_is_refused() -> None:
     with pytest.raises(roster.RosterRefusal) as refused:
-        _gate().enter(
-            role_key="executor",
-            permission=_permission("executor"),
-            scope=_scope(),
-            step="1",
-            policy_sentence="read the tree, change nothing",
-            input_identity="",
-        )
+        _entered(_gate(), input_identity="")
     assert refused.value.code == roster.INPUT_IDENTITY_MISSING
 
 
@@ -439,9 +419,11 @@ def test_an_apply_needs_a_verification_bound_to_the_identity() -> None:
 
 
 def _proposal(gate: roster.Gate, *, identity: str = "p1", agent_id: str = "agent-proposer") -> roster.Stamped:
+    if gate.plan() is None:
+        gate.seal_plan(["1"])
     stamp = gate.enter(
         role_key="remediation_proposer",
-        permission=_permission("remediation_proposer"),
+        permission=_permission(gate, "remediation_proposer", agent=agent_id),
         scope=_scope(),
         step="1",
         policy_sentence="read the tree, change nothing",
@@ -458,9 +440,11 @@ def _proposal(gate: roster.Gate, *, identity: str = "p1", agent_id: str = "agent
 
 
 def _apply(gate: roster.Gate, *, identity: str = "p1", agent_id: str = "agent-applier") -> roster.Stamped:
+    if gate.plan() is None:
+        gate.seal_plan(["1"])
     stamp = gate.enter(
         role_key="applier",
-        permission=_permission("applier"),
+        permission=_permission(gate, "applier", agent=agent_id),
         scope=_scope(),
         step="1",
         policy_sentence="read the tree, change nothing",
@@ -583,7 +567,7 @@ def test_a_refusal_is_recorded_too() -> None:
     with pytest.raises(roster.RosterRefusal):
         gate.enter(
             role_key="executor",
-            permission=_permission("executor"),
+            permission=_permission(gate, "executor", agent="agent-x"),
             scope=_scope(),
             step="1",
             policy_sentence="",
@@ -727,47 +711,70 @@ def _tampered_publication():
 
 def _self_granted():
     gate = _gate()
-    return gate.enter(
-        role_key="planner",
-        permission=roster.Permission(role="planner", scope_id="scope-1",
-                                     granted_by="planner"),
-        scope=_scope(),
-        step="1",
-        policy_sentence="read the tree, change nothing",
-        input_identity="input-1",
-        input_payload={"tree": "abc"},
-        agent_id="agent-1",
-    )
+    session = gate.open_session("agent-x")
+    return _entered(gate, permission=_permission(gate, "executor", agent="agent-x",
+                                                 session=session), agent_id="agent-x")
 
 
-def _step_without_entrance():
+def _grant_from_a_string():
     gate = _gate()
-    _stamp(gate, "planner", "1")
-    return gate.verify_record(expected_steps=["1", "2"])
+    declared = roster.Permission(role="executor", scope_id="scope-1", granted_by="owner",
+                                 handle="handle-1", agent="agent-x", session="owner")
+    return _entered(gate, permission=declared, agent_id="agent-x")
+
+
+def _permission_for_another_agent():
+    gate = _gate()
+    return _entered(gate, permission=_permission(gate, "executor", agent="agent-y"),
+                    agent_id="agent-x")
+
+
+def _entered_before_the_plan():
+    return _entered(_gate())
+
+
+def _outside_the_plan():
+    gate = _gate()
+    gate.seal_plan(["other"])
+    return _entered(gate)
+
+
+def _missing_entrance():
+    gate = _gate()
+    gate.seal_plan(["1", "2"])
+    _entered(gate)
+    return gate.verify_record()
 
 
 def _anchored_truncation():
     gate = _gate()
-    _stamp(gate, "planner", "1")
+    gate.seal_plan(["1"])
+    _narrative(gate)
     anchor = gate.anchor()
     del gate._records[-1]
     return gate.verify_record(anchor=anchor)
 
 
-def _publish_supported_claim(verifier_role: str = ""):
+def _publish_judged_claim(verifier: str = "", state: str = roster.SUPPORTED,
+                          gap: str = "", claim_id: str = "c1", with_claim: bool = True):
     gate = _gate()
+    gate.seal_plan(["1"])
     gate.register_facts("1", [])
     stamp = _stamp(gate, "narrative_writer")
+    pack = roster.Output(kind="narrative", evidence=_pack(_fact())).pack_hash()
+    claim = roster.Claim(id=claim_id, text="The host is exposed.", verdict=state,
+                         evidence=("e1",), gap=gap)
+    verification = (None if not verifier else roster.Verification(
+        proposal_identity="", verdict=state, claim_identity=claim_id,
+        verifier=verifier, evidence_hash=pack))
     output = roster.Output(
         kind="narrative",
-        text="The host is exposed.",
+        text=("UNKNOWN: the control did not fire." if state == roster.UNKNOWN
+              else "The host is exposed."),
         sentences=(roster.Sentence("The host is exposed.", ("e1",)),),
-        claims=(roster.Claim(id="c1", text="The host is exposed.",
-                             verdict=roster.SUPPORTED, evidence=("e1",)),),
+        claims=((claim,) if with_claim else ()),
         evidence=_pack(_fact()),
-        verification=(None if not verifier_role else roster.Verification(
-            proposal_identity="", verdict=roster.SUPPORTED,
-            claim_identity="c1", verifier_role=verifier_role)),
+        verification=verification,
         external=True,
     )
     stamped = gate.leave(stamp=stamp, role_key="narrative_writer", output=output,
@@ -775,84 +782,138 @@ def _publish_supported_claim(verifier_role: str = ""):
     return gate.publish(stamped=stamped, audience="owner")
 
 
-def test_a_grant_minted_by_the_role_it_grants_is_refused() -> None:
+def test_a_grant_minted_by_the_agent_it_grants_is_refused() -> None:
     with pytest.raises(roster.RosterRefusal) as refused:
         _self_granted()
     assert refused.value.code == roster.SELF_GRANTED_PERMISSION
     gate = _gate()
-    stamp = _stamp(gate, "planner")
-    assert stamp.id
+    session = gate.open_session("agent-x")
+    # The same agent under a second role is the same identity.
+    with pytest.raises(roster.RosterRefusal) as second:
+        _entered(gate, role_key="planner",
+                 permission=_permission(gate, "planner", agent="agent-x", session=session),
+                 agent_id="agent-x")
+    assert second.value.code == roster.SELF_GRANTED_PERMISSION
+    allowed = _permission(gate, "executor", agent="agent-x", session=gate.open_session("owner"))
+    assert allowed.session and allowed.agent == "agent-x"
 
 
-def test_a_step_with_no_entrance_is_named_against_the_plan() -> None:
+def test_a_grant_that_is_not_minted_by_a_session_is_refused() -> None:
     with pytest.raises(roster.RosterRefusal) as refused:
-        _step_without_entrance()
+        _grant_from_a_string()
+    assert refused.value.code == roster.MINTING_IDENTITY_NOT_A_CAPABILITY
+
+
+def test_a_permission_for_another_agent_is_refused() -> None:
+    with pytest.raises(roster.RosterRefusal) as refused:
+        _permission_for_another_agent()
+    assert refused.value.code == roster.PERMISSION_NOT_FOR_THIS_AGENT
+
+
+def test_a_step_entered_before_the_plan_is_sealed_is_refused() -> None:
+    with pytest.raises(roster.RosterRefusal) as refused:
+        _entered_before_the_plan()
+    assert refused.value.code == roster.PLAN_NOT_SEALED
+
+
+def test_a_step_outside_the_sealed_plan_is_refused() -> None:
+    with pytest.raises(roster.RosterRefusal) as refused:
+        _outside_the_plan()
+    assert refused.value.code == roster.STEP_NOT_IN_THE_SEALED_PLAN
+
+
+def test_a_step_with_no_entrance_is_named_against_the_sealed_plan() -> None:
+    with pytest.raises(roster.RosterRefusal) as refused:
+        _missing_entrance()
     assert refused.value.code == roster.STEP_WITHOUT_ENTRANCE
     assert "'2'" in str(refused.value)
 
 
-def test_the_anchor_shows_an_entrance_removed_from_the_tail() -> None:
+def test_the_anchor_is_taken_on_the_sealed_plan_and_the_record_head() -> None:
+    gate = _gate()
+    gate.seal_plan(["1"])
+    _narrative(gate)
+    anchor = gate.anchor()
+    assert anchor["plan"] == gate.plan().id
+    del gate._records[-1]
+    gate.verify_record()  # the shortened record is internally consistent
     with pytest.raises(roster.RosterRefusal) as refused:
-        _anchored_truncation()
+        gate.verify_record(anchor=anchor)
     assert refused.value.code == roster.RECORD_ANCHOR_MISMATCH
+    gate._plan = roster.Plan(id="other-plan", steps=("1",), sealed_at="")
+    with pytest.raises(roster.RosterRefusal) as elsewhere:
+        gate.verify_record(anchor=anchor)
+    assert elsewhere.value.code == roster.RECORD_ANCHOR_MISMATCH
 
 
-def test_a_supported_claim_needs_an_independent_verification() -> None:
+def test_a_judged_claim_needs_a_verification_by_another_agent() -> None:
+    for state in (roster.SUPPORTED, roster.REFUTED):
+        with pytest.raises(roster.RosterRefusal) as bare:
+            _publish_judged_claim(state=state)
+        assert bare.value.code == roster.CLAIM_WITHOUT_INDEPENDENT_VERIFICATION
+        with pytest.raises(roster.RosterRefusal) as itself:
+            _publish_judged_claim(verifier="agent-1", state=state)
+        assert itself.value.code == roster.CLAIM_WITHOUT_INDEPENDENT_VERIFICATION
+        published = _publish_judged_claim(verifier="verifier-agent", state=state)
+        assert published.output_hash
+
+
+def test_a_cannot_determine_claim_publishes_with_its_gap_named() -> None:
     with pytest.raises(roster.RosterRefusal) as refused:
-        _publish_supported_claim()
-    assert refused.value.code == roster.CLAIM_WITHOUT_INDEPENDENT_VERIFICATION
-    with pytest.raises(roster.RosterRefusal) as itself:
-        _publish_supported_claim(verifier_role="claim_builder")
-    assert itself.value.code == roster.CLAIM_WITHOUT_INDEPENDENT_VERIFICATION
-    published = _publish_supported_claim(verifier_role="independent_verifier")
+        _publish_judged_claim(state=roster.UNKNOWN)
+    assert refused.value.code == roster.UNKNOWN_WITHOUT_A_NAMED_GAP
+    published = _publish_judged_claim(state=roster.UNKNOWN,
+                                      gap="the control did not fire")
     assert published.output_hash
 
 
-def test_the_document_states_the_refusal_denominators() -> None:
+def test_the_refusal_table_is_a_partition() -> None:
     text = DOCUMENT.read_text(encoding="utf-8")
     stated = dict(re.findall(
         r"^- (total|raised and fixtured here|shared applier codes not raised here|"
         r"waiting on an agent inventory|refused upstream by the policy reader): (\d+)$",
         text, re.M))
-    assert set(stated) == {"total", "raised and fixtured here",
-                           "shared applier codes not raised here",
-                           "waiting on an agent inventory",
-                           "refused upstream by the policy reader"}
-    assert int(stated["total"]) == len(roster.REFUSALS)
-    assert int(stated["raised and fixtured here"]) == len(roster.REFUSALS)
-    for group in ("shared applier codes not raised here", "waiting on an agent inventory",
-                  "refused upstream by the policy reader"):
-        assert int(stated[group]) == 0, group
-    for code in ("replacement_not_a_kind", "apply_without_bound_verification",
-                 "proposer_is_the_applier", "proposer_not_recorded", "status_unknown",
-                 "agent_duplicate", "stopped_agent_moved_silently",
-                 "policy_sentence_not_in_scope"):
-        assert code in roster.REFUSALS, code
+    applier = {"replacement_not_a_kind", "apply_without_bound_verification",
+               "proposer_is_the_applier", "proposer_not_recorded"}
+    inventory = {"status_unknown", "agent_duplicate", "stopped_agent_moved_silently"}
+    upstream = {"policy_sentence_not_in_scope"}
+    groups = {
+        "raised and fixtured here": set(roster.REFUSALS),
+        "shared applier codes not raised here": applier - set(roster.REFUSALS),
+        "waiting on an agent inventory": inventory - set(roster.REFUSALS),
+        "refused upstream by the policy reader": upstream - set(roster.REFUSALS),
+    }
+    names = list(groups)
+    for position, left in enumerate(names):
+        for right in names[position + 1:]:
+            assert not (groups[left] & groups[right]), (left, right)
+    assert set().union(*groups.values()) == set(roster.REFUSALS)
+    assert set(stated) == {"total"} | set(names)
+    assert int(stated["total"]) == sum(int(stated[name]) for name in names)
+    for name in names:
+        assert int(stated[name]) == len(groups[name]), name
+
+
+def _role_mismatch():
+    gate = _gate()
+    return _entered(gate, permission=_permission(gate, "planner"))
+
+
+def _scope_mismatch():
+    gate = _gate()
+    return _entered(gate, permission=_permission(gate, "executor", scope_id="scope-2"))
 
 
 FIXTURES = {
     roster.ROLE_UNKNOWN: lambda: roster.role("chief_of_staff"),
-    roster.PERMISSION_MISSING: lambda: _gate().enter(
-        role_key="executor", permission=None, scope=_scope(), step="1",
-        policy_sentence="read the tree, change nothing", input_identity="i"),
-    roster.PERMISSION_NOT_FOR_THIS_ROLE: lambda: _gate().enter(
-        role_key="executor", permission=_permission("planner"), scope=_scope(), step="1",
-        policy_sentence="read the tree, change nothing", input_identity="i"),
-    roster.PERMISSION_SCOPE_MISMATCH: lambda: _gate().enter(
-        role_key="executor", permission=_permission("executor", "scope-2"), scope=_scope(), step="1",
-        policy_sentence="read the tree, change nothing", input_identity="i"),
-    roster.SCOPE_MISSING: lambda: _gate().enter(
-        role_key="executor", permission=_permission("executor"), scope=None, step="1",
-        policy_sentence="read the tree, change nothing", input_identity="i"),
-    roster.POLICY_SENTENCE_MISSING: lambda: _gate().enter(
-        role_key="executor", permission=_permission("executor"), scope=_scope(), step="1",
-        policy_sentence="", input_identity="i"),
-    roster.POLICY_SENTENCE_NOT_IN_SCOPE: lambda: _gate().enter(
-        role_key="executor", permission=_permission("executor"), scope=_scope(), step="1",
-        policy_sentence="delete everything", input_identity="i"),
-    roster.INPUT_IDENTITY_MISSING: lambda: _gate().enter(
-        role_key="executor", permission=_permission("executor"), scope=_scope(), step="1",
-        policy_sentence="read the tree, change nothing", input_identity=""),
+    roster.PERMISSION_MISSING: lambda: _entered(_gate(), permission=None),
+    roster.PERMISSION_NOT_FOR_THIS_ROLE: lambda: _role_mismatch(),
+    roster.PERMISSION_SCOPE_MISMATCH: lambda: _scope_mismatch(),
+    roster.SCOPE_MISSING: lambda: _entered(_gate(), scope=None),
+    roster.POLICY_SENTENCE_MISSING: lambda: _entered(_gate(), policy_sentence=""),
+    roster.POLICY_SENTENCE_NOT_IN_SCOPE: lambda: _entered(
+        _gate(), policy_sentence="delete everything"),
+    roster.INPUT_IDENTITY_MISSING: lambda: _entered(_gate(), input_identity=""),
     roster.STAMP_NOT_ISSUED: lambda: _gate().leave(
         stamp=_hand_made_stamp(), role_key="planner", output=roster.Output(kind="plan")),
     roster.STAMP_NOT_THIS_AGENTS: lambda: _stamp_other_role(),
@@ -909,9 +970,14 @@ FIXTURES = {
     roster.PROPOSER_NOT_RECORDED: lambda: _apply(_gate(), identity="never-proposed"),
     roster.RECORD_CHAIN_BROKEN: lambda: _broken_chain(),
     roster.SELF_GRANTED_PERMISSION: _self_granted,
-    roster.STEP_WITHOUT_ENTRANCE: _step_without_entrance,
+    roster.MINTING_IDENTITY_NOT_A_CAPABILITY: _grant_from_a_string,
+    roster.PERMISSION_NOT_FOR_THIS_AGENT: _permission_for_another_agent,
+    roster.PLAN_NOT_SEALED: _entered_before_the_plan,
+    roster.STEP_NOT_IN_THE_SEALED_PLAN: _outside_the_plan,
+    roster.STEP_WITHOUT_ENTRANCE: _missing_entrance,
     roster.RECORD_ANCHOR_MISMATCH: _anchored_truncation,
-    roster.CLAIM_WITHOUT_INDEPENDENT_VERIFICATION: _publish_supported_claim,
+    roster.CLAIM_WITHOUT_INDEPENDENT_VERIFICATION: _publish_judged_claim,
+    roster.UNKNOWN_WITHOUT_A_NAMED_GAP: lambda: _publish_judged_claim(state=roster.UNKNOWN),
     roster.RECORDER_IS_THE_EXECUTOR: lambda: roster.distribute(
         [roster.AgentCard("a", role="executor", also=("incident_recorder",))]),
 }
