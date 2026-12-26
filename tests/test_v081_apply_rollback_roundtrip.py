@@ -47,6 +47,31 @@ def test_apply_rollback_roundtrip_cli(tmp_path: Path, monkeypatch, capsys) -> No
     assert applied_branch.startswith("blackbox/apply/")
     assert _head(ctx["src"]) != base_sha
 
+    # The decision a rollback needs, recorded before the act it authorises.
+    from blackbox import governance, linkdigest, storage
+
+    conn = storage.open_db(ctx["db"])
+    try:
+        row = conn.execute(
+            "SELECT * FROM applied_proposals WHERE id=?", (int(applied_id),)
+        ).fetchone()
+        governance.record(
+            conn,
+            project_id=ctx["project_id"],
+            action="rollback",
+            target_type="applied_proposal",
+            target_id=int(applied_id),
+            patch_sha256=str(row["patch_sha256"]),
+            base_sha=str(row["base_sha"]),
+            target_commit_sha=str(row["apply_commit_sha"]),
+            target_branch=str(row["branch_name"]),
+            approved_by="Nour Omar",
+            requested_by="blackbox",
+            digest_alg=linkdigest.current_alg(),
+        )
+    finally:
+        conn.close()
+
     # Rollback via CLI using captured applied_id
     capsys.readouterr()  # clear
     res = main(
@@ -56,6 +81,8 @@ def test_apply_rollback_roundtrip_cli(tmp_path: Path, monkeypatch, capsys) -> No
             ctx["name"],
             "--rollback",
             str(applied_id),
+            "--rolled-back-by",
+            "test-applier",
             "--yes",
             "--db",
             str(ctx["db"]),

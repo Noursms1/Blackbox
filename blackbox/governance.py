@@ -67,6 +67,13 @@ PROPOSER_BINDING_MISMATCH = "proposal_proposer_binding_mismatch"
 PROPOSER_BINDING_UNPROVABLE = "proposal_proposer_binding_unprovable"
 APPROVAL_PROPOSER_MISMATCH = "approval_proposer_mismatch"
 
+#: The rollback's own binding. A rollback approval covers one applied commit on one branch,
+#: and an approver who executes it has approved their own act.
+ROLLBACK_COMMIT_MISMATCH = "approval_rollback_commit_mismatch"
+ROLLBACK_BRANCH_MISMATCH = "approval_rollback_branch_mismatch"
+APPROVER_IS_THE_EXECUTOR = "approval_approver_is_the_executor"
+
+
 #: Receipt states. A receipt is reserved before anything runs, so a crash leaves a state
 #: that says what happened rather than a silence that could be read as either outcome.
 RESERVED = "reserved"
@@ -330,6 +337,8 @@ def record(
     supersedes_id: int | None = None,
     now: str | None = None,
     digest_alg: str,
+    target_commit_sha: str = "",
+    target_branch: str = "",
 ) -> dict[str, Any]:
     """Write one decision. The row is the record; nothing here updates an old one.
 
@@ -399,6 +408,23 @@ def record(
         raise ApprovalRefused(PATCH_MISMATCH, "the approval must name the patch digest")
     if not base_sha:
         raise ApprovalRefused(BASE_MISMATCH, "the approval must name the base revision")
+    if action == ACTION_ROLLBACK:
+        # A rollback is about one applied commit on one branch. An approval that names
+        # neither is not an approval of an act, it is an approval of an idea.
+        if target_type != "applied_proposal":
+            raise ApprovalRefused(
+                "unknown_target_type",
+                "a rollback approval covers an applied proposal, and this names"
+                f" {target_type!r}",
+            )
+        if not target_commit_sha:
+            raise ApprovalRefused(
+                ROLLBACK_COMMIT_MISMATCH, "the rollback approval must name the applied commit"
+            )
+        if not target_branch:
+            raise ApprovalRefused(
+                ROLLBACK_BRANCH_MISMATCH, "the rollback approval must name the branch"
+            )
 
     created = now or utc_now()
     expires_at = ""
@@ -413,8 +439,9 @@ def record(
     cur = conn.execute(
         "INSERT INTO approvals(created_at, project_id, action, target_type, target_id,"
         " patch_sha256, base_sha, scope_json, requested_by, approved_by, decision,"
-        " decided_at, expires_at, note, supersedes_id, digest_alg, separation_version, nonce)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        " decided_at, expires_at, note, supersedes_id, digest_alg, separation_version, nonce,"
+        " target_commit_sha, target_branch)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (
             created,
             int(project_id),
@@ -434,6 +461,8 @@ def record(
             digest_alg,
             SEPARATION_VERSION,
             nonce,
+            target_commit_sha,
+            target_branch,
         ),
     )
     approval_id = int(cur.lastrowid)
@@ -493,6 +522,8 @@ def require(
     action: str = ACTION_APPLY,
     now: str | None = None,
     applied_by: str,
+    target_commit_sha: str = "",
+    target_branch: str = "",
 ) -> dict[str, Any]:
     """The approval this apply may proceed on, or a refusal naming what is missing.
 
@@ -578,13 +609,61 @@ def require(
     # requested_by, which is a claim made by whoever recorded the decision. The claim is
     # checked against the record here as well as where it was written, because a row can be
     # older than the rule or edited after it.
+    # A rollback is about one applied commit on one branch, so the approval and the row it
+    # covers have to agree on both before anything about who is asking is considered.
+    if action == ACTION_ROLLBACK:
+        applied_row = conn.execute(
+            "SELECT * FROM applied_proposals WHERE id = ? AND project_id = ?",
+            (int(target_id), int(project_id)),
+        ).fetchone()
+        if applied_row is None:
+            raise ApprovalRefused(
+                MISSING, f"no applied record {target_id} in project {project_id}"
+            )
+        applied_row = {key: applied_row[key] for key in applied_row.keys()}
+        recorded_commit = str(applied_row["apply_commit_sha"] or "")
+        recorded_branch = str(applied_row["branch_name"] or "")
+        if str(row.get("target_commit_sha") or "") != recorded_commit:
+            raise ApprovalRefused(
+                ROLLBACK_COMMIT_MISMATCH,
+                f"approval {row['id']} names commit"
+                f" {str(row.get('target_commit_sha') or '')[:12]} and applied record"
+                f" {target_id} is commit {recorded_commit[:12]}: a rollback of another"
+                " commit is not a rollback of this one",
+            )
+        if str(row.get("target_branch") or "") != recorded_branch:
+            raise ApprovalRefused(
+                ROLLBACK_BRANCH_MISMATCH,
+                f"approval {row['id']} names branch {row.get('target_branch')!r} and applied"
+                f" record {target_id} is on {recorded_branch!r}",
+            )
+        if str(target_commit_sha or "") and str(target_commit_sha) != recorded_commit:
+            raise ApprovalRefused(
+                ROLLBACK_COMMIT_MISMATCH,
+                f"this rollback names commit {str(target_commit_sha)[:12]} and applied record"
+                f" {target_id} is commit {recorded_commit[:12]}",
+            )
+        if str(target_branch or "") and str(target_branch) != recorded_branch:
+            raise ApprovalRefused(
+                ROLLBACK_BRANCH_MISMATCH,
+                f"this rollback names branch {target_branch!r} and applied record {target_id}"
+                f" is on {recorded_branch!r}",
+            )
+        proposal_id = int(applied_row["proposal_id"])
+        proposal_patch = str(applied_row["patch_sha256"] or "")
+        proposal_base = str(applied_row["base_sha"] or "")
+    else:
+        proposal_id = int(target_id)
+        proposal_patch = str(patch_sha256)
+        proposal_base = str(base_sha)
+
     binding = proposer_of(
         conn,
         project_id=project_id,
-        target_type=target_type,
-        target_id=target_id,
-        patch_sha256=patch_sha256,
-        base_sha=base_sha,
+        target_type="proposal",
+        target_id=proposal_id,
+        patch_sha256=proposal_patch,
+        base_sha=proposal_base,
     )
     proposer = str(binding["proposer"]).strip()
     claimed = str(row.get("requested_by") or "").strip()
@@ -609,7 +688,21 @@ def require(
             f"the apply names {applier!r} as the identity applying it, which is empty or a"
             " placeholder: an apply names the thing that is doing it",
         )
-    if applier == proposer:
+    if action == ACTION_ROLLBACK:
+        # The three the ruling names for a rollback, and no fourth: the executor may be the one
+        # who applied the change, because they are repairing their own work; the approver is
+        # neither the executor (here) nor the proposer (above). Nothing is checked between the
+        # executor and the applier, and nothing is checked between the executor and the
+        # proposer - a fourth condition was proposed and struck by his word, because a test
+        # that asserts more separation than exists is worse than one that asserts less.
+        if applier == str(row["approved_by"]).strip():
+            raise ApprovalRefused(
+                APPROVER_IS_THE_EXECUTOR,
+                f"{applier!r} approved this rollback and is executing it: the person who"
+                " accepts the act is not the person who performs it, and approving for"
+                " yourself is the one separation a rollback cannot do without",
+            )
+    elif applier == proposer:
         raise ApprovalRefused(
             APPLIER_IS_THE_PROPOSER,
             f"{applier!r} both proposed this change and is applying it: an independent"
@@ -636,6 +729,7 @@ def receipt_fields(
     patch_sha256: str,
     base_sha: str,
     approved_by: str,
+    target_commit_sha: str = "",
 ) -> dict[str, Any]:
     """The lawful fields a request digest is made over. This module does not digest them.
 
@@ -651,6 +745,9 @@ def receipt_fields(
         "patch_sha256": patch_sha256,
         "base_sha": base_sha,
         "approved_by": approved_by,
+        # Named by a rollback and empty for an apply: the commit is what a rollback undoes,
+        # so it is part of the request's identity there and not here.
+        "target_commit_sha": str(target_commit_sha),
     }
 
 
@@ -692,6 +789,8 @@ def reserve(
     digest_alg: str,
     patch_sha256: str,
     branch_name: str,
+    target_commit_sha: str = "",
+    pinned_ref: str = "",
     now: str | None = None,
 ) -> dict[str, Any]:
     """Reserve this apply under the approval's nonce, or recognise the one already there.
@@ -732,8 +831,8 @@ def reserve(
     conn.execute(
         "INSERT INTO apply_receipts(nonce, project_id, action, target_type, target_id,"
         " request_digest, digest_alg, approved_by, applied_by, base_sha, patch_sha256,"
-        " branch_name, state, created_at, updated_at)"
-        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        " branch_name, target_commit_sha, pinned_ref, state, created_at, updated_at)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (
             nonce,
             int(approval["project_id"]),
@@ -747,6 +846,8 @@ def reserve(
             str(approval["base_sha"]),
             str(patch_sha256),
             str(branch_name),
+            str(target_commit_sha),
+            str(pinned_ref),
             RESERVED,
             stamp,
             stamp,

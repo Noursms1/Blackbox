@@ -212,6 +212,9 @@ def run_git(
 _APPLY_ALLOWLIST_COMMANDS = {
     "status", "rev-parse", "branch", "checkout", "apply",
     "add", "commit", "reset", "show",
+    # The rollback pins the commit it undoes before the reset, so the evidence survives the
+    # act. Guarded below: this build's own namespace only, and never a delete.
+    "update-ref",
 }
 _APPLY_FORBIDDEN_COMMANDS = {
     "push", "fetch", "pull", "remote", "clean", "rebase",
@@ -275,6 +278,22 @@ def run_git_for_apply(
         has_hard = any(str(a) == "--hard" for a in args)
         if not has_hard:
             raise GitError("Only 'reset --hard' is allowed in apply path", exit_code=2)
+
+    if sub == "update-ref":
+        # One job only: pin a commit under this build's own namespace. A delete, a symbolic
+        # ref, or a name outside refs/blackbox/rolled-back/ is a write the apply path has no
+        # other use for and this guard does not grant.
+        names = [str(a) for a in args]
+        if any(a in {"-d", "--no-deref", "--stdin"} for a in names):
+            raise GitError(
+                "update-ref is allowed only to create a pin, not to delete or move a ref",
+                exit_code=2,
+            )
+        refs = [a for a in names if a.startswith("refs/")]
+        if len(refs) != 1 or not refs[0].startswith("refs/blackbox/rolled-back/"):
+            raise GitError(
+                "update-ref is allowed only under refs/blackbox/rolled-back/", exit_code=2
+            )
 
     return run_git(
         args,

@@ -879,14 +879,127 @@ def apply_proposal(
         conn.close()
 
 
+def _pinned_ref(proposal_id: int, commit_sha: str) -> str:
+    """Where a rolled-back apply commit is kept, permanently, and named in the receipt."""
+
+    return f"refs/blackbox/rolled-back/{int(proposal_id)}/{commit_sha}"
+
+
+def _rollback_reconcile_probe(
+    receipt: dict[str, Any], source_root: Path, home: Path, conn
+) -> tuple[str, dict[str, Any]]:
+    """Ask the repository whether the reset this receipt reserved actually happened.
+
+    The rollback's evidence is the apply branch: the reset moves it back to the base, so a
+    branch still holding the applied commit is a rollback that never ran, and a branch at the
+    base is one that did. The pin is checked too, because a branch at the base without the
+    pinned ref is not this attempt's doing.
+    """
+
+    applied = conn.execute(
+        "SELECT * FROM applied_proposals WHERE id = ?", (int(receipt["target_id"]),)
+    ).fetchone()
+    if applied is None:
+        return governance.INTERRUPTED, {"reason": "the applied record this receipt names is gone"}
+    applied = {key: applied[key] for key in applied.keys()}
+    commit = str(applied["apply_commit_sha"] or receipt.get("target_commit_sha") or "")
+    branch = str(receipt.get("branch_name") or "")
+    base_sha = str(receipt.get("base_sha") or "")
+    ref = str(receipt.get("pinned_ref") or "") or _pinned_ref(int(applied["proposal_id"]), commit)
+    if not branch or not commit:
+        return governance.INTERRUPTED, {
+            "reason": "the receipt records no branch or no commit, so the repository cannot say"
+            " what this attempt would have moved"
+        }
+    try:
+        head = _run_git(
+            ["-C", str(source_root), "rev-parse", "--verify", f"refs/heads/{branch}"],
+            home=home, cwd=source_root,
+        ).strip()
+    except Exception:
+        return governance.INTERRUPTED, {"reason": f"branch {branch} cannot be read"}
+    if head == base_sha:
+        # The branch is back at the base. That is the reset, if this attempt is the one that
+        # moved it - and the pin is how the attempt is known to have got that far.
+        try:
+            pinned = _run_git(
+                ["-C", str(source_root), "rev-parse", "--verify", ref], home=home, cwd=source_root
+            ).strip()
+        except Exception:
+            return governance.INTERRUPTED, {
+                "reason": f"branch {branch} is at the base but {ref} does not exist, so this"
+                " attempt cannot be shown to have moved it"
+            }
+        if pinned != commit:
+            return governance.INTERRUPTED, {"reason": f"{ref} does not hold {commit[:12]}"}
+        return governance.APPLIED, {
+            "status": "rolled_back",
+            "applied_id": int(receipt["target_id"]),
+            "proposal_id": int(applied["proposal_id"]),
+            "branch": branch,
+            "base_sha": base_sha,
+            "apply_commit_sha": commit,
+            "pinned_ref": ref,
+            "reconciled": True,
+        }
+    if head == commit:
+        return governance.FAILED, {
+            "reason": f"branch {branch} still holds {commit[:12]}: the reset did not run"
+        }
+    return governance.INTERRUPTED, {
+        "reason": f"branch {branch} holds {head[:12]}, which is neither the base"
+        f" {base_sha[:12]} nor the applied commit {commit[:12]}"
+    }
+
+
+def _settle_abandoned_rollbacks(
+    conn, *, project: Any, applied_id: int, source_root: Path, home: Path
+) -> dict[str, Any] | None:
+    """Settle rollback receipts left reserved, from the branch the reset would have moved."""
+
+    for receipt in governance.unsettled_receipts(
+        conn,
+        project_id=int(project["id"]),
+        action=governance.ACTION_ROLLBACK,
+        target_type="applied_proposal",
+        target_id=int(applied_id),
+    ):
+        settled = governance.reconcile(
+            conn,
+            str(receipt["nonce"]),
+            probe=lambda row: _rollback_reconcile_probe(row, source_root, home, conn),
+        )
+        if settled["state"] != governance.APPLIED:
+            continue
+        result = json.loads(settled["result_json"] or "{}")
+        conn.execute(
+            "UPDATE applied_proposals SET status='rolled_back', finished_at=? WHERE id=?"
+            " AND status IN ('applied', 'rolling_back')",
+            (storage.utc_now(), int(applied_id)),
+        )
+        conn.commit()
+        result["status"] = "rolled_back"
+        result["receipt_state"] = governance.APPLIED
+        return result
+    return None
+
+
 def rollback_proposal(
     *,
     name: str,
     applied_id: int,
     yes: bool = False,
     db: str | Path | None = None,
-    actor: str = "local-user",
+    actor: str,
 ) -> dict[str, Any]:
+    """Undo an applied proposal, through the same gate the apply passed.
+
+    `actor` has no default on purpose. A rollback returns the tree and a branch to the base,
+    and the audit row used to name `local-user` because nobody had to supply anything: the
+    same rule the apply path keeps - that the identity doing it cannot be a value nobody
+    supplied - applies to the act that undoes one.
+    """
+
     home = resolve_home()
     ws, source_root, _meta = _load_workspace(name, home=home)
     source_root = source_root.resolve()
@@ -897,6 +1010,16 @@ def rollback_proposal(
         project = storage.get_project(conn, name)
         if project is None:
             raise ApplyError(f"Project not found in DB: {name}", exit_code=2)
+
+        # Before the status is read: a rollback killed between its reset and its status update
+        # leaves the record saying `rolling_back` and the branch already at the base, so the
+        # state check would refuse the very state this settles.
+        reconciled = _settle_abandoned_rollbacks(
+            conn, project=project, applied_id=int(applied_id), source_root=source_root, home=home
+        )
+        if reconciled is not None:
+            return reconciled
+
         row = conn.execute("SELECT * FROM applied_proposals WHERE id=? AND project_id=?", (int(applied_id), int(project["id"]))).fetchone()
         if row is None:
             raise ApplyError(f"Applied proposal not found: {applied_id}", exit_code=2)
@@ -913,22 +1036,180 @@ def rollback_proposal(
         if row.get("apply_commit_sha") and head != row["apply_commit_sha"]:
             raise ApplyError("HEAD does not match applied commit (refusing to rollback)", exit_code=2)
 
-        make_writable_best_effort(source_root)
+        # The gate the apply passes, passed by the act that undoes it. The proposer is the
+        # proposal's own record, matched to the patch and base the apply used; the approval
+        # names this applied commit on this branch; and the executor is a named identity that
+        # is neither the approver nor the proposer, and may be the one who applied it.
+        commit = str(row["apply_commit_sha"] or "")
+        branch = str(row["branch_name"] or "")
+        ref = _pinned_ref(int(row["proposal_id"]), commit)
         try:
-            _run_git(["-C", str(source_root), "reset", "--hard", str(row["base_sha"])], home=home, cwd=source_root)
-        finally:
-            make_readonly_best_effort(source_root)
+            approval = governance.require(
+                conn,
+                project_id=int(project["id"]),
+                target_type="applied_proposal",
+                target_id=int(applied_id),
+                patch_sha256=str(row["patch_sha256"] or ""),
+                base_sha=str(row["base_sha"] or ""),
+                action=governance.ACTION_ROLLBACK,
+                applied_by=actor,
+                target_commit_sha=commit,
+                target_branch=branch,
+            )
+        except governance.ApprovalRefused as refused:
+            raise ApplyError(
+                f"Rollback refused: {refused.reason} - {refused.detail}", exit_code=2
+            ) from refused
 
-        conn.execute(
-            "UPDATE applied_proposals SET status='rolled_back', finished_at=?, rollback_commit_sha=NULL, summary=? WHERE id=?",
-            (storage.utc_now(), f"rolled back to {row['base_sha']}", int(applied_id)),
+        request_digest = linkdigest.digest(
+            json.dumps(
+                governance.receipt_fields(
+                    project_id=int(project["id"]),
+                    action=governance.ACTION_ROLLBACK,
+                    target_type="applied_proposal",
+                    target_id=int(applied_id),
+                    patch_sha256=str(row["patch_sha256"] or ""),
+                    base_sha=str(row["base_sha"] or ""),
+                    approved_by=str(approval["approved_by"]),
+                    target_commit_sha=commit,
+                ),
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8"),
+            alg=str(approval["digest_alg"]),
         )
+        try:
+            reserved = governance.reserve(
+                conn,
+                approval=approval,
+                applied_by=actor,
+                request_digest=request_digest,
+                digest_alg=str(approval["digest_alg"]),
+                patch_sha256=str(row["patch_sha256"] or ""),
+                branch_name=branch,
+                target_commit_sha=commit,
+                pinned_ref=ref,
+            )
+        except governance.ApprovalRefused as refused:
+            raise ApplyError(
+                f"Rollback refused: {refused.reason} - {refused.detail}", exit_code=2
+            ) from refused
+        nonce = str(approval["nonce"])
+        if reserved["state"] == "existing":
+            existing = reserved["receipt"]
+            if existing["state"] == governance.APPLIED:
+                stored = json.loads(existing["result_json"] or "{}")
+                stored["status"] = "rolled_back"
+                stored["receipt_state"] = governance.APPLIED
+                return stored
+            if existing["state"] == governance.FAILED:
+                stored = json.loads(existing["result_json"] or "{}")
+                raise ApplyError(
+                    f"ALREADY_ATTEMPTED: nonce {nonce[:12]} was already attempted and failed"
+                    f" ({stored.get('reason') or stored.get('error') or 'no detail recorded'});"
+                    " a retry needs a new decision, not the same nonce",
+                    exit_code=2,
+                )
+            existing = governance.reconcile(
+                conn,
+                nonce,
+                probe=lambda row_: _rollback_reconcile_probe(row_, source_root, home, conn),
+            )
+            if existing["state"] == governance.APPLIED:
+                stored = json.loads(existing["result_json"] or "{}")
+                conn.execute(
+                    "UPDATE applied_proposals SET status='rolled_back', finished_at=?"
+                    " WHERE id=? AND status IN ('applied', 'rolling_back')",
+                    (storage.utc_now(), int(applied_id)),
+                )
+                conn.commit()
+                stored["status"] = "rolled_back"
+                stored["receipt_state"] = governance.APPLIED
+                return stored
+            raise ApplyError(
+                f"Rollback refused: receipt {nonce[:12]} is {existing['state']} and could not"
+                " be settled from the repository; inspect the workspace before rolling back"
+                " again",
+                exit_code=2,
+            )
+
+        # The intent, recorded before anything moves: the row says a rollback is in progress,
+        # and the commit is pinned first so the act cannot erase the evidence it undoes.
         conn.execute(
-            "INSERT INTO audit_log(at, actor, action, target_type, target_id, from_value, to_value, detail) VALUES (?,?,?,?,?,?,?,?)",
-            (storage.utc_now(), actor, "repo.rollback.applied", "applied_proposal", int(applied_id), "applied", "rolled_back", f"base_sha={row['base_sha']}"),
+            "UPDATE applied_proposals SET status='rolling_back' WHERE id=?",
+            (int(applied_id),),
         )
         conn.commit()
-        return {"status": "rolled_back", "applied_id": int(applied_id), "branch": row["branch_name"], "base_sha": row["base_sha"]}
+
+        reset_done = False
+        try:
+            # The apply left the workspace read-only, and a ref is a file under .git: the pin
+            # and the reset are one writable window, and the tree is read-only again after it.
+            make_writable_best_effort(source_root)
+            try:
+                _run_git(
+                    ["-C", str(source_root), "update-ref", ref, commit],
+                    home=home,
+                    cwd=source_root,
+                )
+                _run_git(
+                    ["-C", str(source_root), "reset", "--hard", str(row["base_sha"])],
+                    home=home,
+                    cwd=source_root,
+                )
+                reset_done = True
+            finally:
+                make_readonly_best_effort(source_root)
+
+            conn.execute(
+                "UPDATE applied_proposals SET status='rolled_back', finished_at=?, rollback_commit_sha=NULL, summary=? WHERE id=?",
+                (storage.utc_now(), f"rolled back to {row['base_sha']}", int(applied_id)),
+            )
+            conn.execute(
+                "INSERT INTO audit_log(at, actor, action, target_type, target_id, from_value, to_value, detail) VALUES (?,?,?,?,?,?,?,?)",
+                (storage.utc_now(), actor, "repo.rollback.applied", "applied_proposal", int(applied_id), "applied", "rolled_back", f"base_sha={row['base_sha']} pinned={ref}"),
+            )
+            conn.commit()
+        except Exception as exc:
+            # The receipt says what actually happened, not what was attempted: a reset that
+            # ran is a rollback even if the row that records it could not be written.
+            governance.settle(
+                conn,
+                nonce,
+                state=governance.APPLIED if reset_done else governance.FAILED,
+                result={
+                    "status": "rolled_back" if reset_done else "failed",
+                    "applied_id": int(applied_id),
+                    "proposal_id": int(row["proposal_id"]),
+                    "branch": branch,
+                    "base_sha": str(row["base_sha"] or ""),
+                    "apply_commit_sha": commit,
+                    "pinned_ref": ref,
+                    "reason": redact_text(str(exc))[:300],
+                },
+                branch_name=branch,
+                apply_commit_sha=commit,
+            )
+            raise
+
+        outcome = {
+            "status": "rolled_back",
+            "applied_id": int(applied_id),
+            "proposal_id": int(row["proposal_id"]),
+            "branch": branch,
+            "base_sha": str(row["base_sha"] or ""),
+            "apply_commit_sha": commit,
+            "pinned_ref": ref,
+        }
+        governance.settle(
+            conn,
+            nonce,
+            state=governance.APPLIED,
+            result=outcome,
+            branch_name=branch,
+            apply_commit_sha=commit,
+        )
+        return outcome
     except GitError as exc:
         raise ApplyError(str(exc), exit_code=exc.exit_code) from exc
     finally:

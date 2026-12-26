@@ -539,6 +539,23 @@ MIGRATIONS: list[tuple[int, str]] = [
         ALTER TABLE apply_receipts ADD COLUMN patch_sha256 TEXT NOT NULL DEFAULT '';
         """,
     ),
+    (
+        16,
+        """
+        -- The rollback passes the same gate as the apply, so its approval and its receipt
+        -- name the same things: the project, the patch digest, the base revision and - what
+        -- a rollback is actually about - the applied commit and the branch it sits on. A
+        -- rollback approval that names a different commit is not an approval of this one.
+        -- The receipt also records the ref the applied commit is pinned under before the
+        -- reset, so a rollback returns the branch without erasing the evidence that the
+        -- apply happened: the commit stays reachable at
+        -- refs/blackbox/rolled-back/<proposal>/<commit>, permanently.
+        ALTER TABLE approvals ADD COLUMN target_commit_sha TEXT NOT NULL DEFAULT '';
+        ALTER TABLE approvals ADD COLUMN target_branch TEXT NOT NULL DEFAULT '';
+        ALTER TABLE apply_receipts ADD COLUMN target_commit_sha TEXT NOT NULL DEFAULT '';
+        ALTER TABLE apply_receipts ADD COLUMN pinned_ref TEXT NOT NULL DEFAULT '';
+        """,
+    ),
 ]
 
 

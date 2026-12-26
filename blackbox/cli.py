@@ -518,6 +518,15 @@ def _run_repo(argv: list[str]) -> int:
     rollback_p.add_argument("name")
     rollback_p.add_argument("--rollback", type=int, required=True, dest="rollback_id", help="Applied proposal ID to rollback.")
     rollback_p.add_argument("--yes", action="store_true", help="Non-interactive confirmation (required if not a TTY).")
+    rollback_p.add_argument(
+        "--rolled-back-by",
+        required=True,
+        help=(
+            "The identity executing this rollback. Required, and it may not be a placeholder:"
+            " the rollback passes the same gate as the apply, and its audit row used to name"
+            " local-user because nobody had to supply anything."
+        ),
+    )
     _add_db_arg(rollback_p)
 
     propose_p = sub.add_parser("propose", help="Propose a fix for a ledger item (writes patch outside source).")
@@ -713,6 +722,7 @@ def _run_repo(argv: list[str]) -> int:
                     applied_id=args.rollback_id,
                     yes=args.yes,
                     db=args.db,
+                    actor=args.rolled_back_by,
                 )
             except ApplyError as exc:
                 print(str(exc), file=sys.stderr)
@@ -720,6 +730,7 @@ def _run_repo(argv: list[str]) -> int:
             print(f"Rolled back applied proposal #{res['applied_id']}.")
             print(f"Branch: {res['branch']}")
             print(f"Base SHA: {res['base_sha']}")
+            print(f"Pinned ref: {res.get('pinned_ref', '')}")
             print(f"Status: {res['status']}")
             print("NOTE: base branch unchanged; apply commit removed from apply branch.")
             return 0
@@ -1706,7 +1717,7 @@ def main(argv: list[str] | None = None) -> int:
             print("  blackbox repo sync <name> [--db <file>]")
             print("  blackbox repo remove <name> [--purge] [--yes] [--db <file>]")
             print("  blackbox repo apply <name> --proposal <id> [--item <id>] [--yes] [--verify-timeout N] [--db <file>]")
-            print("  blackbox repo rollback <name> --rollback <id> [--yes] [--db <file>]")
+            print("  blackbox repo rollback <name> --rollback <id> --rolled-back-by <identity> [--yes] [--db <file>]")
             return 0
 
         if argv and argv[0] == "guard":
