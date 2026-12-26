@@ -249,36 +249,68 @@ def _impact_block(impact: dict) -> str:
         f"{escape(str(entry.get('basis') or ''))}</span></li>"
         for entry in impact.get("inferred_from") or []
     )
-    owner_parts: list[str] = []
+    # The owner's class holds rows from three sources, and one heading over all
+    # of them was false of whichever kind it did not name: a fact the analysis
+    # established itself and a fact the owner attested both sat under "Unknown
+    # until the owner answers". Each kind gets the heading that is true of it, and
+    # a heading with no rows is not printed.
+    established_parts: list[str] = []
+    attested_parts: list[str] = []
+    outstanding_parts: list[str] = []
     for entry in impact.get("owner") or []:
         field = escape(str(entry.get("field") or ""))
-        if entry.get("status") == "provided":
+        source = escape(str(entry.get("source") or ""))
+        if entry.get("status") == "provided" and entry.get("established_by") == "analysis":
+            # The analysis established this one itself, so it is not the owner's
+            # answer and is not labelled as one.
+            established_parts.append(
+                f"<li>{field}: {escape(str(entry.get('value') or ''))}"
+                f'<br><span class="empty">established by the analysis, '
+                f"source: {source}</span></li>"
+            )
+        elif entry.get("status") == "provided":
             # A recorded answer shows its value and where it came from, so a
             # reader can weigh it the same way the analysis weighs its own facts.
-            source = escape(str(entry.get("source") or ""))
             when = escape(str(entry.get("recorded_at") or ""))
-            owner_parts.append(
+            attested_parts.append(
                 f"<li>{field}: {escape(str(entry.get('value') or ''))}"
                 f'<br><span class="empty">'
-                f"{escape(str(entry.get('class') or ''))} fact, source: {source}"
+                f"owner-attested {escape(str(entry.get('class') or ''))} fact, "
+                f"source: {source}"
                 + (f", recorded {when}" if when else "")
                 + "</span></li>"
             )
         else:
-            owner_parts.append(
+            outstanding_parts.append(
                 f"<li>{field}: <b>NOT PROVIDED</b>"
                 f'<br><span class="empty">question for the owner: '
                 f"{escape(str(entry.get('question') or ''))}</span></li>"
             )
-    owner = "".join(owner_parts)
+    owner = ""
+    if established_parts:
+        owner += (
+            "<p><b>Established by the analysis</b></p>"
+            f"<ul>{''.join(established_parts)}</ul>"
+        )
+    if attested_parts:
+        owner += (
+            "<p><b>Attested by the owner</b></p>"
+            f"<ul>{''.join(attested_parts)}</ul>"
+        )
+    if outstanding_parts:
+        owner += (
+            "<p><b>Unknown until the owner answers</b></p>"
+            f"<ul>{''.join(outstanding_parts)}</ul>"
+        )
+    if not owner:
+        owner = "<ul><li>The analysis needed no fact from the owner.</li></ul>"
     return (
         "<h4>Business impact, in three classes</h4>"
         "<p><b>Proven by the analysis</b></p>"
         f"<ul>{proven or '<li>Nothing about the business was proven.</li>'}</ul>"
         "<p><b>Inferred, with its basis</b></p>"
         f"<ul>{inferred or '<li>No inference was made.</li>'}</ul>"
-        "<p><b>Unknown until the owner answers</b></p>"
-        f"<ul>{owner or '<li>The analysis needed no fact from the owner.</li>'}</ul>"
+        f"{owner}"
         '<p class="empty">No cost and no downtime figure is estimated here. '
         "They stay empty until the owner supplies the data.</p>"
     )

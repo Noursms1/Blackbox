@@ -331,6 +331,7 @@ def entry(
         "question": spec["question"].format(subject=subject or "this system"),
         "value": None,
         "status": NOT_PROVIDED,
+        "established_by": "",
         "source": "",
         "recorded_at": "",
         "project": str(Path(project).resolve()) if project is not None else "",
@@ -340,6 +341,7 @@ def entry(
             {
                 "value": answer.value,
                 "status": "provided",
+                "established_by": "owner",
                 "source": answer.source,
                 "recorded_at": answer.recorded_at,
             }
@@ -349,6 +351,7 @@ def entry(
             {
                 "value": derived,
                 "status": "provided",
+                "established_by": "analysis",
                 "source": derived_source or "the analysed tree",
                 "recorded_at": "",
             }

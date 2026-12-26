@@ -15,6 +15,18 @@ The three are separate fields in the report (`proven`, `inferred_from`,
 `owner`), not one sentence with a qualifier. The risk table shows one line per
 class; the risk block shows each class as its own list.
 
+The owner's class holds rows from three sources, and the report prints each under
+its own heading: **Established by the analysis** for the technical half of the
+table fact, which the tree proves; **Attested by the owner** for a fact recorded
+with its source and date; and **Unknown until the owner answers** for a question
+nobody has answered. One heading over all three was false of whichever kind it
+did not name. A heading with no rows is not printed. An attested row keeps its
+class beside the source, because the class says what kind of fact it is and the
+source says who stands behind it, and it is labelled `owner-attested` so it is
+never read as something the analysis proved. The row's `established_by` field
+says which of the two established it (`owner` or `analysis`), so the label is
+never inferred from an empty date.
+
 ## The wording rules
 
 1. An inference is never presented as a fact. The inferred list says what was
@@ -25,6 +37,9 @@ class; the risk block shows each class as its own list.
    block, and in the JSON.
 5. Every impact line is tied to a piece of evidence: a file, a count with its
    graph, or a project-file fact.
+6. A heading is true of the rows beneath it. A fact the analysis established, or
+   one the owner attested, is never printed under a heading that says it is
+   unknown, and an inference is never printed as though the owner had attested it.
 
 ## What "proven" means here, and what it does not
 
@@ -70,8 +85,9 @@ reader never mistakes an estimate for a measurement.
 - `report.json`: `risks[].business_impact.proven`, `.inferred_from`, `.owner`,
   `.level_class`, `.level_basis`, plus `.cost` and `.time`, which state that the
   figure is not derivable and needs the owner's answer. Each `.owner` row carries
-  `fact`, `class`, `subject`, `status` (`provided` or `NOT PROVIDED`), `value`,
-  `source`, `recorded_at` and the `project` the answer belongs to; see
+  `fact`, `class`, `subject`, `status` (`provided` or `NOT PROVIDED`),
+  `established_by` (`owner`, `analysis`, or empty when nothing is known),
+  `value`, `source`, `recorded_at` and the `project` the answer belongs to; see
   `docs/OWNER_FACTS.md` for the six facts and the rules the store enforces.
 - `report.html`: the risk table's "Business impact" column, one line per class,
   and the "Business impact, in three classes" block inside each risk.
