@@ -162,12 +162,6 @@ def _current_branch(source_root: Path, *, home: Path) -> str:
     return _run_git(["-C", str(source_root), "branch", "--show-current"], home=home, cwd=source_root).strip()
 
 
-def _validate_patch_for_apply(patch_path: Path, source_root: Path) -> str:
-    return _validate_patch_for_apply_text(
-        patch_path.read_text(encoding="utf-8", errors="replace"), source_root
-    )
-
-
 def _validate_patch_for_apply_text(text: str, source_root: Path) -> str:
     paths = _parse_patch_paths(text)
     if not paths:
