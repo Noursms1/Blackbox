@@ -449,6 +449,10 @@ line above names the layer; these name the steps that put it there.
   Leaves open: a manifest still does not record which rule produced its hash, so a
   reader cannot tell a commit-derived mode from an absent one.
 
+- 2026-12-26 - The manifest says where the hash's modes came from. `5acef6a`. mode_source is beside the subject hash and outside its preimage, git-tree, none and mixed each reached by a test, and the two builders read one subject the same way
+  Leaves open: the two builders cannot produce the same subject hash while the source
+  kind is in the preimage, and the goldens' subject hashes are unchanged by this commit.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
