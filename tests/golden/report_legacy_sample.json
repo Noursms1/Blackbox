@@ -1502,7 +1502,7 @@
     ]
    },
    "priority": {
-    "justification": "High: severity high, likelihood likely, business impact high, category compatibility, 4 findings - not critical because likelihood is likely, not confirmed; category compatibility is not one of secret, integrity, security.",
+    "justification": "High: severity high, likelihood likely, business impact high (inferred, conditional on owner facts not supplied), category compatibility, 4 findings - not critical because likelihood is likely, not confirmed; category compatibility is not one of secret, integrity, security.",
     "value": "high"
    },
    "probability": {
@@ -1559,7 +1559,7 @@
     ]
    },
    "priority": {
-    "justification": "High: severity high, likelihood likely, business impact high, category compatibility, 4 findings - not critical because likelihood is likely, not confirmed; category compatibility is not one of secret, integrity, security.",
+    "justification": "High: severity high, likelihood likely, business impact high (inferred, conditional on owner facts not supplied), category compatibility, 4 findings - not critical because likelihood is likely, not confirmed; category compatibility is not one of secret, integrity, security.",
     "value": "high"
    },
    "probability": {
@@ -1615,7 +1615,7 @@
     ]
    },
    "priority": {
-    "justification": "High: severity high, likelihood possible, business impact low, category security, 1 finding - not critical because likelihood is possible, not confirmed; business impact is low, not high.",
+    "justification": "High: severity high, likelihood possible, business impact low (inferred), category security, 1 finding - not critical because likelihood is possible, not confirmed; business impact is low, not high.",
     "value": "high"
    },
    "probability": {
@@ -1672,7 +1672,7 @@
     ]
    },
    "priority": {
-    "justification": "High: severity high, likelihood likely, business impact high, category compatibility, 4 findings - not critical because likelihood is likely, not confirmed; category compatibility is not one of secret, integrity, security.",
+    "justification": "High: severity high, likelihood likely, business impact high (inferred, conditional on owner facts not supplied), category compatibility, 4 findings - not critical because likelihood is likely, not confirmed; category compatibility is not one of secret, integrity, security.",
     "value": "high"
    },
    "probability": {
@@ -1729,7 +1729,7 @@
     ]
    },
    "priority": {
-    "justification": "High: severity high, likelihood likely, business impact high, category compatibility, 4 findings - not critical because likelihood is likely, not confirmed; category compatibility is not one of secret, integrity, security.",
+    "justification": "High: severity high, likelihood likely, business impact high (inferred, conditional on owner facts not supplied), category compatibility, 4 findings - not critical because likelihood is likely, not confirmed; category compatibility is not one of secret, integrity, security.",
     "value": "high"
    },
    "probability": {
@@ -3616,7 +3616,7 @@
    "identity_occurrences": 1,
    "identity_status": "unique",
    "impact": "high",
-   "justification": "High: severity high, likelihood likely, business impact high, category compatibility, 4 findings - not critical because likelihood is likely, not confirmed; category compatibility is not one of secret, integrity, security.",
+   "justification": "High: severity high, likelihood likely, business impact high (inferred, conditional on owner facts not supplied), category compatibility, 4 findings - not critical because likelihood is likely, not confirmed; category compatibility is not one of secret, integrity, security.",
    "likelihood": "likely",
    "likelihood_basis": "stated as likely by the rule; the evidence allows up to confirmed, so nothing was reduced: the code is on the startup path, so it runs when the system starts; no trace was needed to establish that, and none was supplied",
    "needs": [
@@ -3765,7 +3765,7 @@
    "identity_occurrences": 1,
    "identity_status": "unique",
    "impact": "low",
-   "justification": "High: severity high, likelihood possible, business impact low, category security, 1 finding - not critical because likelihood is possible, not confirmed; business impact is low, not high.",
+   "justification": "High: severity high, likelihood possible, business impact low (inferred), category security, 1 finding - not critical because likelihood is possible, not confirmed; business impact is low, not high.",
    "likelihood": "possible",
    "likelihood_basis": "no execution evidence: the code is linked at most, and no path from an entry point was shown",
    "needs": [

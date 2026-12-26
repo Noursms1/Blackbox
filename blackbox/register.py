@@ -53,22 +53,44 @@ def justification(
     category: str,
     impact_level: str,
     finding_count: int,
+    impact_status: str = "",
 ) -> str:
-    """One line naming the factors that produced the band, with their values."""
+    """One line naming the factors that produced the band, with their values.
+
+    ``impact_status`` is the business impact's own source state, and it is printed
+    because the level is never attested: it is inferred from what the analysis
+    read, and conditional where it rests on owner facts nobody has supplied. A
+    line that said "business impact high" and stopped there presented an
+    inference as a fact, and on a critical band it did so while claiming all four
+    conditions held. The band is unchanged; only the sentence says what the level
+    rests on.
+    """
 
     severity = severity.lower()
     likelihood = likelihood.lower()
     category = category.lower()
     findings = f"{finding_count} finding" + ("" if finding_count == 1 else "s")
+    impact = f"business impact {impact_level}"
+    if impact_status == "conditional":
+        impact += " (inferred, conditional on owner facts not supplied)"
+    elif impact_status:
+        impact += f" ({impact_status})"
     factors = (
         f"severity {severity}, likelihood {likelihood}, "
-        f"business impact {impact_level}, category {category}, {findings}"
+        f"{impact}, category {category}, {findings}"
     )
 
     if priority == "critical":
+        if impact_status == "conditional":
+            return (
+                f"Critical: {factors} - critical needs all four conditions, and "
+                "all four hold; the business impact is inferred and conditional on "
+                "owner facts not supplied, so it is not attested."
+            )
         return (
             f"Critical: {factors} - critical needs all four conditions, and all "
-            "four hold."
+            "four hold; the business impact is inferred from what the analysis "
+            "read, not attested by the owner."
         )
 
     failed = []
@@ -277,6 +299,7 @@ def build_register(
             category=str(row.get("category", "")),
             impact_level=impact["level"],
             finding_count=len(row.get("finding_ids") or []),
+            impact_status=str(impact.get("level_status") or ""),
         )
 
     rows.sort(
@@ -414,6 +437,9 @@ def apply_evidence_likelihood(
             category=str(row.get("category", "")),
             impact_level=str((row.get("business_impact") or {}).get("level") or "high"),
             finding_count=len(row.get("finding_ids") or []),
+            impact_status=str(
+                (row.get("business_impact") or {}).get("level_status") or ""
+            ),
         )
     risk_rows.sort(
         key=lambda row: (
