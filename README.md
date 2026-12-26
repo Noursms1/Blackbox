@@ -246,7 +246,7 @@ line above names the layer; these name the steps that put it there.
   before this and one taken after look like the same analyser, and comparing them is not
   the like-for-like the digest promises.
 
-- 2026-12-25 - directory mode as its own contract. `69aef41`. a path outside any git working tree is read under source_kind=directory with its own denominators, no tracked/ignored/deleted sets, exclusions from declared rules only and no .gitignore consulted, the kind inside the subject hash for both contracts so a comparison across them is refused with different_source_kind, and a report on the named directory /tmp/blackbox-docs-source states boundary manifest, kind directory, head no_git, its subject hash, denominator 38 with 38 Analysed, exclusions [] and could_not_read []
+- 2026-12-25 - directory mode as its own contract. `69aef41`. a path outside any git working tree is read under source_kind=directory with its own denominators, no tracked/ignored/deleted sets, exclusions from declared rules only and no .gitignore consulted, the kind inside the subject hash for both contracts so a comparison across them is refused with different_source_kind (superseded 26 Dec 2026: the kind is recorded beside the hash now, not inside it - `3872b1a`), and a report on the named directory /tmp/blackbox-docs-source states boundary manifest, kind directory, head no_git, its subject hash, denominator 38 with 38 Analysed, exclusions [] and could_not_read []
   Leaves open: a subdirectory of a working tree is still refused, because its tracked
   and ignored state exists one level up and neither contract can read it without
   attributing the parent's state to the subtree; and the directory walk reads every file
@@ -444,6 +444,27 @@ line above names the layer; these name the steps that put it there.
 - 2026-12-26 - doc. `48b8198`. docs/ROUTE-SCOPE.md carries a superseded banner that keeps its finding, points at the generated inventory in Noursms1/curated-arsenal at docs/ROUTE-SCOPE.md as the copy to read, and says a number here that disagrees with the generated one is the stale one
   Leaves open: the generated inventory is the Arsenal tree's to maintain; this copy is
   not updated and will drift.
+
+- 2026-12-26 - The subject hash takes its mode from the commit. `6467557`. a chmod without a commit cannot move the hash, a committed mode does move it, and a directory inside no working tree records no mode at all
+  Leaves open: a manifest still does not record which rule produced its hash, so a
+  reader cannot tell a commit-derived mode from an absent one.
+
+- 2026-12-26 - The manifest says where the hash's modes came from. `5acef6a`. mode_source is beside the subject hash and outside its preimage, git-tree, none and mixed each reached by a test, and the two builders read one subject the same way
+  Leaves open: the two builders cannot produce the same subject hash while the source
+  kind is in the preimage, and the goldens' subject hashes are unchanged by this commit (superseded 26 Dec 2026: the source kind left the preimage, so the two paths now share one hash - `3872b1a`).
+
+- 2026-12-26 - The source kind is provenance, not material. `3872b1a`. one material read as a checkout and as a directory gives one subject hash, with the source kind recorded beside it, and the preimage holds only the schema, the algorithm and the files
+  Leaves open: both goldens move their subject hash once, and the recorded modes for the
+  docs and json files stay as they are.
+
+- 2026-12-26 - The no-shared-hash guarantee is retired. `4915e6f`. two source kinds with equal material share one subject hash, their provenance stays recorded, and a comparison with no source kind on one side is refused as source_kind_missing
+  Leaves open: the two goldens keep the subject hashes the previous change gave them,
+  and the modes recorded for the docs and json files are still untouched.
+
+- 2026-12-26 - input contract version. `310e07b`. the contract's version is recorded in the report as schema_version from the one constant and refused by the delta when a record carries none or another; the four digests move because the version seeds them, and no other field moves
+  Leaves open: a stored baseline written under the earlier version is refused by name
+  rather than compared, and an analyser or scope identity that survives a version change
+  is a separate decision with its own digest definition, not taken here.
 
 ## Safety
 

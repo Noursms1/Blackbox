@@ -876,7 +876,23 @@ def _refuse_if_not_comparable(baseline: Baseline, current: Baseline) -> None:
             "only when the code that produced both records is the same, and the digest "
             "covers the rules, the adapters and the collector that writes each record",
         )
-    kinds = {baseline.source_kind, current.source_kind} - {""}
+    # An unrecorded provenance is not the same provenance. Dropping the empty value from the
+    # set below would let a record with no source kind pass as though it had been read under
+    # the other side's contract, which is the one thing this check exists to prevent.
+    missing = [
+        side
+        for side, snapshot in (("baseline", baseline), ("current", current))
+        if not str(snapshot.source_kind or "").strip()
+    ]
+    if missing:
+        raise DeltaRefused(
+            "source_kind_missing",
+            f"the {', '.join(missing)} record carries no source kind, so the two sides cannot"
+            " be shown to have been read under the same contract: an unrecorded provenance is"
+            " not the same provenance, and a comparison that assumed it was would attribute a"
+            " difference in boundaries to the code",
+        )
+    kinds = {baseline.source_kind, current.source_kind}
     if len(kinds) > 1:
         raise DeltaRefused(
             "different_source_kind",
@@ -884,6 +900,33 @@ def _refuse_if_not_comparable(baseline: Baseline, current: Baseline) -> None:
             f"this analysis under {current.source_kind!r}: a plain directory and a "
             "working tree of the same files have different boundaries and different "
             "denominators, so a difference between them is the contract, not the code",
+        )
+    # The contract version, refused on the same pattern as the source kind and for the
+    # same reason: the version names the rules that produced the record, so a record that
+    # does not name one cannot be shown to have been read under these rules, and a record
+    # that names another was read under a different contract. Either way a difference
+    # between the two is the contract, not the code.
+    unversioned = [
+        side
+        for side, snapshot in (("baseline", baseline), ("current", current))
+        if not str(snapshot.schema_version or "").strip()
+    ]
+    if unversioned:
+        raise DeltaRefused(
+            "schema_version_missing",
+            f"the {', '.join(unversioned)} record carries no input-contract version, so the"
+            " two sides cannot be shown to have been read under the same rules: an"
+            " unrecorded contract is not the same contract, and a comparison that assumed"
+            " it was would attribute a difference in the record's shape to the code",
+        )
+    versions = {baseline.schema_version, current.schema_version}
+    if len(versions) > 1:
+        raise DeltaRefused(
+            "different_schema_version",
+            f"the baseline was produced under {baseline.schema_version!r} and this analysis"
+            f" under {current.schema_version!r}: the contract defines what the hashes cover"
+            " and what the record counts, so a difference between two versions is the"
+            " contract, not the code",
         )
     for side, snapshot in (("baseline", baseline), ("current", current)):
         if not snapshot.limits.get("run_complete", True):

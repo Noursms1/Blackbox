@@ -19,6 +19,7 @@ from pathlib import Path
 import pytest
 
 from blackbox import __version__
+from blackbox.input_manifest import SCHEMA_VERSION
 
 # ==== SECTION P1:
 
@@ -236,6 +237,8 @@ def snapshot(
     severity_kind: str = "index",
     pruned: list[dict[str, str]] | None = None,
     root: str = "",
+    source_kind: str = "working_tree",
+    schema_version: str = SCHEMA_VERSION,
 ) -> Baseline:
     outcomes = dict(files or {})
     for entry in items:
@@ -260,6 +263,15 @@ def snapshot(
         limits=limits,
         name=name,
         root=root,
+        # A record the product writes always carries the contract it was read under. This
+        # helper left it out, which a comparison now refuses as `source_kind_missing`: an
+        # unrecorded provenance is not the same provenance.
+        source_kind=source_kind,
+        # The same for the contract version, and named here rather than inherited: a
+        # snapshot built by a test is meant to be a record this code would write, so it
+        # says which contract it was written under instead of being refused as
+        # `schema_version_missing` - or, worse, passing as current without saying so.
+        schema_version=schema_version,
     )
 
 

@@ -131,6 +131,13 @@ class Baseline:
     #: are not comparable, because their denominators and their boundaries differ by
     #: design, so the kind travels with the baseline and a delta refuses across it.
     source_kind: str = ""
+    #: The input contract this snapshot was produced under, as the manifest records it -
+    #: ``input-manifest/2`` today. It travels with the baseline for the same reason the
+    #: source kind does: two records produced under different contracts carry values that
+    #: are not comparable, and a comparison refuses a missing one or a different one by
+    #: name rather than attributing the difference to the code. Empty on a record written
+    #: before the field existed, which is refused where it matters, at the comparison.
+    schema_version: str = ""
     limits: dict[str, Any] = field(default_factory=dict)
     name: str = ""
     scheme: str = SCHEMA
@@ -147,7 +154,7 @@ class Baseline:
     def body(self) -> dict[str, Any]:
         """Everything the id covers. The timestamp is deliberately outside it."""
 
-        return {
+        document = {
             "schema": self.scheme,
             "name": self.name,
             "project": self.project,
@@ -160,6 +167,16 @@ class Baseline:
             "coverage": self.coverage,
             "limits": self.limits,
         }
+        # The contract version enters the id when it is recorded, and not when it is not.
+        # A baseline written before the field existed carries no key, and folding an empty
+        # one in would make that record's own id stop matching its body - a stored baseline
+        # accused of being edited when what happened is that a field was added to the shape.
+        # Its absence is refused where it matters, at the comparison, as
+        # `schema_version_missing`; a record that does carry a version is covered by its id
+        # like every other field, so editing it is the tampering the id already catches.
+        if self.schema_version:
+            document["schema_version"] = self.schema_version
+        return document
 
     @property
     def id(self) -> str:
@@ -188,6 +205,7 @@ class Baseline:
             items=[BaselineItem.from_dict(row) for row in document.get("items") or []],
             coverage=dict(document.get("coverage") or {}),
             source_kind=str(document.get("source_kind") or ""),
+            schema_version=str(document.get("schema_version") or ""),
             limits=dict(document.get("limits") or {}),
             name=str(document.get("name") or ""),
             scheme=str(document.get("schema") or SCHEMA),
@@ -373,6 +391,19 @@ def _source_kind_of(root: Path) -> str:
     return kind
 
 
+def _contract_version() -> str:
+    """The contract version a baseline produced here was produced under.
+
+    A tree analysed by this process was read under the contract this code implements, so
+    the version is the one the manifest module defines - imported from it rather than
+    copied, so the two cannot disagree about which rules produced the record.
+    """
+
+    from blackbox.input_manifest import SCHEMA_VERSION
+
+    return SCHEMA_VERSION
+
+
 def from_tree(
     path: Path | str,
     *,
@@ -401,6 +432,7 @@ def from_tree(
         project=project or root.name,
         source="tree",
         source_kind=_source_kind_of(root),
+        schema_version=_contract_version(),
         tree_digest=_tree_digest(files),
         analyser=identity.as_dict(),
         files=files,
@@ -505,6 +537,7 @@ def from_report(
                 # read, and the row's own finding is the evidence for the read.
                 files[item.file].read_as = READ_AS_TEXT
 
+    contract = (document.get("coverage") or {}).get("input_contract") or {}
     product = str((document.get("product") or {}).get("version") or "")
     identity = analyser or describe()
     if product and identity.product != product:
@@ -529,6 +562,11 @@ def from_report(
             "items_without_shape": without_shape,
             "items_at_a_second_location": second_locations,
         },
+        # The report says which contract produced it; a report written before the field
+        # existed says nothing, and the comparison refuses it rather than assuming the
+        # current version, which would compare two records as though they shared rules
+        # only one of them was produced under.
+        schema_version=str(contract.get("schema_version") or ""),
         name=name,
     )
     return baseline
