@@ -155,6 +155,14 @@ incomparable runs by name, but a contract and a refusal vocabulary are not a
 measurement. No criteria were numbered for this gate beyond the exit sentence;
 that is a finding, not a gap this page can fill.
 
+One row now returns a result to its evidence, its refusal and its denominator:
+evidence-case adjudication (`docs/EVIDENCE-CASES.md`, `5bd9366`). Every verdict
+names its rule and its evidence split four ways, every refusal names what was
+refused, and the counts are claims answered plus claims refused over claims offered.
+It does not close the gate. The row has no corpus, so it carries no agreement number
+and no tree to compare against, and one row on fixtures is not the gate's exit
+condition. The state above is unchanged for that reason.
+
 ## Gate 3 — language depth
 
 Exit condition: *an improvement measured against a denominator, not a promise of

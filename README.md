@@ -69,6 +69,17 @@ Each line is a step that landed, the commit that carries it, what it made
 certain, and what it still leaves open. A line is not a claim that the step is
 finished.
 
+- 2026-12-26 - Evidence cases. `5bd9366`. `blackbox case <dir>` reads a claim and the
+  measurements taken about it and returns one verdict per claim, with the rule, the
+  four split evidence lists, the temporal scope per predicate and the assumption it
+  makes printed on it; a claim family with no rule is refused by name and the command
+  exits 4, a case that cannot be read exits 2 and is never analysed as source, and a
+  directory holding a claim and source files is refused as ambiguous rather than
+  guessed at. The engine touches no network, executes nothing and writes nothing, so
+  the verdict replays. Leaves open: no corpus has been run, so the register row in
+  `docs/EVIDENCE-CASES.md` carries no agreement number and stays partial; `archive`
+  and `proven_continuity` are exercised only by the `synthetic` fixture F7, and no
+  real archived record has been used.
 - 2026-12-25 - Licence. `e6b2e26`. The repository declares `LicenseRef-Proprietary`
   in `pyproject.toml` and now carries the notice at the root that the declaration
   points at, exactly as the owner approved it: evaluation-only permitted use,
