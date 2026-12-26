@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import ast
 import configparser
+import importlib
 import json
 
 REMOVE_VALUE = "remove_value"
@@ -93,6 +94,57 @@ def _parse_ini(text: str) -> None:
     parser.read_string("[cell]\n" + text if not text.lstrip().startswith("[") else text)
 
 
+#: The tree-sitter grammar modules, by the language name this module uses. They are the same
+#: distributions and the same versions `pyproject.toml` pins for the analyser: two versions of
+#: one grammar are two judgements about the same file.
+GRAMMARS = {
+    "Java": "tree_sitter_java",
+    "JavaScript": "tree_sitter_javascript",
+    "Go": "tree_sitter_go",
+    "PHP": "tree_sitter_php",
+}
+
+_TREE_SITTER_PARSERS: dict[str, object] = {}
+
+
+def _tree_sitter_parser(language: str):
+    """One parser per language, built once: a grammar is a C library and rebuilding it is waste."""
+
+    parser = _TREE_SITTER_PARSERS.get(language)
+    if parser is None:
+        import tree_sitter
+
+        module = importlib.import_module(GRAMMARS[language])
+        build = getattr(module, "language_php", None) or module.language
+        parser = tree_sitter.Parser(tree_sitter.Language(build()))
+        _TREE_SITTER_PARSERS[language] = parser
+    return parser
+
+
+def _parse_with_grammar(language: str, text: str) -> None:
+    """Parse with the language's own grammar, and refuse on any error node.
+
+    An error node is the grammar saying it could not read the file, which is the same answer as
+    a syntax error to a compiler: the repair would have broken it.
+    """
+
+    tree = _tree_sitter_parser(language).parse(text.encode("utf-8"))
+    if tree.root_node.has_error:
+        error = next((n for n in _walk(tree.root_node) if n.type == "ERROR"), None)
+        where = f" at byte {error.start_byte}" if error is not None else ""
+        raise ValueError(f"{language}: the edited text does not parse{where}")
+
+
+def _walk(node):
+    yield node
+    for child in node.children:
+        yield from _walk(child)
+
+
+def _parse_javascript(text: str) -> None:
+    _parse_with_grammar("JavaScript", text)
+
+
 def _parse_env(text: str) -> None:
     for line in text.splitlines():
         stripped = line.strip()
@@ -105,6 +157,7 @@ def _parse_env(text: str) -> None:
 #: cell -> (rendered form for redact_placeholder, the probe that must accept the edit)
 _PROVED = {
     ("Python", QUOTED): ('"' + PLACEHOLDER + '"', _parse_python),
+    ("JavaScript", QUOTED): ('"' + PLACEHOLDER + '"', _parse_javascript),
     ("JSON", QUOTED): ('"' + PLACEHOLDER + '"', _parse_json),
     ("INI Configuration", BARE): (PLACEHOLDER, _parse_ini),
     ("Environment File", BARE): (PLACEHOLDER, _parse_env),
@@ -115,7 +168,6 @@ _REFUSED = {
     ("Python", BARE): (NO_RENDERING, "a bare token is a syntax error where a value is expected, and quoting it would make the value a string it was not"),
     ("Java", QUOTED): (NO_PARSER, "no Java parser is installed here, so the edit cannot be shown to compile"),
     ("Java", BARE): (NO_RENDERING, "the value is not a bare token in this language: a bare identifier where a string value belongs is a different type, and in Java it does not compile"),
-    ("JavaScript", QUOTED): (NO_PARSER, "no JavaScript parser is installed here, so the edit cannot be shown to parse"),
     ("JavaScript", BARE): (NO_RENDERING, "the value is not a bare token in this language: a bare identifier where a string value belongs is a different type, and in JavaScript it does not compile"),
     ("Go", QUOTED): (NO_PARSER, "no Go parser is installed here, so the edit cannot be shown to compile"),
     ("Go", BARE): (NO_RENDERING, "the value is not a bare token in this language: a bare identifier where a string value belongs is a different type, and in Go it does not compile"),
@@ -194,6 +246,7 @@ def render(language: str, context: str, kind: str) -> str:
 #: proved at all, and its cells are refused above rather than parsed on trust.
 _PARSERS = {
     "Python": _parse_python,
+    "JavaScript": _parse_javascript,
     "JSON": _parse_json,
     "INI Configuration": _parse_ini,
     "Environment File": _parse_env,
@@ -236,6 +289,10 @@ def prove(language: str, context: str, kind: str = REDACT_PLACEHOLDER) -> None:
         original = 'password = "s3cr3t-value"\n'
         edited = "password = " + rendered + "\n"
         _parse_python(edited)
+        return
+    if language == "JavaScript":
+        edited = "const password = " + rendered + ";\n"
+        _parse_javascript(edited)
         return
     original = "password=s3cr3t-value\n"
     edited = "password=" + rendered + "\n"

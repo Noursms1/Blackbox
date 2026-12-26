@@ -95,7 +95,11 @@ def test_the_unparsed_languages_are_frozen_for_the_reason_that_is_true() -> None
     """A quoted value needs a parser to prove it; a bare one needs none, because it is a
     different type whatever the parser says."""
 
-    for language in ("JavaScript", "Java", "Go", "PHP"):
+    # JavaScript/quoted is no longer in this list: its grammar is in the environment and the
+    # cell is proved against the renderer's own output (tests/test_v181). The three that remain
+    # are frozen for the reason that is still true of them.
+    assert render.render("JavaScript", render.QUOTED, render.REDACT_PLACEHOLDER)
+    for language in ("Java", "Go", "PHP"):
         with pytest.raises(render.ReplacementNotExpressible) as quoted:
             render.render(language, render.QUOTED, render.REDACT_PLACEHOLDER)
         assert quoted.value.reason == render.NO_PARSER, language
@@ -117,8 +121,10 @@ def test_a_free_text_kind_is_not_a_kind() -> None:
 
 def test_propose_refuses_where_the_cell_is_not_proved(tmp_path: Path, monkeypatch) -> None:
     home = tmp_path / "home"
+    # A Java file, because the JavaScript quoted cell is proved now and this test is about a
+    # cell that is not.
     ws, db, item_id = _seed(
-        home, filename="app.js", line='const password = "SuperSecret123";\n'
+        home, filename="App.java", line='class App { String password = "SuperSecret123"; }\n'
     )
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
 
