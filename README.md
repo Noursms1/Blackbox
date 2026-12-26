@@ -445,6 +445,10 @@ line above names the layer; these name the steps that put it there.
   Leaves open: the generated inventory is the Arsenal tree's to maintain; this copy is
   not updated and will drift.
 
+- 2026-12-26 - Result codes bound to a door. `da9d1b7`. all sixteen governance result codes are reached through apply_proposal, governance.record or governance.settle, each row saying what it was reached on, and the guard names a removed row and an unrowed code
+  Leaves open: the ten result codes repo/apply.py emits itself are a second surface with
+  the same shape and are not in the table yet.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
