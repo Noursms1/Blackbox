@@ -93,6 +93,26 @@ fails.
   token and 401 without it - and a proof of *push* scope can only be a push, or a `push
   --dry-run` followed by a read showing the ref was not created.
 
+## Open question: which sandboxes an entry reaches
+
+**Not established.** What is known, as of 26 December:
+
+- A vault entry reaches a sandbox as a materialised file at
+  `/home/sandbox/.vault/<entry-slug>-<6 hex>/password`, and the file is what a shim reads.
+- Two agents working on this repository described the same vault contents on the same night: the
+  agent holding the intent branch reported that no Contents-scoped entry existed "as far as I can
+  see", at a time when this sandbox could see the same three GitHub entries and nothing else. That
+  is consistent with one vault materialised into more than one sandbox, and it is not proof of it -
+  neither agent listed the entries at the same moment.
+- What has **not** been tested: whether an entry saved now appears in every sandbox that can push,
+  or only in the one that asked for it.
+
+Why it matters: a credential swap has to be proven **from the sandbox that will push**. If the new
+entry materialises only where it was requested, the agent that owns the next push still has no
+credential, and a proof run from a sandbox that happens to have it would say nothing about that
+agent's ability to push. Until this is settled, treat "the entry exists" and "the pushing sandbox
+has the entry" as two different facts, and check the second one where the push will happen.
+
 ## Rules this document exists to keep
 
 - A permission is never tested with a write. `GET` the resource and read the status;
