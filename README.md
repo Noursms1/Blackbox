@@ -405,6 +405,11 @@ line above names the layer; these name the steps that put it there.
   attempt image, and the cells stay refused in render.py until each is flipped with the
   proof behind it.
 
+- 2026-12-26 - pipeline. `fe02358`. the containment image's grammar pins are declared: exec/requirements-parsers.txt carries the engine's own versions, exec/Dockerfile installs them, and exec/IMAGE-MANIFEST.md states what a build must produce and what a builder must record, with the artifacts this environment resolved and their hashes
+  Leaves open: the image is unbuilt and unverified - no SBOM entry exists for it, the
+  recorded hashes are for CPython 3.10 x86_64 while the image is 3.11, and the four cell
+  measurements were made outside the image.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
