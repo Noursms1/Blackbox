@@ -6,17 +6,17 @@ can be replaced for a figure. A scanner says a service is exposed. Each of those
 claim with evidence behind it, and the evidence is rarely read closely enough to say
 whether it carries the claim.
 
-This page describes two engagements. One examines a claim you already hold. The other
-builds a picture of an old system before you sign a contract that assumes the picture
-already exists.
+This page describes two engagements. The first builds a picture of an old system before
+you sign a contract that assumes the picture already exists. The second examines a claim
+you already hold.
 
 Both sell the same thing: what the evidence supports, what it does not, and the
 decision that can be taken on that basis. Nothing else.
 
 | Engagement | Who it is for | What you receive | Price |
 | --- | --- | --- | --- |
+| Legacy system assessment before modernisation | The owner of an old system, before signing a modernisation contract or accepting a vendor's offer | The system inventory and its coverage limits, dependencies and risks, the unknowns, the decision options, and the acceptance questions to put to the vendor | EUR 950 for the first two pilot clients, then EUR 2,500 for one system |
 | Claim examination | Someone holding a security or technical claim who needs to know whether the evidence supports it | A verdict per claim, supported, unsupported or cannot be determined, with the evidence record and, where the record does not settle the claim, the measurement that is missing, named | EUR 499 for up to three claims |
-| Legacy system assessment before modernisation | The owner of an old system, before signing a modernisation contract or accepting a vendor's offer | The system inventory and its coverage limits, dependencies and risks, the unknowns, the decision options, and the acceptance questions to put to the vendor | USD 950 for the first two pilot clients, then USD 2,500 for one system |
 
 ## What is not sold
 
@@ -28,41 +28,7 @@ decision that can be taken on that basis. Nothing else.
 If one of those is what you need, this is not the offer, and it is better said here
 than three emails in.
 
-## Claim examination: EUR 499 for up to three claims
-
-You hold a claim. It may be in a report you commissioned, in a vendor's proposal, in a
-disclosure, in a filing, or in something a partner asserted in a meeting. You have to
-decide whether to act on it, repeat it, or challenge it.
-
-The examination returns one verdict per claim, from three values:
-
-- **Supported.** The evidence covers the claim's date and supports it.
-- **Unsupported.** The evidence covers the claim's date and contradicts it.
-- **Cannot be determined.** No evidence covers the claim's date, or the evidence that
-  exists cannot carry it. The verdict names the measurement that would settle it.
-
-Every verdict carries the record it rested on: the rule that decided it, the evidence
-items considered, the period each item actually covers, and the assumption the timing
-rests on. A verdict you cannot inspect is not worth the money.
-
-What it examines today: three families of claim. Whether a DNS name points at a named
-target, and whether a path answers. Whether an account or a namespace exists. And
-composite claims built from those. A claim outside those families is refused by name
-rather than answered by approximation. That refusal is worth having too, and you get
-it before you pay for a guess.
-
-What we cannot tell you: there is no accuracy figure for the examination, and we will
-not quote one. It has not been run against a reference corpus, so an agreement rate
-would be invented. What is true and worth knowing is how it behaves when the evidence
-runs out. It answers cannot be determined and names the missing measurement instead of
-choosing the likelier answer. That refusal is the product. A wrong verdict is worse
-than an open question, because you would act on it.
-
-You bring the claim and the evidence you have. Where nothing in that record covers the
-claim's date, the answer is cannot be determined, with the measurement that would
-settle it named beside it.
-
-## Legacy system assessment before modernisation: USD 950 for the first two clients, then USD 2,500 for one system
+## Legacy system assessment before modernisation: EUR 950 for the first two clients, then EUR 2,500 for one system
 
 You are about to sign something that assumes your old system is understood: a
 modernisation contract, a migration, a vendor's fixed-price offer. The estimate in
@@ -121,18 +87,91 @@ right; only 38 crossed into another file, which is where a wrong target is most 
 so read the rate as a rate about mostly same-file calls. Treat 149 of 150 as what it is:
 the rate on that sample, not a promise about your system.
 
+How long it takes. Ten business days from a pinned source tree and an agreed scope,
+covering one system and one primary stack. Anything larger is scoped and priced before
+it starts rather than after. The clock does not start until the inputs are complete: the
+pinned tree, the scope, and the name of the primary stack.
+
+## Claim examination: EUR 499 for up to three claims
+
+You hold a claim. It may be in a report you commissioned, in a vendor's proposal, in a
+disclosure, in a filing, or in something a partner asserted in a meeting. You have to
+decide whether to act on it, repeat it, or challenge it.
+
+The examination returns one verdict per claim, from three values:
+
+- **Supported.** The evidence covers the claim's date and supports it.
+- **Unsupported.** The evidence covers the claim's date and contradicts it.
+- **Cannot be determined.** No evidence covers the claim's date, or the evidence that
+  exists cannot carry it. The verdict names the measurement that would settle it.
+
+Every verdict carries the record it rested on: the rule that decided it, the evidence
+items considered, the period each item actually covers, and the assumption the timing
+rests on. A verdict you cannot inspect is not worth the money.
+
+What it examines today: three families of claim. Whether a DNS name points at a named
+target, and whether a path answers. Whether an account or a namespace exists. And
+composite claims built from those. A claim outside those families is refused by name
+rather than answered by approximation, and that refusal is stated before you pay.
+
+What the fee covers. You bring the claim. The examination is evidence work, not
+testing: we read the evidence you already hold, and we draw on public sources, which the
+report names. Up to 12 evidence items across the three claims. The fee does not include
+access to your private systems, active testing, or any measurement that needs a
+credential at your end. Where settling a claim needs a measurement of that kind, the
+verdict is cannot be determined and the measurement is named, with its own price,
+separately.
+
+What we cannot tell you: there is no accuracy figure for the examination, and we will
+not quote one. It has not been run against a reference corpus, so an agreement rate
+would be invented. What is true and worth knowing is how it behaves when the evidence
+runs out. It answers cannot be determined and names the missing measurement instead of
+choosing the likelier answer. That refusal is the product. A wrong verdict is worse
+than an open question, because you would act on it.
+
+How long it takes. Five business days from a complete claim and its evidence, or from
+access to the public sources the examination names. The clock does not start until those
+are complete.
+
 ## The pilot terms
 
-The first two legacy assessments are USD 950 instead of USD 2,500. The lower price is
-in exchange for permission to use the work as a case study. You can require that your
-code is not shown and your name is not used; the case study then describes the system
-by kind and size and says nothing that identifies you.
+The first two legacy assessments are EUR 950 instead of EUR 2,500. The lower price is in
+exchange for permission to use the work as a case study. You can require that your code
+is not shown and your name is not used, and nothing is published as a case study until
+you have read the redacted text and approved that text itself. That approval is given
+for each case study, not once at contracting.
 
 ## Payment
 
-Half in advance and half on delivery. The claim examination is EUR 499. The legacy
-assessment is USD 950 under the pilot terms and USD 2,500 after them. Each engagement
-is quoted in the currency shown.
+Half in advance and half on delivery. The legacy assessment is EUR 950 under the pilot
+terms and EUR 2,500 after them. The claim examination is EUR 499 for up to three claims.
+Prices are in euro.
+
+## Terms
+
+What is promised: the deliverables listed for each engagement, in writing, with the
+evidence and the limits the analysis actually has.
+
+What is not promised: that your system is secure, that a modernisation will succeed or
+cost what an estimate says, that a claim is true beyond the evidence, or that a verdict
+will be the one you hoped for. The analysis is provided as it is, without warranty of any
+kind, express or implied, to the maximum extent permitted by law.
+
+Liability: indirect, incidental, special, exemplary and consequential loss, and loss of
+data, profit, revenue, business or goodwill, are excluded to the maximum extent
+permitted by law. Direct liability under an engagement is limited to the fee paid for
+that engagement.
+
+Governing law: the laws of the Arab Republic of Egypt, and the courts of Cairo have
+exclusive jurisdiction.
+
+Ownership: the report on your code belongs to you. The software, the rules and the
+method stay with the owner. Each engagement is delivered under a written agreement, and
+that agreement governs it. This page is the offer, not the agreement.
+
+## Who you are dealing with
+
+Nour Samir Mohamed El-Sayed Omar, Egypt. Contact: [address to be confirmed].
 
 ## What you are buying
 
@@ -141,8 +180,5 @@ work. You are buying the state of the evidence: what it supports, what it does n
 what is missing, and what can be decided without the missing part. If the answer is
 that the evidence does not settle your question, that is the answer you get, in
 writing, with the measurement that would settle it named.
-
-The report on your code belongs to you. The software, the rules and the method stay
-with us.
 
 To start: reply to the message that carried this page.
