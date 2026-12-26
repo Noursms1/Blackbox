@@ -145,6 +145,10 @@ def _parse_javascript(text: str) -> None:
     _parse_with_grammar("JavaScript", text)
 
 
+def _parse_java(text: str) -> None:
+    _parse_with_grammar("Java", text)
+
+
 def _parse_env(text: str) -> None:
     for line in text.splitlines():
         stripped = line.strip()
@@ -158,6 +162,7 @@ def _parse_env(text: str) -> None:
 _PROVED = {
     ("Python", QUOTED): ('"' + PLACEHOLDER + '"', _parse_python),
     ("JavaScript", QUOTED): ('"' + PLACEHOLDER + '"', _parse_javascript),
+    ("Java", QUOTED): ('"' + PLACEHOLDER + '"', _parse_java),
     ("JSON", QUOTED): ('"' + PLACEHOLDER + '"', _parse_json),
     ("INI Configuration", BARE): (PLACEHOLDER, _parse_ini),
     ("Environment File", BARE): (PLACEHOLDER, _parse_env),
@@ -166,7 +171,6 @@ _PROVED = {
 #: cell -> why it is refused. Every cell not in _PROVED is here, and a test holds that.
 _REFUSED = {
     ("Python", BARE): (NO_RENDERING, "a bare token is a syntax error where a value is expected, and quoting it would make the value a string it was not"),
-    ("Java", QUOTED): (NO_PARSER, "no Java parser is installed here, so the edit cannot be shown to compile"),
     ("Java", BARE): (NO_RENDERING, "the value is not a bare token in this language: a bare identifier where a string value belongs is a different type, and in Java it does not compile"),
     ("JavaScript", BARE): (NO_RENDERING, "the value is not a bare token in this language: a bare identifier where a string value belongs is a different type, and in JavaScript it does not compile"),
     ("Go", QUOTED): (NO_PARSER, "no Go parser is installed here, so the edit cannot be shown to compile"),
@@ -247,6 +251,7 @@ def render(language: str, context: str, kind: str) -> str:
 _PARSERS = {
     "Python": _parse_python,
     "JavaScript": _parse_javascript,
+    "Java": _parse_java,
     "JSON": _parse_json,
     "INI Configuration": _parse_ini,
     "Environment File": _parse_env,
@@ -293,6 +298,10 @@ def prove(language: str, context: str, kind: str = REDACT_PLACEHOLDER) -> None:
     if language == "JavaScript":
         edited = "const password = " + rendered + ";\n"
         _parse_javascript(edited)
+        return
+    if language == "Java":
+        edited = "class App { String password = " + rendered + "; }\n"
+        _parse_java(edited)
         return
     original = "password=s3cr3t-value\n"
     edited = "password=" + rendered + "\n"

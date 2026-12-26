@@ -57,3 +57,27 @@ def test_javascript_quoted_is_proved_against_the_renderers_output() -> None:
     )
     assert SECRET not in edited
     assert render_mod.PLACEHOLDER in edited
+
+
+def test_java_quoted_is_proved_against_the_renderers_output() -> None:
+    """Java, quoted: the renderer's own rendering, in a real statement, parsed."""
+
+    rendered = render_mod.render("Java", render_mod.QUOTED, render_mod.REDACT_PLACEHOLDER)
+    original = 'class App { String password = "' + SECRET + '"; }\n'
+    edited = "class App { String password = " + rendered + "; }\n"
+
+    assert "Java/quoted" in render_mod.matrix()["expressible_cells"]
+
+    tree = _tree("tree_sitter_java", edited)
+    assert not tree.root_node.has_error, "the edited Java does not parse"
+
+    literals = [n for n in _nodes(tree.root_node) if n.type == "string_literal"]
+    assert literals, "no string_literal node in the edited tree"
+    values = [edited.encode()[n.start_byte : n.end_byte].decode() for n in literals]
+    assert rendered in values, f"the replacement is not a string literal: {values}"
+
+    assert original.replace('"' + SECRET + '"', rendered) == edited, (
+        "the edit is not confined to the span"
+    )
+    assert SECRET not in edited
+    assert render_mod.PLACEHOLDER in edited

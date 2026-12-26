@@ -99,7 +99,8 @@ def test_the_unparsed_languages_are_frozen_for_the_reason_that_is_true() -> None
     # cell is proved against the renderer's own output (tests/test_v181). The three that remain
     # are frozen for the reason that is still true of them.
     assert render.render("JavaScript", render.QUOTED, render.REDACT_PLACEHOLDER)
-    for language in ("Java", "Go", "PHP"):
+    assert render.render("Java", render.QUOTED, render.REDACT_PLACEHOLDER)
+    for language in ("Go", "PHP"):
         with pytest.raises(render.ReplacementNotExpressible) as quoted:
             render.render(language, render.QUOTED, render.REDACT_PLACEHOLDER)
         assert quoted.value.reason == render.NO_PARSER, language
@@ -121,10 +122,10 @@ def test_a_free_text_kind_is_not_a_kind() -> None:
 
 def test_propose_refuses_where_the_cell_is_not_proved(tmp_path: Path, monkeypatch) -> None:
     home = tmp_path / "home"
-    # A Java file, because the JavaScript quoted cell is proved now and this test is about a
-    # cell that is not.
+    # A YAML file, because the four quoted cells are proved one by one and this test is about a
+    # cell that is not: YAML stays refused for its own reasons, which the ruling set.
     ws, db, item_id = _seed(
-        home, filename="App.java", line='class App { String password = "SuperSecret123"; }\n'
+        home, filename="app.yaml", line="password: SuperSecret123\n"
     )
     monkeypatch.setenv("BLACKBOX_HOME", str(home))
 
