@@ -66,6 +66,36 @@ STATES = (RESERVED, APPLIED, FAILED, INTERRUPTED)
 ALREADY_APPLIED = "ALREADY_APPLIED"
 NONCE_REUSE = "nonce_reuse"
 
+#: Codes for a caller that asked this module to do something it has no rule for. They are
+#: named rather than asserted because a refusal a caller cannot act on is not a control.
+UNKNOWN_ACTION = "unknown_action"
+UNKNOWN_DECISION = "unknown_decision"
+UNKNOWN_RECEIPT_STATE = "unknown_receipt_state"
+
+#: Every result code this module can emit, in one place. The guard in
+#: `tests/test_v185_every_result_code_is_reached_through_the_door.py` binds each one to a
+#: test that reaches it through a door - `apply_proposal`, `record`, `settle` - rather than
+#: through the function beside it. A code that is missing here is a code nobody registered;
+#: a code here with no row is a promise rather than a protection.
+RESULT_CODES = (
+    MISSING,
+    PATCH_MISMATCH,
+    BASE_MISMATCH,
+    EXPIRED_APPROVAL,
+    REJECTED_APPROVAL,
+    NOT_AN_IDENTITY,
+    REQUESTED_BY_NOT_AN_IDENTITY,
+    NOT_SEPARATED,
+    APPLIER_NOT_AN_IDENTITY,
+    APPLIER_IS_THE_PROPOSER,
+    SEPARATION_UNPROVABLE,
+    ALREADY_APPLIED,
+    NONCE_REUSE,
+    UNKNOWN_ACTION,
+    UNKNOWN_DECISION,
+    UNKNOWN_RECEIPT_STATE,
+)
+
 #: The separation this build records. A row below it was written before the rule existed and
 #: cannot prove the separation, so it is refused by name - the same shape as the legacy digest.
 SEPARATION_VERSION = 1
@@ -130,9 +160,9 @@ def record(
     """
 
     if action not in ACTIONS:
-        raise ApprovalRefused("unknown_action", action)
+        raise ApprovalRefused(UNKNOWN_ACTION, action)
     if decision not in DECISIONS:
-        raise ApprovalRefused("unknown_decision", decision)
+        raise ApprovalRefused(UNKNOWN_DECISION, decision)
     problem = _identity_problem(approved_by)
     if problem:
         raise ApprovalRefused(NOT_AN_IDENTITY, problem)
@@ -481,7 +511,7 @@ def settle(
     """Write the outcome of a reserved apply. A settled receipt is never re-settled blindly."""
 
     if state not in STATES or state == RESERVED:
-        raise ApprovalRefused("unknown_receipt_state", state)
+        raise ApprovalRefused(UNKNOWN_RECEIPT_STATE, state)
     stamp = now or utc_now()
     conn.execute(
         "UPDATE apply_receipts SET state=?, result_json=?, branch_name=?, apply_commit_sha=?,"
