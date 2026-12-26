@@ -14,7 +14,11 @@ from __future__ import annotations
 
 import pytest
 
-tree_sitter = pytest.importorskip("tree_sitter")
+import tree_sitter
+
+# The four grammars are hard dependencies in pyproject.toml, so a missing one is a failure
+# here rather than a skip: a cell that silently stops being measured is the claim without the
+# proof, which is what this file exists to stop.
 
 SECRET = "SuperSecret123"
 PLACEHOLDER = "REDACTED_SECRET"
@@ -58,7 +62,7 @@ FIXTURES = {
 
 
 def _language(grammar: str):
-    module = pytest.importorskip(grammar)
+    module = __import__(grammar)
     # The PHP grammar exposes `language_php` rather than `language`; the others expose one.
     build = getattr(module, "language_php", None) or module.language
     return tree_sitter.Language(build())
@@ -122,7 +126,7 @@ def test_the_grammar_is_the_version_the_engine_pins(language: str) -> None:
             pinned[name] = version
 
     cell = FIXTURES[language]
-    module = pytest.importorskip(cell["grammar"])
+    module = __import__(cell["grammar"])
     distribution = cell["grammar"].replace("_", "-")
     assert distribution in pinned, f"{distribution} is not pinned in pyproject.toml"
     installed = metadata.version(distribution)
