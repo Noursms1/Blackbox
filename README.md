@@ -450,6 +450,11 @@ line above names the layer; these name the steps that put it there.
   order rather than the settling, and a command for the approval act, which today is a
   script or a hand-written row.
 
+- 2026-12-26 - rollback. `516a851`. the act that undoes an apply passes the gate the apply passes: repo rollback requires --rolled-back-by and refuses an empty or placeholder identity, its approval is bound to the project, the proposal, the patch digest, the base, the applied commit and the branch, the proposer is the proposal's own record so a legacy applied row is refused by name, the executor may be the one who applied the change while the approver is neither the executor nor the proposer, the receipt is reserved before the reset and settles a death between the reset and the status update from the branch, and the applied commit is pinned under refs/blackbox/rolled-back/<proposal>/<commit> so the rollback returns the branch without erasing the evidence. tests/test_v185 (14) runs the apply in four separate processes and the rollback in a fifth
+  Leaves open: the crash-point tests for both paths, and a fourth separation (executor
+  is not the proposer) that was proposed and struck by the owner's word, whose absence a
+  test now holds.
+
 ## Safety
 
 BLACKBOX does not execute imported source code, scripts or binaries.
