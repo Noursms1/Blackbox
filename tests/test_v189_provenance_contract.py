@@ -345,7 +345,15 @@ def test_the_csv_and_sarif_carry_the_id_or_the_essential_fields(report, tmp_path
     csv_path = tmp_path / "ledger.csv"
     export_csv(items, project="p", out=csv_path)
     header = csv_path.read_text(encoding="utf-8-sig").splitlines()[0].split(",")
-    assert header[-3:] == ["provenance_id", "provenance_state", "provenance_reason"]
+    assert header[20:23] == ["provenance_id", "provenance_state", "provenance_reason"]
+    # The five columns after the carriers are the facts the state rests on.
+    assert header[23:] == [
+        "provenance_tree_commit",
+        "provenance_tree_dirty",
+        "provenance_engine_version",
+        "provenance_engine_commit",
+        "provenance_tree_manifest_sha256",
+    ]
     assert set(CSV_COLUMNS) == set(header)
 
 

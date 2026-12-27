@@ -456,6 +456,14 @@ def test_golden_ledger_json(tmp_path: Path, monkeypatch):
     assert got.get("blackbox_version") and expected.get("blackbox_version")
     got.pop("blackbox_version")
     expected.pop("blackbox_version")
+    # The fixture's tree commit and dirty state are properties of the checkout the
+    # test runs in, not of the ledger: a golden that pinned them would fail on
+    # every commit and for anyone with an edit in progress. The engine version and
+    # commit (pinned above) and the tree manifest stay in the comparison.
+    for document in (got, expected):
+        for item in document["items"]:
+            item.pop("provenance_tree_dirty", None)
+            item.pop("provenance_tree_commit", None)
     assert got == expected
 
 
