@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from blackbox import __version__
+from blackbox import memory
 from blackbox.reports import write_bundle
 from blackbox.scanner import analyse_project
 from blackbox.scan import scan_project
@@ -144,7 +145,13 @@ def _run_legacy(
 
     report = analyse_project(project, trace=trace, include_review=False, facts=facts)
 
+    # The report is the last large object a run holds, and the writer builds the
+    # page and the CSV views from it. Both are inside the budget check, so a
+    # tree whose report does not fit is refused with this stage named instead of
+    # being killed while a file is half written.
+    memory.check("the report, before it is written")
     write_bundle(report, output)
+    memory.check("the report, after it is written")
 
     summary = report["summary"]
 

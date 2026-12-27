@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from blackbox import __version__
+from blackbox import memory
 from blackbox.adapters import AdapterRegistry, default_registry
 from blackbox.compatibility import analyse_compatibility, rule_coverage
 from blackbox.detector import analysable_extensions, detect_file
@@ -334,7 +335,7 @@ def analyse_project(
     # and is reported as pending, never as analysed.
     analysed_paths: dict[str, str] = {}
 
-    for relative in catalogue:
+    for position, relative in enumerate(catalogue, start=1):
         path = project_path / relative
 
         try:
@@ -534,6 +535,14 @@ def analyse_project(
                     "error": redact_text(str(exc)),
                 }
             )
+        # The budget is checked at a batch boundary, not on every allocation:
+        # the read pass holds one file at a time, so a run that crosses the
+        # budget here has crossed it on something other than this loop, and the
+        # stage named in the message says which.
+        if memory.should_check(position):
+            memory.check(f"the read pass, {position} of {len(catalogue)} files")
+
+    memory.check("the read pass")
 
     if vb6_texts:
         project_paths = [record.path for record in files]
@@ -742,6 +751,7 @@ def analyse_project(
     # Two layers, kept apart on purpose: the import graph says which file needs
     # which file, the call layer says which function calls which. Neither is
     # derived from the other, and neither replaces the other in the report.
+    memory.check("the call layer")
     call_graph = build_call_graph(
         python_texts,
         ruby_texts,
@@ -757,12 +767,14 @@ def analyse_project(
     from blackbox.datafiles import analyse_data_files
 
     data_file_keys = analyse_data_files(analysed_texts, text_languages, call_graph)
+    memory.check("the data-file layer")
 
     # Which code paths a guard actually covers, reading both install shapes: a
     # call the call layer can follow, and a bootstrap written to a startup path.
     from blackbox.guardcoverage import analyse_guard_coverage
 
     guard_coverage = analyse_guard_coverage(analysed_texts, text_languages, call_graph)
+    memory.check("the guard-coverage layer")
     evidence_index = build_evidence_index(graph)
     evidence_index.update(evidence_ids(finding_index, risk_rows))
 

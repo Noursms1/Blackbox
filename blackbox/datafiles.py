@@ -406,7 +406,7 @@ def _untraced_kind(site: dict[str, Any], function: _Function | None) -> str:
     if binding in params:
         return "a parameter no caller in the tree hands a traced document"
     if function is not None:
-        for node in ast.walk(function.node):
+        for node in function.statements:
             if isinstance(node, ast.Assign):
                 for target in node.targets:
                     if isinstance(target, ast.Name) and target.id == binding:
@@ -649,9 +649,16 @@ class _Function:
     line: int
     end_line: int
     params: list[str]
-    node: ast.AST
+    node: ast.AST | None
     decorators: list[str] = field(default_factory=list)
     entry_kind: str = ""
+    # The statements of this function that anything downstream reads, kept after
+    # `node` is released: the fixpoint reads its assignments, the producer note
+    # reads its returns, and nothing else in the body is read again. Holding the
+    # whole function tree to reach them was the memory this replaces. `ast.walk`
+    # over the function node is what fills it, nested definitions included,
+    # because that is the set the later passes walked before.
+    statements: list[ast.AST] = field(default_factory=list)
 
 
 class _Module:
@@ -670,6 +677,14 @@ class _Module:
         self.documents_loaded: list[dict[str, Any]] = []
         self._collect_module_level()
         self._walk()
+        # The module tree and its text are released here. Everything the tree
+        # answers afterwards - imports, functions, call sites, read sites, key
+        # sites, the assignments the fixpoint follows - is already extracted
+        # into rows, and `_Tree` holds every module of the tree at once, so
+        # keeping the tree here kept the whole source tree's parse alive twice
+        # over (the tree, and a copy of the text beside it).
+        self.tree = None
+        self.text = ""
 
     # -- module level ----------------------------------------------------
 
@@ -739,6 +754,15 @@ class _Module:
             )
             self.functions.append(function)
             self._scan_function(function)
+            # After the scan, the only parts of the definition read again are its
+            # assignments and its returns; the rest of the body is released with
+            # the tree.
+            function.statements = [
+                statement
+                for statement in ast.walk(node)
+                if isinstance(statement, (ast.Assign, ast.Return))
+            ]
+            function.node = None
             self._visit(node.body, qname)
             return
         if isinstance(node, ast.ClassDef):
@@ -1074,7 +1098,7 @@ class _Tree:
 
         for module in self.modules.values():
             for function in module.functions:
-                for node in ast.walk(function.node):
+                for node in function.statements:
                     if not isinstance(node, ast.Return) or node.value is None:
                         continue
                     for name in _names_in(node.value):
@@ -1096,7 +1120,7 @@ class _Tree:
             for path, module in self.modules.items():
                 prefix = self._module_prefix(path)
                 for function in module.functions:
-                    for statement in ast.walk(function.node):
+                    for statement in function.statements:
                         if not isinstance(statement, ast.Assign):
                             continue
                         produced = self.producer_of(statement.value, function.qname, module)
