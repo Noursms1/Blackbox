@@ -503,6 +503,20 @@ MIGRATIONS: list[tuple[int, str]] = [
         );
         """,
     ),
+    (
+        15,
+        """
+        -- A scan record is attributable without joining anything else: the tree
+        -- it read (its commit, whether it was dirty, and the manifest hash of the
+        -- files it listed), and the engine that read it (version and commit).
+        -- Before this, a scan row carried a commit and nothing else, so the only
+        -- place both commits sat together was the analysis record around it.
+        ALTER TABLE scans ADD COLUMN engine_version TEXT;
+        ALTER TABLE scans ADD COLUMN engine_commit TEXT;
+        ALTER TABLE scans ADD COLUMN tree_dirty INTEGER;
+        ALTER TABLE scans ADD COLUMN tree_manifest_sha256 TEXT;
+        """,
+    ),
 ]
 
 
@@ -599,17 +613,50 @@ def create_scan(
     checkpoint_every: int,
     *,
     commit_sha: str | None = None,
+    engine_version: str | None = None,
+    engine_commit: str | None = None,
+    tree_dirty: bool | None = None,
 ) -> int:
     cur = conn.execute(
         """
         INSERT INTO scans(
-            project_id, root_path, started_at, status, checkpoint_every, commit_sha
-        ) VALUES (?, ?, ?, 'running', ?, ?)
+            project_id, root_path, started_at, status, checkpoint_every, commit_sha,
+            engine_version, engine_commit, tree_dirty
+        ) VALUES (?, ?, ?, 'running', ?, ?, ?, ?, ?)
         """,
-        (project_id, root_path, utc_now(), checkpoint_every, commit_sha),
+        (
+            project_id,
+            root_path,
+            utc_now(),
+            checkpoint_every,
+            commit_sha,
+            engine_version,
+            engine_commit,
+            None if tree_dirty is None else int(bool(tree_dirty)),
+        ),
     )
     conn.commit()
     return int(cur.lastrowid)
+
+
+def record_scan_provenance(
+    conn: sqlite3.Connection,
+    scan_id: int,
+    *,
+    tree_manifest_sha256: str,
+) -> None:
+    """The manifest of the files the scan listed, recorded on the scan row.
+
+    It is written at the end, from the hashes the scan stored, so it is the
+    manifest of the tree this scan actually read rather than of the tree that was
+    there when it started.
+    """
+
+    conn.execute(
+        "UPDATE scans SET tree_manifest_sha256 = ? WHERE id = ?",
+        (tree_manifest_sha256, scan_id),
+    )
+    conn.commit()
 
 
 def update_scan_counts(
