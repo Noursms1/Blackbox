@@ -187,6 +187,66 @@ def _inventory_inputs(project_path: Path):
         return None, f"{error.code}: {reason}"
 
 
+def _spool_call_layer(call_graph: dict[str, Any], directory: Path) -> Any:
+    """Write the call layer's report section and artefact, and shrink what is left.
+
+    The two files are the exact bytes the writer would have produced, so the
+    document does not change. What stays in memory is the part the page and the
+    report still read: the stats, the unresolved count and reasons, and the node
+    and edge fields those need. The detail that only the artefact carried is
+    gone from memory at the same moment it is durable on disk.
+    """
+
+    from blackbox.callgraph import graph_to_json
+    from blackbox.reports import Spooled, spool_section
+
+    section_path = directory / ".call-graph-section.json"
+    artefact_path = directory / ".call-graph-artefact.json"
+    spool_section(call_graph, section_path, prefix="  ")
+    spool_section(graph_to_json(call_graph), artefact_path, prefix="")
+
+    nodes = [
+        {"id": node.get("id"), "label": node.get("label"), "path": node.get("path")}
+        for node in call_graph.get("nodes") or []
+    ]
+    edges = [
+        {
+            "source": edge.get("source"),
+            "target": edge.get("target"),
+            "caller": edge.get("caller"),
+            "file": edge.get("file"),
+            "line": edge.get("line"),
+        }
+        for edge in call_graph.get("edges") or []
+    ]
+    unresolved = call_graph.get("unresolved") or {}
+    view = Spooled(
+        section_path,
+        artefact_path,
+        schema=call_graph.get("schema"),
+        method=call_graph.get("method"),
+        stats=call_graph.get("stats") or {},
+        nodes=nodes,
+        edges=edges,
+        unresolved={
+            "count": unresolved.get("count", 0),
+            "by_reason": unresolved.get("by_reason") or {},
+            "items": [
+                {
+                    "caller": item.get("caller"),
+                    "callee_name": item.get("callee_name"),
+                    "file": item.get("file"),
+                    "line": item.get("line"),
+                    "reason": item.get("reason"),
+                }
+                for item in unresolved.get("items") or []
+            ],
+        },
+        unparsed_files=call_graph.get("unparsed_files") or [],
+    )
+    return view
+
+
 def analyse_project(
     project_path: Path,
     registry: AdapterRegistry | None = None,
@@ -194,6 +254,7 @@ def analyse_project(
     include_review: bool = True,
     facts: Any = None,
     input_budget: int | None = None,
+    spool_dir: Path | None = None,
 ) -> dict[str, object]:
     """Analyse a project and return the report.
 
@@ -762,6 +823,15 @@ def analyse_project(
         csharp_texts,
         plsql_texts,
     )
+
+    # The call layer is the largest single object a run holds, and its bytes are
+    # needed once. They are produced here, while it is complete, and the layer is
+    # reduced to the fields the two passes below and the page still read - so the
+    # data-file layer, the guard layer, the probability view and the report build
+    # all run beside a summary of the call layer instead of beside all of it.
+    if spool_dir is not None:
+        call_graph = _spool_call_layer(call_graph, Path(spool_dir))
+        memory.check("the call layer, after it was written and released")
     # The data files of the tree and the keys the code reads from them, built
     # from the same text every other analyser read, before the tree is released.
     from blackbox.datafiles import analyse_data_files

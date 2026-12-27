@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+import shutil
 from html import escape
 from pathlib import Path
 from typing import Any
@@ -60,6 +61,35 @@ def _write_indented(stream: Any, value: Any, prefix: str = "  ") -> None:
         stream.write(chunk.replace("\n", "\n" + prefix))
 
 
+class Spooled(dict):
+    """A report section whose bytes are already on disk.
+
+    A section that is written once and never read again does not have to be held
+    in memory until the writer reaches it. The bytes are produced when the value
+    is complete, and the writer copies them into place; the view this carries is
+    only what the page and the CSV writers still read. It is a `dict` because a
+    reader of the report expects one, and `write_json` is what knows the
+    difference.
+    """
+
+    def __init__(self, section_path: Path, artefact_path: Path, **view: Any) -> None:
+        super().__init__(**view)
+        self.section_path = Path(section_path)
+        self.artefact_path = Path(artefact_path)
+
+
+def spool_section(value: Any, path: Path, prefix: str = "  ") -> Path:
+    """Write one report section in exactly the bytes `write_json` would emit.
+
+    The same encoder, the same indent and the same prefix, so the file can be
+    copied into the document without the document changing by a byte.
+    """
+
+    with Path(path).open("w", encoding="utf-8") as stream:
+        _write_indented(stream, value, prefix=prefix)
+    return Path(path)
+
+
 def write_json(
     report: dict[str, Any],
     output: Path,
@@ -97,7 +127,11 @@ def write_json(
                 stream.write(",")
             first = False
             stream.write("\n  " + json.dumps(key, ensure_ascii=False) + ": ")
-            _write_indented(stream, value)
+            if isinstance(value, Spooled):
+                with value.section_path.open("r", encoding="utf-8") as source:
+                    shutil.copyfileobj(source, stream, 1024 * 1024)
+            else:
+                _write_indented(stream, value)
 
         builders = _derived_builders()
         # The review is the input to the other two derived sections, so it is
@@ -1970,11 +2004,22 @@ def write_bundle(report: dict[str, Any], output: Path) -> list[Path]:
     # The call layer gets its own artefact for the same reason the import graph
     # has one: it is a different question about the same tree, and a reader
     # should be able to take one without the other.
-    if report.get("call_graph"):
+    call_graph = report.get("call_graph")
+    if isinstance(call_graph, Spooled):
+        # Already serialised when the layer was complete, so the artefact is a
+        # copy rather than a second pass over a graph the report no longer holds.
+        shutil.copyfile(call_graph.artefact_path, output / "call_graph.json")
+        written.append(output / "call_graph.json")
+        for spooled in (call_graph.artefact_path, call_graph.section_path):
+            try:
+                Path(spooled).unlink()
+            except FileNotFoundError:
+                pass
+    elif call_graph:
         from blackbox.callgraph import graph_to_json as _call_graph_json
 
         write_json(
-            _call_graph_json(report["call_graph"]),
+            _call_graph_json(call_graph),
             output / "call_graph.json",
             already_redacted=True,
         )

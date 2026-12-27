@@ -143,7 +143,9 @@ def _run_legacy(
             f"{len(trace.hits)} file(s))"
         )
 
-    report = analyse_project(project, trace=trace, include_review=False, facts=facts)
+    report = analyse_project(
+        project, trace=trace, include_review=False, facts=facts, spool_dir=output
+    )
 
     # The report is the last large object a run holds, and the writer builds the
     # page and the CSV views from it. Both are inside the budget check, so a
