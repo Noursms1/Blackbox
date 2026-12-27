@@ -36,10 +36,22 @@ def list_items(
     project = get_project_by_name(conn, project_name)
     if not project:
         raise KeyError(project_name)
+    # The scan row that last saw the item carries the tree commit, the engine
+    # commit, the dirty state and the tree manifest. An item is a fact about a
+    # scan, so the export reads them from the scan rather than claiming nothing
+    # is recorded; a scan row from before migration 15 leaves them NULL and the
+    # item says so.
     sql = """
-        SELECT ui.*, f.path AS path
+        SELECT ui.*, f.path AS path,
+               s.id AS scan_id,
+               s.commit_sha AS scan_commit_sha,
+               s.engine_version AS scan_engine_version,
+               s.engine_commit AS scan_engine_commit,
+               s.tree_dirty AS scan_tree_dirty,
+               s.tree_manifest_sha256 AS scan_tree_manifest_sha256
         FROM update_items ui
         JOIN files f ON f.id = ui.file_id
+        LEFT JOIN scans s ON s.id = ui.last_seen_scan
         WHERE ui.project_id = ?
     """
     params: list[Any] = [int(project["id"])]

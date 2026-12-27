@@ -99,6 +99,12 @@ REASONS: dict[str, str] = {
         "the configuration the measurement ran under was not recorded, so two runs "
         "cannot be told apart"
     ),
+    "engine_moved_since_scan": (
+        "the scan that produced this item recorded the engine commit that measured "
+        "it, and the engine has moved since; a ledger item carries no per-family "
+        "digest, so whether the analyser itself changed is the report's comparison "
+        "and not this row's"
+    ),
     "scan_provenance_not_recorded": (
         "the scan that produced this item recorded neither the engine commit nor the "
         "tree manifest, so the item cannot claim a measurement"

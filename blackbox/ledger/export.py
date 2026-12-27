@@ -37,6 +37,14 @@ CSV_COLUMNS = [
     "provenance_id",
     "provenance_state",
     "provenance_reason",
+    # The facts the state rests on, so a reader of the CSV does not have to
+    # trust the word beside them: the tree the scan read, its commit and dirty
+    # state, the engine that read it, and the manifest of the files it listed.
+    "provenance_tree_commit",
+    "provenance_tree_dirty",
+    "provenance_engine_version",
+    "provenance_engine_commit",
+    "provenance_tree_manifest_sha256",
 ]
 
 DEFAULT_EXPORT_EXCLUDE = {"CLOSED", "FILE_REMOVED"}
@@ -46,13 +54,42 @@ def _safe_excerpt(value: str | None) -> str:
     return redact_secret(value or "")
 
 
-def _provenance_fields(item: dict[str, Any]) -> dict[str, str]:
+def _current_engine_commit() -> str | None:
+    """The commit of the engine printing this export, when it can be known."""
+
+    from blackbox import provenance
+
+    try:
+        _version, commit = provenance.engine_identity()
+    except Exception:  # an engine with no commit to name prints no claim either
+        return None
+    return commit or None
+
+
+def _provenance_fields(item: dict[str, Any]) -> dict[str, Any]:
     """The provenance an item carries, or the reason it carries none.
 
-    The scan tables record no engine commit and no tree manifest, so an item
-    cannot reference a measurement entry today. It says so, in the words the
-    report uses, instead of leaving the column empty.
+    An item is a fact about the scan that last saw it. When that scan recorded
+    the engine version, the engine commit and the tree manifest (migration 15),
+    the item exports `measured_this_run` and carries those facts with it. When
+    the scan recorded them but a different engine is printing this export, the
+    item reads `unverified` with `engine_moved_since_scan`: a ledger item carries
+    no per-family digest, so the digest comparison that turns a moved engine into
+    `carried_verified` or `stale` is the report's, and this row does not pretend
+    to have made it. A scan row from before the migration carries none of the
+    fields and the item says `scan_provenance_not_recorded`, which is the honest
+    reading for that row.
     """
+
+    facts = {
+        "provenance_tree_commit": str(item.get("scan_commit_sha") or ""),
+        "provenance_tree_dirty": (
+            "" if item.get("scan_tree_dirty") is None else ("true" if item["scan_tree_dirty"] else "false")
+        ),
+        "provenance_engine_version": str(item.get("scan_engine_version") or ""),
+        "provenance_engine_commit": str(item.get("scan_engine_commit") or ""),
+        "provenance_tree_manifest_sha256": str(item.get("scan_tree_manifest_sha256") or ""),
+    }
 
     provenance_id = str(item.get("provenance_id") or "")
     if provenance_id:
@@ -60,11 +97,36 @@ def _provenance_fields(item: dict[str, Any]) -> dict[str, str]:
             "provenance_id": provenance_id,
             "provenance_state": str(item.get("provenance_state") or "measured_this_run"),
             "provenance_reason": str(item.get("provenance_reason") or ""),
+            **facts,
         }
+
+    recorded = (
+        facts["provenance_engine_version"]
+        and facts["provenance_engine_commit"]
+        and facts["provenance_tree_manifest_sha256"]
+    )
+    if recorded:
+        scan_id = item.get("scan_id")
+        scan_ref = f"scan:{int(scan_id)}" if scan_id is not None else ""
+        if facts["provenance_engine_commit"] == _current_engine_commit():
+            return {
+                "provenance_id": scan_ref,
+                "provenance_state": "measured_this_run",
+                "provenance_reason": "",
+                **facts,
+            }
+        return {
+            "provenance_id": scan_ref,
+            "provenance_state": "unverified",
+            "provenance_reason": "engine_moved_since_scan",
+            **facts,
+        }
+
     return {
         "provenance_id": "",
         "provenance_state": "unverified",
         "provenance_reason": "scan_provenance_not_recorded",
+        **facts,
     }
 
 
