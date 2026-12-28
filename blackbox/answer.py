@@ -148,6 +148,16 @@ def build_answer(report: Mapping[str, Any], questions: tuple[tuple[str, str], ..
         state: str = "answered",
         reason: str = "",
     ) -> None:
+        # A panel that would claim an answer without a source is downgraded here
+        # rather than at the check: the rule is the same one, applied where the
+        # panel is made, so a report with findings but no citable location
+        # produces an honest "not answered" instead of a refusal to write a page.
+        if state == "answered" and not numbers:
+            state = "not answered"
+            reason = (
+                "the report carries no location this answer could cite, so the "
+                "answer is not stated"
+            )
         entry = {
             "question": key,
             "label": label,

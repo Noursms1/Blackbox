@@ -802,6 +802,94 @@ def _dependence_cell(dependence: dict | None) -> str:
     return "; ".join(parts)
 
 
+def _answer_html(report: dict[str, Any]) -> str:
+    """Gate 9's answer, at the top of the page: conclusion, panels, sources.
+
+    The IR is built by the engine from this report - nothing here is authored -
+    and every panel that states an answer points at a numbered source a reader
+    can open.
+    """
+
+    from blackbox.answer import AnswerWithoutEvidence, build_answer
+
+    try:
+        answer = build_answer(report)
+    except AnswerWithoutEvidence as exc:  # pragma: no cover - the builder downgrades first
+        return f'<p class="empty">The answer was refused: {escape(str(exc))}</p>'
+
+    panels = ""
+    for position, panel in enumerate(answer["panels"], start=1):
+        if panel["state"] == "answered":
+            cited = ", ".join(str(number) for number in panel["sources"])
+            panels += (
+                '<article class="panel">'
+                f'<h3>{position}. {escape(str(panel["label"]))}</h3>'
+                f'<p>{escape(str(panel["answer"]))}</p>'
+                f'<p class="empty">Sources: {escape(cited)}</p>'
+                "</article>"
+            )
+        else:
+            panels += (
+                '<article class="panel panel-unknown">'
+                f'<h3>{position}. {escape(str(panel["label"]))}</h3>'
+                f'<p class="empty">Not answered: {escape(str(panel.get("reason") or ""))}</p>'
+                "</article>"
+            )
+
+    sources = ""
+    for row in answer["sources"]:
+        excerpt = (
+            f'<br><span class="empty">{escape(str(row["excerpt"]))}</span>'
+            if row.get("excerpt")
+            else ""
+        )
+        sources += (
+            f'<li value="{int(row["number"])}"><code>'
+            f'{escape(str(row["file"]))}:{escape(str(row["line"]))}</code>'
+            f"{excerpt}</li>"
+        )
+
+    tree = answer.get("tree") or {}
+    subject = escape(str(tree.get("subject_hash") or ""))
+    schema = escape(str(tree.get("schema_version") or ""))
+    boundary = escape(str(tree.get("boundary") or ""))
+    tree_line = (
+        '<p class="empty">Tree: '
+        + subject
+        + " ("
+        + schema
+        + "), boundary "
+        + boundary
+        + ".</p>"
+        if tree.get("subject_hash")
+        else ""
+    )
+    conclusion = escape(str(answer["conclusion"]))
+    answered_count = escape(str(answer["answered"]))
+    not_answered_count = escape(str(answer["not_answered"]))
+    panel_count = len(answer["panels"])
+    return (
+        '<p class="conclusion">'
+        + conclusion
+        + "</p>"
+        + '<div class="panels">'
+        + panels
+        + "</div>"
+        + '<h3>Sources</h3><ol class="sources">'
+        + sources
+        + "</ol>"
+        + '<p class="empty">'
+        + answered_count
+        + " of "
+        + str(panel_count)
+        + " questions answered, "
+        + not_answered_count
+        + " not answered. A question the report cannot answer is named as such and "
+        "cites nothing.</p>"
+        + tree_line
+    )
+
+
 def _business_rules_html(report: dict[str, Any]) -> str:
     """The candidates as a workflow, one column per file, in source order.
 
@@ -2033,6 +2121,29 @@ th {{ color: #93c5fd; background: #0b1220; }}
     border-left: 4px solid var(--red);
     background: #240b0b;
 }}
+.conclusion {{
+    font-size: 18px;
+    line-height: 1.6;
+    border-left: 4px solid var(--blue);
+    padding: 10px 0 10px 14px;
+    margin: 0 0 18px;
+}}
+.panels {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+}}
+.panel {{
+    flex: 1 1 260px;
+    min-width: 240px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+}}
+.panel h3 {{ margin: 0 0 8px; font-size: 14px; color: #93c5fd; }}
+.panel-unknown {{ border-left: 3px solid var(--red); }}
+.sources li {{ margin: 6px 0; }}
 .flow {{
     display: flex;
     flex-wrap: wrap;
@@ -2089,6 +2200,10 @@ footer {{
     <p>Legacy System Intelligence &amp; Modernization Engineering</p>
 </header>
 <main>""",
+        f"""    <section id="the-answer">
+        <h2>The answer</h2>
+        {_answer_html(report)}
+    </section>""",
         f"""    <section>
         <h2>What this tool could not read, and what it read instead</h2>
         {_gaps_html(report)}

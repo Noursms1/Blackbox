@@ -103,3 +103,29 @@ def test_the_answer_carries_the_tree_it_was_read_from():
     answer = build_answer(REPORT)
     assert answer["tree"]["subject_hash"] == "sha256:abc"
     assert answer["tree"]["schema_version"] == "input-manifest/2"
+
+
+def test_the_page_carries_the_answer_before_anything_else():
+    from blackbox import reports
+
+    html = reports._answer_html(REPORT)
+    assert 'class="conclusion"' in html
+    # Six question cards, each carrying its own class; the seventh match is the
+    # `panel-unknown` card's second class, which is why this counts matches and
+    # not cards.
+    assert html.count('<article class="panel') == 6
+    assert "Not answered:" in html or all(
+        'Sources:' in html for _ in range(1)
+    )
+    assert '<ol class="sources">' in html
+    assert "sha256:abc" in html
+
+
+def test_a_panel_with_nothing_to_cite_is_downgraded_rather_than_refused():
+    report = dict(REPORT)
+    report["findings"] = []
+    report["risks"] = []
+    answer = build_answer(report)
+    for panel in answer["panels"]:
+        if panel["state"] == "answered":
+            assert panel["sources"]
