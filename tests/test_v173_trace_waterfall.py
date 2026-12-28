@@ -82,3 +82,32 @@ def test_a_bounded_sequence_says_it_is_a_page_not_the_trace(tmp_path):
     assert section["truncated"] is True
     html = reports._trace_html({"trace_waterfall": section})
     assert "Showing the first 3 of 500 recorded events" in html
+
+
+def test_the_table_scrolls_at_a_narrow_width_instead_of_breaking_the_state(tmp_path):
+    """A 420-wide render broke OBSERVED_EXECUTION into two-letter pieces.
+
+    The table was width:100% of a narrow wrapper, so the last column was crushed
+    rather than the wrapper scrolling. The class carries a min-width and the state
+    column no longer wraps anywhere.
+    """
+
+    from blackbox.scanner import _trace_waterfall
+
+    html = reports._trace_html({"trace_waterfall": _trace_waterfall(_trace(tmp_path))})
+    assert 'class="trace-table"' in html
+
+    page = Path(reports.__file__).read_text(encoding="utf-8")
+    assert ".trace-table {{ min-width: 560px; }}" in page
+    assert ".trace-table td:last-child, .trace-table th:last-child" in page
+
+
+def test_an_undeclared_watch_set_is_named_as_undeclared(tmp_path):
+    """Five observed rows under "Watched: nothing named" reads as a contradiction."""
+
+    from blackbox.scanner import _trace_waterfall
+
+    html = reports._trace_html({"trace_waterfall": _trace_waterfall(_trace(tmp_path))})
+    assert "nothing named" not in html
+    assert "does not declare which files it watched" in html
+    assert "not evidence that a line did not run" in html

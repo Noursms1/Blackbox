@@ -187,6 +187,57 @@ def _inventory_inputs(project_path: Path):
         return None, f"{error.code}: {reason}"
 
 
+def _business_rule_section(candidates: list[Any], budgets: Any) -> dict[str, Any]:
+    """The candidates as a sequence of cited decisions, per file.
+
+    A business rule read from a pattern is a candidate, not a fact, and the only
+    order the engine can prove between two of them is source order. The section
+    therefore groups by file and orders by line, and says in its own words that
+    the order is the order they were written in and not a transition anything
+    observed - the same discipline the trace section keeps about time.
+    """
+
+    bound = limits.value_of("business_rule_candidates")
+    ordered = sorted(
+        candidates,
+        key=lambda item: (item.evidence.file, item.evidence.line or 0, item.rule_type),
+    )
+    budgets.observe("business_rule_candidates", len(ordered))
+    kept = ordered[:bound]
+    by_file: dict[str, list[dict[str, Any]]] = {}
+    for item in kept:
+        by_file.setdefault(item.evidence.file, []).append(
+            {
+                "line": item.evidence.line,
+                "rule_type": item.rule_type,
+                "description": item.description,
+                "excerpt": item.evidence.excerpt,
+                "confidence": item.confidence,
+                "status": item.status,
+                "cited": f"{item.evidence.file}:{item.evidence.line}",
+            }
+        )
+    by_type: dict[str, int] = {}
+    for item in ordered:
+        by_type[item.rule_type] = by_type.get(item.rule_type, 0) + 1
+    return {
+        "candidates": len(ordered),
+        "shown": len(kept),
+        "truncated": len(ordered) > len(kept),
+        "by_type": by_type,
+        "files": [
+            {"file": file, "candidates": rows}
+            for file, rows in sorted(by_file.items())
+        ],
+        "note": (
+            "Each row is a candidate read from a pattern, with the line it was "
+            "read from. The order within a file is source order; it is not a "
+            "transition anything observed, and no rule here is a verified "
+            "business fact."
+        ),
+    }
+
+
 def _trace_waterfall(trace: Any) -> dict[str, Any]:
     """The recorded events in order, bounded, or the reason there are none."""
 
@@ -289,6 +340,7 @@ def analyse_project(
     facts: Any = None,
     input_budget: int | None = None,
     spool_dir: Path | None = None,
+    business_rules: bool = False,
 ) -> dict[str, object]:
     """Analyse a project and return the report.
 
@@ -320,6 +372,7 @@ def analyse_project(
     analysed_files = 0
     discovery_only_files = 0
     analysed_languages: Counter[str] = Counter()
+    rule_candidates: list[Any] = []
     secrets: list[dict[str, object]] = []
     quality: list[dict[str, object]] = []
     system: dict[str, object] = {
@@ -526,6 +579,14 @@ def analyse_project(
             compatibility.extend(
                 analyse_compatibility(relative, record.language, text)
             )
+            # The candidates are collected here and nowhere else: they were
+            # extracted by the adapters and never carried into a report, so the
+            # limitation line promising "candidates, not verified facts" was
+            # describing something the report did not show.
+            if business_rules:
+                rule_candidates.extend(
+                    adapter.extract_business_rules(relative, record.language, text)
+                )
             if record.maturity == "discovery-only":
                 # Counted by label at the end of the walk, not here: a
                 # discovery-only binary never reaches this line, and counting
@@ -1119,6 +1180,11 @@ def analyse_project(
         "truncated_files": truncated,
         "analysis_errors": analysis_errors,
         "limits": budgets.section(),
+        **(
+            {"business_rules": _business_rule_section(rule_candidates, budgets)}
+            if business_rules
+            else {}
+        ),
         # The trace in the order it was recorded, so a reader can see what ran
         # before what. It is a sequence and not a duration: this format records
         # events, not timings, and the section says so where it is read.

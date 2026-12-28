@@ -64,6 +64,16 @@ def _legacy_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--business-rules",
+        action="store_true",
+        help=(
+            "Include business-rule candidates as a workflow, one column per file, "
+            "each with its citation. Off by default: the owner removed these rows "
+            "once for being keyword hits with no rule content, and this form is "
+            "the case for bringing them back, not a decision to."
+        ),
+    )
+    parser.add_argument(
         "--facts",
         type=Path,
         default=None,
@@ -110,6 +120,7 @@ def _run_legacy(
     out: Path,
     trace_path: Path | None = None,
     facts_path: Path | None = None,
+    business_rules: bool = False,
 ) -> int:
     from blackbox.ownerfacts import OwnerFacts, default_path
 
@@ -144,7 +155,12 @@ def _run_legacy(
         )
 
     report = analyse_project(
-        project, trace=trace, include_review=False, facts=facts, spool_dir=output
+        project,
+        trace=trace,
+        include_review=False,
+        facts=facts,
+        spool_dir=output,
+        business_rules=business_rules,
     )
 
     # The report is the last large object a run holds, and the writer builds the
@@ -1736,6 +1752,7 @@ def main(argv: list[str] | None = None) -> int:
             args.out,
             getattr(args, "trace", None),
             getattr(args, "facts", None),
+            bool(getattr(args, "business_rules", False)),
         )
 
     except (FileNotFoundError, NotADirectoryError, ValueError, RuntimeError) as exc:

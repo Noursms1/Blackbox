@@ -802,6 +802,67 @@ def _dependence_cell(dependence: dict | None) -> str:
     return "; ".join(parts)
 
 
+def _business_rules_html(report: dict[str, Any]) -> str:
+    """The candidates as a workflow, one column per file, in source order.
+
+    A workflow diagram normally claims a transition. This one cannot: a candidate
+    is a pattern match on a line, and the only order the engine can prove between
+    two of them is the order they were written in. So the arrows say that, in
+    words, and every node carries the citation a reader can open.
+    """
+
+    section = report.get("business_rules") or {}
+    files = section.get("files") or []
+    if not files:
+        return (
+            '<p class="empty">No business-rule candidate matched in this tree. '
+            "That means no pattern matched, not that the tree holds no rules."
+            "</p>"
+        )
+
+    counts = ", ".join(
+        f"{escape(str(name))} {count}"
+        for name, count in sorted((section.get("by_type") or {}).items())
+    )
+    blocks = ""
+    for entry in files[:12]:
+        nodes = ""
+        for position, row in enumerate(entry["candidates"], start=1):
+            if position > 1:
+                nodes += (
+                    '<div class="flow-link" title="source order, not an observed '
+                    'transition">next in source order, not a proven transition'
+                    "</div>"
+                )
+            nodes += (
+                '<div class="flow-node">'
+                f'<span class="flow-line">{escape(str(row.get("line")))}</span>'
+                f'<b>{escape(str(row.get("rule_type")))}</b>'
+                f'<span class="empty">{escape(str(row.get("cited")))}</span>'
+                f"<div>{escape(str(row.get('excerpt') or ''))}</div>"
+                "</div>"
+            )
+        blocks += (
+            f'<div class="flow-column"><h3>{escape(str(entry["file"]))}</h3>'
+            f"{nodes}</div>"
+        )
+
+    truncation = (
+        f'<p class="empty">Showing the first {len(files)} files and '
+        f"{escape(str(section.get('shown')))} of "
+        f"{escape(str(section.get('candidates')))} candidates.</p>"
+        if section.get("truncated") or len(files) > 12
+        else ""
+    )
+    return (
+        f'<p class="empty">{escape(str(section.get("note") or ""))}</p>'
+        f'<p class="empty">Candidates: {escape(str(section.get("candidates")))} '
+        f"({escape(counts) or 'none'}).</p>"
+        f'<div class="flow">{blocks}</div>'
+        + truncation
+    )
+
+
 def _trace_html(report: dict[str, Any]) -> str:
     """The recorded events, in order, as a sequence a reader can check.
 
@@ -837,10 +898,24 @@ def _trace_html(report: dict[str, Any]) -> str:
     coverage = waterfall.get("coverage") or {}
     coverage_line = ""
     if coverage:
-        watched = ", ".join(coverage.get("watched") or []) or "nothing named"
+        named = list(coverage.get("watched") or [])
+        watched = (
+            ", ".join(named)
+            if named
+            else (
+                "the trace does not declare which files it watched, so its coverage "
+                "is not stated by the file itself"
+            )
+        )
         coverage_line = (
             f'<p class="empty">Watched: {escape(watched)}. '
-            f"Complete: {'yes' if coverage.get('complete') else 'no'}."
+            f"Complete: {'yes' if coverage.get('complete') else 'no'}"
+            + (
+                "."
+                if named
+                else " - without a declared watch set, the absence of an event is "
+                "not evidence that a line did not run."
+            )
             + (
                 f" Limits: {escape(str(coverage.get('limits')))}."
                 if coverage.get("limits")
@@ -856,7 +931,7 @@ def _trace_html(report: dict[str, Any]) -> str:
     )
     return (
         f'<p class="empty">{escape(str(waterfall.get("note") or ""))}</p>'
-        '<div class="table-wrap"><table><thead><tr>'
+        '<div class="table-wrap"><table class="trace-table"><thead><tr>'
         "<th>#</th><th>Location</th><th>Position in the run</th><th>State</th>"
         f"</tr></thead><tbody>{body}</tbody></table></div>"
         + truncation
@@ -1924,6 +1999,14 @@ h3 {{ color: #c4b5fd; }}
     font-size: 30px;
 }}
 .table-wrap {{ overflow-x: auto; }}
+/* The state column is a name, not prose: at a narrow width the table scrolls
+   inside its wrapper instead of breaking OBSERVED_EXECUTION into two-letter
+   pieces. width:100% above is what made it crush rather than scroll. */
+.trace-table {{ min-width: 560px; }}
+.trace-table td:last-child, .trace-table th:last-child {{
+    white-space: nowrap;
+    overflow-wrap: normal;
+}}
 .evidence-table {{ table-layout: fixed; }}
 .evidence-table th:nth-child(1) {{ width: 20%; }}
 .evidence-table th:nth-child(2) {{ width: 40%; }}
@@ -1949,6 +2032,35 @@ th {{ color: #93c5fd; background: #0b1220; }}
     padding: 14px;
     border-left: 4px solid var(--red);
     background: #240b0b;
+}}
+.flow {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+}}
+.flow-column {{
+    min-width: 220px;
+    flex: 1 1 220px;
+}}
+.flow-node {{
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--purple);
+    border-radius: 6px;
+    padding: 8px 10px;
+    background: var(--panel);
+    font-size: 13px;
+}}
+.flow-line {{
+    display: inline-block;
+    min-width: 34px;
+    color: var(--muted);
+}}
+.flow-link {{
+    color: var(--muted);
+    font-size: 11px;
+    padding: 4px 0 4px 14px;
+    border-left: 1px dashed var(--border);
+    margin-left: 12px;
 }}
 .trace-track {{
     display: block;
@@ -2014,6 +2126,16 @@ footer {{
         {compatibility}
         {compat_rules_html}
     </section>""",
+        *(
+            [
+                f"""    <section>
+        <h2>Business rules as candidates, each with its citation</h2>
+        {_business_rules_html(report)}
+    </section>"""
+            ]
+            if report.get("business_rules") is not None
+            else []
+        ),
         f"""    <section><h2>Risk assessment</h2>
     <p class="empty">Business impact is reported in three classes and they are
     never mixed: what the analysis proved, with the reference that proves it;

@@ -80,6 +80,16 @@ BOUNDS: dict[str, Bound] = {
             ),
         ),
         Bound(
+            name="business_rule_candidates",
+            value=2_000,
+            unit="candidates",
+            kind="walk",
+            consequence=(
+                "the workflow shows the first candidates in source order and says "
+                "how many were found, rather than listing them all"
+            ),
+        ),
+        Bound(
             name="files",
             value=50_000,
             unit="files",
