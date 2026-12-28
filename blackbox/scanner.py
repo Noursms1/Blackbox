@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from blackbox import __version__
+from blackbox import limits, memory
 from blackbox.adapters import AdapterRegistry, default_registry
 from blackbox.compatibility import analyse_compatibility, rule_coverage
 from blackbox.detector import analysable_extensions, detect_file
@@ -186,6 +187,163 @@ def _inventory_inputs(project_path: Path):
         return None, f"{error.code}: {reason}"
 
 
+def _business_rule_section(candidates: list[Any], budgets: Any, examined: dict[str, int] | None = None) -> dict[str, Any]:
+    """The candidates as a sequence of cited decisions, per file.
+
+    A business rule read from a pattern is a candidate, not a fact, and the only
+    order the engine can prove between two of them is source order. The section
+    therefore groups by file and orders by line, and says in its own words that
+    the order is the order they were written in and not a transition anything
+    observed - the same discipline the trace section keeps about time.
+    """
+
+    bound = limits.value_of("rule_candidates")
+    ordered = sorted(
+        candidates,
+        key=lambda item: (item.evidence.file, item.evidence.line or 0, item.rule_type),
+    )
+    budgets.observe("rule_candidates", len(ordered))
+    total = len(ordered)
+    kept = ordered[:bound]
+    per_file: dict[str, int] = {}
+    for item in ordered:
+        per_file[item.evidence.file] = per_file.get(item.evidence.file, 0) + 1
+    rows: list[dict[str, Any]] = []
+    seen_in_file: dict[str, int] = {}
+    for item in kept:
+        file = item.evidence.file
+        seen_in_file[file] = seen_in_file.get(file, 0) + 1
+        rows.append(
+            {
+                "file": file,
+                "line": item.evidence.line,
+                "pattern": item.rule_type,
+                "description": item.description,
+                "excerpt": item.evidence.excerpt,
+                "confidence": item.confidence,
+                "status": item.status,
+                "cited": f"{file}:{item.evidence.line}",
+                "rank_in_file": seen_in_file[file],
+                "count_in_file": per_file[file],
+                "total_in_tree": total,
+            }
+        )
+    by_type: dict[str, int] = {}
+    for item in ordered:
+        by_type[item.rule_type] = by_type.get(item.rule_type, 0) + 1
+    return {
+        "candidates": total,
+        "shown": len(kept),
+        "omitted": max(0, total - len(kept)),
+        "truncated": total > len(kept),
+        "bound": bound,
+        "by_type": by_type,
+        "examined": examined or {},
+        "files_with_candidates": len(per_file),
+        "rows": rows,
+        "note": (
+            "Each row is a candidate read from a pattern, with the pattern, the "
+            "line and its rank in the file and in the tree. These are the first "
+            "candidates ordered by file and source, not a representative sample, "
+            "and no candidate is a verified business fact."
+        ),
+    }
+
+
+def _trace_waterfall(trace: Any) -> dict[str, Any]:
+    """The recorded events in order, bounded, or the reason there are none."""
+
+    if trace is None:
+        return {
+            "available": False,
+            "why_not": (
+                "no execution trace was supplied, so nothing in this report is an "
+                "observation of a run; every statement is static"
+            ),
+            "rows": [],
+            "truncated": False,
+        }
+    sequence = list(getattr(trace, "sequence", ()) or ())
+    records = int(getattr(trace, "records", 0) or 0)
+    coverage = getattr(trace, "coverage", None)
+    return {
+        "available": True,
+        "why_not": "",
+        "rows": [
+            {"index": index, "file": file, "line": line, "state": "OBSERVED_EXECUTION"}
+            for index, (file, line) in enumerate(sequence, start=1)
+        ],
+        "truncated": records > len(sequence),
+        "records": records,
+        "note": (
+            "Order is the order the trace records the events, which is the order "
+            "they ran. This format carries no timestamp and no duration, so a bar "
+            "here is a position in the sequence and never a length of time."
+        ),
+        "coverage": coverage.as_dict() if coverage is not None else {},
+    }
+
+
+def _spool_call_layer(call_graph: dict[str, Any], directory: Path) -> Any:
+    """Write the call layer's report section and artefact, and shrink what is left.
+
+    The two files are the exact bytes the writer would have produced, so the
+    document does not change. What stays in memory is the part the page and the
+    report still read: the stats, the unresolved count and reasons, and the node
+    and edge fields those need. The detail that only the artefact carried is
+    gone from memory at the same moment it is durable on disk.
+    """
+
+    from blackbox.callgraph import graph_to_json
+    from blackbox.reports import Spooled, spool_section
+
+    section_path = directory / ".call-graph-section.json"
+    artefact_path = directory / ".call-graph-artefact.json"
+    spool_section(call_graph, section_path, prefix="  ")
+    spool_section(graph_to_json(call_graph), artefact_path, prefix="")
+
+    nodes = [
+        {"id": node.get("id"), "label": node.get("label"), "path": node.get("path")}
+        for node in call_graph.get("nodes") or []
+    ]
+    edges = [
+        {
+            "source": edge.get("source"),
+            "target": edge.get("target"),
+            "caller": edge.get("caller"),
+            "file": edge.get("file"),
+            "line": edge.get("line"),
+        }
+        for edge in call_graph.get("edges") or []
+    ]
+    unresolved = call_graph.get("unresolved") or {}
+    view = Spooled(
+        section_path,
+        artefact_path,
+        schema=call_graph.get("schema"),
+        method=call_graph.get("method"),
+        stats=call_graph.get("stats") or {},
+        nodes=nodes,
+        edges=edges,
+        unresolved={
+            "count": unresolved.get("count", 0),
+            "by_reason": unresolved.get("by_reason") or {},
+            "items": [
+                {
+                    "caller": item.get("caller"),
+                    "callee_name": item.get("callee_name"),
+                    "file": item.get("file"),
+                    "line": item.get("line"),
+                    "reason": item.get("reason"),
+                }
+                for item in unresolved.get("items") or []
+            ],
+        },
+        unparsed_files=call_graph.get("unparsed_files") or [],
+    )
+    return view
+
+
 def analyse_project(
     project_path: Path,
     registry: AdapterRegistry | None = None,
@@ -193,6 +351,9 @@ def analyse_project(
     include_review: bool = True,
     facts: Any = None,
     input_budget: int | None = None,
+    spool_dir: Path | None = None,
+    business_rules: bool = False,
+    allow_over_budget: set[str] | None = None,
 ) -> dict[str, object]:
     """Analyse a project and return the report.
 
@@ -224,6 +385,7 @@ def analyse_project(
     analysed_files = 0
     discovery_only_files = 0
     analysed_languages: Counter[str] = Counter()
+    rule_candidates: list[Any] = []
     secrets: list[dict[str, object]] = []
     quality: list[dict[str, object]] = []
     system: dict[str, object] = {
@@ -333,12 +495,64 @@ def analyse_project(
     # rollup fills Analysed from. A file it did not settle stays out of this map
     # and is reported as pending, never as analysed.
     analysed_paths: dict[str, str] = {}
+    tree_bytes = 0
+    tree_lines = 0
 
+    # Every bound this run is held to, and what it observed against each. The
+    # registry is stated in `blackbox/limits.py`; this is where the tree's size
+    # is measured against it, so a report never has to guess which of its
+    # numbers were taken from a sample.
+    budgets = limits.Limits()
+    allowed_over = set(allow_over_budget or ())
+    refusals: list[dict[str, Any]] = []
+    stopped_early = False
+
+    def refuse(name: str, observed: int, stage: str, reason: str, at_least: bool = False) -> None:
+        """Record a crossed run budget as a refusal, once per budget."""
+
+        if any(item["budget"] == name for item in refusals):
+            return
+        refusals.append(
+            {
+                "budget": name,
+                "limit": limits.value_of(name),
+                "observed": observed,
+                "observed_is_at_least": at_least,
+                "stage": stage,
+                "reason": reason,
+            }
+        )
+
+    # A run budget is a refusal, by the owner's ruling of 28 December 2026: a tree
+    # larger than the bound stops before the analysis, and the report says which
+    # bound it crossed rather than describing a tree this engine has not been
+    # measured on. `--allow-over-budget` is the recorded override: it names the
+    # budgets it permits and the report carries that permission.
+    tree_bytes_total = 0
     for relative in catalogue:
+        try:
+            tree_bytes_total += (project_path / relative).stat().st_size
+        except OSError:
+            continue
+    for name, observed in (("files", len(catalogue)), ("bytes", tree_bytes_total)):
+        if budgets.observe(name, observed) and name not in allowed_over:
+            refuse(
+                name,
+                observed,
+                "the tree, before it was read",
+                limits.BOUNDS[name].consequence,
+            )
+    if refusals:
+        # Stop before the analysis: the tree is not read, so nothing below can
+        # describe it as though it had been.
+        catalogue = []
+
+    for position, relative in enumerate(catalogue, start=1):
         path = project_path / relative
 
         try:
             detection = detect_file(path)
+            tree_bytes += path.stat().st_size
             record = FileRecord(
                 path=relative,
                 extension=str(detection["extension"]),
@@ -405,6 +619,7 @@ def analyse_project(
             # evidence item or review line can carry a credential into any
             # section of the report. The value is found in the original first,
             # so the finding keeps its location and its redacted excerpt.
+            tree_lines += text.count("\n") + 1
             secret_rows = [
                 {"file": relative, **secret}
                 for secret in iter_secret_findings(text, record.language)
@@ -421,6 +636,14 @@ def analyse_project(
             compatibility.extend(
                 analyse_compatibility(relative, record.language, text)
             )
+            # The candidates are collected here and nowhere else: they were
+            # extracted by the adapters and never carried into a report, so the
+            # limitation line promising "candidates, not verified facts" was
+            # describing something the report did not show.
+            if business_rules:
+                rule_candidates.extend(
+                    adapter.extract_business_rules(relative, record.language, text)
+                )
             if record.maturity == "discovery-only":
                 # Counted by label at the end of the walk, not here: a
                 # discovery-only binary never reaches this line, and counting
@@ -534,6 +757,88 @@ def analyse_project(
                     "error": redact_text(str(exc)),
                 }
             )
+        # A run budget that is known only from the work itself is checked as the
+        # work produces it, and the run stops at the first file that reaches the bound.
+        # The owner's ruling of 28 December 2026 is that the count happens as far
+        # as it can and the observation is a minimum: a tree is not read to the
+        # end so that the run can discover afterwards that reading it was
+        # forbidden. `definitions` counts the definitions the adapters extract
+        # per file, `records` the dependency, finding and secret rows they
+        # produce; both are rows this run would have reported.
+        for name, counted in (
+            ("definitions", len(symbols)),
+            ("records", len(dependencies) + len(quality) + len(secrets)),
+        ):
+            # Only a count that reached the bound is recorded here: a run under
+            # the bound keeps the numbers its own layers produce, so the limits
+            # section is unchanged for every tree that fits.
+            if counted < limits.value_of(name):
+                continue
+            budgets.observe(name, counted)
+            if name in allowed_over:
+                continue
+            refuse(
+                name,
+                counted,
+                f"the read pass, {position} of {len(catalogue)} files",
+                limits.BOUNDS[name].consequence,
+                at_least=True,
+            )
+            stopped_early = True
+            break
+        if stopped_early:
+            break
+        # The budget is checked at a batch boundary, not on every allocation:
+        # the read pass holds one file at a time, so a run that crosses the
+        # budget here has crossed it on something other than this loop, and the
+        # stage named in the message says which.
+        if memory.should_check(position):
+            memory.check(f"the read pass, {position} of {len(catalogue)} files")
+
+    if stopped_early:
+        # A refused run keeps its refusal and discards its conclusions. Every
+        # count below would be a count of the files read before the stop, and a
+        # partial count printed as the tree's is the one thing the ruling
+        # forbids, so nothing read here is carried into the report.
+        files = []
+        dependencies = []
+        symbols = []
+        rules = []
+        compatibility = []
+        unreadable = []
+        truncated = []
+        sniffed = {}
+        analysis_errors = []
+        analysed_files = 0
+        analysed_languages = Counter()
+        rule_candidates = []
+        secrets = []
+        quality = []
+        system = {
+            "entry_point": None,
+            "screens": [],
+            "data_model": [],
+            "documents": [],
+        }
+        vb6_texts = {}
+        vb6_languages = {}
+        python_texts = {}
+        ruby_texts = {}
+        go_texts = {}
+        java_texts = {}
+        php_texts = {}
+        csharp_texts = {}
+        plsql_texts = {}
+        analysed_texts = {}
+        text_languages = {}
+        unanalysed_languages = Counter()
+        analysed_paths = {}
+        tree_bytes = 0
+        tree_lines = 0
+        catalogue = []
+
+    budgets.observe("bytes", tree_bytes)
+    memory.check("the read pass")
 
     if vb6_texts:
         project_paths = [record.path for record in files]
@@ -742,6 +1047,7 @@ def analyse_project(
     # Two layers, kept apart on purpose: the import graph says which file needs
     # which file, the call layer says which function calls which. Neither is
     # derived from the other, and neither replaces the other in the report.
+    memory.check("the call layer")
     call_graph = build_call_graph(
         python_texts,
         ruby_texts,
@@ -752,17 +1058,49 @@ def analyse_project(
         csharp_texts,
         plsql_texts,
     )
+
+    # The call layer is the largest single object a run holds, and its bytes are
+    # needed once. They are produced here, while it is complete, and the layer is
+    # reduced to the fields the two passes below and the page still read - so the
+    # data-file layer, the guard layer, the probability view and the report build
+    # all run beside a summary of the call layer instead of beside all of it.
+    budgets.observe("definitions", int((call_graph.get("stats") or {}).get("definitions") or 0))
+    # The count above is the confirmation of the read pass's, and it is the call
+    # layer's own number: the read pass counts a definition row per definition,
+    # the layer counts one node per name, so the read pass is the larger count
+    # and trips first. If a tree ever reached this line over the bound with no
+    # refusal recorded, the run is refused here rather than presented whole.
+    if (
+        budgets.reached.get("definitions")
+        and "definitions" not in allowed_over
+        and not any(item["budget"] == "definitions" for item in refusals)
+    ):
+        refuse(
+            "definitions",
+            budgets.observed.get("definitions", limits.value_of("definitions")),
+            "the call layer",
+            limits.BOUNDS["definitions"].consequence,
+        )
+    if spool_dir is not None:
+        call_graph = _spool_call_layer(call_graph, Path(spool_dir))
+        memory.check("the call layer, after it was written and released")
     # The data files of the tree and the keys the code reads from them, built
     # from the same text every other analyser read, before the tree is released.
     from blackbox.datafiles import analyse_data_files
 
     data_file_keys = analyse_data_files(analysed_texts, text_languages, call_graph)
+    memory.check("the data-file layer")
 
     # Which code paths a guard actually covers, reading both install shapes: a
     # call the call layer can follow, and a bootstrap written to a startup path.
     from blackbox.guardcoverage import analyse_guard_coverage
 
     guard_coverage = analyse_guard_coverage(analysed_texts, text_languages, call_graph)
+    memory.check("the guard-coverage layer")
+    if any(row.get("entry_points_truncated") for row in guard_coverage.get("rows") or []):
+        budgets.touch("entry_paths_per_install")
+    if any(int(item.get("entry_points_truncated") or 0) for item in data_file_keys.get("reads") or []):
+        budgets.touch("entry_points_per_read")
     evidence_index = build_evidence_index(graph)
     evidence_index.update(evidence_ids(finding_index, risk_rows))
 
@@ -798,6 +1136,21 @@ def analyse_project(
     }
     finding_index.sort(key=lambda item: order.get(str(item["id"]), 10**6))
 
+    budgets.observe("records", len(dependencies) + len(finding_index))
+    # Same confirmation as `definitions` above: the read pass counted these rows
+    # before they were deduplicated into findings, so it trips first, and a tree
+    # that reached this line over the bound is refused here instead.
+    if (
+        budgets.reached.get("records")
+        and "records" not in allowed_over
+        and not any(item["budget"] == "records" for item in refusals)
+    ):
+        refuse(
+            "records",
+            budgets.observed.get("records", limits.value_of("records")),
+            "the register",
+            limits.BOUNDS["records"].consequence,
+        )
     dependency_graph_json = graph_to_json(graph)
     dependency_graph_mermaid = graph_to_mermaid(graph)
 
@@ -986,6 +1339,44 @@ def analyse_project(
         # from one of these carries `input_truncated`.
         "truncated_files": truncated,
         "analysis_errors": analysis_errors,
+        "limits": budgets.section(),
+        **(
+            {
+                "verdict": "cannot_determine",
+                "refused": refusals,
+                "override": (
+                    {"budgets": sorted(allowed_over), "basis": "explicit permission for this run"}
+                    if allowed_over
+                    else None
+                ),
+            }
+            if refusals
+            else (
+                {
+                    "override": {
+                        "budgets": sorted(allowed_over),
+                        "basis": "explicit permission for this run",
+                    }
+                }
+                if allowed_over
+                else {}
+            )
+        ),
+        **(
+            {
+                "business_rules": _business_rule_section(
+                    rule_candidates,
+                    budgets,
+                    {"files": len(catalogue), "lines": tree_lines},
+                )
+            }
+            if business_rules
+            else {}
+        ),
+        # The trace in the order it was recorded, so a reader can see what ran
+        # before what. It is a sequence and not a duration: this format records
+        # events, not timings, and the section says so where it is read.
+        "trace_waterfall": _trace_waterfall(trace),
         "coverage": {
             "files_total": files_total,
             "files_analysed": files_analysed,

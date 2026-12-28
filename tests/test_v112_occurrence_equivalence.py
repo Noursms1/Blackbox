@@ -21,6 +21,13 @@ change in what the model says about any shape.
 These tests resolve the references in today's view and compare the result with
 that file, field by field, so a change in storage cannot pass as a change in
 meaning.
+
+Re-measured once more when business impact moved to one source of truth: the
+probability view now carries `impact` per item, decided by
+`probability.impact_state`, and the review block and the answer panel read it
+instead of each computing their own. This file keeps the storage shape it exists
+to record - the occurrence table and its references - and only gains, on every
+item, the impact the current build computes for that finding.
 """
 
 from __future__ import annotations

@@ -1356,6 +1356,7 @@
      "the risk sits in 3 files: asp_classic/sales_report.asp, foxpro/INVOICE.PRG, vb6/InvoiceEngine.bas",
      "screens that reach a file other than themselves: 1 of 1, vb6/InvoiceForm.frm reaches vb6/InvoiceEngine.bas via vb6/InvoiceForm.frm -> vb6/InvoiceEngine.bas"
     ],
+    "reason": "",
     "risk_id": "R-001",
     "risk_title": "SQL built from a value and used as a statement",
     "state": "known",
@@ -1414,6 +1415,7 @@
      "the risk sits in 3 files: asp_classic/sales_report.asp, foxpro/INVOICE.PRG, vb6/InvoiceEngine.bas",
      "screens that reach a file other than themselves: 1 of 1, vb6/InvoiceForm.frm reaches vb6/InvoiceEngine.bas via vb6/InvoiceForm.frm -> vb6/InvoiceEngine.bas"
     ],
+    "reason": "",
     "risk_id": "R-001",
     "risk_title": "SQL built from a value and used as a statement",
     "state": "known",
@@ -1472,6 +1474,7 @@
      "the risk sits in 3 files: asp_classic/sales_report.asp, foxpro/INVOICE.PRG, vb6/InvoiceEngine.bas",
      "screens that reach a file other than themselves: 1 of 1, vb6/InvoiceForm.frm reaches vb6/InvoiceEngine.bas via vb6/InvoiceForm.frm -> vb6/InvoiceEngine.bas"
     ],
+    "reason": "",
     "risk_id": "R-001",
     "risk_title": "SQL built from a value and used as a statement",
     "state": "known",
@@ -1530,6 +1533,7 @@
      "the risk sits in 3 files: asp_classic/sales_report.asp, delphi/InvoiceUnit.pas, vb6/InvoiceEngine.bas",
      "screens that reach a file other than themselves: 1 of 1, vb6/InvoiceForm.frm reaches vb6/InvoiceEngine.bas via vb6/InvoiceForm.frm -> vb6/InvoiceEngine.bas"
     ],
+    "reason": "",
     "risk_id": "R-002",
     "risk_title": "Division by a value with no zero check",
     "state": "known",
@@ -1588,6 +1592,7 @@
      "the risk sits in 3 files: asp_classic/sales_report.asp, delphi/InvoiceUnit.pas, vb6/InvoiceEngine.bas",
      "screens that reach a file other than themselves: 1 of 1, vb6/InvoiceForm.frm reaches vb6/InvoiceEngine.bas via vb6/InvoiceForm.frm -> vb6/InvoiceEngine.bas"
     ],
+    "reason": "",
     "risk_id": "R-002",
     "risk_title": "Division by a value with no zero check",
     "state": "known",
@@ -1646,6 +1651,7 @@
      "the risk sits in 3 files: asp_classic/sales_report.asp, delphi/InvoiceUnit.pas, vb6/InvoiceEngine.bas",
      "screens that reach a file other than themselves: 1 of 1, vb6/InvoiceForm.frm reaches vb6/InvoiceEngine.bas via vb6/InvoiceForm.frm -> vb6/InvoiceEngine.bas"
     ],
+    "reason": "",
     "risk_id": "R-002",
     "risk_title": "Division by a value with no zero check",
     "state": "known",
@@ -1703,6 +1709,7 @@
      "the risk sits in 1 file: foxpro/INVOICE.PRG",
      "screens that reach a file other than themselves: 0 of 1"
     ],
+    "reason": "",
     "risk_id": "R-003",
     "risk_title": "Rounding applied before a further calculation",
     "state": "known",
@@ -1758,6 +1765,7 @@
      "the risk sits in 1 file: asp_classic/db_config.inc",
      "screens that reach a file other than themselves: 0 of 1"
     ],
+    "reason": "",
     "risk_id": "R-004",
     "risk_title": "Sample configuration value in source",
     "state": "known",
@@ -1983,6 +1991,48 @@
   "No behavioural equivalence claim is made.",
   "No source code was executed or modified."
  ],
+ "limits": {
+  "budgets": [
+   {
+    "consequence": "",
+    "kind": "run",
+    "limit": "bytes",
+    "observed": 11012,
+    "reached": false,
+    "unit": "bytes",
+    "value": 536870912
+   },
+   {
+    "consequence": "",
+    "kind": "run",
+    "limit": "definitions",
+    "observed": 0,
+    "reached": false,
+    "unit": "definitions",
+    "value": 500000
+   },
+   {
+    "consequence": "",
+    "kind": "run",
+    "limit": "files",
+    "observed": 16,
+    "reached": false,
+    "unit": "files",
+    "value": 50000
+   },
+   {
+    "consequence": "",
+    "kind": "run",
+    "limit": "records",
+    "observed": 11,
+    "reached": false,
+    "unit": "records",
+    "value": 1000000
+   }
+  ],
+  "note": "A bound that was reached is named here with what it cost the answer. A bound absent from this list was not measured by this run, which is not the same as being far from it.",
+  "reached": []
+ },
  "modernization": {
   "automatic_source_modification": false,
   "global_gates": [
@@ -2583,6 +2633,29 @@
     "file": "vb6/InvoiceEngine.bas",
     "finding_id": "F-0003",
     "further_contexts": 2,
+    "impact": {
+     "inferred": [
+      "business impact is rated high",
+      "a failure here stops the work done on the affected screens and tables"
+     ],
+     "level": "high",
+     "level_basis": "high: every one of the 1 screens reaches an affected file other than itself",
+     "proven": [
+      "the risk sits in 3 files: asp_classic/sales_report.asp, foxpro/INVOICE.PRG, vb6/InvoiceEngine.bas",
+      "screens that reach a file other than themselves: 1 of 1, vb6/InvoiceForm.frm reaches vb6/InvoiceEngine.bas via vb6/InvoiceForm.frm -> vb6/InvoiceEngine.bas"
+     ],
+     "reason": "",
+     "risk_id": "R-001",
+     "risk_title": "SQL built from a value and used as a statement",
+     "state": "known",
+     "unknown": [
+      "usage of OldSupply - Sales Invoice",
+      "effect of losing OldSupply - Sales Invoice",
+      "cost of unavailability",
+      "deadline that must not be missed",
+      "tolerable downtime"
+     ]
+    },
     "independence_score": 0.08,
     "line": 16,
     "marginal_contribution": 18.3,
@@ -2676,6 +2749,29 @@
     "file": "asp_classic/sales_report.asp",
     "finding_id": "F-0001",
     "further_contexts": 2,
+    "impact": {
+     "inferred": [
+      "business impact is rated high",
+      "a failure here stops the work done on the affected screens and tables"
+     ],
+     "level": "high",
+     "level_basis": "high: every one of the 1 screens reaches an affected file other than itself",
+     "proven": [
+      "the risk sits in 3 files: asp_classic/sales_report.asp, foxpro/INVOICE.PRG, vb6/InvoiceEngine.bas",
+      "screens that reach a file other than themselves: 1 of 1, vb6/InvoiceForm.frm reaches vb6/InvoiceEngine.bas via vb6/InvoiceForm.frm -> vb6/InvoiceEngine.bas"
+     ],
+     "reason": "",
+     "risk_id": "R-001",
+     "risk_title": "SQL built from a value and used as a statement",
+     "state": "known",
+     "unknown": [
+      "usage of OldSupply - Sales Invoice",
+      "effect of losing OldSupply - Sales Invoice",
+      "cost of unavailability",
+      "deadline that must not be missed",
+      "tolerable downtime"
+     ]
+    },
     "independence_score": 0.08,
     "line": 8,
     "marginal_contribution": 7.95,
@@ -2758,6 +2854,29 @@
     "file": "foxpro/INVOICE.PRG",
     "finding_id": "F-0002",
     "further_contexts": 2,
+    "impact": {
+     "inferred": [
+      "business impact is rated high",
+      "a failure here stops the work done on the affected screens and tables"
+     ],
+     "level": "high",
+     "level_basis": "high: every one of the 1 screens reaches an affected file other than itself",
+     "proven": [
+      "the risk sits in 3 files: asp_classic/sales_report.asp, foxpro/INVOICE.PRG, vb6/InvoiceEngine.bas",
+      "screens that reach a file other than themselves: 1 of 1, vb6/InvoiceForm.frm reaches vb6/InvoiceEngine.bas via vb6/InvoiceForm.frm -> vb6/InvoiceEngine.bas"
+     ],
+     "reason": "",
+     "risk_id": "R-001",
+     "risk_title": "SQL built from a value and used as a statement",
+     "state": "known",
+     "unknown": [
+      "usage of OldSupply - Sales Invoice",
+      "effect of losing OldSupply - Sales Invoice",
+      "cost of unavailability",
+      "deadline that must not be missed",
+      "tolerable downtime"
+     ]
+    },
     "independence_score": 0.08,
     "line": 20,
     "marginal_contribution": 5.3,
@@ -2841,6 +2960,29 @@
     "file": "vb6/InvoiceEngine.bas",
     "finding_id": "F-0003",
     "further_contexts": 2,
+    "impact": {
+     "inferred": [
+      "business impact is rated high",
+      "a failure here stops the work done on the affected screens and tables"
+     ],
+     "level": "high",
+     "level_basis": "high: every one of the 1 screens reaches an affected file other than itself",
+     "proven": [
+      "the risk sits in 3 files: asp_classic/sales_report.asp, foxpro/INVOICE.PRG, vb6/InvoiceEngine.bas",
+      "screens that reach a file other than themselves: 1 of 1, vb6/InvoiceForm.frm reaches vb6/InvoiceEngine.bas via vb6/InvoiceForm.frm -> vb6/InvoiceEngine.bas"
+     ],
+     "reason": "",
+     "risk_id": "R-001",
+     "risk_title": "SQL built from a value and used as a statement",
+     "state": "known",
+     "unknown": [
+      "usage of OldSupply - Sales Invoice",
+      "effect of losing OldSupply - Sales Invoice",
+      "cost of unavailability",
+      "deadline that must not be missed",
+      "tolerable downtime"
+     ]
+    },
     "independence_score": 0.08,
     "line": 16,
     "marginal_contribution": 18.3,
@@ -2929,6 +3071,29 @@
     "file": "asp_classic/sales_report.asp",
     "finding_id": "F-0004",
     "further_contexts": 2,
+    "impact": {
+     "inferred": [
+      "business impact is rated high",
+      "a failure here stops the work done on the affected screens and tables"
+     ],
+     "level": "high",
+     "level_basis": "high: every one of the 1 screens reaches an affected file other than itself",
+     "proven": [
+      "the risk sits in 3 files: asp_classic/sales_report.asp, delphi/InvoiceUnit.pas, vb6/InvoiceEngine.bas",
+      "screens that reach a file other than themselves: 1 of 1, vb6/InvoiceForm.frm reaches vb6/InvoiceEngine.bas via vb6/InvoiceForm.frm -> vb6/InvoiceEngine.bas"
+     ],
+     "reason": "",
+     "risk_id": "R-002",
+     "risk_title": "Division by a value with no zero check",
+     "state": "known",
+     "unknown": [
+      "usage of OldSupply - Sales Invoice",
+      "effect of losing OldSupply - Sales Invoice",
+      "cost of unavailability",
+      "deadline that must not be missed",
+      "tolerable downtime"
+     ]
+    },
     "independence_score": 0.08,
     "line": 15,
     "marginal_contribution": 4.77,
@@ -3011,6 +3176,29 @@
     "file": "delphi/InvoiceUnit.pas",
     "finding_id": "F-0005",
     "further_contexts": 2,
+    "impact": {
+     "inferred": [
+      "business impact is rated high",
+      "a failure here stops the work done on the affected screens and tables"
+     ],
+     "level": "high",
+     "level_basis": "high: every one of the 1 screens reaches an affected file other than itself",
+     "proven": [
+      "the risk sits in 3 files: asp_classic/sales_report.asp, delphi/InvoiceUnit.pas, vb6/InvoiceEngine.bas",
+      "screens that reach a file other than themselves: 1 of 1, vb6/InvoiceForm.frm reaches vb6/InvoiceEngine.bas via vb6/InvoiceForm.frm -> vb6/InvoiceEngine.bas"
+     ],
+     "reason": "",
+     "risk_id": "R-002",
+     "risk_title": "Division by a value with no zero check",
+     "state": "known",
+     "unknown": [
+      "usage of OldSupply - Sales Invoice",
+      "effect of losing OldSupply - Sales Invoice",
+      "cost of unavailability",
+      "deadline that must not be missed",
+      "tolerable downtime"
+     ]
+    },
     "independence_score": 0.08,
     "line": 14,
     "marginal_contribution": 3.18,
@@ -3094,6 +3282,29 @@
     "file": "vb6/InvoiceEngine.bas",
     "finding_id": "F-0006",
     "further_contexts": 2,
+    "impact": {
+     "inferred": [
+      "business impact is rated high",
+      "a failure here stops the work done on the affected screens and tables"
+     ],
+     "level": "high",
+     "level_basis": "high: every one of the 1 screens reaches an affected file other than itself",
+     "proven": [
+      "the risk sits in 3 files: asp_classic/sales_report.asp, delphi/InvoiceUnit.pas, vb6/InvoiceEngine.bas",
+      "screens that reach a file other than themselves: 1 of 1, vb6/InvoiceForm.frm reaches vb6/InvoiceEngine.bas via vb6/InvoiceForm.frm -> vb6/InvoiceEngine.bas"
+     ],
+     "reason": "",
+     "risk_id": "R-002",
+     "risk_title": "Division by a value with no zero check",
+     "state": "known",
+     "unknown": [
+      "usage of OldSupply - Sales Invoice",
+      "effect of losing OldSupply - Sales Invoice",
+      "cost of unavailability",
+      "deadline that must not be missed",
+      "tolerable downtime"
+     ]
+    },
     "independence_score": 0.08,
     "line": 11,
     "marginal_contribution": 10.98,
@@ -3180,6 +3391,26 @@
     "file": "foxpro/INVOICE.PRG",
     "finding_id": "F-0007",
     "further_contexts": 0,
+    "impact": {
+     "inferred": [
+      "business impact is rated low"
+     ],
+     "level": "low",
+     "level_basis": "low: no screen and no table in the project reaches the affected files",
+     "proven": [
+      "the risk sits in 1 file: foxpro/INVOICE.PRG",
+      "screens that reach a file other than themselves: 0 of 1"
+     ],
+     "reason": "",
+     "risk_id": "R-003",
+     "risk_title": "Rounding applied before a further calculation",
+     "state": "known",
+     "unknown": [
+      "cost of unavailability",
+      "deadline that must not be missed",
+      "tolerable downtime"
+     ]
+    },
     "independence_score": 0.0,
     "line": 6,
     "marginal_contribution": 2.7,
@@ -3257,6 +3488,26 @@
     "file": "asp_classic/db_config.inc",
     "finding_id": "F-0008",
     "further_contexts": 0,
+    "impact": {
+     "inferred": [
+      "business impact is rated low"
+     ],
+     "level": "low",
+     "level_basis": "low: no screen and no table in the project reaches the affected files",
+     "proven": [
+      "the risk sits in 1 file: asp_classic/db_config.inc",
+      "screens that reach a file other than themselves: 0 of 1"
+     ],
+     "reason": "",
+     "risk_id": "R-004",
+     "risk_title": "Sample configuration value in source",
+     "state": "known",
+     "unknown": [
+      "cost of unavailability",
+      "deadline that must not be missed",
+      "tolerable downtime"
+     ]
+    },
     "independence_score": 0.0,
     "line": 5,
     "marginal_contribution": 4.5,
@@ -5152,6 +5403,12 @@
     "name": "frmInvoice"
    }
   ]
+ },
+ "trace_waterfall": {
+  "available": false,
+  "rows": [],
+  "truncated": false,
+  "why_not": "no execution trace was supplied, so nothing in this report is an observation of a run; every statement is static"
  },
  "truncated_files": [],
  "unreadable_files": [],

@@ -339,6 +339,28 @@
    "file": "Main.frm",
    "finding_id": "F-0001",
    "further_contexts": 1,
+   "impact": {
+    "inferred": [
+     "business impact is rated high",
+     "a failure here would be met when the system starts, because the affected file is the startup screen"
+    ],
+    "level": "high",
+    "level_basis": "high: the risk sits in the startup screen itself, so it is met the moment the system opens",
+    "proven": [
+     "the risk sits in 2 files: Main.frm, customer.asp",
+     "screens that reach a file other than themselves: 0 of 1. A screen that is itself one of these files is not counted as reaching them: Main.frm",
+     "the affected files include the startup screen Main.frm itself, so the code runs when the system starts; this is the file being the entry point, not a path reaching it"
+    ],
+    "reason": "",
+    "risk_id": "R-001",
+    "risk_title": "High-severity runtime compatibility constraints",
+    "state": "known",
+    "unknown": [
+     "cost of unavailability",
+     "deadline that must not be missed",
+     "tolerable downtime"
+    ]
+   },
    "independence_score": 0.05,
    "line": 13,
    "marginal_contribution": 0.0,
@@ -445,6 +467,28 @@
    "file": "Main.frm",
    "finding_id": "F-0002",
    "further_contexts": 1,
+   "impact": {
+    "inferred": [
+     "business impact is rated high",
+     "a failure here would be met when the system starts, because the affected file is the startup screen"
+    ],
+    "level": "high",
+    "level_basis": "high: the risk sits in the startup screen itself, so it is met the moment the system opens",
+    "proven": [
+     "the risk sits in 2 files: Main.frm, customer.asp",
+     "screens that reach a file other than themselves: 0 of 1. A screen that is itself one of these files is not counted as reaching them: Main.frm",
+     "the affected files include the startup screen Main.frm itself, so the code runs when the system starts; this is the file being the entry point, not a path reaching it"
+    ],
+    "reason": "",
+    "risk_id": "R-001",
+    "risk_title": "High-severity runtime compatibility constraints",
+    "state": "known",
+    "unknown": [
+     "cost of unavailability",
+     "deadline that must not be missed",
+     "tolerable downtime"
+    ]
+   },
    "independence_score": 0.05,
    "line": 13,
    "marginal_contribution": 0.0,
@@ -549,6 +593,28 @@
    "file": "customer.asp",
    "finding_id": "F-0003",
    "further_contexts": 1,
+   "impact": {
+    "inferred": [
+     "business impact is rated high",
+     "a failure here would be met when the system starts, because the affected file is the startup screen"
+    ],
+    "level": "high",
+    "level_basis": "high: the risk sits in the startup screen itself, so it is met the moment the system opens",
+    "proven": [
+     "the risk sits in 2 files: Main.frm, customer.asp",
+     "screens that reach a file other than themselves: 0 of 1. A screen that is itself one of these files is not counted as reaching them: Main.frm",
+     "the affected files include the startup screen Main.frm itself, so the code runs when the system starts; this is the file being the entry point, not a path reaching it"
+    ],
+    "reason": "",
+    "risk_id": "R-001",
+    "risk_title": "High-severity runtime compatibility constraints",
+    "state": "known",
+    "unknown": [
+     "cost of unavailability",
+     "deadline that must not be missed",
+     "tolerable downtime"
+    ]
+   },
    "independence_score": 0.05,
    "line": 3,
    "marginal_contribution": 0.0,
@@ -647,6 +713,28 @@
    "file": "customer.asp",
    "finding_id": "F-0004",
    "further_contexts": 1,
+   "impact": {
+    "inferred": [
+     "business impact is rated high",
+     "a failure here would be met when the system starts, because the affected file is the startup screen"
+    ],
+    "level": "high",
+    "level_basis": "high: the risk sits in the startup screen itself, so it is met the moment the system opens",
+    "proven": [
+     "the risk sits in 2 files: Main.frm, customer.asp",
+     "screens that reach a file other than themselves: 0 of 1. A screen that is itself one of these files is not counted as reaching them: Main.frm",
+     "the affected files include the startup screen Main.frm itself, so the code runs when the system starts; this is the file being the entry point, not a path reaching it"
+    ],
+    "reason": "",
+    "risk_id": "R-001",
+    "risk_title": "High-severity runtime compatibility constraints",
+    "state": "known",
+    "unknown": [
+     "cost of unavailability",
+     "deadline that must not be missed",
+     "tolerable downtime"
+    ]
+   },
    "independence_score": 0.05,
    "line": 3,
    "marginal_contribution": 0.0,
@@ -735,6 +823,13 @@
    "file": "settings.ini",
    "finding_id": "F-0005",
    "further_contexts": 0,
+   "impact": {
+    "level": "UNKNOWN",
+    "reason": "no risk aggregates this finding, so it has no business impact and no priority band",
+    "risk_id": null,
+    "risk_title": null,
+    "state": "UNKNOWN"
+   },
    "independence_score": 0.0,
    "line": 3,
    "marginal_contribution": 0.9,
@@ -822,6 +917,13 @@
    "file": "settings.ini",
    "finding_id": "F-0006",
    "further_contexts": 0,
+   "impact": {
+    "level": "UNKNOWN",
+    "reason": "no risk aggregates this finding, so it has no business impact and no priority band",
+    "risk_id": null,
+    "risk_title": null,
+    "state": "UNKNOWN"
+   },
    "independence_score": 0.0,
    "line": 4,
    "marginal_contribution": 1.35,
@@ -908,6 +1010,27 @@
    "file": "customer.asp",
    "finding_id": "F-0007",
    "further_contexts": 0,
+   "impact": {
+    "inferred": [
+     "business impact is rated low"
+    ],
+    "level": "low",
+    "level_basis": "low: no screen and no table in the project reaches the affected files",
+    "proven": [
+     "the risk sits in 1 file: customer.asp",
+     "screens that reach a file other than themselves: 0 of 1",
+     "the files are not on the startup path from Main.frm"
+    ],
+    "reason": "",
+    "risk_id": "R-002",
+    "risk_title": "SQL built from a value and used as a statement",
+    "state": "known",
+    "unknown": [
+     "cost of unavailability",
+     "deadline that must not be missed",
+     "tolerable downtime"
+    ]
+   },
    "independence_score": 0.0,
    "line": 6,
    "marginal_contribution": 11.25,

@@ -6,6 +6,7 @@ import sys
 from pathlib import Path
 
 from blackbox import __version__
+from blackbox import memory
 from blackbox.reports import write_bundle
 from blackbox.scanner import analyse_project
 from blackbox.scan import scan_project
@@ -63,6 +64,24 @@ def _legacy_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--allow-over-budget",
+        default="",
+        help=(
+            "Comma-separated run budgets this run is permitted to exceed: files, "
+            "bytes, definitions, records. The report records the permission."
+        ),
+    )
+    parser.add_argument(
+        "--business-rules",
+        action="store_true",
+        help=(
+            "Include business-rule candidates as a workflow, one column per file, "
+            "each with its citation. Off by default: the owner removed these rows "
+            "once for being keyword hits with no rule content, and this form is "
+            "the case for bringing them back, not a decision to."
+        ),
+    )
+    parser.add_argument(
         "--facts",
         type=Path,
         default=None,
@@ -109,6 +128,8 @@ def _run_legacy(
     out: Path,
     trace_path: Path | None = None,
     facts_path: Path | None = None,
+    business_rules: bool = False,
+    allow_over_budget: set[str] | None = None,
 ) -> int:
     from blackbox.ownerfacts import OwnerFacts, default_path
 
@@ -142,9 +163,23 @@ def _run_legacy(
             f"{len(trace.hits)} file(s))"
         )
 
-    report = analyse_project(project, trace=trace, include_review=False, facts=facts)
+    report = analyse_project(
+        project,
+        trace=trace,
+        include_review=False,
+        facts=facts,
+        spool_dir=output,
+        business_rules=business_rules,
+        allow_over_budget=allow_over_budget,
+    )
 
+    # The report is the last large object a run holds, and the writer builds the
+    # page and the CSV views from it. Both are inside the budget check, so a
+    # tree whose report does not fit is refused with this stage named instead of
+    # being killed while a file is half written.
+    memory.check("the report, before it is written")
     write_bundle(report, output)
+    memory.check("the report, after it is written")
 
     summary = report["summary"]
 
@@ -194,6 +229,34 @@ def _run_legacy(
         print(f"Call graph: {output / 'call_graph.json'}")
     print(f"Mermaid graph: {output / 'dependency_graph.mmd'}")
     print(f"Evidence index: {output / 'evidence_index.json'}")
+    return 0
+
+
+def _answer_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="blackbox answer")
+    parser.add_argument("report", type=Path, help="A report.json this engine wrote.")
+    parser.add_argument("--out", type=Path, default=None, help="Where to write the answer IR.")
+    return parser
+
+
+def _run_answer(argv: list[str]) -> int:
+    """Gate 9's answer: emitted by the engine, checked before it is written."""
+
+    from blackbox.answer import AnswerWithoutEvidence, build_answer
+
+    args = _answer_parser().parse_args(argv)
+    document = json.loads(args.report.read_text(encoding="utf-8"))
+    try:
+        answer = build_answer(document)
+    except AnswerWithoutEvidence as exc:
+        print(f"Answer refused: {exc}", file=sys.stderr)
+        print("No answer was written: an answer without evidence is a defect.", file=sys.stderr)
+        return 2
+    out = args.out or args.report.with_name("answer.json")
+    out.write_text(json.dumps(answer, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"Answer: {answer['answered']} of {len(answer['panels'])} questions answered, "
+          f"{len(answer['sources'])} numbered sources")
+    print(f"Written: {out}")
     return 0
 
 
@@ -1629,6 +1692,8 @@ def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
 
     try:
+        if argv and argv[0] == "answer":
+            return _run_answer(argv[1:])
         if argv and argv[0] == "scan":
             return _run_scan(argv[1:])
         if argv and argv[0] == "scans":
@@ -1649,6 +1714,7 @@ def main(argv: list[str] | None = None) -> int:
             print("  blackbox <path> --out <dir>")
             print("")
             print("Scan mode:")
+            print("  blackbox answer <report.json> [--out answer.json]")
             print("  blackbox scan <path> --project <name> [--resume] [--db <file>] [--checkpoint-every N]")
             print("  blackbox scans list --project <name> [--db <file>]")
             print("  blackbox scans show <scan_id> [--db <file>]")
@@ -1727,6 +1793,12 @@ def main(argv: list[str] | None = None) -> int:
             args.out,
             getattr(args, "trace", None),
             getattr(args, "facts", None),
+            bool(getattr(args, "business_rules", False)),
+            {
+                part.strip()
+                for part in str(getattr(args, "allow_over_budget", "") or "").split(",")
+                if part.strip()
+            },
         )
 
     except (FileNotFoundError, NotADirectoryError, ValueError, RuntimeError) as exc:

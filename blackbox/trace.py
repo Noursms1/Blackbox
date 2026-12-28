@@ -31,7 +31,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping
 
+from blackbox import limits
+
 TRACE_HEADER = "blackbox-trace v1"
+
+#: How many events the waterfall keeps, read from the named bound so the number
+#: has one home. A sequence is a page, and a page is not the trace.
+SEQUENCE_LIMIT = limits.value_of("trace_events")
 TRACE_JSON_FORMAT = "blackbox-trace/v2"
 
 # What a trace can say about one line of code. Two of these are observations and
@@ -99,6 +105,11 @@ class Trace:
     tails: Mapping[str, frozenset[int]]
     coverage: Coverage = Coverage()
     run: Mapping[str, Any] = field(default_factory=dict)
+    #: The events in the order the trace records them, bounded. The order is the
+    #: one thing this format carries that a set of hits does not: a run log is a
+    #: sequence, so a reader can see what ran before what. It carries no
+    #: duration, and nothing here turns a position into one.
+    sequence: tuple[tuple[str, int], ...] = ()
 
     def observed(self, file: str, start: int | None, end: int | None = None) -> bool:
         """Whether the trace records execution of this file at or inside a range."""
@@ -196,6 +207,7 @@ def _load_json_trace(path: Path, raw: str) -> Trace:
 
     hits: dict[str, set[int]] = {}
     tails: dict[str, set[int]] = {}
+    sequence: list[tuple[str, int]] = []
     records = 0
     for index, event in enumerate(events, start=1):
         if not isinstance(event, dict):
@@ -221,6 +233,8 @@ def _load_json_trace(path: Path, raw: str) -> Trace:
         hits.setdefault(normalised, set()).add(line)
         tails.setdefault(normalised.rsplit("/", 1)[-1], set()).add(line)
         records += 1
+        if len(sequence) < SEQUENCE_LIMIT:
+            sequence.append((normalised, line))
 
     coverage_document = document.get("coverage") or {}
     if not isinstance(coverage_document, dict):
@@ -251,6 +265,7 @@ def _load_json_trace(path: Path, raw: str) -> Trace:
             for key in ("project", "run")
             if isinstance(document.get(key), dict)
         },
+        sequence=tuple(sequence),
     )
 
 
@@ -259,6 +274,7 @@ def _load_line_trace(path: Path, raw: str) -> Trace:
 
     hits: dict[str, set[int]] = {}
     tails: dict[str, set[int]] = {}
+    sequence: list[tuple[str, int]] = []
     records = 0
     seen_header = False
 
@@ -299,6 +315,8 @@ def _load_line_trace(path: Path, raw: str) -> Trace:
         hits.setdefault(normalised, set()).add(position)
         tails.setdefault(normalised.rsplit("/", 1)[-1], set()).add(position)
         records += 1
+        if len(sequence) < SEQUENCE_LIMIT:
+            sequence.append((normalised, position))
 
     if not seen_header:
         raise TraceFormatError(
@@ -316,4 +334,5 @@ def _load_line_trace(path: Path, raw: str) -> Trace:
         records=records,
         hits={name: frozenset(values) for name, values in hits.items()},
         tails={name: frozenset(values) for name, values in tails.items()},
+        sequence=tuple(sequence),
     )

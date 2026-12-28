@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+import shutil
 from html import escape
 from pathlib import Path
 from typing import Any
@@ -60,6 +61,35 @@ def _write_indented(stream: Any, value: Any, prefix: str = "  ") -> None:
         stream.write(chunk.replace("\n", "\n" + prefix))
 
 
+class Spooled(dict):
+    """A report section whose bytes are already on disk.
+
+    A section that is written once and never read again does not have to be held
+    in memory until the writer reaches it. The bytes are produced when the value
+    is complete, and the writer copies them into place; the view this carries is
+    only what the page and the CSV writers still read. It is a `dict` because a
+    reader of the report expects one, and `write_json` is what knows the
+    difference.
+    """
+
+    def __init__(self, section_path: Path, artefact_path: Path, **view: Any) -> None:
+        super().__init__(**view)
+        self.section_path = Path(section_path)
+        self.artefact_path = Path(artefact_path)
+
+
+def spool_section(value: Any, path: Path, prefix: str = "  ") -> Path:
+    """Write one report section in exactly the bytes `write_json` would emit.
+
+    The same encoder, the same indent and the same prefix, so the file can be
+    copied into the document without the document changing by a byte.
+    """
+
+    with Path(path).open("w", encoding="utf-8") as stream:
+        _write_indented(stream, value, prefix=prefix)
+    return Path(path)
+
+
 def write_json(
     report: dict[str, Any],
     output: Path,
@@ -97,7 +127,11 @@ def write_json(
                 stream.write(",")
             first = False
             stream.write("\n  " + json.dumps(key, ensure_ascii=False) + ": ")
-            _write_indented(stream, value)
+            if isinstance(value, Spooled):
+                with value.section_path.open("r", encoding="utf-8") as source:
+                    shutil.copyfileobj(source, stream, 1024 * 1024)
+            else:
+                _write_indented(stream, value)
 
         builders = _derived_builders()
         # The review is the input to the other two derived sections, so it is
@@ -766,6 +800,280 @@ def _dependence_cell(dependence: dict | None) -> str:
         parts.append(f"then {then}")
     parts.append(on_absent)
     return "; ".join(parts)
+
+
+def _refusal_html(report: dict[str, Any]) -> str:
+    """A refused run says so before anything else on the page."""
+
+    refused = report.get("refused") or []
+    if not refused:
+        return ""
+    rows = "".join(
+        f"<li><b>{escape(str(item.get('budget')))}</b>: observed "
+        f"{'at least ' if item.get('observed_is_at_least') else ''}"
+        f"{escape(str(item.get('observed')))}, bound "
+        f"{escape(str(item.get('limit')))}"
+        f"{' (' + escape(str(item.get('stage'))) + ')' if item.get('stage') else ''}. "
+        f"{escape(str(item.get('reason') or ''))}</li>"
+        for item in refused
+    )
+    return (
+        '<div class="warning"><b>This run was refused.</b> The tree crossed a run '
+        "budget, so the run stopped, its conclusions were discarded and the verdict "
+        "is <code>cannot_determine</code> - not that the system is sound. "
+        f"<ul>{rows}</ul>"
+        "Raise the bound, or run with `--allow-over-budget` naming the budget, and "
+        "the report will carry that permission.</div>"
+    )
+
+
+def _answer_html(report: dict[str, Any]) -> str:
+    """Gate 9's answer, at the top of the page: conclusion, panels, sources.
+
+    The IR is built by the engine from this report - nothing here is authored -
+    and every panel that states an answer points at a numbered source a reader
+    can open.
+    """
+
+    from blackbox.answer import AnswerWithoutEvidence, build_answer
+
+    try:
+        answer = build_answer(report)
+    except AnswerWithoutEvidence as exc:  # pragma: no cover - the builder downgrades first
+        return f'<p class="empty">The answer was refused: {escape(str(exc))}</p>'
+
+    panels = ""
+    for position, panel in enumerate(answer["panels"], start=1):
+        if panel["state"] == "answered":
+            cited = ", ".join(str(number) for number in panel["sources"])
+            panels += (
+                '<article class="panel">'
+                f'<h3>{position}. {escape(str(panel["label"]))}</h3>'
+                f'<p>{escape(str(panel["answer"]))}</p>'
+                f'<p class="citation">Sources: {escape(cited)}</p>'
+                "</article>"
+            )
+        else:
+            panels += (
+                '<article class="panel panel-unknown">'
+                f'<h3>{position}. {escape(str(panel["label"]))}</h3>'
+                f'<p class="empty">Not answered: {escape(str(panel.get("reason") or ""))}</p>'
+                "</article>"
+            )
+
+    sources = ""
+    for row in answer["sources"]:
+        excerpt = (
+            f'<br><span class="empty">{escape(str(row["excerpt"]))}</span>'
+            if row.get("excerpt")
+            else ""
+        )
+        sources += (
+            f'<li value="{int(row["number"])}"><code>'
+            f'{escape(str(row["file"]))}:{escape(str(row["line"]))}</code>'
+            f"{excerpt}</li>"
+        )
+
+    tree = answer.get("tree") or {}
+    subject = escape(str(tree.get("subject_hash") or ""))
+    schema = escape(str(tree.get("schema_version") or ""))
+    boundary = escape(str(tree.get("boundary") or ""))
+    tree_line = (
+        '<p class="empty">Tree: '
+        + subject
+        + " ("
+        + schema
+        + "), boundary "
+        + boundary
+        + ".</p>"
+        if tree.get("subject_hash")
+        else ""
+    )
+    conclusion = escape(str(answer["conclusion"]))
+    answered_count = escape(str(answer["answered"]))
+    not_answered_count = escape(str(answer["not_answered"]))
+    panel_count = len(answer["panels"])
+    return (
+        '<p class="conclusion">'
+        + conclusion
+        + "</p>"
+        + '<div class="panels">'
+        + panels
+        + "</div>"
+        + '<h3>Sources</h3><ol class="sources">'
+        + sources
+        + "</ol>"
+        + '<p class="empty">'
+        + answered_count
+        + " of "
+        + str(panel_count)
+        + " questions answered, "
+        + not_answered_count
+        + " not answered. A question the report cannot answer is named as such and "
+        "cites nothing.</p>"
+        + tree_line
+    )
+
+
+def _business_rules_html(report: dict[str, Any]) -> str:
+    """The candidates as a list, grouped by file, in source order.
+
+    A list, not a diagram: no columns, no links between neighbours, and no claim
+    that one candidate leads to the next. Each row carries the pattern it matched,
+    the line it matched at, and where it sits - in its file and in the tree - so a
+    reader can tell a first row from a third without counting.
+    """
+
+    section = report.get("business_rules") or {}
+    rows = section.get("rows") or []
+    if not rows:
+        return (
+            '<p class="empty">No business-rule candidate matched in this tree. '
+            "That means no pattern matched, not that the tree holds no rules."
+            "</p>"
+        )
+
+    examined = section.get("examined") or {}
+    counts = ", ".join(
+        f"{escape(str(name))} {count}"
+        for name, count in sorted((section.get("by_type") or {}).items())
+    )
+    header = (
+        '<p class="empty">'
+        + escape(str(section.get("candidates")))
+        + " candidates across "
+        + escape(str(section.get("files_with_candidates")))
+        + " files"
+        + (
+            f", from {escape(str(examined.get('files')))} files and "
+            f"{escape(str(examined.get('lines')))} lines examined"
+            if examined
+            else ""
+        )
+        + (f" ({escape(counts)})." if counts else ".")
+        + "</p>"
+    )
+
+    body = ""
+    current = None
+    for row in rows:
+        if row["file"] != current:
+            if current is not None:
+                body += "</ul>"
+            current = row["file"]
+            body += (
+                f'<h3>{escape(str(row["file"]))}</h3><ul class="candidates">'
+            )
+        body += (
+            "<li>"
+            f'<span class="candidate-rank">{escape(str(row["rank_in_file"]))} of '
+            f'{escape(str(row["count_in_file"]))} in the file, out of '
+            f'{escape(str(row["total_in_tree"]))} in the tree</span>'
+            f' <b>{escape(str(row["pattern"]))}</b>'
+            f' <code>{escape(str(row["cited"]))}</code>'
+            + (
+                f'<br><span class="empty">{escape(str(row["excerpt"]))}</span>'
+                if row.get("excerpt")
+                else ""
+            )
+            + "</li>"
+        )
+    if current is not None:
+        body += "</ul>"
+
+    omitted = section.get("omitted") or 0
+    bound_line = (
+        '<p class="empty">These are the first '
+        + escape(str(section.get("shown")))
+        + " ordered by file and source, not a representative sample: "
+        + escape(str(omitted))
+        + " further candidates are omitted. The bound is "
+        + escape(str(section.get("bound")))
+        + ", named `rule_candidates` in the limits register.</p>"
+        if omitted
+        else '<p class="empty">Every candidate in this tree is listed, ordered by '
+        "file and source. The bound is "
+        + escape(str(section.get("bound")))
+        + ", named `rule_candidates` in the limits register, and it was not "
+        "reached.</p>"
+    )
+    return header + body + bound_line + f'<p class="empty">{escape(str(section.get("note") or ""))}</p>'
+
+
+def _trace_html(report: dict[str, Any]) -> str:
+    """The recorded events, in order, as a sequence a reader can check.
+
+    A waterfall is normally a picture of time. This trace format records events
+    and not timings, so what is drawn is the order the events ran in and the page
+    says so in the same breath as the drawing. Each row is a location the trace
+    recorded executing, which is the one thing static analysis cannot state.
+    """
+
+    waterfall = report.get("trace_waterfall") or {}
+    if not waterfall.get("available"):
+        return (
+            '<p class="empty">'
+            + escape(str(waterfall.get("why_not") or "no trace was supplied"))
+            + "</p>"
+        )
+
+    rows = waterfall.get("rows") or []
+    total = max(len(rows), 1)
+    body = ""
+    for row in rows:
+        offset = round(100 * (int(row["index"]) - 1) / total, 1)
+        body += (
+            "<tr>"
+            f"<td>{int(row['index'])}</td>"
+            f"<td>{escape(str(row['file']))}:{escape(str(row['line']))}</td>"
+            '<td><span class="trace-track">'
+            f'<span class="trace-bar" style="margin-left:{offset}%"></span>'
+            "</span></td>"
+            f"<td>{escape(str(row['state']))}</td>"
+            "</tr>"
+        )
+    coverage = waterfall.get("coverage") or {}
+    coverage_line = ""
+    if coverage:
+        named = list(coverage.get("watched") or [])
+        watched = (
+            ", ".join(named)
+            if named
+            else (
+                "the trace does not declare which files it watched, so its coverage "
+                "is not stated by the file itself"
+            )
+        )
+        coverage_line = (
+            f'<p class="empty">Watched: {escape(watched)}. '
+            f"Complete: {'yes' if coverage.get('complete') else 'no'}"
+            + (
+                "."
+                if named
+                else " - without a declared watch set, the absence of an event is "
+                "not evidence that a line did not run."
+            )
+            + (
+                f" Limits: {escape(str(coverage.get('limits')))}."
+                if coverage.get("limits")
+                else ""
+            )
+            + "</p>"
+        )
+    truncation = (
+        f'<p class="empty">Showing the first {len(rows)} of '
+        f"{escape(str(waterfall.get('records')))} recorded events.</p>"
+        if waterfall.get("truncated")
+        else ""
+    )
+    return (
+        f'<p class="empty">{escape(str(waterfall.get("note") or ""))}</p>'
+        '<div class="table-wrap"><table class="trace-table"><thead><tr>'
+        "<th>#</th><th>Location</th><th>Position in the run</th><th>State</th>"
+        f"</tr></thead><tbody>{body}</tbody></table></div>"
+        + truncation
+        + coverage_line
+    )
 
 
 def _data_file_keys_html(report: dict) -> str:
@@ -2031,6 +2339,14 @@ h3 {{ color: #c4b5fd; }}
     font-size: 30px;
 }}
 .table-wrap {{ overflow-x: auto; }}
+/* The state column is a name, not prose: at a narrow width the table scrolls
+   inside its wrapper instead of breaking OBSERVED_EXECUTION into two-letter
+   pieces. width:100% above is what made it crush rather than scroll. */
+.trace-table {{ min-width: 560px; }}
+.trace-table td:last-child, .trace-table th:last-child {{
+    white-space: nowrap;
+    overflow-wrap: normal;
+}}
 .evidence-table {{ table-layout: fixed; }}
 .evidence-table th:nth-child(1) {{ width: 20%; }}
 .evidence-table th:nth-child(2) {{ width: 40%; }}
@@ -2057,6 +2373,59 @@ th {{ color: #93c5fd; background: #0b1220; }}
     border-left: 4px solid var(--red);
     background: #240b0b;
 }}
+.conclusion {{
+    font-size: 18px;
+    line-height: 1.6;
+    border-left: 4px solid var(--blue);
+    padding: 10px 0 10px 14px;
+    margin: 0 0 18px;
+}}
+.panels {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+}}
+.panel {{
+    flex: 1 1 260px;
+    min-width: 240px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+}}
+.panel h3 {{ margin: 0 0 8px; font-size: 14px; color: #93c5fd; }}
+.panel-unknown {{ border-left: 3px solid var(--red); }}
+/* A citation is not a fallback: it has its own weight, so a reader sees where
+   the answer came from rather than a note in the place empty text goes. */
+.citation {{
+    margin: 8px 0 0;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+}}
+.sources li {{ margin: 6px 0; }}
+.candidates {{
+    margin: 6px 0 18px;
+    padding-left: 18px;
+}}
+.candidates li {{ margin: 8px 0; }}
+.candidate-rank {{ color: var(--muted); font-size: 12px; }}
+.trace-track {{
+    display: block;
+    background: var(--border);
+    border-radius: 3px;
+    height: 10px;
+    width: 160px;
+}}
+.trace-bar {{
+    display: block;
+    background: var(--blue);
+    border-radius: 3px;
+    height: 10px;
+    width: 6px;
+}}
 footer {{
     padding: 24px;
     color: var(--muted);
@@ -2070,6 +2439,11 @@ footer {{
     <p>Legacy System Intelligence &amp; Modernization Engineering</p>
 </header>
 <main>""",
+        f"""    <section id="the-answer">
+        <h2>The answer</h2>
+        {_refusal_html(report)}
+        {_answer_html(report)}
+    </section>""",
         f"""    <section>
         <h2>What this tool could not read, and what it read instead</h2>
         {_gaps_html(report)}
@@ -2101,12 +2475,26 @@ footer {{
         f"""    <section><h2>Data files and the keys read from them</h2>{_data_file_keys_html(report)}</section>
 """,
         _graphs_html(report),
+        f"""    <section>
+        <h2>Execution trace: what was observed to run</h2>
+        {_trace_html(report)}
+    </section>""",
         _vb6_dependencies_html(report),
         f"""    <section>
         <h2>Compatibility findings</h2>
         {compatibility}
         {compat_rules_html}
     </section>""",
+        *(
+            [
+                f"""    <section>
+        <h2>Business rules as candidates, each with its citation</h2>
+        {_business_rules_html(report)}
+    </section>"""
+            ]
+            if report.get("business_rules") is not None
+            else []
+        ),
         f"""    <section><h2>Risk assessment</h2>
     <p class="empty">Business impact is reported in three classes and they are
     never mixed: what the analysis proved, with the reference that proves it;
@@ -2182,11 +2570,22 @@ def write_bundle(report: dict[str, Any], output: Path) -> list[Path]:
     # The call layer gets its own artefact for the same reason the import graph
     # has one: it is a different question about the same tree, and a reader
     # should be able to take one without the other.
-    if report.get("call_graph"):
+    call_graph = report.get("call_graph")
+    if isinstance(call_graph, Spooled):
+        # Already serialised when the layer was complete, so the artefact is a
+        # copy rather than a second pass over a graph the report no longer holds.
+        shutil.copyfile(call_graph.artefact_path, output / "call_graph.json")
+        written.append(output / "call_graph.json")
+        for spooled in (call_graph.artefact_path, call_graph.section_path):
+            try:
+                Path(spooled).unlink()
+            except FileNotFoundError:
+                pass
+    elif call_graph:
         from blackbox.callgraph import graph_to_json as _call_graph_json
 
         write_json(
-            _call_graph_json(report["call_graph"]),
+            _call_graph_json(call_graph),
             output / "call_graph.json",
             already_redacted=True,
         )

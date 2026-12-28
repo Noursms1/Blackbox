@@ -148,6 +148,39 @@ def gap_markdown(record: Mapping[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _call_layer_languages() -> dict[str, str]:
+    """The parser the call layer reads each language with, from its own table.
+
+    Read lazily so this module does not import the call layer at import time.
+    """
+
+    from blackbox.callgraph import LANGUAGES
+
+    return dict(LANGUAGES)
+
+
+class _CallLayerLanguages(dict):
+    """A dict that fills itself from the call layer's table on first lookup."""
+
+    _loaded = False
+
+    def _ensure(self) -> None:
+        if not self._loaded:
+            dict.update(self, _call_layer_languages())
+            self._loaded = True
+
+    def get(self, key, default=None):
+        self._ensure()
+        return dict.get(self, key, default)
+
+    def __contains__(self, key):
+        self._ensure()
+        return dict.__contains__(self, key)
+
+
+CALL_LAYER_LANGUAGES: dict[str, str] = _CallLayerLanguages()
+
+
 LIMIT_BY_MATURITY = {
     "heuristic": (
         "read with regular expressions; a zero count means no rule fired, not "
@@ -206,11 +239,25 @@ def adapter_limits(
                 parser = adapter.parser_for(language) or ""
             except Exception:  # pragma: no cover - a registry that cannot resolve
                 parser = ""
+        # The call layer reads some languages with a parser their adapter does not
+        # name, and on those the two sections described the same file differently:
+        # this row said "read with regular expressions" while the call graph said
+        # `ast`. The call layer's own table is the one the capability baseline is
+        # compared against, so it is the one both rows read.
+        call_layer_parser = CALL_LAYER_LANGUAGES.get(language, "")
         if parser:
             row["parser"] = parser
             row["what_a_zero_means"] = (
                 f"read with a parse tree ({parser}); a zero count means no rule "
                 "fired, not that the code is compatible"
+            )
+        elif call_layer_parser:
+            row["parser"] = call_layer_parser
+            row["what_a_zero_means"] = (
+                f"read with a parse tree ({call_layer_parser}) by the call layer and "
+                "the taint analysis, and with regular expressions for symbols, "
+                "dependencies and findings; a zero count means no rule fired in "
+                "either, not that the code is compatible"
             )
         rows.append(row)
     return rows

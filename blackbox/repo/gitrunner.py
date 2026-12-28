@@ -21,9 +21,34 @@ SAFE_GIT_CONFIGS: list[tuple[str, str]] = [
     ("protocol.allow", "user"),
 ]
 
+#: A full object id, and only that. A revision that is not 40 hexadecimal
+#: characters is refused where an object id is required, because the value is
+#: passed to git as an argument: a stored or supplied "sha" of any other shape is
+#: either a name this layer did not resolve or an option in disguise.
+FULL_SHA = re.compile(r"\A[0-9a-f]{40}\Z")
+
 URL_SECRET_RE = re.compile(r"(https?://)([^@\s/]+)@")
 # also redact user:token@ in general
 URL_CRED_RE = re.compile(r"(?P<scheme>[a-zA-Z][a-zA-Z0-9+.-]*://)(?P<cred>[^/\s@]+)@")
+
+
+#: The only ambient variables a local git read may see. Everything else is
+#: dropped rather than inherited, so the environment cannot redirect the read.
+ALLOWED_ENV: tuple[str, ...] = (
+    "PATH",
+    "HOME",
+    "TMPDIR",
+    "TMP",
+    "TEMP",
+    "LANG",
+    "LC_ALL",
+    "LC_CTYPE",
+    "USER",
+    "LOGNAME",
+    "SYSTEMROOT",
+    "COMSPEC",
+    "WINDIR",
+)
 
 
 class GitError(RuntimeError):
@@ -40,6 +65,24 @@ class GitResult:
     stdout: str
     stderr: str
     duration_ms: int
+
+
+def require_full_sha(value: str, what: str) -> str:
+    """Return the value if it is a full object id, and refuse it otherwise.
+
+    A partial clone, a tampered row or a typo can hand this layer a "commit" that
+    is really a ref, a short id or an option. Each of those either resolves to
+    something the caller did not name or is read by git as an argument, so the
+    check is on the shape and it happens before the value reaches a command line.
+    """
+
+    text = str(value or "").strip()
+    if not FULL_SHA.match(text):
+        raise GitError(
+            f"{what} must be a full 40-character object id, not {text[:20]!r}",
+            exit_code=2,
+        )
+    return text
 
 
 def redact_url(text: str) -> str:
@@ -78,7 +121,10 @@ def _git_executable() -> str:
 
 def _safe_base_args(home: Path, *, allow_file_protocol: bool = False) -> list[str]:
     hooks = ensure_empty_hooks(home)
-    args = [_git_executable()]
+    # `--no-replace-objects` comes first: a replace ref in the tree under analysis
+    # would otherwise make git answer with content the commit does not contain,
+    # and every read below is a claim about that content.
+    args = [_git_executable(), "--no-replace-objects"]
     for k, v in SAFE_GIT_CONFIGS:
         if k == "core.hooksPath":
             v = str(hooks)
@@ -133,12 +179,33 @@ def run_git(
     base, allow_proto = _safe_base_args(home, allow_file_protocol=allow_file_protocol)
     cmd = base + [str(a) for a in args]
 
-    env = os.environ.copy()
+    # An allowlist, not a copy. `os.environ.copy()` handed git whatever the
+    # caller happened to have set, and several of those variables redirect a read
+    # rather than a connection: GIT_DIR, GIT_WORK_TREE, GIT_OBJECT_DIRECTORY,
+    # GIT_ALTERNATE_OBJECT_DIRECTORIES, GIT_COMMON_DIR, GIT_INDEX_FILE,
+    # GIT_SHALLOW_FILE and GIT_CONFIG_COUNT can each make git answer about a
+    # different object store than the tree this manifest is meant to bound, and
+    # GIT_SSH_COMMAND, GIT_ASKPASS, SSH_ASKPASS and the proxy variables hand the
+    # call to something outside the process. Only what a local read needs passes.
+    env = {name: os.environ[name] for name in ALLOWED_ENV if name in os.environ}
+    env.setdefault("PATH", "/usr/bin:/bin")
+    # The runner's own home, not the caller's: git reads a user config, an
+    # exclude file and a hooks path from it, and none of those belong to the tree
+    # being described.
+    env["HOME"] = str(home)
     env["GIT_TERMINAL_PROMPT"] = "0"
     env["GIT_ALLOW_PROTOCOL"] = allow_proto
     # Prevent git from reading system/global config that could re-enable hooks or helpers.
     env["GIT_CONFIG_NOSYSTEM"] = "1"
-    env.setdefault("GIT_CONFIG_GLOBAL", os.devnull)
+    # A partial clone fetches a missing object on demand, and that fetch is an
+    # outbound connection the caller did not ask for. Reading a tree is a local
+    # operation: an object that is not here is reported as missing, not fetched.
+    env["GIT_NO_LAZY_FETCH"] = "1"
+    # Not setdefault: an inherited value would have won, and a global config is
+    # one of the ways a read describes something other than the tree it names.
+    # The allowlist above already keeps the variable from arriving; this makes the
+    # pin explicit for a caller that passes it through `extra_env`.
+    env["GIT_CONFIG_GLOBAL"] = os.devnull
     # Never pass token through argv; for https token we use GIT_ASKPASS helper if needed.
     if extra_env:
         for k, v in extra_env.items():

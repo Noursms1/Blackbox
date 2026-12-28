@@ -41,6 +41,8 @@ another.
 
 from __future__ import annotations
 
+from blackbox import limits
+
 import ast
 import json
 import re
@@ -55,9 +57,10 @@ DATA_EXTENSIONS = (".json", ".yaml", ".yml", ".toml")
 # in order and says how many it did not list. The count is never truncated.
 MAX_KEYS_PER_FILE = 400
 
-# How far up the caller graph a chain is followed. Beyond this the chain is
-# reported as cut at the depth, with the function it stopped on.
-MAX_CHAIN_DEPTH = 8
+# How far up the caller graph a chain is followed. The value is the named bound
+# in `blackbox/limits.py`, which is also where the report says what reaching it
+# costs the answer; the name is kept here because this module reads it often.
+MAX_CHAIN_DEPTH = limits.value_of("chain_depth")
 
 METHOD = (
     "Data files are the JSON, YAML and TOML documents in the tree. Their keys are "
@@ -406,7 +409,7 @@ def _untraced_kind(site: dict[str, Any], function: _Function | None) -> str:
     if binding in params:
         return "a parameter no caller in the tree hands a traced document"
     if function is not None:
-        for node in ast.walk(function.node):
+        for node in function.statements:
             if isinstance(node, ast.Assign):
                 for target in node.targets:
                     if isinstance(target, ast.Name) and target.id == binding:
@@ -649,9 +652,16 @@ class _Function:
     line: int
     end_line: int
     params: list[str]
-    node: ast.AST
+    node: ast.AST | None
     decorators: list[str] = field(default_factory=list)
     entry_kind: str = ""
+    # The statements of this function that anything downstream reads, kept after
+    # `node` is released: the fixpoint reads its assignments, the producer note
+    # reads its returns, and nothing else in the body is read again. Holding the
+    # whole function tree to reach them was the memory this replaces. `ast.walk`
+    # over the function node is what fills it, nested definitions included,
+    # because that is the set the later passes walked before.
+    statements: list[ast.AST] = field(default_factory=list)
 
 
 class _Module:
@@ -670,6 +680,14 @@ class _Module:
         self.documents_loaded: list[dict[str, Any]] = []
         self._collect_module_level()
         self._walk()
+        # The module tree and its text are released here. Everything the tree
+        # answers afterwards - imports, functions, call sites, read sites, key
+        # sites, the assignments the fixpoint follows - is already extracted
+        # into rows, and `_Tree` holds every module of the tree at once, so
+        # keeping the tree here kept the whole source tree's parse alive twice
+        # over (the tree, and a copy of the text beside it).
+        self.tree = None
+        self.text = ""
 
     # -- module level ----------------------------------------------------
 
@@ -739,6 +757,15 @@ class _Module:
             )
             self.functions.append(function)
             self._scan_function(function)
+            # After the scan, the only parts of the definition read again are its
+            # assignments and its returns; the rest of the body is released with
+            # the tree.
+            function.statements = [
+                statement
+                for statement in ast.walk(node)
+                if isinstance(statement, (ast.Assign, ast.Return))
+            ]
+            function.node = None
             self._visit(node.body, qname)
             return
         if isinstance(node, ast.ClassDef):
@@ -1074,7 +1101,7 @@ class _Tree:
 
         for module in self.modules.values():
             for function in module.functions:
-                for node in ast.walk(function.node):
+                for node in function.statements:
                     if not isinstance(node, ast.Return) or node.value is None:
                         continue
                     for name in _names_in(node.value):
@@ -1096,7 +1123,7 @@ class _Tree:
             for path, module in self.modules.items():
                 prefix = self._module_prefix(path)
                 for function in module.functions:
-                    for statement in ast.walk(function.node):
+                    for statement in function.statements:
                         if not isinstance(statement, ast.Assign):
                             continue
                         produced = self.producer_of(statement.value, function.qname, module)
@@ -1259,9 +1286,11 @@ class _Tree:
                         }
                     )
         return {
-            "entry_points": found[:5],
-            "entry_points_truncated": max(0, len(found) - 5),
-            "unresolved_callers": unresolved[:10],
+            "entry_points": found[: limits.value_of("entry_points_per_read")],
+            "entry_points_truncated": max(
+                0, len(found) - limits.value_of("entry_points_per_read")
+            ),
+            "unresolved_callers": unresolved[: limits.value_of("unresolved_callers_per_read")],
             "unresolved_caller_count": len(unresolved),
         }
 

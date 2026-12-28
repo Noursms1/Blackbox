@@ -22,10 +22,13 @@ and otherwise as unknown with the reason.
 from __future__ import annotations
 
 import ast
+import bisect
 import json
 import re
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
+
+from blackbox import limits, memory
 
 SCHEMA_ID = "blackbox.guard_coverage.v1"
 
@@ -69,28 +72,6 @@ def _dotted(node: ast.AST) -> str:
         parts.append(current.id)
         return ".".join(reversed(parts))
     return ""
-
-
-def _enclosing(tree: ast.AST) -> dict[int, str]:
-    """Line number to the qualified name of the function it sits in."""
-
-    owner: dict[int, str] = {}
-
-    def visit(node: ast.AST, prefix: str) -> None:
-        for child in ast.iter_child_nodes(node):
-            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                name = f"{prefix}.{child.name}" if prefix else child.name
-                for line in range(child.lineno, (child.end_lineno or child.lineno) + 1):
-                    owner[line] = name
-                visit(child, name)
-            elif isinstance(child, ast.ClassDef):
-                name = f"{prefix}.{child.name}" if prefix else child.name
-                visit(child, name)
-            else:
-                visit(child, prefix)
-
-    visit(tree, "")
-    return owner
 
 
 def _module_prefix(path: str) -> str:
@@ -176,6 +157,153 @@ def _writes_of(
     return writers
 
 
+def _owner_intervals(tree: ast.AST) -> list[tuple[int, int, str]]:
+    """One interval per function: the lines it owns, and its qualified name.
+
+    `_enclosing` built a dictionary entry for every source line of every
+    function, which on a large tree is a dictionary larger than the tree it
+    describes. A function owns a contiguous range of lines, so the range is what
+    is kept, and the innermost range covering a line is that line's owner.
+    """
+
+    found: list[tuple[int, int, str]] = []
+
+    def visit(node: ast.AST, prefix: str) -> None:
+        for child in ast.iter_child_nodes(node):
+            if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                name = f"{prefix}.{child.name}" if prefix else child.name
+                found.append((child.lineno, child.end_lineno or child.lineno, name))
+                visit(child, name)
+            elif isinstance(child, ast.ClassDef):
+                name = f"{prefix}.{child.name}" if prefix else child.name
+                visit(child, name)
+            else:
+                visit(child, prefix)
+
+    visit(tree, "")
+    return found
+
+
+class _Owners:
+    """The innermost function that covers a line, from the interval list."""
+
+    def __init__(self, intervals: list[tuple[int, int, str]]) -> None:
+        self.intervals = sorted(intervals)
+        self.starts = [item[0] for item in self.intervals]
+
+    def at(self, line: int) -> str:
+        index = bisect.bisect_right(self.starts, line) - 1
+        while index >= 0:
+            _start, end, name = self.intervals[index]
+            if end >= line:
+                return name
+            index -= 1
+        return ""
+
+
+def _file_facts(
+    path: str,
+    text: str,
+    install_names: Mapping[str, str],
+    wanted: set[str] | None = None,
+) -> dict[str, Any]:
+    """What the coverage answer needs from one file, and nothing else.
+
+    The file is parsed, read once, and its tree is released when this returns:
+    the caller holds one file's facts, never the tree. `wanted` restricts the
+    reference rows to the constant names a bootstrap actually asks about; `None`
+    collects every name, for the pass that does not yet know which constants are
+    bootstraps.
+    """
+
+    tree = ast.parse(text, filename=path)
+    prefix = _module_prefix(path)
+    intervals = _Owners(_owner_intervals(tree))
+
+    def owner_at(line: int) -> str:
+        # Qualified with the module, because a call edge names the definition
+        # that way; a node outside every function belongs to the module itself.
+        name = intervals.at(line)
+        return f"{prefix}.{name}" if name else prefix
+
+    facts: dict[str, Any] = {
+        "prefix": prefix,
+        "install": "",
+        "entry_points": [],
+        "spawns": [],
+        "constants": {},
+        "references": {},
+        "bootstraps": [],
+    }
+
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if node.name == "install" and not facts["install"]:
+                facts["install"] = f"{prefix}.install"
+            for decorator in node.decorator_list:
+                try:
+                    rendered = ast.unparse(decorator).lower()
+                except Exception:  # pragma: no cover - unparse is exact on parsed trees
+                    continue
+                if any(f".{attribute}(" in rendered for attribute in ENTRY_DECORATOR_ATTRIBUTES):
+                    facts["entry_points"].append(f"{prefix}.{node.name}")
+                    break
+        elif isinstance(node, ast.Assign):
+            value = node.value
+            # A bootstrap is often a template: `SOURCE = '''...''' % {...}`, so
+            # the text to read is the left side of the `%`, not the whole node.
+            if isinstance(value, ast.BinOp) and isinstance(value.op, ast.Mod):
+                value = value.left
+            if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                if len(value.value) > 40:
+                    for target in node.targets:
+                        if isinstance(target, ast.Name):
+                            facts["constants"][target.id] = (value.value, node.lineno)
+        elif isinstance(node, ast.Call):
+            name = _dotted(node.func)
+            short = name.split(".")[-1]
+            if name in SPAWN_CALLS or (
+                name.startswith("subprocess.") and short in {"run", "Popen", "call"}
+            ):
+                line = getattr(node, "lineno", 0)
+                facts["spawns"].append(
+                    {
+                        "file": path,
+                        "line": line,
+                        "function": owner_at(line),
+                        "call": name,
+                    }
+                )
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+            line = getattr(node, "lineno", 0)
+            keys = (f"{node.value.id}.{node.attr}", node.attr)
+            if wanted is None or any(key in wanted for key in keys):
+                record = {"file": path, "line": line, "function": owner_at(line)}
+                for key in keys:
+                    facts["references"].setdefault(key, []).append(record)
+        elif isinstance(node, ast.Name):
+            if wanted is None or node.id in wanted:
+                line = getattr(node, "lineno", 0)
+                facts["references"].setdefault(node.id, []).append(
+                    {"file": path, "line": line, "function": owner_at(line)}
+                )
+
+    for name, (value, line) in facts["constants"].items():
+        for module, target in _bootstraps_in(value, install_names):
+            facts["bootstraps"].append(
+                _Bootstrap(
+                    module=module,
+                    install=target,
+                    source_file=path,
+                    source_line=line,
+                    constant=name,
+                    writes=[],
+                )
+            )
+
+    return facts
+
+
 def analyse_guard_coverage(
     texts: Mapping[str, str],
     languages: Mapping[str, str],
@@ -184,26 +312,9 @@ def analyse_guard_coverage(
 ) -> dict[str, Any]:
     """The install shapes, the callers, the process boundaries and the verdicts."""
 
-    python_texts = {
-        path: text for path, text in texts.items() if languages.get(path) == "Python"
-    }
-    parsed: dict[str, ast.Module] = {}
-    errors: list[dict[str, Any]] = []
-    for path in sorted(python_texts):
-        try:
-            parsed[path] = ast.parse(python_texts[path], filename=path)
-        except (SyntaxError, ValueError, RecursionError) as error:
-            errors.append({"path": path, "error": f"{type(error).__name__}: {error}"})
-
-    # Qualified with the module, because a call edge names the definition that
-    # way and a spawn has to be looked up by the same name.
-    owners = {
-        path: {
-            line: (f"{_module_prefix(path)}.{name}" if name else _module_prefix(path))
-            for line, name in _enclosing(tree).items()
-        }
-        for path, tree in parsed.items()
-    }
+    python_paths = sorted(
+        path for path, _text in texts.items() if languages.get(path) == "Python"
+    )
 
     # Every definition named install, so a bootstrap string can name one.
     install_names: dict[str, str] = {}
@@ -215,69 +326,69 @@ def analyse_guard_coverage(
         # A bootstrap imports the module, so the lookup is keyed by the name the
         # import writes: `import net_guard` then `net_guard.install()`.
         install_names[module.rsplit(".", 1)[-1]] = identifier
+
+    # With no call layer to read, the fallback is the tree's own `install`
+    # definitions, and a bootstrap has to know them before the pass that reads
+    # bootstrap strings. It is found by reading files one at a time and stopping
+    # at the first definition, which is the same definition the whole-tree walk
+    # settled on: the first file in path order.
     if not install_names:
-        for path, tree in parsed.items():
-            prefix = _module_prefix(path)
+        for path in python_paths:
+            try:
+                tree = ast.parse(texts[path], filename=path)
+            except (SyntaxError, ValueError, RecursionError):
+                continue
+            found = ""
             for node in ast.walk(tree):
                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == "install":
-                    install_names.setdefault("install", f"{prefix}.install")
+                    found = f"{_module_prefix(path)}.install"
+                    break
+            del tree
+            if found:
+                install_names["install"] = found
+                break
+
+    errors: list[dict[str, Any]] = []
+    entry_points: set[str] = set()
+    spawns: list[dict[str, Any]] = []
+    bootstraps: list[_Bootstrap] = []
+    parsed_files = 0
+
+    # One file at a time, its tree released before the next one is opened. The
+    # tree is the large object here, and holding every one of them was how this
+    # pass turned a tree's size into the process's memory.
+    for index, path in enumerate(python_paths, start=1):
+        try:
+            facts = _file_facts(path, texts[path], install_names)
+        except (SyntaxError, ValueError, RecursionError) as error:
+            errors.append({"path": path, "error": f"{type(error).__name__}: {error}"})
+            continue
+        parsed_files += 1
+        entry_points.update(facts["entry_points"])
+        spawns.extend(facts["spawns"])
+        bootstraps.extend(facts["bootstraps"])
+        if memory.should_check(index):
+            memory.check(f"guard coverage, reading {index} of {len(python_paths)}")
 
     targets = [install] if install else sorted(set(install_names.values()))
 
-    # String constants that carry an install, and who writes them.
-    bootstraps: list[_Bootstrap] = []
+    # The reference rows, restricted to the constant names a bootstrap asks
+    # about. Collecting every name in the tree built a row per name occurrence
+    # for a lookup that only ever reads one key.
+    wanted = {item.constant for item in bootstraps}
+    wanted |= {f"{_module_prefix(item.source_file)}.{item.constant}" for item in bootstraps}
     references: dict[str, list[dict[str, Any]]] = {}
-    for path, tree in parsed.items():
-        prefix = _module_prefix(path)
-        constants: dict[str, str] = {}
-        constant_lines: dict[str, int] = {}
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Assign):
+    if wanted:
+        for index, path in enumerate(python_paths, start=1):
+            try:
+                facts = _file_facts(path, texts[path], install_names, wanted)
+            except (SyntaxError, ValueError, RecursionError):
                 continue
-            value = node.value
-            # A bootstrap is often a template: `SOURCE = '''...''' % {...}`, so the
-            # text to read is the left side of the `%` and not the whole node.
-            if isinstance(value, ast.BinOp) and isinstance(value.op, ast.Mod):
-                value = value.left
-            if isinstance(value, ast.Constant) and isinstance(value.value, str):
-                if len(value.value) > 40:
-                    for target in node.targets:
-                        if isinstance(target, ast.Name):
-                            constants[target.id] = value.value
-                            constant_lines[target.id] = node.lineno
-        for name, value in constants.items():
-            for module, target in _bootstraps_in(value, install_names):
-                bootstraps.append(
-                    _Bootstrap(
-                        module=module,
-                        install=target,
-                        source_file=path,
-                        source_line=constant_lines.get(name, 0),
-                        constant=name,
-                        writes=[],
-                    )
-                )
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
-                line = getattr(node, "lineno", 0)
-                record = {
-                    "file": path,
-                    "line": line,
-                    "function": owners[path].get(line, ""),
-                }
-                # Keyed by the qualified attribute and by the bare name, because a
-                # writer says `headers_module.SITECUSTOMIZE_SOURCE` and the
-                # constant is defined as `SITECUSTOMIZE_SOURCE`.
-                references.setdefault(f"{node.value.id}.{node.attr}", []).append(record)
-                references.setdefault(node.attr, []).append(record)
-            elif isinstance(node, ast.Name):
-                line = getattr(node, "lineno", 0)
-                references.setdefault(node.id, []).append(
-                    {
-                        "file": path,
-                        "line": line,
-                        "function": owners[path].get(line, ""),
-                    }
+            for key, rows in facts["references"].items():
+                references.setdefault(key, []).extend(rows)
+            if memory.should_check(index):
+                memory.check(
+                    f"guard coverage references, reading {index} of {len(python_paths)}"
                 )
 
     for bootstrap in bootstraps:
@@ -288,25 +399,6 @@ def analyse_guard_coverage(
             bootstrap.source_file,
             bootstrap.source_line,
         )
-
-    # Process boundaries: where this tree starts another process.
-    spawns: list[dict[str, Any]] = []
-    for path, tree in parsed.items():
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Call):
-                continue
-            name = _dotted(node.func)
-            short = name.split(".")[-1]
-            if name in SPAWN_CALLS or (name.startswith("subprocess.") and short in {"run", "Popen", "call"}):
-                line = getattr(node, "lineno", 0)
-                spawns.append(
-                    {
-                        "file": path,
-                        "line": line,
-                        "function": owners[path].get(line, ""),
-                        "call": name,
-                    }
-                )
 
     # Callers and entry points, from the call layer.
     edges = (call_graph or {}).get("edges") or []
@@ -321,22 +413,14 @@ def analyse_guard_coverage(
             }
         )
 
-    entry_points: set[str] = set()
-    for path, tree in parsed.items():
-        prefix = _module_prefix(path)
-        for node in ast.walk(tree):
-            if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                continue
-            for decorator in node.decorator_list:
-                text = ""
-                try:
-                    text = ast.unparse(decorator).lower()
-                except Exception:  # pragma: no cover
-                    continue
-                if any(f".{attribute}(" in text for attribute in ENTRY_DECORATOR_ATTRIBUTES):
-                    entry_points.add(f"{prefix}.{node.name}")
+    def paths_to_entry(start: str, limit: int = limits.value_of("entry_paths_per_install")) -> tuple[list[list[str]], bool]:
+        """The paths that reach an entry point, and whether the walk stopped short.
 
-    def paths_to_entry(start: str, limit: int = 4) -> list[list[str]]:
+        The second value is the explicit unknown: a row whose walk ended because
+        it had found the number of paths this bound allows is a sample, and it
+        says so rather than looking like every path there is.
+        """
+
         found: list[list[str]] = []
         frontier = [[start]]
         seen = {start}
@@ -352,7 +436,7 @@ def analyse_guard_coverage(
                     continue
                 seen.add(name)
                 frontier.append(path + [name])
-        return found
+        return found, bool(frontier)
 
     rows: list[dict[str, Any]] = []
     for target in targets:
@@ -378,6 +462,7 @@ def analyse_guard_coverage(
         children = [item for item in spawns if item["file"] in bootstrap_files]
 
         for caller in callers:
+            caller_paths = paths_to_entry(caller["caller"])
             rows.append(
                 {
                     "install": target,
@@ -388,13 +473,15 @@ def analyse_guard_coverage(
                         f"{caller['file']}:{caller['line']}"
                     ),
                     "site": f"{caller['file']}:{caller['line']}",
-                    "entry_points": paths_to_entry(caller["caller"]),
+                    "entry_points": caller_paths[0],
+                    "entry_points_truncated": caller_paths[1],
                     "crosses_a_process_boundary": caller["file"] in spawn_files,
                 }
             )
 
         for bootstrap in target_bootstraps:
             for write in bootstrap.writes:
+                bootstrap_paths = paths_to_entry(write["function"])
                 rows.append(
                     {
                         "install": target,
@@ -407,7 +494,8 @@ def analyse_guard_coverage(
                             "writes it into the child's startup path"
                         ),
                         "site": f"{bootstrap.source_file}:{bootstrap.source_line}",
-                        "entry_points": paths_to_entry(write["function"]),
+                        "entry_points": bootstrap_paths[0],
+                        "entry_points_truncated": bootstrap_paths[1],
                         "crosses_a_process_boundary": True,
                     }
                 )
@@ -440,7 +528,7 @@ def analyse_guard_coverage(
                 target in bootstrap_functions
                 for target in forward.get(spawn["function"], ())
             )
-            reachable = paths_to_entry(spawn["function"])
+            reachable, reachable_truncated = paths_to_entry(spawn["function"])
             if guarded:
                 verdict = "covered"
             elif reachable:
@@ -474,6 +562,7 @@ def analyse_guard_coverage(
                     ),
                     "site": site,
                     "entry_points": reachable,
+                    "entry_points_truncated": reachable_truncated,
                     "crosses_a_process_boundary": True,
                 }
             )
@@ -488,7 +577,7 @@ def analyse_guard_coverage(
         "covered": len(covered),
         "not_covered": sum(1 for row in rows if row["verdict"] == "not covered"),
         "unknown": sum(1 for row in rows if row["verdict"] == "unknown"),
-        "python_files_parsed": len(parsed),
+        "python_files_parsed": parsed_files,
         "python_files_unparsed": len(errors),
     }
 

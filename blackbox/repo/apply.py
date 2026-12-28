@@ -10,6 +10,7 @@ from typing import Any
 from blackbox import governance, storage
 from blackbox.redact import redact_text
 from blackbox.repo.gitrunner import GitError
+from blackbox.repo.gitrunner import require_full_sha
 from blackbox.repo import gitrunner as _gitrunner
 from blackbox.repo import intent as intent_mod
 from blackbox.repo import render as render_mod
@@ -95,6 +96,9 @@ def _undo(
     try:
         make_writable_best_effort(source_root)
         if branch and base_sha:
+            # A stored base is a string from a row, and it reaches a command line:
+            # a full object id or nothing, so a row cannot name a ref or an option.
+            base_sha = require_full_sha(base_sha, "the base to roll back to")
             current = _current_branch(source_root, home=home)
             if current == branch:
                 _run_git(["-C", str(source_root), "reset", "--hard", base_sha],
@@ -745,7 +749,17 @@ def rollback_proposal(
 
         make_writable_best_effort(source_root)
         try:
-            _run_git(["-C", str(source_root), "reset", "--hard", str(row["base_sha"])], home=home, cwd=source_root)
+            _run_git(
+                [
+                    "-C",
+                    str(source_root),
+                    "reset",
+                    "--hard",
+                    require_full_sha(str(row["base_sha"]), "the stored base to roll back to"),
+                ],
+                home=home,
+                cwd=source_root,
+            )
         finally:
             make_readonly_best_effort(source_root)
 
