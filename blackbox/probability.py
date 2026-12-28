@@ -39,6 +39,53 @@ METHOD = (
     "no estimate at all rather than a low one."
 )
 
+UNKNOWN = "UNKNOWN"
+
+
+def impact_state(risk: Mapping[str, Any] | None) -> dict[str, Any]:
+    """The business impact of one risk, and whether it is known.
+
+    `known` means the owner's answers made the level known. It does not mean
+    that some risk aggregates the finding: a finding whose level is UNKNOWN does
+    not answer the impact question, and saying it did made the criteria block
+    report criterion 4 as met while the answer panel, reading the same finding,
+    reported it as not answered. This function is the one place that decides, so
+    the two cannot disagree again.
+    """
+
+    if not risk:
+        return {
+            "state": UNKNOWN,
+            "level": UNKNOWN,
+            "risk_id": None,
+            "risk_title": None,
+            "reason": (
+                "no risk aggregates this finding, so it has no business impact "
+                "and no priority band"
+            ),
+        }
+    impact = risk.get("business_impact") or {}
+    level = impact.get("level") or UNKNOWN
+    known = str(level) != UNKNOWN
+    return {
+        "state": "known" if known else UNKNOWN,
+        "level": level,
+        "level_basis": impact.get("level_basis") or UNKNOWN,
+        "proven": [entry.get("statement") for entry in impact.get("proven") or []],
+        "inferred": [
+            entry.get("statement") for entry in impact.get("inferred_from") or []
+        ],
+        "unknown": [entry.get("field") for entry in impact.get("owner") or []],
+        "risk_id": risk.get("id"),
+        "risk_title": risk.get("title"),
+        "reason": ""
+        if known
+        else (
+            "impact comes from the owner, not from the code: the level stays "
+            "UNKNOWN until the owner answers the questions in owner_facts_needed"
+        ),
+    }
+
 SEVERITY_VALUE = {"high": 5, "medium": 3, "low": 2}
 
 GRAPH_LIMITS = (
@@ -1145,6 +1192,16 @@ def build_probability_view(
                     "line": item["line"],
                     "severity": item["finding"].get("severity"),
                     "severity_value": item["severity_value"],
+                    # The business impact, decided once, by the risk that
+                    # aggregates this finding. The review block and the answer
+                    # panel both read this row rather than computing it again.
+                    "impact": impact_state(
+                        risk_by_id.get(
+                            (item["finding"].get("risk_ids") or [None])[0]
+                        )
+                        if item["finding"].get("risk_ids")
+                        else None
+                    ),
                     "exposure": item["exposure"],
                     "centrality": item["centrality"],
                     "current_score": item["current_score"],

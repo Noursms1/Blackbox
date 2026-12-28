@@ -51,27 +51,41 @@ def _claim_text(row: Mapping[str, Any]) -> str:
     return UNKNOWN
 
 
-def _impact(risk: Mapping[str, Any] | None) -> dict[str, Any]:
-    if not risk:
+def _impact(
+    computed: Mapping[str, Any] | None,
+    risk: Mapping[str, Any] | None = None,
+) -> dict[str, Any]:
+    """The business impact, as the probability view decided it.
+
+    It is not recomputed here. `known` means the owner's answers made the level
+    known, and `blackbox.probability.impact_state` is the one place that decides
+    it; this block used to call a finding "known" whenever a risk aggregated it,
+    which reported criterion 4 as met for findings whose level was UNKNOWN while
+    the answer panel, reading the same finding, said it was not answered.
+    """
+
+    if computed:
+        return dict(computed)
+    if risk:
+        # A risk aggregates the finding and the probability view still computed
+        # no impact for it: the level is not stated rather than assumed known.
         return {
             "state": UNKNOWN,
+            "level": UNKNOWN,
+            "risk_id": risk.get("id"),
+            "risk_title": risk.get("title"),
             "reason": (
-                "no risk aggregates this finding, so it has no business impact "
-                "and no priority band"
+                "the probability view computed no business impact for this "
+                "finding, so no level is stated"
             ),
         }
-    impact = risk.get("business_impact") or {}
     return {
-        "state": "known",
-        "level": impact.get("level") or UNKNOWN,
-        "level_basis": impact.get("level_basis") or UNKNOWN,
-        "proven": [entry.get("statement") for entry in impact.get("proven") or []],
-        "inferred": [
-            entry.get("statement") for entry in impact.get("inferred_from") or []
-        ],
-        "unknown": [entry.get("field") for entry in impact.get("owner") or []],
-        "risk_id": risk.get("id"),
-        "risk_title": risk.get("title"),
+        "state": UNKNOWN,
+        "level": UNKNOWN,
+        "reason": (
+            "no risk aggregates this finding, so it has no business impact "
+            "and no priority band"
+        ),
     }
 
 
@@ -150,7 +164,7 @@ def finding_review(report: Mapping[str, Any]) -> list[dict[str, Any]]:
                         "the text at the cited line was not part of the analysis"
                     ],
                 },
-                "impact": _impact(risk),
+                "impact": _impact(row.get("impact"), risk),
                 "severity": {
                     "value": finding.get("severity") or UNKNOWN,
                     "risk_id": (risk or {}).get("id") or UNKNOWN,
