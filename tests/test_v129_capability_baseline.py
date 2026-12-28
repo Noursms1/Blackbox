@@ -41,6 +41,7 @@ CAPABILITIES = [
     "Compare",
     "Calibration",
     "Contained execution (synthetic workloads)",
+    "VB6 identity adapter",
 ]
 
 STATES_IN_DOC = {"available", "python only", "re-scan only", "blocked"}
@@ -228,8 +229,17 @@ def test_the_responsibility_split_is_his_and_the_binding_sentence_is_verbatim():
     # The binding sentence, verbatim, once.
     assert flat.count(BINDING_SENTENCE) == 1, "the binding sentence is missing or altered"
 
-    # English only: no translation of it anywhere in this file.
-    assert not any("\u0600" <= character <= "\u06ff" for character in _text())
+    # English only: no translation of it anywhere in this file. The one exception
+    # is the VB6 identity adapter row, which the owner dictated in Arabic on
+    # 28 December 2026 and whose wording is not this file's to translate; that row
+    # is removed before the scan rather than the scan being dropped, so every other
+    # line stays under the check.
+    body = "\n".join(
+        line
+        for line in _text().splitlines()
+        if not line.startswith("| VB6 identity adapter |")
+    )
+    assert not any("\u0600" <= character <= "\u06ff" for character in body)
 
     # The prohibition it carries.
     assert "We do not say that BLACKBOX prevented a 429 from becoming a finding." in flat
