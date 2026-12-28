@@ -222,6 +222,34 @@ def _run_legacy(
     return 0
 
 
+def _answer_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="blackbox answer")
+    parser.add_argument("report", type=Path, help="A report.json this engine wrote.")
+    parser.add_argument("--out", type=Path, default=None, help="Where to write the answer IR.")
+    return parser
+
+
+def _run_answer(argv: list[str]) -> int:
+    """Gate 9's answer: emitted by the engine, checked before it is written."""
+
+    from blackbox.answer import AnswerWithoutEvidence, build_answer
+
+    args = _answer_parser().parse_args(argv)
+    document = json.loads(args.report.read_text(encoding="utf-8"))
+    try:
+        answer = build_answer(document)
+    except AnswerWithoutEvidence as exc:
+        print(f"Answer refused: {exc}", file=sys.stderr)
+        print("No answer was written: an answer without evidence is a defect.", file=sys.stderr)
+        return 2
+    out = args.out or args.report.with_name("answer.json")
+    out.write_text(json.dumps(answer, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"Answer: {answer['answered']} of {len(answer['panels'])} questions answered, "
+          f"{len(answer['sources'])} numbered sources")
+    print(f"Written: {out}")
+    return 0
+
+
 def _run_scan(argv: list[str]) -> int:
     args = _scan_parser().parse_args(argv)
     result = scan_project(
@@ -1654,6 +1682,8 @@ def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
 
     try:
+        if argv and argv[0] == "answer":
+            return _run_answer(argv[1:])
         if argv and argv[0] == "scan":
             return _run_scan(argv[1:])
         if argv and argv[0] == "scans":
@@ -1674,6 +1704,7 @@ def main(argv: list[str] | None = None) -> int:
             print("  blackbox <path> --out <dir>")
             print("")
             print("Scan mode:")
+            print("  blackbox answer <report.json> [--out answer.json]")
             print("  blackbox scan <path> --project <name> [--resume] [--db <file>] [--checkpoint-every N]")
             print("  blackbox scans list --project <name> [--db <file>]")
             print("  blackbox scans show <scan_id> [--db <file>]")

@@ -80,6 +80,16 @@ BOUNDS: dict[str, Bound] = {
             ),
         ),
         Bound(
+            name="answer_sources",
+            value=200,
+            unit="sources",
+            kind="walk",
+            consequence=(
+                "the answer numbers the first sources it cites and the report's own "
+                "sections carry the rest; a panel never cites a number past this"
+            ),
+        ),
+        Bound(
             name="business_rule_candidates",
             value=2_000,
             unit="candidates",
