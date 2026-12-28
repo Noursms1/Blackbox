@@ -41,6 +41,7 @@ CAPABILITIES = [
     "Compare",
     "Calibration",
     "Contained execution (synthetic workloads)",
+    "VB6 identity adapter",
 ]
 
 STATES_IN_DOC = {"available", "python only", "re-scan only", "blocked"}
@@ -69,6 +70,18 @@ BANNED = [
     "blackbox prevented",
     "blackbox stopped",
 ]
+# The one row in the matrix the owner dictated in Arabic (28 December 2026). It is
+# pinned here because the guard below makes an exception for it: that exception is
+# sound only while the row carries his text, so if the row is removed, reworded or
+# translated, the pin fails and the exception goes with it rather than outliving it.
+OWNER_ARABIC_ROW_NAME = "VB6 identity adapter"
+OWNER_ARABIC_ROW_TEXT = (
+    "بيقرا سطور مراجع .vbp وبيطلع تبعياتها وأثرها.",
+    "متختبرش على شجرة VB6 حقيقية: الشجرة الوحيدة اللي اشتغل عليها عينة مصنوعة، "
+    "والعينة المصنوعة مش بديل عن شجرة حقيقية. قراءات دمج الـProgID وقاعدة "
+    "beside-the-project والـsetup payload والـregistry اشتغلت على مدخلات مصنوعة بس.",
+)
+
 BANNED_WORD = re.compile(r"\bsecure\b")
 NEGATIONS = ["not", "never", "no ", "cannot", "can not", "without", "n't", "nor", "nothing"]
 
@@ -228,11 +241,48 @@ def test_the_responsibility_split_is_his_and_the_binding_sentence_is_verbatim():
     # The binding sentence, verbatim, once.
     assert flat.count(BINDING_SENTENCE) == 1, "the binding sentence is missing or altered"
 
-    # English only: no translation of it anywhere in this file.
-    assert not any("\u0600" <= character <= "\u06ff" for character in _text())
+    # English only: no translation of it anywhere in this file. The one exception
+    # is the VB6 identity adapter row, which the owner dictated in Arabic on
+    # 28 December 2026 and whose wording is not this file's to translate; that row
+    # is removed before the scan rather than the scan being dropped, so every other
+    # line stays under the check. The exception is conditional: it holds only while
+    # the row carries his text, and
+    # test_the_arabic_exception_is_held_by_the_row_it_was_written_for fails if the
+    # row is removed, reworded or translated.
+    body = "\n".join(
+        line
+        for line in _text().splitlines()
+        if not line.startswith("| VB6 identity adapter |")
+    )
+    assert not any("\u0600" <= character <= "\u06ff" for character in body)
 
     # The prohibition it carries.
     assert "We do not say that BLACKBOX prevented a 429 from becoming a finding." in flat
+
+
+def test_the_arabic_exception_is_held_by_the_row_it_was_written_for():
+    """The guard above scans the file with one row removed.
+
+    That exception is sound only while the row is the owner's own text. This pins the
+    row's name and both of his sentences, so removing the row, rewording it, or
+    translating it fails here instead of leaving the exception behind with nothing to
+    justify it.
+    """
+
+    rows = [row for row in _matrix() if row[0] == OWNER_ARABIC_ROW_NAME]
+    assert len(rows) == 1, (
+        f"the owner's Arabic row {OWNER_ARABIC_ROW_NAME!r} is missing or duplicated; "
+        "the Arabic exception in the guard above must go with it"
+    )
+    row = rows[0]
+    assert row[2] == OWNER_ARABIC_ROW_TEXT[0], (
+        "the first sentence of the owner's row was reworded or translated; his text is "
+        "not this file's to edit"
+    )
+    assert row[3] == OWNER_ARABIC_ROW_TEXT[1], (
+        "the limit in the owner's row was reworded or translated; his text is not this "
+        "file's to edit"
+    )
 
 
 def test_no_sentence_states_a_banned_claim_without_negating_it():

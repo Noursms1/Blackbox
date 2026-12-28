@@ -8,6 +8,10 @@ of every field.
 The tests hold the refusals as hard as the readings: no version without a source,
 no vendor without a source, and no claim of installation or of a run-time call
 from a project reference, which proves neither.
+
+The adapter has not been tested on a real VB6 tree: the only tree it has been run
+against is a synthetic fixture, and a synthetic fixture is not a substitute for a
+real tree.
 """
 
 from __future__ import annotations
@@ -123,7 +127,7 @@ def test_the_same_tree_gives_the_same_rows_twice():
     assert _rows(files) == _rows(files)
 
 
-def test_the_real_vb6_fixture_produces_rows_without_inventing_a_version():
+def test_the_synthetic_vb6_fixture_produces_rows_without_inventing_a_version():
     fixture = Path(__file__).resolve().parent / "fixtures" / "legacy_sample"
     files = {
         str(path.relative_to(fixture)): path.read_text(encoding="utf-8", errors="replace")

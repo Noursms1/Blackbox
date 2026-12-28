@@ -632,7 +632,9 @@ def _vb6_dependencies_html(report: dict) -> str:
         <p class="empty">No VB6 project is in this tree, so no VB6 dependency was
         identified. That is a result about this tree, not a clean bill: nothing
         here was checked for VB6 components, and a project outside this tree
-        would carry its own.</p>
+        would carry its own. The VB6 dependency identity adapter has not been tested on
+        a real VB6 tree: the only tree it has been run against is a synthetic
+        fixture, and a synthetic fixture is not a substitute for a real tree.</p>
     </section>"""
 
     by_status = stats.get("by_status") or {}
@@ -688,7 +690,9 @@ def _vb6_dependencies_html(report: dict) -> str:
         row</strong>: a project reference says the project needs the component, and
         proves neither that it is installed nor that it is called. A row whose
         artefact is absent from this tree is not a component missing from the
-        machine.{shown_note}</p>
+        machine. The VB6 dependency identity adapter has not been tested on a real VB6
+        tree: the only tree it has been run against is a synthetic fixture, and a
+        synthetic fixture is not a substitute for a real tree.{shown_note}</p>
         <table>{header}{''.join(body_rows)}</table>
     </section>"""
 
