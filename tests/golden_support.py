@@ -12,7 +12,13 @@ from __future__ import annotations
 from pathlib import Path
 
 PROJECT = "<PROJECT>"
-RUN_SPECIFIC = {"analysis"}
+# `analysis` carries the timestamp and the platform of the run. The provenance
+# block carries the measurement date, the engine commit that is running and the
+# state a carried number resolves to against that engine, which are properties
+# of the run rather than of the analysis: they are pinned by
+# `tests/test_v189_provenance_contract.py` with an injected clock and engine
+# identity, not by a golden that would move on every commit.
+RUN_SPECIFIC = {"analysis", "provenance", "measurements", "capability_measurements"}
 
 
 def _substitute(value: object, root: str) -> object:

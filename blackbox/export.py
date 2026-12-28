@@ -18,9 +18,23 @@ import json
 from pathlib import Path
 from typing import Any, Iterable, Mapping
 
-SCHEMA_ID = "blackbox.export/v1"
-SCHEMA_VERSION = "1.0.0"
-SCHEMA_PATH = Path(__file__).with_name("schema") / "export-v1.json"
+# Two versions are live and both are readable. A report that carries a
+# provenance block is exported under v2, where every number references an entry;
+# a report from an engine that predates the block is exported under v1 unchanged,
+# because a version is not something an exporter may assign retroactively. The
+# reader says which one it read, in `schema_read_as`.
+SCHEMA_ID = "blackbox.export/v2"
+SCHEMA_VERSION = "2.0.0"
+SCHEMA_PATH = Path(__file__).with_name("schema") / "export-v2.json"
+
+LEGACY_SCHEMA_ID = "blackbox.export/v1"
+LEGACY_SCHEMA_VERSION = "1.0.0"
+LEGACY_SCHEMA_PATH = Path(__file__).with_name("schema") / "export-v1.json"
+
+SCHEMAS = {
+    SCHEMA_ID: SCHEMA_PATH,
+    LEGACY_SCHEMA_ID: LEGACY_SCHEMA_PATH,
+}
 
 # One source for the words and their meanings, shared with the engine and with
 # the advisory layer, so the export cannot describe a word differently from the
@@ -209,9 +223,11 @@ def build_export(
             finding["contexts"] = (by_id.get(reference) or {}).get("items", [])
 
     summary = report.get("summary") or {}
+    block = report.get("provenance") or {}
+    entries = list(block.get("entries") or [])
     document = {
-        "schema": SCHEMA_ID,
-        "schema_version": SCHEMA_VERSION,
+        "schema": LEGACY_SCHEMA_ID if not entries else SCHEMA_ID,
+        "schema_version": LEGACY_SCHEMA_VERSION if not entries else SCHEMA_VERSION,
         "generator": {
             "product": product.get("name") or "BLACKBOX",
             "version": product.get("version"),
@@ -261,6 +277,36 @@ def build_export(
     }
     if mode == "self-contained":
         document["occurrence_table"] = table_rows
+
+    if entries:
+        # The block is copied, never rebuilt: the export restates the engine's
+        # provenance and does not decide what a number rests on.
+        measurements = [dict(item) for item in report.get("measurements") or []]
+        capability = [dict(item) for item in report.get("capability_measurements") or []]
+        from blackbox import provenance
+
+        problems = provenance.validate_measurements(block, measurements)
+        problems.extend(provenance.validate_measurements(block, capability))
+        if problems:
+            raise ValueError(
+                "the report's numbers do not all resolve to a provenance entry: "
+                + "; ".join(problems[:5])
+            )
+        document["provenance"] = {
+            "scheme": block.get("scheme"),
+            "states": block.get("states"),
+            "document": {
+                "engine": "blackbox",
+                "product_version": product.get("version"),
+                "method": (
+                    "the engine's own provenance block, restated; every number in "
+                    "this document references it and no analysis is performed here"
+                ),
+            },
+            "entries": entries,
+        }
+        document["measurements"] = measurements
+        document["capability_measurements"] = capability
     return document
 
 
@@ -273,7 +319,11 @@ def validate_export(document: Mapping[str, Any]) -> list[str]:
     enforced here and declared there, and a test asserts they agree.
     """
     problems: list[str] = []
-    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    name = str(document.get("schema") or "")
+    path = SCHEMAS.get(name)
+    if path is None:
+        return [f"/schema: {name!r} is not a schema this exporter knows: {sorted(SCHEMAS)}"]
+    schema = json.loads(path.read_text(encoding="utf-8"))
     _validate(document, schema, "", problems)
     return problems
 
@@ -314,6 +364,63 @@ def _validate(value: Any, schema: Mapping[str, Any], path: str, problems: list[s
     if isinstance(value, list) and isinstance(schema.get("items"), dict):
         for index, item in enumerate(value):
             _validate(item, schema["items"], f"{path}/{index}", problems)
+
+
+def read_export(document: Mapping[str, Any]) -> dict[str, Any]:
+    """Read an export of either version, and say which one was read.
+
+    A v1 document carries no per-number provenance, so reading it does not invent
+    an empty block and call it one: the block it returns is empty, the reader
+    says so in ``schema_read_as``, and the origin object v1 did carry is kept
+    under ``provenance.document`` where a reader can still find it.
+    """
+
+    from blackbox import provenance
+
+    schema = str(document.get("schema") or "")
+    if schema == SCHEMA_ID:
+        block = dict(document.get("provenance") or {})
+        read_as = f"{SCHEMA_ID} (read as v2: every number references the provenance block)"
+        return {
+            "schema_read_as": read_as,
+            "document": dict(document),
+            "provenance": block,
+            "measurements": [dict(item) for item in document.get("measurements") or []],
+        }
+    if schema == LEGACY_SCHEMA_ID or not schema:
+        origin = dict(document.get("provenance") or {})
+        block = {
+            "scheme": provenance.SCHEME,
+            "states": dict(provenance.STATE_MEANINGS),
+            "document": origin,
+            "entries": [],
+        }
+        read_as = (
+            f"{LEGACY_SCHEMA_ID} (read as v1: the document carries no provenance "
+            "block, so no number in it states what it was measured on)"
+            if schema
+            else (
+                "no schema version (read as v1: a document that names no schema is "
+                "read as the first one, and it carries no per-number provenance)"
+            )
+        )
+        return {
+            "schema_read_as": read_as,
+            "document": dict(document),
+            "provenance": block,
+            "measurements": [],
+        }
+    return {
+        "schema_read_as": f"{schema} (unreadable: this exporter knows {SCHEMA_ID} and {LEGACY_SCHEMA_ID})",
+        "document": dict(document),
+        "provenance": {
+            "scheme": provenance.SCHEME,
+            "states": dict(provenance.STATE_MEANINGS),
+            "document": {},
+            "entries": [],
+        },
+        "measurements": [],
+    }
 
 
 def write_export(

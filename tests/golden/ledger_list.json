@@ -27,7 +27,15 @@
       "identity_scheme": "blackbox-shape-1",
       "identity_shape": "4239c7873535e08c",
       "identity_status": "unique",
-      "identity_occurrences": 1
+      "identity_occurrences": 1,
+      "provenance_id": "scan:1",
+      "provenance_state": "measured_this_run",
+      "provenance_reason": "",
+      "provenance_tree_commit": "40f194e9f0c8cb5fec526b95610923ba8d536b8a",
+      "provenance_tree_dirty": "true",
+      "provenance_engine_version": "0.8.6",
+      "provenance_engine_commit": "0123456789abcdef0123456789abcdef01234567",
+      "provenance_tree_manifest_sha256": "8b334130f9585dbb5d070f23ea73a68f2034f2754d7f1ddf0ff571fb889a9d29"
     },
     {
       "id": 5,
@@ -49,7 +57,15 @@
       "identity_scheme": "blackbox-shape-1",
       "identity_shape": "2eb9299ffecf03f3",
       "identity_status": "unique",
-      "identity_occurrences": 1
+      "identity_occurrences": 1,
+      "provenance_id": "scan:1",
+      "provenance_state": "measured_this_run",
+      "provenance_reason": "",
+      "provenance_tree_commit": "40f194e9f0c8cb5fec526b95610923ba8d536b8a",
+      "provenance_tree_dirty": "true",
+      "provenance_engine_version": "0.8.6",
+      "provenance_engine_commit": "0123456789abcdef0123456789abcdef01234567",
+      "provenance_tree_manifest_sha256": "8b334130f9585dbb5d070f23ea73a68f2034f2754d7f1ddf0ff571fb889a9d29"
     },
     {
       "id": 3,
@@ -71,7 +87,15 @@
       "identity_scheme": "blackbox-shape-1",
       "identity_shape": "68449373c8b10947",
       "identity_status": "unique",
-      "identity_occurrences": 1
+      "identity_occurrences": 1,
+      "provenance_id": "scan:1",
+      "provenance_state": "measured_this_run",
+      "provenance_reason": "",
+      "provenance_tree_commit": "40f194e9f0c8cb5fec526b95610923ba8d536b8a",
+      "provenance_tree_dirty": "true",
+      "provenance_engine_version": "0.8.6",
+      "provenance_engine_commit": "0123456789abcdef0123456789abcdef01234567",
+      "provenance_tree_manifest_sha256": "8b334130f9585dbb5d070f23ea73a68f2034f2754d7f1ddf0ff571fb889a9d29"
     },
     {
       "id": 1,
@@ -93,7 +117,15 @@
       "identity_scheme": "blackbox-shape-1",
       "identity_shape": "df56c5c265ce498f",
       "identity_status": "unique",
-      "identity_occurrences": 1
+      "identity_occurrences": 1,
+      "provenance_id": "scan:1",
+      "provenance_state": "measured_this_run",
+      "provenance_reason": "",
+      "provenance_tree_commit": "40f194e9f0c8cb5fec526b95610923ba8d536b8a",
+      "provenance_tree_dirty": "true",
+      "provenance_engine_version": "0.8.6",
+      "provenance_engine_commit": "0123456789abcdef0123456789abcdef01234567",
+      "provenance_tree_manifest_sha256": "8b334130f9585dbb5d070f23ea73a68f2034f2754d7f1ddf0ff571fb889a9d29"
     },
     {
       "id": 2,
@@ -115,7 +147,15 @@
       "identity_scheme": "blackbox-shape-1",
       "identity_shape": "bbe4291c960dfa25",
       "identity_status": "unique",
-      "identity_occurrences": 1
+      "identity_occurrences": 1,
+      "provenance_id": "scan:1",
+      "provenance_state": "measured_this_run",
+      "provenance_reason": "",
+      "provenance_tree_commit": "40f194e9f0c8cb5fec526b95610923ba8d536b8a",
+      "provenance_tree_dirty": "true",
+      "provenance_engine_version": "0.8.6",
+      "provenance_engine_commit": "0123456789abcdef0123456789abcdef01234567",
+      "provenance_tree_manifest_sha256": "8b334130f9585dbb5d070f23ea73a68f2034f2754d7f1ddf0ff571fb889a9d29"
     },
     {
       "id": 7,
@@ -137,7 +177,15 @@
       "identity_scheme": "blackbox-shape-1",
       "identity_shape": "3dafa0955a1c9165",
       "identity_status": "unique",
-      "identity_occurrences": 1
+      "identity_occurrences": 1,
+      "provenance_id": "scan:1",
+      "provenance_state": "measured_this_run",
+      "provenance_reason": "",
+      "provenance_tree_commit": "40f194e9f0c8cb5fec526b95610923ba8d536b8a",
+      "provenance_tree_dirty": "true",
+      "provenance_engine_version": "0.8.6",
+      "provenance_engine_commit": "0123456789abcdef0123456789abcdef01234567",
+      "provenance_tree_manifest_sha256": "8b334130f9585dbb5d070f23ea73a68f2034f2754d7f1ddf0ff571fb889a9d29"
     },
     {
       "id": 6,
@@ -159,7 +207,15 @@
       "identity_scheme": "blackbox-shape-1",
       "identity_shape": "0b353018c0f4f8a3",
       "identity_status": "unique",
-      "identity_occurrences": 1
+      "identity_occurrences": 1,
+      "provenance_id": "scan:1",
+      "provenance_state": "measured_this_run",
+      "provenance_reason": "",
+      "provenance_tree_commit": "40f194e9f0c8cb5fec526b95610923ba8d536b8a",
+      "provenance_tree_dirty": "true",
+      "provenance_engine_version": "0.8.6",
+      "provenance_engine_commit": "0123456789abcdef0123456789abcdef01234567",
+      "provenance_tree_manifest_sha256": "8b334130f9585dbb5d070f23ea73a68f2034f2754d7f1ddf0ff571fb889a9d29"
     }
   ]
 }

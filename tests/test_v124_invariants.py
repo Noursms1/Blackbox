@@ -128,8 +128,32 @@ def test_an_owner_fact_is_either_answered_or_not_provided(report):
 # --- the same input gives the same report -----------------------------------
 
 
+def _without_the_run(report: dict) -> dict:
+    """The report with the run's own date and the ids derived from it neutralised.
+
+    The measurement date is a property of the run, like `analysis.generated_at_utc`,
+    and every provenance id is a hash of the entry that carries it. Everything
+    else - the manifest, the digests, the states, the keys and the values - must
+    be identical between two runs of the same tree, and that is what the
+    comparison below holds.
+    """
+
+    body = json.loads(json.dumps({k: v for k, v in report.items() if k != "analysis"}))
+    block = body.get("provenance") or {}
+    mapping: dict[str, str] = {}
+    for index, entry in enumerate(block.get("entries") or [], start=1):
+        placeholder = f"PB-<{index}>"
+        mapping[str(entry.get("provenance_id"))] = placeholder
+        entry["provenance_id"] = placeholder
+        (entry.get("source") or {})["measured_at"] = "<run>"
+    for key in ("measurements", "capability_measurements"):
+        for row in body.get(key) or []:
+            row["provenance_id"] = mapping.get(str(row.get("provenance_id")), row.get("provenance_id"))
+    return body
+
+
 def test_two_runs_of_the_same_project_are_identical():
     path = FIXTURES / "oldsupply"
-    first = {k: v for k, v in analyse_project(path).items() if k != "analysis"}
-    second = {k: v for k, v in analyse_project(path).items() if k != "analysis"}
+    first = _without_the_run(analyse_project(path))
+    second = _without_the_run(analyse_project(path))
     assert json.dumps(first, sort_keys=True) == json.dumps(second, sort_keys=True)

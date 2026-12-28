@@ -289,7 +289,11 @@ def test_t14_csv_export_columns_and_redaction(tmp_path: Path):
     assert content.startswith(b"\xef\xbb\xbf")
     rows = list(csv.DictReader(out.open("r", encoding="utf-8-sig")))
     assert rows
-    expected = ["id","project","file_path","reason_code","title","severity","exposure","centrality","confidence","priority_score","status","owner","first_seen_scan","last_seen_scan","last_line","last_excerpt","identity_scheme","identity_shape","identity_status","identity_occurrences"]
+    # The last three columns are the provenance contract's carriers: the id of the
+    # measurement the row rests on, the state it resolves to, and - because a
+    # ledger scan records neither the engine commit nor the tree manifest - the
+    # reason the row is unverified rather than measured.
+    expected = ["id","project","file_path","reason_code","title","severity","exposure","centrality","confidence","priority_score","status","owner","first_seen_scan","last_seen_scan","last_line","last_excerpt","identity_scheme","identity_shape","identity_status","identity_occurrences","provenance_id","provenance_state","provenance_reason","provenance_tree_commit","provenance_tree_dirty","provenance_engine_version","provenance_engine_commit","provenance_tree_manifest_sha256"]
     assert list(rows[0].keys()) == expected
     # no raw secrets
     text = out.read_text(encoding="utf-8-sig")
@@ -432,7 +436,10 @@ def test_resume_after_ledger_failure_retries(tmp_path: Path):
     conn.close()
 
 
-def test_golden_ledger_json(tmp_path: Path):
+def test_golden_ledger_json(tmp_path: Path, monkeypatch):
+    # A fixed engine commit keeps the golden from pinning whatever commit the
+    # checkout happens to sit on, while still exercising the recorded path.
+    monkeypatch.setenv("BLACKBOX_ENGINE_COMMIT", "0123456789abcdef0123456789abcdef01234567")
     db = tmp_path / "bb.db"
     scan_project(FIXTURE, project_name="legacy-sample", db=db)
     out = tmp_path / "ledger_list.json"
@@ -449,10 +456,21 @@ def test_golden_ledger_json(tmp_path: Path):
     assert got.get("blackbox_version") and expected.get("blackbox_version")
     got.pop("blackbox_version")
     expected.pop("blackbox_version")
+    # The fixture's tree commit and dirty state are properties of the checkout the
+    # test runs in, not of the ledger: a golden that pinned them would fail on
+    # every commit and for anyone with an edit in progress. The engine version and
+    # commit (pinned above) and the tree manifest stay in the comparison.
+    for document in (got, expected):
+        for item in document["items"]:
+            item.pop("provenance_tree_dirty", None)
+            item.pop("provenance_tree_commit", None)
     assert got == expected
 
 
-def test_golden_ledger_sarif(tmp_path: Path):
+def test_golden_ledger_sarif(tmp_path: Path, monkeypatch):
+    # A fixed engine commit keeps the golden from pinning whatever commit the
+    # checkout happens to sit on, while still exercising the recorded path.
+    monkeypatch.setenv("BLACKBOX_ENGINE_COMMIT", "0123456789abcdef0123456789abcdef01234567")
     db = tmp_path / "bb.db"
     scan_project(FIXTURE, project_name="legacy-sample", db=db)
     out = tmp_path / "ledger.sarif"

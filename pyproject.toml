@@ -82,7 +82,7 @@ include = ["blackbox*"]
 # without this table, and `blackbox export json` then exits 2 on a missing
 # schema file.
 [tool.setuptools.package-data]
-blackbox = ["schema/*.json", "adapters/*.json", "rules/_generated/*.json", "advisory_data/*.json"]
+blackbox = ["schema/*.json", "adapters/*.json", "rules/_generated/*.json", "advisory_data/*.json", "*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "demo/tests"]

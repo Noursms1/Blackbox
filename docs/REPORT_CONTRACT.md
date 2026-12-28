@@ -187,3 +187,14 @@ why it covers one language exactly instead of five approximately.
 `call_graph.json` is the artefact: nodes, resolved edges, and the unresolved
 count by reason. The full list of what could not be followed stays in
 `report.json` under `call_graph.unresolved.items`.
+
+## Every number says what it rests on
+
+The report carries one provenance block and every number references it by
+`provenance_id`, with its numerator, denominator and unit beside the id. The four
+states are `measured_this_run`, `carried_verified`, `unverified` and `stale`; an
+unverified number is not printed at all and the reason stands where it would be.
+`docs/REPORT_PROVENANCE.md` is the contract, and
+`tests/test_v189_provenance_contract.py` holds its four locks. The rule that
+matters most here: the counts in this file are measurements, and a measurement is
+invalidated by a change in the tree, the engine or the config, not by a date.

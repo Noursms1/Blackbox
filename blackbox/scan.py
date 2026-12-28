@@ -10,6 +10,7 @@ from blackbox.models import serialise
 from blackbox.reader import read_text
 from blackbox.scanner import IGNORED_DIRECTORIES, sha256_file
 from blackbox import storage
+from blackbox import provenance as _provenance
 from blackbox.ledger.engine import reconcile_scan_ledger
 from blackbox.paths import collect_source_files
 
@@ -109,6 +110,13 @@ def scan_project(
                     f"No incomplete scan to resume for project '{project_name}'."
                 )
             scan_id = int(scan_row["id"])
+            # A resumed scan reports the provenance the row already carries rather
+            # than re-reading the tree, which may have moved since.
+            tree_commit = scan_row["commit_sha"] if "commit_sha" in scan_row.keys() else None
+            engine_version = scan_row["engine_version"] if "engine_version" in scan_row.keys() else None
+            engine_commit = scan_row["engine_commit"] if "engine_commit" in scan_row.keys() else None
+            dirty = scan_row["tree_dirty"] if "tree_dirty" in scan_row.keys() else None
+            tree_dirty = None if dirty is None else bool(dirty)
             checkpoint = storage.get_checkpoint(conn, scan_id)
             next_index = int(checkpoint["next_index"]) if checkpoint else 0
             analysed_files = int(checkpoint["analysed_files"]) if checkpoint else 0
@@ -118,12 +126,23 @@ def scan_project(
             if incomplete:
                 # Mark abandoned running scan as failed before starting a fresh one.
                 storage.fail_scan(conn, int(incomplete["id"]))
+            # A scan record names the tree it read and the engine that read it,
+            # so the row is attributable without joining the analysis record
+            # around it. The manifest is written when the scan finishes, from the
+            # hashes it stored; the commit and the dirty state are read here.
+            tree_commit = commit_sha or _provenance._git(project_path, ["rev-parse", "HEAD"]) or None
+            tree_status = _provenance._git(project_path, ["status", "--porcelain"])
+            tree_dirty = None if tree_status is None else bool(tree_status.strip())
+            engine_version, engine_commit = _provenance.engine_identity()
             scan_id = storage.create_scan(
                 conn,
                 project_id,
                 str(project_path),
                 checkpoint_every,
-                commit_sha=commit_sha,
+                commit_sha=tree_commit,
+                engine_version=engine_version,
+                engine_commit=engine_commit or None,
+                tree_dirty=tree_dirty,
             )
             next_index = 0
             analysed_files = 0
@@ -241,6 +260,15 @@ def scan_project(
             evidence_count=evidence_count,
         )
 
+        # The manifest of the files this scan listed, from the hashes it stored.
+        storage.record_scan_provenance(
+            conn,
+            scan_id,
+            tree_manifest_sha256=_provenance.manifest(
+                [{"path": path, "sha256": value} for path, value in storage.get_active_file_hashes(conn, project_id).items()]
+            ),
+        )
+
         # Ledger reconciliation (atomic, separate transaction) — option 2.
         ledger = {
             "ledger_new": 0,
@@ -280,7 +308,10 @@ def scan_project(
             "status": "completed",
             "ledger_status": ledger_status,
             "ledger_error": ledger_error,
-            "commit_sha": commit_sha,
+            "commit_sha": tree_commit,
+            "engine_version": engine_version,
+            "engine_commit": engine_commit or None,
+            "tree_dirty": tree_dirty,
             "skipped_outside_root": len(skipped_outside_root),
             "db": str(storage.resolve_db_path(db)),
             **ledger,

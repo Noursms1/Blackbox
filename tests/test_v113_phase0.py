@@ -100,10 +100,13 @@ def test_the_export_validates_against_the_shipped_schema(export):
 def test_a_broken_export_is_rejected(export):
     broken = json.loads(json.dumps(export))
     del broken["findings"][0]["finding_id"]
-    broken["schema"] = "blackbox.export/v2"
     problems = validate_export(broken)
     assert any("finding_id" in problem for problem in problems)
-    assert any("schema" in problem for problem in problems)
+    # v2 is the version this report is exported under; v3 is not a version, and
+    # a document that names one is refused rather than validated as v2.
+    broken["schema"] = "blackbox.export/v3"
+    problems = validate_export(broken)
+    assert any("not a schema this exporter knows" in problem for problem in problems)
 
 
 def test_write_export_refuses_to_write_an_invalid_document(tmp_path, export):

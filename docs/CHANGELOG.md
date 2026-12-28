@@ -20,6 +20,7 @@ with the commit each landed in, are in `/CHANGELOG.md` at the repository root.
 
 
 | v0.8.6 | v0.8.6 | 9c2c61b | Configuration examples are read (`.env.example`, `*.json.example`, `.env`); env-var credential names with a qualifier now match | 500 collected, 489 passing | Eleven failures on this checkout, all present before this change: the report-equivalence, ledger and regression goldens were recorded under /tmp/bb-repo and embed that path; `test_version_consistency` needs installed package metadata; `test_v113_phase0::test_write_sbom_refuses_a_document_the_validator_rejects` raises in sbom.py; `test_v110_changelog` requires a product commit since the last tag and so cannot pass at a tag |
+| v0.8.7 | — | pending | The provenance contract: every number in the report carries one of four states, the measurement's identity is the analyser digest rather than the engine commit, and the capability matrix's numbers are classified by the same rule | 961 collected, 959 passing | Unreleased. Two failures on the checkout this was measured on, both present before the change: `test_version_consistency` needs installed package metadata, and the SBOM test needs the `sbom` extra. Measured on Python 3.10.12, outside the declared range. |
 
 Test counts are totals (passed + skipped): v0.8.3 = 134 passed + 13 skipped; v0.8.4 = 139 passed + 13 skipped. All counts verified on non-root (Termux, Python 3.14).
 

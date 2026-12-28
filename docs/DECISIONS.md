@@ -49,3 +49,4 @@ The probability model's acceptance, the calibration criterion, the owner facts
 themselves, and any change to evidence or risk policy are the owner's. This file
 records what was decided and what proves it; it does not decide anything.
 
+| 34 | Every number in the report carries one of four provenance states, and a measurement is invalidated by a change in the tree, the engine or the config rather than by a date | `blackbox/provenance.py`; `docs/REPORT_PROVENANCE.md`; `tests/test_v189_provenance_contract.py`; `blackbox/schema/export-v2.json` | accepted (the owner set the contract, 25 Dec 2026: "`stale` must not collapse into `unverified`", and "`valid_until` stays for owner facts and external facts, not for measurements") |
