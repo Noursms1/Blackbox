@@ -1,10 +1,11 @@
-"""Business-rule candidates reach the report, in order, with their citations.
+"""Business-rule candidates as a list, with their place, their pattern and a bound.
 
-They were extracted by every adapter and never carried into a report, so the
-limitation line promising "candidates, not verified facts" described something a
-reader could not see. The workflow draws them per file in source order, and the
-only thing it claims about two neighbours is that one was written after the
-other.
+The owner's ruling of 28 December 2026: a list grouped by file, no columns, no
+links between neighbours, each candidate stating its rank in its file and in the
+tree, its hit pattern, its citation, and the number of files and lines examined;
+the bound is `rule_candidates = 200`, ordered by file and source, with the total
+and the omitted count declared, and the page saying these are the first 200 and
+not a representative sample.
 """
 
 from __future__ import annotations
@@ -35,45 +36,69 @@ def _rule(file: str, line: int, rule_type: str = "calculation") -> BusinessRule:
     )
 
 
-def test_candidates_are_grouped_by_file_and_ordered_by_line():
-    budgets = limits.Limits()
+def test_candidates_are_a_list_ordered_by_file_and_line():
     section = _business_rule_section(
         [_rule("B.pas", 40), _rule("A.pas", 30), _rule("A.pas", 10, "conditional-rule")],
-        budgets,
+        limits.Limits(),
     )
-    assert [entry["file"] for entry in section["files"]] == ["A.pas", "B.pas"]
-    assert [row["line"] for row in section["files"][0]["candidates"]] == [10, 30]
-    assert section["files"][0]["candidates"][0]["cited"] == "A.pas:10"
-    assert section["by_type"] == {"calculation": 2, "conditional-rule": 1}
+    assert [row["file"] for row in section["rows"]] == ["A.pas", "A.pas", "B.pas"]
+    assert [row["line"] for row in section["rows"]] == [10, 30, 40]
+    assert section["rows"][0]["pattern"] == "conditional-rule"
+    assert section["rows"][0]["cited"] == "A.pas:10"
 
 
-def test_the_section_says_what_the_order_is_and_is_not():
-    section = _business_rule_section([_rule("A.pas", 10)], limits.Limits())
-    assert "source order" in section["note"]
-    assert "not a transition anything observed" in section["note"]
-    assert "no rule here is a verified business fact" in section["note"]
-
-
-def test_the_bound_is_named_and_a_cut_is_reported():
-    budgets = limits.Limits()
-    many = [_rule("A.pas", line) for line in range(1, limits.value_of("business_rule_candidates") + 5)]
-    section = _business_rule_section(many, budgets)
-    assert section["truncated"] is True
-    assert section["shown"] == limits.value_of("business_rule_candidates")
-    assert "business_rule_candidates" in budgets.section()["reached"]
-
-
-def test_the_page_draws_one_node_per_candidate_and_links_only_inside_a_file():
+def test_each_row_states_its_place_in_the_file_and_in_the_tree():
     section = _business_rule_section(
-        [_rule("A.pas", 10), _rule("A.pas", 20), _rule("B.pas", 5)], limits.Limits()
+        [_rule("A.pas", 10), _rule("A.pas", 30), _rule("B.pas", 5)], limits.Limits()
+    )
+    first, second, third = section["rows"]
+    assert (first["rank_in_file"], first["count_in_file"], first["total_in_tree"]) == (1, 2, 3)
+    assert (second["rank_in_file"], second["count_in_file"]) == (2, 2)
+    assert (third["rank_in_file"], third["count_in_file"], third["total_in_tree"]) == (1, 1, 3)
+
+
+def test_the_section_carries_what_was_examined():
+    section = _business_rule_section(
+        [_rule("A.pas", 10)], limits.Limits(), {"files": 12, "lines": 340}
+    )
+    assert section["examined"] == {"files": 12, "lines": 340}
+
+
+def test_the_bound_is_the_register_value_and_a_cut_is_declared():
+    budgets = limits.Limits()
+    many = [_rule("A.pas", line) for line in range(1, limits.value_of("rule_candidates") + 6)]
+    section = _business_rule_section(many, budgets)
+    assert section["bound"] == limits.value_of("rule_candidates") == 200
+    assert section["shown"] == 200
+    assert section["omitted"] == 5
+    assert section["truncated"] is True
+    assert "rule_candidates" in budgets.section()["reached"]
+
+
+def test_the_page_is_a_list_with_no_links_and_no_columns():
+    section = _business_rule_section(
+        [_rule("A.pas", 10), _rule("A.pas", 20), _rule("B.pas", 5)],
+        limits.Limits(),
+        {"files": 3, "lines": 90},
     )
     html = reports._business_rules_html({"business_rules": section})
-    assert html.count('class="flow-node"') == 3
-    # Two candidates in A.pas are one link; the single candidate in B.pas has none.
-    assert html.count("next in source order, not a proven transition") == 1
+    assert 'class="candidates"' in html
+    assert "1 of 2 in the file, out of 3 in the tree" in html
+    # No diagram, no links between neighbours.
+    assert "flow-node" not in html
+    assert "proven transition" not in html
+    assert "<table" not in html
+
+
+def test_the_page_says_these_are_the_first_200_not_a_sample():
+    many = [_rule("A.pas", line) for line in range(1, 206)]
+    section = _business_rule_section(many, limits.Limits())
+    html = reports._business_rules_html({"business_rules": section})
+    assert "not a representative sample" in html
+    assert "5 further candidates are omitted" in html
 
 
 def test_an_empty_tree_says_no_pattern_matched_rather_than_no_rules():
-    html = reports._business_rules_html({"business_rules": {"files": []}})
+    html = reports._business_rules_html({"business_rules": {"rows": []}})
     assert "no pattern matched" in html
     assert "not that the tree holds no rules" in html

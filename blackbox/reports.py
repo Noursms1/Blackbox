@@ -802,6 +802,28 @@ def _dependence_cell(dependence: dict | None) -> str:
     return "; ".join(parts)
 
 
+def _refusal_html(report: dict[str, Any]) -> str:
+    """A refused run says so before anything else on the page."""
+
+    refused = report.get("refused") or []
+    if not refused:
+        return ""
+    rows = "".join(
+        f"<li><b>{escape(str(item.get('budget')))}</b>: "
+        f"observed {escape(str(item.get('observed')))}, bound "
+        f"{escape(str(item.get('limit')))}. {escape(str(item.get('reason') or ''))}</li>"
+        for item in refused
+    )
+    return (
+        '<div class="warning"><b>This run was refused.</b> The tree crossed a run '
+        "budget, so it was not analysed and the verdict is "
+        "<code>cannot_determine</code> - not that the system is sound. "
+        f"<ul>{rows}</ul>"
+        "Raise the bound, or run with `--allow-over-budget` naming the budget, and "
+        "the report will carry that permission.</div>"
+    )
+
+
 def _answer_html(report: dict[str, Any]) -> str:
     """Gate 9's answer, at the top of the page: conclusion, panels, sources.
 
@@ -891,64 +913,88 @@ def _answer_html(report: dict[str, Any]) -> str:
 
 
 def _business_rules_html(report: dict[str, Any]) -> str:
-    """The candidates as a workflow, one column per file, in source order.
+    """The candidates as a list, grouped by file, in source order.
 
-    A workflow diagram normally claims a transition. This one cannot: a candidate
-    is a pattern match on a line, and the only order the engine can prove between
-    two of them is the order they were written in. So the arrows say that, in
-    words, and every node carries the citation a reader can open.
+    A list, not a diagram: no columns, no links between neighbours, and no claim
+    that one candidate leads to the next. Each row carries the pattern it matched,
+    the line it matched at, and where it sits - in its file and in the tree - so a
+    reader can tell a first row from a third without counting.
     """
 
     section = report.get("business_rules") or {}
-    files = section.get("files") or []
-    if not files:
+    rows = section.get("rows") or []
+    if not rows:
         return (
             '<p class="empty">No business-rule candidate matched in this tree. '
             "That means no pattern matched, not that the tree holds no rules."
             "</p>"
         )
 
+    examined = section.get("examined") or {}
     counts = ", ".join(
         f"{escape(str(name))} {count}"
         for name, count in sorted((section.get("by_type") or {}).items())
     )
-    blocks = ""
-    for entry in files[:12]:
-        nodes = ""
-        for position, row in enumerate(entry["candidates"], start=1):
-            if position > 1:
-                nodes += (
-                    '<div class="flow-link" title="source order, not an observed '
-                    'transition">next in source order, not a proven transition'
-                    "</div>"
-                )
-            nodes += (
-                '<div class="flow-node">'
-                f'<span class="flow-line">{escape(str(row.get("line")))}</span>'
-                f'<b>{escape(str(row.get("rule_type")))}</b>'
-                f'<span class="empty">{escape(str(row.get("cited")))}</span>'
-                f"<div>{escape(str(row.get('excerpt') or ''))}</div>"
-                "</div>"
-            )
-        blocks += (
-            f'<div class="flow-column"><h3>{escape(str(entry["file"]))}</h3>'
-            f"{nodes}</div>"
+    header = (
+        '<p class="empty">'
+        + escape(str(section.get("candidates")))
+        + " candidates across "
+        + escape(str(section.get("files_with_candidates")))
+        + " files"
+        + (
+            f", from {escape(str(examined.get('files')))} files and "
+            f"{escape(str(examined.get('lines')))} lines examined"
+            if examined
+            else ""
         )
+        + (f" ({escape(counts)})." if counts else ".")
+        + "</p>"
+    )
 
-    truncation = (
-        f'<p class="empty">Showing the first {len(files)} files and '
-        f"{escape(str(section.get('shown')))} of "
-        f"{escape(str(section.get('candidates')))} candidates.</p>"
-        if section.get("truncated") or len(files) > 12
-        else ""
+    body = ""
+    current = None
+    for row in rows:
+        if row["file"] != current:
+            if current is not None:
+                body += "</ul>"
+            current = row["file"]
+            body += (
+                f'<h3>{escape(str(row["file"]))}</h3><ul class="candidates">'
+            )
+        body += (
+            "<li>"
+            f'<span class="candidate-rank">{escape(str(row["rank_in_file"]))} of '
+            f'{escape(str(row["count_in_file"]))} in the file, out of '
+            f'{escape(str(row["total_in_tree"]))} in the tree</span>'
+            f' <b>{escape(str(row["pattern"]))}</b>'
+            f' <code>{escape(str(row["cited"]))}</code>'
+            + (
+                f'<br><span class="empty">{escape(str(row["excerpt"]))}</span>'
+                if row.get("excerpt")
+                else ""
+            )
+            + "</li>"
+        )
+    if current is not None:
+        body += "</ul>"
+
+    omitted = section.get("omitted") or 0
+    bound_line = (
+        '<p class="empty">These are the first '
+        + escape(str(section.get("shown")))
+        + " ordered by file and source, not a representative sample: "
+        + escape(str(omitted))
+        + " further candidates are omitted. The bound is "
+        + escape(str(section.get("bound")))
+        + ", named `rule_candidates` in the limits register.</p>"
+        if omitted
+        else '<p class="empty">Every candidate in this tree is listed, ordered by '
+        "file and source. The bound is "
+        + escape(str(section.get("bound")))
+        + ", named `rule_candidates` in the limits register, and it was not "
+        "reached.</p>"
     )
-    return (
-        f'<p class="empty">{escape(str(section.get("note") or ""))}</p>'
-        f'<p class="empty">Candidates: {escape(str(section.get("candidates")))} '
-        f"({escape(counts) or 'none'}).</p>"
-        f'<div class="flow">{blocks}</div>'
-        + truncation
-    )
+    return header + body + bound_line + f'<p class="empty">{escape(str(section.get("note") or ""))}</p>'
 
 
 def _trace_html(report: dict[str, Any]) -> str:
@@ -2154,35 +2200,12 @@ th {{ color: #93c5fd; background: #0b1220; }}
     padding-top: 8px;
 }}
 .sources li {{ margin: 6px 0; }}
-.flow {{
-    display: flex;
-    flex-wrap: wrap;
-    gap: 18px;
+.candidates {{
+    margin: 6px 0 18px;
+    padding-left: 18px;
 }}
-.flow-column {{
-    min-width: 220px;
-    flex: 1 1 220px;
-}}
-.flow-node {{
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--purple);
-    border-radius: 6px;
-    padding: 8px 10px;
-    background: var(--panel);
-    font-size: 13px;
-}}
-.flow-line {{
-    display: inline-block;
-    min-width: 34px;
-    color: var(--muted);
-}}
-.flow-link {{
-    color: var(--muted);
-    font-size: 11px;
-    padding: 4px 0 4px 14px;
-    border-left: 1px dashed var(--border);
-    margin-left: 12px;
-}}
+.candidates li {{ margin: 8px 0; }}
+.candidate-rank {{ color: var(--muted); font-size: 12px; }}
 .trace-track {{
     display: block;
     background: var(--border);
@@ -2212,6 +2235,7 @@ footer {{
 <main>""",
         f"""    <section id="the-answer">
         <h2>The answer</h2>
+        {_refusal_html(report)}
         {_answer_html(report)}
     </section>""",
         f"""    <section>

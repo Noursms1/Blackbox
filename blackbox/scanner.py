@@ -187,7 +187,7 @@ def _inventory_inputs(project_path: Path):
         return None, f"{error.code}: {reason}"
 
 
-def _business_rule_section(candidates: list[Any], budgets: Any) -> dict[str, Any]:
+def _business_rule_section(candidates: list[Any], budgets: Any, examined: dict[str, int] | None = None) -> dict[str, Any]:
     """The candidates as a sequence of cited decisions, per file.
 
     A business rule read from a pattern is a candidate, not a fact, and the only
@@ -197,43 +197,55 @@ def _business_rule_section(candidates: list[Any], budgets: Any) -> dict[str, Any
     observed - the same discipline the trace section keeps about time.
     """
 
-    bound = limits.value_of("business_rule_candidates")
+    bound = limits.value_of("rule_candidates")
     ordered = sorted(
         candidates,
         key=lambda item: (item.evidence.file, item.evidence.line or 0, item.rule_type),
     )
-    budgets.observe("business_rule_candidates", len(ordered))
+    budgets.observe("rule_candidates", len(ordered))
+    total = len(ordered)
     kept = ordered[:bound]
-    by_file: dict[str, list[dict[str, Any]]] = {}
+    per_file: dict[str, int] = {}
+    for item in ordered:
+        per_file[item.evidence.file] = per_file.get(item.evidence.file, 0) + 1
+    rows: list[dict[str, Any]] = []
+    seen_in_file: dict[str, int] = {}
     for item in kept:
-        by_file.setdefault(item.evidence.file, []).append(
+        file = item.evidence.file
+        seen_in_file[file] = seen_in_file.get(file, 0) + 1
+        rows.append(
             {
+                "file": file,
                 "line": item.evidence.line,
-                "rule_type": item.rule_type,
+                "pattern": item.rule_type,
                 "description": item.description,
                 "excerpt": item.evidence.excerpt,
                 "confidence": item.confidence,
                 "status": item.status,
-                "cited": f"{item.evidence.file}:{item.evidence.line}",
+                "cited": f"{file}:{item.evidence.line}",
+                "rank_in_file": seen_in_file[file],
+                "count_in_file": per_file[file],
+                "total_in_tree": total,
             }
         )
     by_type: dict[str, int] = {}
     for item in ordered:
         by_type[item.rule_type] = by_type.get(item.rule_type, 0) + 1
     return {
-        "candidates": len(ordered),
+        "candidates": total,
         "shown": len(kept),
-        "truncated": len(ordered) > len(kept),
+        "omitted": max(0, total - len(kept)),
+        "truncated": total > len(kept),
+        "bound": bound,
         "by_type": by_type,
-        "files": [
-            {"file": file, "candidates": rows}
-            for file, rows in sorted(by_file.items())
-        ],
+        "examined": examined or {},
+        "files_with_candidates": len(per_file),
+        "rows": rows,
         "note": (
-            "Each row is a candidate read from a pattern, with the line it was "
-            "read from. The order within a file is source order; it is not a "
-            "transition anything observed, and no rule here is a verified "
-            "business fact."
+            "Each row is a candidate read from a pattern, with the pattern, the "
+            "line and its rank in the file and in the tree. These are the first "
+            "candidates ordered by file and source, not a representative sample, "
+            "and no candidate is a verified business fact."
         ),
     }
 
@@ -341,6 +353,7 @@ def analyse_project(
     input_budget: int | None = None,
     spool_dir: Path | None = None,
     business_rules: bool = False,
+    allow_over_budget: set[str] | None = None,
 ) -> dict[str, object]:
     """Analyse a project and return the report.
 
@@ -483,13 +496,41 @@ def analyse_project(
     # and is reported as pending, never as analysed.
     analysed_paths: dict[str, str] = {}
     tree_bytes = 0
+    tree_lines = 0
 
     # Every bound this run is held to, and what it observed against each. The
     # registry is stated in `blackbox/limits.py`; this is where the tree's size
     # is measured against it, so a report never has to guess which of its
     # numbers were taken from a sample.
     budgets = limits.Limits()
-    budgets.observe("files", len(catalogue))
+    allowed_over = set(allow_over_budget or ())
+    refusals: list[dict[str, Any]] = []
+
+    # A run budget is a refusal, by the owner's ruling of 28 December 2026: a tree
+    # larger than the bound stops before the analysis, and the report says which
+    # bound it crossed rather than describing a tree this engine has not been
+    # measured on. `--allow-over-budget` is the recorded override: it names the
+    # budgets it permits and the report carries that permission.
+    tree_bytes_total = 0
+    for relative in catalogue:
+        try:
+            tree_bytes_total += (project_path / relative).stat().st_size
+        except OSError:
+            continue
+    for name, observed in (("files", len(catalogue)), ("bytes", tree_bytes_total)):
+        if budgets.observe(name, observed) and name not in allowed_over:
+            refusals.append(
+                {
+                    "budget": name,
+                    "limit": limits.value_of(name),
+                    "observed": observed,
+                    "reason": limits.BOUNDS[name].consequence,
+                }
+            )
+    if refusals:
+        # Stop before the analysis: the tree is not read, so nothing below can
+        # describe it as though it had been.
+        catalogue = []
 
     for position, relative in enumerate(catalogue, start=1):
         path = project_path / relative
@@ -563,6 +604,7 @@ def analyse_project(
             # evidence item or review line can carry a credential into any
             # section of the report. The value is found in the original first,
             # so the finding keeps its location and its redacted excerpt.
+            tree_lines += text.count("\n") + 1
             secret_rows = [
                 {"file": relative, **secret}
                 for secret in iter_secret_findings(text, record.language)
@@ -1181,7 +1223,35 @@ def analyse_project(
         "analysis_errors": analysis_errors,
         "limits": budgets.section(),
         **(
-            {"business_rules": _business_rule_section(rule_candidates, budgets)}
+            {
+                "verdict": "cannot_determine",
+                "refused": refusals,
+                "override": (
+                    {"budgets": sorted(allowed_over), "basis": "explicit permission for this run"}
+                    if allowed_over
+                    else None
+                ),
+            }
+            if refusals
+            else (
+                {
+                    "override": {
+                        "budgets": sorted(allowed_over),
+                        "basis": "explicit permission for this run",
+                    }
+                }
+                if allowed_over
+                else {}
+            )
+        ),
+        **(
+            {
+                "business_rules": _business_rule_section(
+                    rule_candidates,
+                    budgets,
+                    {"files": len(catalogue), "lines": tree_lines},
+                )
+            }
             if business_rules
             else {}
         ),

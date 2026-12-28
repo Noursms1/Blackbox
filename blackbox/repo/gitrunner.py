@@ -201,7 +201,11 @@ def run_git(
     # outbound connection the caller did not ask for. Reading a tree is a local
     # operation: an object that is not here is reported as missing, not fetched.
     env["GIT_NO_LAZY_FETCH"] = "1"
-    env.setdefault("GIT_CONFIG_GLOBAL", os.devnull)
+    # Not setdefault: an inherited value would have won, and a global config is
+    # one of the ways a read describes something other than the tree it names.
+    # The allowlist above already keeps the variable from arriving; this makes the
+    # pin explicit for a caller that passes it through `extra_env`.
+    env["GIT_CONFIG_GLOBAL"] = os.devnull
     # Never pass token through argv; for https token we use GIT_ASKPASS helper if needed.
     if extra_env:
         for k, v in extra_env.items():

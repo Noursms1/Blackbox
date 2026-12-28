@@ -100,13 +100,14 @@ BOUNDS: dict[str, Bound] = {
             ),
         ),
         Bound(
-            name="business_rule_candidates",
-            value=2_000,
+            name="rule_candidates",
+            value=200,
             unit="candidates",
             kind="walk",
             consequence=(
-                "the workflow shows the first candidates in source order and says "
-                "how many were found, rather than listing them all"
+                "the list shows the first candidates ordered by file and source, "
+                "with the total and the omitted count declared beside it; it is not "
+                "a sample of the rest"
             ),
         ),
         Bound(

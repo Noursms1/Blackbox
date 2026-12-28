@@ -64,6 +64,14 @@ def _legacy_parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        "--allow-over-budget",
+        default="",
+        help=(
+            "Comma-separated run budgets this run is permitted to exceed: files, "
+            "bytes, definitions, records. The report records the permission."
+        ),
+    )
+    parser.add_argument(
         "--business-rules",
         action="store_true",
         help=(
@@ -121,6 +129,7 @@ def _run_legacy(
     trace_path: Path | None = None,
     facts_path: Path | None = None,
     business_rules: bool = False,
+    allow_over_budget: set[str] | None = None,
 ) -> int:
     from blackbox.ownerfacts import OwnerFacts, default_path
 
@@ -161,6 +170,7 @@ def _run_legacy(
         facts=facts,
         spool_dir=output,
         business_rules=business_rules,
+        allow_over_budget=allow_over_budget,
     )
 
     # The report is the last large object a run holds, and the writer builds the
@@ -1784,6 +1794,11 @@ def main(argv: list[str] | None = None) -> int:
             getattr(args, "trace", None),
             getattr(args, "facts", None),
             bool(getattr(args, "business_rules", False)),
+            {
+                part.strip()
+                for part in str(getattr(args, "allow_over_budget", "") or "").split(",")
+                if part.strip()
+            },
         )
 
     except (FileNotFoundError, NotADirectoryError, ValueError, RuntimeError) as exc:
