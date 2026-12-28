@@ -5,14 +5,15 @@ hold it. No value of any credential appears here, and none may be added.
 
 ## What a fresh agent does
 
-1. `tools vault list` and find the entry named **`GitHub write access:
-   Noursms1/Blackbox only (token or deploy key)`**. It is a login whose only populated
-   subfield is `password`, and it carries `sandbox_access: true`.
+1. `tools vault list` and find the entry named **`GitHub contents token:
+   Noursms1/Blackbox (rotated 28 Dec 2026, Contents RW, expires 2027-01-27)`**. It is a
+   login whose only populated subfield is `password`, and it carries
+   `sandbox_access: true`.
 2. Materialise it into the sandbox without printing it:
 
    ```
    tools vault write-file --key password \
-     --name "GitHub write access: Noursms1/Blackbox only (token or deploy key)" \
+     --name "GitHub contents token: Noursms1/Blackbox (rotated 28 Dec 2026, Contents RW, expires 2027-01-27)" \
      --return-channel app_chat --json
    ```
 
@@ -39,10 +40,13 @@ hold it. No value of any credential appears here, and none may be added.
 
 ## What the credential is, and what it is not
 
-**The route is the vault entry `GitHub write access: Noursms1/Blackbox only (token or
-deploy key)`.** It holds a fine-grained personal access token. The owner created it
-with Repository access set to *Only select repositories* and `Noursms1/Blackbox`
-selected - one repository - and that token page is the authority on the selection.
+**The route is the vault entry `GitHub contents token: Noursms1/Blackbox (rotated 28
+Dec 2026, Contents RW, expires 2027-01-27)`.** It holds a fine-grained personal access
+token, and its name records what it is for: Contents read/write on `Noursms1/Blackbox`
+alone, until 27 January 2027. The route exists for one thing - pushing commits and
+branches to this repository so a change can be opened as a pull request - and not for
+settings, workflows, or any other repository. The token's own page at GitHub is the
+authority on its selection, as it was for the entries below.
 
 **The route this document used to name is gone.** `GitHub token (Noursms1/Blackbox,
 read-write)` held a fine-grained token that reached twenty repositories; it was revoked
@@ -135,11 +139,14 @@ corrected rather than left in the future tense:
 - Both **vault entries were deleted**, then their materialised files, then `/tmp/askpass.sh` and
   `/tmp/askpass-narrow.sh`. A sweep of `/tmp` and `/home` for anything holding a token value found
   nothing outside the live entry.
-- The live credential is **`GitHub contents token: Noursms1/Blackbox (Dec 2026)`**: Contents
-  read/write, one repository, `sandbox_access` on, materialised at
-  `/home/sandbox/.vault/github-contents-token-noursms1-blackbox-dec-2026-*/password`. The shim that
-  reads it is `/tmp/askpass-contents.sh`, which resolves the entry by glob and **fails closed** on
-  zero or more than one match.
+- The live credential is **`GitHub contents token: Noursms1/Blackbox (rotated 28 Dec 2026,
+  Contents RW, expires 2027-01-27)`**, which replaces the entry this bullet named when it was
+  written, `GitHub contents token: Noursms1/Blackbox (Dec 2026)`; the current entry's own name
+  records the rotation on 28 December 2026. Its name records Contents read/write on one
+  repository, and it carries `sandbox_access` on. It materialises at
+  `/home/sandbox/.vault/github-contents-token-noursms1-blackbox-rotated-28-dec-2026-*/password`.
+  A shim that reads it resolves the entry by glob and must **fail closed** on zero or more than
+  one match; `/tmp/askpass-contents.sh` was that shim on 26 December.
 - **Push scope was proven by a push, not by a read.** The intent branch was pushed through this
   entry and the remote returned the pushed sha on a new branch. Nothing short of a push proves it:
   the repository answers every read the same way to everybody, which the section above records.
