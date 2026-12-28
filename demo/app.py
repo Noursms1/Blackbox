@@ -307,6 +307,27 @@ def _caps_line() -> str:
     )
 
 
+def _scope_note() -> str:
+    """What this demo does not do, printed wherever it presents itself.
+
+    The product claims it says what a proposed change affects and where the
+    analysis is incomplete. This demo does the second and cannot do the first,
+    and half a claim presented as the whole one is the thing this paragraph
+    exists to prevent.
+    """
+
+    return (
+        '<h2>What this demo does not do</h2>'
+        '<p class="sub">It analyses <strong>one tree at a time</strong>. There is no '
+        "base revision to compare against, so it cannot tell you what a proposed "
+        "change would affect - that needs a before and an after, and this demo has "
+        "one upload. It also states <strong>no business impact</strong>: impact comes "
+        "from the owner, not from the code, so every finding carries it as UNKNOWN. "
+        "What it does say is what it read, what it could not read, and where the "
+        "analysis is incomplete.</p>"
+    )
+
+
 def _job_dirs():
     if not JOBS_DIR.is_dir():
         return []
@@ -387,41 +408,15 @@ _reconcile_interrupted_jobs()
 
 @app.get("/", response_class=HTMLResponse)
 def index() -> HTMLResponse:
-    rows = []
-    for job_dir in _job_dirs():
-        job = json.loads((job_dir / "job.json").read_text(encoding="utf-8"))
-        summary = job.get("summary") or {}
-        status = job.get("status", "?")
-        css = {"ok": "ok", "failed": "bad", "running": "warn", "queued": "warn"}.get(status, "")
-        rows.append(
-            f"<tr><td><a href=\"/job/{job['token']}/\">{html.escape(job.get('name', 'job'))}</a></td>"
-            f"<td class=\"{css}\">{html.escape(status)}</td>"
-            f"<td>{summary.get('total_files', '-')}</td>"
-            f"<td>{summary.get('risks', '-')}</td>"
-            f"<td>{html.escape(job.get('created', ''))}</td></tr>"
-        )
-    table = (
-        "<table><tr><th>Job</th><th>Status</th><th>Files</th><th>Risks</th><th>Created</th></tr>"
-        + "".join(rows)
-        + "</table>"
-        if rows
-        else '<p class="sub">No jobs yet.</p>'
-    )
-    attempts = _recent_attempts()
-    if attempts:
-        arows = "".join(
-            f"<tr><td>{html.escape(a.get('name') or '')}</td>{_size_cell(int(a.get('bytes') or 0))}"
-            f"<td class=\"{'ok' if a.get('outcome') == 'accepted' else 'bad'}\">{html.escape(a.get('outcome') or '')}</td>"
-            f"<td>{html.escape(a.get('reason') or '')}</td><td>{html.escape(a.get('at') or '')}</td></tr>"
-            for a in attempts
-        )
-        atable = (
-            "<table><tr><th>Upload</th><th>Size</th><th>Result</th><th>Reason</th><th>When</th></tr>"
-            + arows
-            + "</table>"
-        )
-    else:
-        atable = ""
+    """The front door, and it names no job and links to none.
+
+    It used to list every job on the service with a link to its report, which
+    published one client's report to every other client holding the shared
+    password: a random token in a URL is only a boundary while the service does
+    not print it on a page anyone can open. The uploader is sent to their own job
+    by the scan redirect, and the token in that address is the only way in.
+    """
+
     body = f"""<h1>Blackbox {APP_VERSION}</h1>
 <p class="sub">Legacy system intelligence. Upload a project zip; the report is written to the mounted volume and kept after the scan.</p>
 <form action="/scan" method="post" enctype="multipart/form-data">
@@ -429,8 +424,7 @@ def index() -> HTMLResponse:
 <button type="submit">Scan</button>
 </form>
 {_caps_line()}
-<h2>Jobs</h2>{table}
-<h2>Recent uploads</h2>{atable or '<p class="sub">Nothing uploaded yet.</p>'}"""
+{_scope_note()}"""
     return _page("Blackbox demo", body)
 
 
@@ -644,8 +638,18 @@ def _inventory_line(coverage: dict) -> str:
 def job_page(token: str) -> HTMLResponse:
     job = _load_job(token)
     if job is None:
-        return _page("Not found", "<h1>Not found</h1><p class=\"sub\">No such job.</p>"
-                     "<p><a href=\"/\">Back</a></p>")
+        # A token that names no job is not a page: it is a 404, so a wrong or
+        # guessed token cannot be told apart from one that never existed by the
+        # status it answers with.
+        return HTMLResponse(
+            _page(
+                "Not found",
+                '<h1>Not found</h1><p class="sub">No such job.</p>'
+                '<p><a href="/">Back</a></p>',
+            ).body,
+            status_code=404,
+            headers={"X-Robots-Tag": "noindex"},
+        )
     status = job.get("status")
     summary = job.get("summary") or {}
     coverage = job.get("coverage") or {}
@@ -698,6 +702,7 @@ def job_page(token: str) -> HTMLResponse:
 <p class="sub">Languages detected: {lang_line}</p>
 {legacy_note}
 <p><a href="/job/{token}/files/report.html">Open the report</a></p>
+{_scope_note()}
 <h2>Summary</h2><table>{metrics}</table>
 <h2>Coverage</h2><table>{''.join(f"<tr><th>{html.escape(str(k))}</th><td>{html.escape(_coverage_cell(v))}</td></tr>" for k, v in coverage.items() if not isinstance(v, (dict, list)))}</table>
 {_inventory_line(coverage)}

@@ -56,14 +56,20 @@ def test_no_file_with_bytes_is_ever_shown_as_zero(demo):
         assert shown != "0 B" and not shown.startswith("0.0"), (size, shown)
 
 
-def test_the_upload_table_shows_the_real_size_of_a_small_file(demo):
+def test_the_index_publishes_no_upload_record(demo):
+    """The upload table published every client's file name and size.
+
+    The owner's ruling of 28 December 2026 removed the listing, so what is held
+    here is the absence: a size cell that reads correctly on a page that should
+    not name the file at all is still a leak. The formatting itself is held by
+    `test_no_file_with_bytes_is_ever_shown_as_zero` above.
+    """
+
     demo._record_attempt("probe.zip", 411, "accepted", "2 files in the zip")
     page = _client(demo).get("/", headers=AUTH).text
-    assert "probe.zip" in page
-    assert "411 B" in page
-    assert "0.0 MB" not in page
-    # The exact byte count is one hover away.
-    assert 'title="411 bytes"' in page
+    assert "probe.zip" not in page
+    assert "411 B" not in page
+    assert "Recent uploads" not in page
 
 
 # ------------------------------------------------------- the job record
