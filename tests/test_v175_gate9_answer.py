@@ -129,3 +129,53 @@ def test_a_panel_with_nothing_to_cite_is_downgraded_rather_than_refused():
     for panel in answer["panels"]:
         if panel["state"] == "answered":
             assert panel["sources"]
+
+
+def test_two_findings_at_one_place_are_one_source():
+    """A number is a location, not a finding."""
+
+    report = dict(REPORT)
+    report["findings"] = [
+        {"id": "F-0001", "title": "ADO access", "file": "Main.frm", "line": 13},
+        {"id": "F-0009", "title": "Same line, another rule", "file": "Main.frm", "line": 13},
+    ]
+    answer = build_answer(report)
+    assert len(answer["sources"]) == 1
+    assert answer["sources"][0]["finding_ids"][:2] == ["F-0001", "F-0009"]
+
+
+def test_a_panel_cites_only_the_locations_that_support_it():
+    """Citing every source on every panel satisfies the rule and says nothing."""
+
+    report = dict(REPORT)
+    report["findings"] = [
+        {"id": "F-0001", "title": "ADO access", "file": "Main.frm", "line": 13},
+        {"id": "F-0002", "title": "Elsewhere", "file": "Other.bas", "line": 40},
+    ]
+    report["risks"] = [
+        {"id": "R-001", "title": "ADO access", "evidence": [{"file": "Main.frm", "line": 13, "excerpt": "Set c"}]},
+        {"id": "R-002", "title": "Elsewhere", "evidence": [{"file": "Other.bas", "line": 40, "excerpt": "x"}]},
+    ]
+    report["priorities"] = {
+        "items": [
+            {"id": "F-0001", "rank": 1, "band": "high", "finding": "ADO access", "file": "Main.frm", "line": 13},
+            {"id": "F-0002", "rank": 2, "band": "low", "finding": "Elsewhere", "file": "Other.bas", "line": 40},
+        ]
+    }
+    answer = build_answer(report)
+    problem = next(panel for panel in answer["panels"] if panel["question"] == "problem")
+    evidence = next(panel for panel in answer["panels"] if panel["question"] == "evidence")
+    # The problem panel names the top finding, so it cites that one place.
+    assert problem["sources"] == [1]
+    # The evidence panel's subject is the locations, so it cites both and says so.
+    assert evidence["sources"] == [1, 2]
+
+
+def test_the_citation_has_its_own_treatment_not_the_empty_one():
+    from blackbox import reports
+
+    html = reports._answer_html(REPORT)
+    assert 'class="citation"' in html
+    assert 'class="empty">Sources:' not in html
+    page = Path(reports.__file__).read_text(encoding="utf-8")
+    assert ".citation {{" in page

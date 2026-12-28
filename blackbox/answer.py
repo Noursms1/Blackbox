@@ -50,25 +50,30 @@ def _source_rows(report: Mapping[str, Any]) -> list[dict[str, Any]]:
     """Every cited location in the report, numbered, in a stable order."""
 
     rows: list[dict[str, Any]] = []
-    seen: set[tuple[str, Any, str]] = set()
+    by_location: dict[tuple[str, Any], dict[str, Any]] = {}
 
     def add(file: Any, line: Any, excerpt: Any, title: Any, finding_id: Any) -> None:
         if not file or line in (None, ""):
             return
-        key = (str(file), line, str(title or ""))
-        if key in seen:
-            return
-        seen.add(key)
-        rows.append(
-            {
+        # One number per place, not per finding: two findings at the same file and
+        # line are one location, and a panel that cites it cites it once.
+        key = (str(file), line)
+        row = by_location.get(key)
+        if row is None:
+            row = {
                 "number": len(rows) + 1,
                 "file": str(file),
                 "line": line,
                 "excerpt": str(excerpt or ""),
                 "title": str(title or ""),
-                "finding_id": finding_id,
+                "finding_ids": [],
             }
-        )
+            by_location[key] = row
+            rows.append(row)
+        if excerpt and not row["excerpt"]:
+            row["excerpt"] = str(excerpt)
+        if finding_id and finding_id not in row["finding_ids"]:
+            row["finding_ids"].append(finding_id)
 
     for finding in report.get("findings") or []:
         add(
@@ -92,12 +97,20 @@ def _source_rows(report: Mapping[str, Any]) -> list[dict[str, Any]]:
 
 
 def _numbers_for(sources: list[dict[str, Any]], finding_ids: set[str], limit: int = 8) -> list[int]:
+    """The numbers of the places these findings point at, and nothing else.
+
+    No fallback to "every source": a panel that cannot say which lines support it
+    has not attributed anything, and citing the whole list would satisfy the
+    gate's rule while telling the reader nothing. An empty result is answered by
+    the caller as "not answered", with the reason.
+    """
+
     chosen = [
-        row["number"] for row in sources if row.get("finding_id") and row["finding_id"] in finding_ids
+        row["number"]
+        for row in sources
+        if any(identifier in finding_ids for identifier in row.get("finding_ids") or [])
     ]
-    if chosen:
-        return chosen[:limit]
-    return [row["number"] for row in sources[:limit]]
+    return chosen[:limit]
 
 
 def build_answer(report: Mapping[str, Any], questions: tuple[tuple[str, str], ...] = SIX_QUESTIONS) -> dict[str, Any]:
@@ -186,15 +199,19 @@ def build_answer(report: Mapping[str, Any], questions: tuple[tuple[str, str], ..
                 if top_title
                 else ""
             ),
-            _numbers_for(sources, {str(item.get("id")) for item in findings[:8]}),
+            _numbers_for(
+                sources, {str((top or {}).get("id"))} if top else set()
+            ),
         )
+        # The evidence panel is the one whose subject *is* the location list, so
+        # it cites all of them and says that is what it is doing.
         panel(
             "evidence",
             "the evidence and its location",
-            f"{with_location} of {len(findings)} findings name a file and a line; the "
-            f"numbered sources below are those locations, and {with_excerpt} of them "
-            "carry the excerpt the line was read as.",
-            [row["number"] for row in sources[: min(len(sources), 8)]],
+            f"{with_location} of {len(findings)} findings name a file and a line, "
+            f"which is {len(sources)} distinct locations; this panel cites all of "
+            f"them, and {with_excerpt} carry the excerpt the line was read as.",
+            [row["number"] for row in sources],
         )
     else:
         for key, label in (("problem", "the problem"), ("evidence", "the evidence and its location")):
@@ -215,8 +232,16 @@ def build_answer(report: Mapping[str, Any], questions: tuple[tuple[str, str], ..
             "probability",
             "the probability and what it rests on",
             f"{estimated} of {len(findings)} findings carry an estimate and name what "
-            "it rests on; the rest are reported as not estimated rather than defaulted.",
-            [row["number"] for row in sources[: min(len(sources), 8)]],
+            "it rests on; they point at the locations this panel cites, and the rest "
+            "are reported as not estimated rather than defaulted.",
+            _numbers_for(
+                sources,
+                {
+                    str(item.get("finding_id"))
+                    for item in (probability.get("items") or [])
+                    if item.get("probability") is not None
+                },
+            ),
         )
     else:
         panel(
@@ -239,7 +264,14 @@ def build_answer(report: Mapping[str, Any], questions: tuple[tuple[str, str], ..
             "the business impact",
             f"{impact_known} findings carry a business impact the owner's answers made "
             "known; the rest are UNKNOWN with the question stated.",
-            [row["number"] for row in sources[: min(len(sources), 8)]],
+            _numbers_for(
+                sources,
+                {
+                    str(item.get("finding_id"))
+                    for item in (probability.get("items") or [])
+                    if (item.get("impact") or {}).get("state") == "known"
+                },
+            ),
         )
     else:
         panel(
@@ -259,16 +291,18 @@ def build_answer(report: Mapping[str, Any], questions: tuple[tuple[str, str], ..
         panel(
             "priority",
             "the severity and priority",
-            f"{len(banded)} findings carry a priority band; the list is ordered by the "
-            "same ranking the report prints.",
-            [row["number"] for row in sources[: min(len(sources), 8)]],
+            f"{len(banded)} of {len(findings)} findings carry a priority band, and they "
+            "point at the locations this panel cites; the list is ordered by the same "
+            "ranking the report prints.",
+            _numbers_for(sources, {str(item.get("id")) for item in banded}),
         )
         panel(
             "justification",
             "the justification for that priority",
-            "Each band carries the evidence it was computed from; a band without a "
-            "reason is reported as such rather than filled in.",
-            [row["number"] for row in sources[: min(len(sources), 8)]],
+            "Each band carries the evidence it was computed from, at the locations this "
+            "panel cites; a band without a reason is reported as such rather than "
+            "filled in.",
+            _numbers_for(sources, {str(item.get("id")) for item in banded}),
         )
     else:
         for key, label in (("priority", "the severity and priority"), ("justification", "the justification for that priority")):

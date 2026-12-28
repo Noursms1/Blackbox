@@ -825,7 +825,7 @@ def _answer_html(report: dict[str, Any]) -> str:
                 '<article class="panel">'
                 f'<h3>{position}. {escape(str(panel["label"]))}</h3>'
                 f'<p>{escape(str(panel["answer"]))}</p>'
-                f'<p class="empty">Sources: {escape(cited)}</p>'
+                f'<p class="citation">Sources: {escape(cited)}</p>'
                 "</article>"
             )
         else:
@@ -2143,6 +2143,16 @@ th {{ color: #93c5fd; background: #0b1220; }}
 }}
 .panel h3 {{ margin: 0 0 8px; font-size: 14px; color: #93c5fd; }}
 .panel-unknown {{ border-left: 3px solid var(--red); }}
+/* A citation is not a fallback: it has its own weight, so a reader sees where
+   the answer came from rather than a note in the place empty text goes. */
+.citation {{
+    margin: 8px 0 0;
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    color: var(--text);
+    border-top: 1px solid var(--border);
+    padding-top: 8px;
+}}
 .sources li {{ margin: 6px 0; }}
 .flow {{
     display: flex;
