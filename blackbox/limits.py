@@ -138,8 +138,10 @@ BOUNDS: dict[str, Bound] = {
             unit="definitions",
             kind="run",
             consequence=(
-                "no run of this size has been measured, so the call layer's "
-                "resolution rate here is not evidence about a tree this large"
+                "the run is refused at the first file that reached the bound: "
+                "the definitions read so far are discarded, no section of the report "
+                "describes this tree, and the verdict is cannot_determine - unless "
+                "the budget is named in --allow-over-budget, which the report records"
             ),
         ),
         Bound(
@@ -148,8 +150,11 @@ BOUNDS: dict[str, Bound] = {
             unit="records",
             kind="run",
             consequence=(
-                "dependencies, findings and evidence past this many are not "
-                "recorded, and the sections that would carry them say so"
+                "the run is refused at the first file that reached the bound: "
+                "the dependency, finding and secret rows read so far are discarded, no "
+                "section of the report describes this tree, and the verdict is "
+                "cannot_determine - unless the budget is named in "
+                "--allow-over-budget, which the report records"
             ),
         ),
     )

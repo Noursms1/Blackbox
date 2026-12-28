@@ -505,6 +505,23 @@ def analyse_project(
     budgets = limits.Limits()
     allowed_over = set(allow_over_budget or ())
     refusals: list[dict[str, Any]] = []
+    stopped_early = False
+
+    def refuse(name: str, observed: int, stage: str, reason: str, at_least: bool = False) -> None:
+        """Record a crossed run budget as a refusal, once per budget."""
+
+        if any(item["budget"] == name for item in refusals):
+            return
+        refusals.append(
+            {
+                "budget": name,
+                "limit": limits.value_of(name),
+                "observed": observed,
+                "observed_is_at_least": at_least,
+                "stage": stage,
+                "reason": reason,
+            }
+        )
 
     # A run budget is a refusal, by the owner's ruling of 28 December 2026: a tree
     # larger than the bound stops before the analysis, and the report says which
@@ -519,13 +536,11 @@ def analyse_project(
             continue
     for name, observed in (("files", len(catalogue)), ("bytes", tree_bytes_total)):
         if budgets.observe(name, observed) and name not in allowed_over:
-            refusals.append(
-                {
-                    "budget": name,
-                    "limit": limits.value_of(name),
-                    "observed": observed,
-                    "reason": limits.BOUNDS[name].consequence,
-                }
+            refuse(
+                name,
+                observed,
+                "the tree, before it was read",
+                limits.BOUNDS[name].consequence,
             )
     if refusals:
         # Stop before the analysis: the tree is not read, so nothing below can
@@ -742,12 +757,85 @@ def analyse_project(
                     "error": redact_text(str(exc)),
                 }
             )
+        # A run budget that is known only from the work itself is checked as the
+        # work produces it, and the run stops at the first file that reaches the bound.
+        # The owner's ruling of 28 December 2026 is that the count happens as far
+        # as it can and the observation is a minimum: a tree is not read to the
+        # end so that the run can discover afterwards that reading it was
+        # forbidden. `definitions` counts the definitions the adapters extract
+        # per file, `records` the dependency, finding and secret rows they
+        # produce; both are rows this run would have reported.
+        for name, counted in (
+            ("definitions", len(symbols)),
+            ("records", len(dependencies) + len(quality) + len(secrets)),
+        ):
+            # Only a count that reached the bound is recorded here: a run under
+            # the bound keeps the numbers its own layers produce, so the limits
+            # section is unchanged for every tree that fits.
+            if counted < limits.value_of(name):
+                continue
+            budgets.observe(name, counted)
+            if name in allowed_over:
+                continue
+            refuse(
+                name,
+                counted,
+                f"the read pass, {position} of {len(catalogue)} files",
+                limits.BOUNDS[name].consequence,
+                at_least=True,
+            )
+            stopped_early = True
+            break
+        if stopped_early:
+            break
         # The budget is checked at a batch boundary, not on every allocation:
         # the read pass holds one file at a time, so a run that crosses the
         # budget here has crossed it on something other than this loop, and the
         # stage named in the message says which.
         if memory.should_check(position):
             memory.check(f"the read pass, {position} of {len(catalogue)} files")
+
+    if stopped_early:
+        # A refused run keeps its refusal and discards its conclusions. Every
+        # count below would be a count of the files read before the stop, and a
+        # partial count printed as the tree's is the one thing the ruling
+        # forbids, so nothing read here is carried into the report.
+        files = []
+        dependencies = []
+        symbols = []
+        rules = []
+        compatibility = []
+        unreadable = []
+        truncated = []
+        sniffed = {}
+        analysis_errors = []
+        analysed_files = 0
+        analysed_languages = Counter()
+        rule_candidates = []
+        secrets = []
+        quality = []
+        system = {
+            "entry_point": None,
+            "screens": [],
+            "data_model": [],
+            "documents": [],
+        }
+        vb6_texts = {}
+        vb6_languages = {}
+        python_texts = {}
+        ruby_texts = {}
+        go_texts = {}
+        java_texts = {}
+        php_texts = {}
+        csharp_texts = {}
+        plsql_texts = {}
+        analysed_texts = {}
+        text_languages = {}
+        unanalysed_languages = Counter()
+        analysed_paths = {}
+        tree_bytes = 0
+        tree_lines = 0
+        catalogue = []
 
     budgets.observe("bytes", tree_bytes)
     memory.check("the read pass")
@@ -977,6 +1065,22 @@ def analyse_project(
     # data-file layer, the guard layer, the probability view and the report build
     # all run beside a summary of the call layer instead of beside all of it.
     budgets.observe("definitions", int((call_graph.get("stats") or {}).get("definitions") or 0))
+    # The count above is the confirmation of the read pass's, and it is the call
+    # layer's own number: the read pass counts a definition row per definition,
+    # the layer counts one node per name, so the read pass is the larger count
+    # and trips first. If a tree ever reached this line over the bound with no
+    # refusal recorded, the run is refused here rather than presented whole.
+    if (
+        budgets.reached.get("definitions")
+        and "definitions" not in allowed_over
+        and not any(item["budget"] == "definitions" for item in refusals)
+    ):
+        refuse(
+            "definitions",
+            budgets.observed.get("definitions", limits.value_of("definitions")),
+            "the call layer",
+            limits.BOUNDS["definitions"].consequence,
+        )
     if spool_dir is not None:
         call_graph = _spool_call_layer(call_graph, Path(spool_dir))
         memory.check("the call layer, after it was written and released")
@@ -1033,6 +1137,20 @@ def analyse_project(
     finding_index.sort(key=lambda item: order.get(str(item["id"]), 10**6))
 
     budgets.observe("records", len(dependencies) + len(finding_index))
+    # Same confirmation as `definitions` above: the read pass counted these rows
+    # before they were deduplicated into findings, so it trips first, and a tree
+    # that reached this line over the bound is refused here instead.
+    if (
+        budgets.reached.get("records")
+        and "records" not in allowed_over
+        and not any(item["budget"] == "records" for item in refusals)
+    ):
+        refuse(
+            "records",
+            budgets.observed.get("records", limits.value_of("records")),
+            "the register",
+            limits.BOUNDS["records"].consequence,
+        )
     dependency_graph_json = graph_to_json(graph)
     dependency_graph_mermaid = graph_to_mermaid(graph)
 

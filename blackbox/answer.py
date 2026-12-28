@@ -117,6 +117,47 @@ def build_answer(report: Mapping[str, Any], questions: tuple[tuple[str, str], ..
     """The answer IR: a conclusion, one panel per question, numbered sources."""
 
     tree = _tree_identity(report)
+    refused = report.get("refused") or []
+    if refused:
+        # A refused run answers nothing. Every count the answer would otherwise
+        # state is a count of a tree this run did not finish reading, so the
+        # answer is the refusal itself and each panel says it was not answered.
+        named = "; ".join(
+            f"{item.get('budget')} (bound {item.get('limit')}, observed "
+            f"{'at least ' if item.get('observed_is_at_least') else ''}"
+            f"{item.get('observed')})"
+            for item in refused
+        )
+        reason = (
+            "the run was refused at a run budget, so nothing was concluded "
+            "about this tree"
+        )
+        refused_panels = [
+            {
+                "question": key,
+                "label": label,
+                "answer": "Not answered: the run was refused.",
+                "sources": [],
+                "state": "not answered",
+                "reason": reason,
+            }
+            for key, label in questions
+        ]
+        refused_answer = {
+            "schema": SCHEMA_ID,
+            "method": METHOD,
+            "tree": tree,
+            "conclusion": (
+                f"This run was refused: it reached the run budget {named}, so no "
+                f"count of the tree and no conclusion about it is stated here."
+            ),
+            "panels": refused_panels,
+            "sources": [],
+            "answered": 0,
+            "not_answered": len(refused_panels),
+        }
+        check(refused_answer)
+        return refused_answer
     sources = _source_rows(report)
     summary = report.get("summary") or {}
     findings = report.get("findings") or []

@@ -809,15 +809,18 @@ def _refusal_html(report: dict[str, Any]) -> str:
     if not refused:
         return ""
     rows = "".join(
-        f"<li><b>{escape(str(item.get('budget')))}</b>: "
-        f"observed {escape(str(item.get('observed')))}, bound "
-        f"{escape(str(item.get('limit')))}. {escape(str(item.get('reason') or ''))}</li>"
+        f"<li><b>{escape(str(item.get('budget')))}</b>: observed "
+        f"{'at least ' if item.get('observed_is_at_least') else ''}"
+        f"{escape(str(item.get('observed')))}, bound "
+        f"{escape(str(item.get('limit')))}"
+        f"{' (' + escape(str(item.get('stage'))) + ')' if item.get('stage') else ''}. "
+        f"{escape(str(item.get('reason') or ''))}</li>"
         for item in refused
     )
     return (
         '<div class="warning"><b>This run was refused.</b> The tree crossed a run '
-        "budget, so it was not analysed and the verdict is "
-        "<code>cannot_determine</code> - not that the system is sound. "
+        "budget, so the run stopped, its conclusions were discarded and the verdict "
+        "is <code>cannot_determine</code> - not that the system is sound. "
         f"<ul>{rows}</ul>"
         "Raise the bound, or run with `--allow-over-budget` naming the budget, and "
         "the report will carry that permission.</div>"
