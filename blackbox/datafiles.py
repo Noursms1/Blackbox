@@ -41,6 +41,8 @@ another.
 
 from __future__ import annotations
 
+from blackbox import limits
+
 import ast
 import json
 import re
@@ -55,9 +57,10 @@ DATA_EXTENSIONS = (".json", ".yaml", ".yml", ".toml")
 # in order and says how many it did not list. The count is never truncated.
 MAX_KEYS_PER_FILE = 400
 
-# How far up the caller graph a chain is followed. Beyond this the chain is
-# reported as cut at the depth, with the function it stopped on.
-MAX_CHAIN_DEPTH = 8
+# How far up the caller graph a chain is followed. The value is the named bound
+# in `blackbox/limits.py`, which is also where the report says what reaching it
+# costs the answer; the name is kept here because this module reads it often.
+MAX_CHAIN_DEPTH = limits.value_of("chain_depth")
 
 METHOD = (
     "Data files are the JSON, YAML and TOML documents in the tree. Their keys are "
@@ -1283,9 +1286,11 @@ class _Tree:
                         }
                     )
         return {
-            "entry_points": found[:5],
-            "entry_points_truncated": max(0, len(found) - 5),
-            "unresolved_callers": unresolved[:10],
+            "entry_points": found[: limits.value_of("entry_points_per_read")],
+            "entry_points_truncated": max(
+                0, len(found) - limits.value_of("entry_points_per_read")
+            ),
+            "unresolved_callers": unresolved[: limits.value_of("unresolved_callers_per_read")],
             "unresolved_caller_count": len(unresolved),
         }
 

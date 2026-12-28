@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from blackbox import __version__
-from blackbox import memory
+from blackbox import limits, memory
 from blackbox.adapters import AdapterRegistry, default_registry
 from blackbox.compatibility import analyse_compatibility, rule_coverage
 from blackbox.detector import analysable_extensions, detect_file
@@ -395,12 +395,21 @@ def analyse_project(
     # rollup fills Analysed from. A file it did not settle stays out of this map
     # and is reported as pending, never as analysed.
     analysed_paths: dict[str, str] = {}
+    tree_bytes = 0
+
+    # Every bound this run is held to, and what it observed against each. The
+    # registry is stated in `blackbox/limits.py`; this is where the tree's size
+    # is measured against it, so a report never has to guess which of its
+    # numbers were taken from a sample.
+    budgets = limits.Limits()
+    budgets.observe("files", len(catalogue))
 
     for position, relative in enumerate(catalogue, start=1):
         path = project_path / relative
 
         try:
             detection = detect_file(path)
+            tree_bytes += path.stat().st_size
             record = FileRecord(
                 path=relative,
                 extension=str(detection["extension"]),
@@ -603,6 +612,7 @@ def analyse_project(
         if memory.should_check(position):
             memory.check(f"the read pass, {position} of {len(catalogue)} files")
 
+    budgets.observe("bytes", tree_bytes)
     memory.check("the read pass")
 
     if vb6_texts:
@@ -829,6 +839,7 @@ def analyse_project(
     # reduced to the fields the two passes below and the page still read - so the
     # data-file layer, the guard layer, the probability view and the report build
     # all run beside a summary of the call layer instead of beside all of it.
+    budgets.observe("definitions", int((call_graph.get("stats") or {}).get("definitions") or 0))
     if spool_dir is not None:
         call_graph = _spool_call_layer(call_graph, Path(spool_dir))
         memory.check("the call layer, after it was written and released")
@@ -845,6 +856,10 @@ def analyse_project(
 
     guard_coverage = analyse_guard_coverage(analysed_texts, text_languages, call_graph)
     memory.check("the guard-coverage layer")
+    if any(row.get("entry_points_truncated") for row in guard_coverage.get("rows") or []):
+        budgets.touch("entry_paths_per_install")
+    if any(int(item.get("entry_points_truncated") or 0) for item in data_file_keys.get("reads") or []):
+        budgets.touch("entry_points_per_read")
     evidence_index = build_evidence_index(graph)
     evidence_index.update(evidence_ids(finding_index, risk_rows))
 
@@ -880,6 +895,7 @@ def analyse_project(
     }
     finding_index.sort(key=lambda item: order.get(str(item["id"]), 10**6))
 
+    budgets.observe("records", len(dependencies) + len(finding_index))
     dependency_graph_json = graph_to_json(graph)
     dependency_graph_mermaid = graph_to_mermaid(graph)
 
@@ -1068,6 +1084,7 @@ def analyse_project(
         # from one of these carries `input_truncated`.
         "truncated_files": truncated,
         "analysis_errors": analysis_errors,
+        "limits": budgets.section(),
         "coverage": {
             "files_total": files_total,
             "files_analysed": files_analysed,

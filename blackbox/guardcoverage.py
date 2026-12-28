@@ -28,7 +28,7 @@ import re
 from dataclasses import dataclass
 from typing import Any, Iterable, Mapping
 
-from blackbox import memory
+from blackbox import limits, memory
 
 SCHEMA_ID = "blackbox.guard_coverage.v1"
 
@@ -413,7 +413,14 @@ def analyse_guard_coverage(
             }
         )
 
-    def paths_to_entry(start: str, limit: int = 4) -> list[list[str]]:
+    def paths_to_entry(start: str, limit: int = limits.value_of("entry_paths_per_install")) -> tuple[list[list[str]], bool]:
+        """The paths that reach an entry point, and whether the walk stopped short.
+
+        The second value is the explicit unknown: a row whose walk ended because
+        it had found the number of paths this bound allows is a sample, and it
+        says so rather than looking like every path there is.
+        """
+
         found: list[list[str]] = []
         frontier = [[start]]
         seen = {start}
@@ -429,7 +436,7 @@ def analyse_guard_coverage(
                     continue
                 seen.add(name)
                 frontier.append(path + [name])
-        return found
+        return found, bool(frontier)
 
     rows: list[dict[str, Any]] = []
     for target in targets:
@@ -455,6 +462,7 @@ def analyse_guard_coverage(
         children = [item for item in spawns if item["file"] in bootstrap_files]
 
         for caller in callers:
+            caller_paths = paths_to_entry(caller["caller"])
             rows.append(
                 {
                     "install": target,
@@ -465,13 +473,15 @@ def analyse_guard_coverage(
                         f"{caller['file']}:{caller['line']}"
                     ),
                     "site": f"{caller['file']}:{caller['line']}",
-                    "entry_points": paths_to_entry(caller["caller"]),
+                    "entry_points": caller_paths[0],
+                    "entry_points_truncated": caller_paths[1],
                     "crosses_a_process_boundary": caller["file"] in spawn_files,
                 }
             )
 
         for bootstrap in target_bootstraps:
             for write in bootstrap.writes:
+                bootstrap_paths = paths_to_entry(write["function"])
                 rows.append(
                     {
                         "install": target,
@@ -484,7 +494,8 @@ def analyse_guard_coverage(
                             "writes it into the child's startup path"
                         ),
                         "site": f"{bootstrap.source_file}:{bootstrap.source_line}",
-                        "entry_points": paths_to_entry(write["function"]),
+                        "entry_points": bootstrap_paths[0],
+                        "entry_points_truncated": bootstrap_paths[1],
                         "crosses_a_process_boundary": True,
                     }
                 )
@@ -517,7 +528,7 @@ def analyse_guard_coverage(
                 target in bootstrap_functions
                 for target in forward.get(spawn["function"], ())
             )
-            reachable = paths_to_entry(spawn["function"])
+            reachable, reachable_truncated = paths_to_entry(spawn["function"])
             if guarded:
                 verdict = "covered"
             elif reachable:
@@ -551,6 +562,7 @@ def analyse_guard_coverage(
                     ),
                     "site": site,
                     "entry_points": reachable,
+                    "entry_points_truncated": reachable_truncated,
                     "crosses_a_process_boundary": True,
                 }
             )

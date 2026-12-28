@@ -1983,6 +1983,48 @@
   "No behavioural equivalence claim is made.",
   "No source code was executed or modified."
  ],
+ "limits": {
+  "budgets": [
+   {
+    "consequence": "",
+    "kind": "run",
+    "limit": "bytes",
+    "observed": 11012,
+    "reached": false,
+    "unit": "bytes",
+    "value": 536870912
+   },
+   {
+    "consequence": "",
+    "kind": "run",
+    "limit": "definitions",
+    "observed": 0,
+    "reached": false,
+    "unit": "definitions",
+    "value": 500000
+   },
+   {
+    "consequence": "",
+    "kind": "run",
+    "limit": "files",
+    "observed": 16,
+    "reached": false,
+    "unit": "files",
+    "value": 50000
+   },
+   {
+    "consequence": "",
+    "kind": "run",
+    "limit": "records",
+    "observed": 11,
+    "reached": false,
+    "unit": "records",
+    "value": 1000000
+   }
+  ],
+  "note": "A bound that was reached is named here with what it cost the answer. A bound absent from this list was not measured by this run, which is not the same as being far from it.",
+  "reached": []
+ },
  "modernization": {
   "automatic_source_modification": false,
   "global_gates": [
