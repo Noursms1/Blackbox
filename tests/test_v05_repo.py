@@ -60,10 +60,11 @@ def test_t2_migration_v3_idempotent(tmp_path: Path) -> None:
         # workspace layer above the engine), v8 (the approval record), v9 (the evidence
         # a proposal carries), v10 (the patch a verification was of), v11 (the renderer
         # that wrote a proposal's replacement) and v12/v13 (the intent: the replacement
-        # kind and the source identity the patch is materialised from); the assertion
-        # names the highest version the tree has, so a new migration has to change it on
-        # purpose.
-        assert version == 14
+        # kind and the source identity the patch is materialised from), and v15 (the
+        # tree commit, dirty state, manifest and engine commit a scan row carries);
+        # the assertion names the highest version the tree has, so a new migration has
+        # to change it on purpose.
+        assert version == 15
     finally:
         conn2.close()
 

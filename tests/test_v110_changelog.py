@@ -52,7 +52,19 @@ def test_every_product_commit_since_the_last_tag_is_in_the_changelog(changelog: 
     commits = [line.strip() for line in log.splitlines() if line.strip()]
     assert commits, "no product commit since the last tag; the check would prove nothing"
 
-    missing = [commit for commit in commits if commit not in changelog]
+    # A change is covered when the changelog names its commit, or when the commit
+    # itself adds the entry. The second form is what a patch that has not landed
+    # yet carries: its commit id does not exist until it is applied, so an entry
+    # that depends on that id would make the check a condition for applying the
+    # patch rather than a record of what landed. What the check asserts is that
+    # the entry exists, not who made the commit or when.
+    def covered(commit: str) -> bool:
+        if commit in changelog:
+            return True
+        touched = _git("show", "--name-only", "--format=", commit)
+        return "CHANGELOG.md" in touched.split()
+
+    missing = [commit for commit in commits if not covered(commit)]
     assert not missing, (
         "these commits changed the product without a changelog entry: "
         + ", ".join(missing)

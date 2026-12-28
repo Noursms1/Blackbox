@@ -84,6 +84,11 @@
           ],
           "partialFingerprints": {
             "blackboxFingerprint/v1": "4239c7873535e08c"
+          },
+          "properties": {
+            "provenanceId": "scan:1",
+            "provenanceState": "measured_this_run",
+            "provenanceReason": ""
           }
         },
         {
@@ -106,6 +111,11 @@
           ],
           "partialFingerprints": {
             "blackboxFingerprint/v1": "2eb9299ffecf03f3"
+          },
+          "properties": {
+            "provenanceId": "scan:1",
+            "provenanceState": "measured_this_run",
+            "provenanceReason": ""
           }
         },
         {
@@ -128,6 +138,11 @@
           ],
           "partialFingerprints": {
             "blackboxFingerprint/v1": "68449373c8b10947"
+          },
+          "properties": {
+            "provenanceId": "scan:1",
+            "provenanceState": "measured_this_run",
+            "provenanceReason": ""
           }
         },
         {
@@ -150,6 +165,11 @@
           ],
           "partialFingerprints": {
             "blackboxFingerprint/v1": "df56c5c265ce498f"
+          },
+          "properties": {
+            "provenanceId": "scan:1",
+            "provenanceState": "measured_this_run",
+            "provenanceReason": ""
           }
         },
         {
@@ -172,6 +192,11 @@
           ],
           "partialFingerprints": {
             "blackboxFingerprint/v1": "bbe4291c960dfa25"
+          },
+          "properties": {
+            "provenanceId": "scan:1",
+            "provenanceState": "measured_this_run",
+            "provenanceReason": ""
           }
         },
         {
@@ -194,6 +219,11 @@
           ],
           "partialFingerprints": {
             "blackboxFingerprint/v1": "3dafa0955a1c9165"
+          },
+          "properties": {
+            "provenanceId": "scan:1",
+            "provenanceState": "measured_this_run",
+            "provenanceReason": ""
           }
         },
         {
@@ -216,6 +246,11 @@
           ],
           "partialFingerprints": {
             "blackboxFingerprint/v1": "0b353018c0f4f8a3"
+          },
+          "properties": {
+            "provenanceId": "scan:1",
+            "provenanceState": "measured_this_run",
+            "provenanceReason": ""
           }
         }
       ]

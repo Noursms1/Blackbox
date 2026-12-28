@@ -955,6 +955,206 @@ def _six_question_html(report: dict) -> str:
     )
 
 
+def _check_provenance(report: dict[str, Any]) -> None:
+    """Refuse a report whose numbers do not all resolve to a provenance entry."""
+
+    from blackbox import provenance
+
+    block = report.get("provenance") or {}
+    problems = provenance.validate_block(block)
+    problems.extend(
+        provenance.validate_measurements(
+            block,
+            report.get("measurements") or [],
+            expected=provenance.numeric_keys(report),
+        )
+    )
+    problems.extend(
+        provenance.validate_measurements(block, report.get("capability_measurements") or [])
+    )
+    if problems:
+        raise ValueError("the report's provenance does not hold: " + "; ".join(problems[:5]))
+
+
+def _with_provenance(
+    report: dict[str, Any], rows: list[dict[str, Any]], provenance_id: str
+) -> list[dict[str, Any]]:
+    from blackbox.provenance import csv_projection
+
+    projection = csv_projection(report.get("provenance") or {}, provenance_id)
+    return [{**row, **projection} for row in rows]
+
+
+def _measurement_index(report: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {str(row.get("key") or ""): row for row in report.get("measurements") or []}
+
+
+def _provenance_id_for(report: dict[str, Any], key: str) -> str:
+    row = _measurement_index(report).get(key)
+    return str(row.get("provenance_id") or "") if row else ""
+
+
+def _state_text(state: str) -> str:
+    return escape(state.replace("_", " "))
+
+
+def _source_line(entry: dict[str, Any]) -> str:
+    """One line naming where a number came from, written once per entry."""
+
+    source = entry.get("source") or {}
+    state = entry.get("state")
+    if state == "measured_this_run":
+        manifest_hash = str(source.get("manifest_sha256") or "")
+        checkout = (
+            f"commit {str(source.get('commit'))[:7]}"
+            + (" (dirty)" if source.get("dirty") else "")
+            if source.get("commit")
+            else "no checkout"
+        )
+        digests = source.get("digests") or {}
+        return (
+            f"manifest {manifest_hash[:12]}, {checkout}, "
+            f"engine {source.get('engine_version')} at "
+            f"{str(source.get('engine_commit') or '')[:7]}, "
+            f"analyser {', '.join(sorted(str(item.get('digest')) for item in digests.values())) or 'not recorded'}, "
+            f"measured {source.get('measured_at')}"
+        )
+    if state in ("carried_verified", "stale"):
+        return (
+            f"{source.get('tree')} at {str(source.get('commit') or '')[:7]}, "
+            f"engine {source.get('engine_version')} at "
+            f"{str(source.get('engine_commit') or '')[:7]}, "
+            f"measured {source.get('measured_at')}"
+        )
+    return str(source.get("tree") or "nothing recorded")
+
+
+def _why_text(entry: dict[str, Any]) -> str:
+    from blackbox.provenance import REASONS, _short
+
+    reasons = list(entry.get("reasons") or [])
+    if reasons:
+        return "; ".join(REASONS.get(reason, reason) for reason in reasons)
+    invalidators = list(entry.get("invalidated_by") or [])
+    if invalidators:
+        return "; ".join(
+            f"{item.get('what')} changed: {_short(str(item.get('was')))} to "
+            f"{_short(str(item.get('now')))}"
+            for item in invalidators
+        )
+    moved = entry.get("engine_moved")
+    if moved:
+        # Information, not an invalidator: the commit moved and the analyser did
+        # not, so the number is still the measurement it was.
+        return (
+            f"the engine commit moved from {_short(str(moved.get('was')))} to "
+            f"{_short(str(moved.get('now')))} and the analyser digest did not change"
+        )
+    return ""
+
+
+def _metric_card(report: dict[str, Any], label: str, value: Any, key: str) -> str:
+    """One card in the strip, with the state of the number it prints.
+
+    An unverified number is not printed at all: the card says so and prints the
+    reason, because a number with no provenance is worse than no number.
+    """
+
+    from blackbox.provenance import describe
+
+    block = report.get("provenance") or {}
+    info = describe(block, _provenance_id_for(report, key))
+    state = str(info["state"])
+    if info["value_allowed"]:
+        body = f"<strong>{value}</strong>"
+    else:
+        body = '<strong class="empty">not printed</strong>'
+    note = escape(str(info["text"]))
+    return f"""
+        <article class="metric">
+            <span>{escape(label)}</span>
+            {body}
+            <small class="state-{escape(state)}">{_state_text(state)}: {note}</small>
+        </article>
+        """
+
+
+def _provenance_html(report: dict[str, Any]) -> str:
+    """The block once, the states, and the capability numbers it classifies."""
+
+    from blackbox.provenance import STATE_MEANINGS, describe
+
+    block = report.get("provenance") or {}
+    entries = list(block.get("entries") or [])
+    if not entries:
+        return (
+            '<p class="empty">This report carries no provenance block, so no number '
+            "in it can be traced to a measurement and none is printed above.</p>"
+        )
+
+    states = _table(
+        ["State", "What it says"],
+        [[state, STATE_MEANINGS.get(state, "")] for state in STATE_MEANINGS],
+    )
+    entry_rows = [
+        [
+            entry.get("provenance_id"),
+            entry.get("state"),
+            entry.get("subject"),
+            _source_line(entry),
+            _why_text(entry) or str(entry.get("note") or ""),
+        ]
+        for entry in entries
+    ]
+    entries_table = _table(
+        ["Provenance", "State", "What it is about", "Where it came from", "Why"],
+        entry_rows,
+        empty_text="The block carries no entry.",
+        table_class="prov-table",
+    )
+
+    capability = list(report.get("capability_measurements") or [])
+    if capability:
+        capability_rows = []
+        for item in capability:
+            info = describe(block, str(item.get("provenance_id") or ""))
+            numerator = item.get("numerator")
+            denominator = item.get("denominator")
+            unit = escape(str(item.get("unit") or ""))
+            if not info["value_allowed"] or numerator is None:
+                printed = "not printed"
+            elif denominator is None:
+                printed = f"{numerator} {unit}"
+            else:
+                printed = f"{numerator} of {denominator} {unit}"
+            capability_rows.append(
+                [
+                    item.get("key"),
+                    printed,
+                    info["state"],
+                    str(info["text"]),
+                ]
+            )
+        capability_table = _table(
+            ["Number", "Value", "State", "Why"], capability_rows
+        )
+    else:
+        capability_table = '<p class="empty">This engine carries no recorded measurement.</p>'
+
+    return f"""
+        <p class="empty">Every number in this report references one entry below by
+        its id. The entry is written once, so the tree, the commit and the date are
+        not repeated beside each number, and a number with no provenance is not
+        printed at all.</p>
+        {states}
+        {entries_table}
+        <p class="empty">What this engine has measured about itself. A stale number
+        is old, not unknown: it keeps its value and names what moved. An unverified
+        one is not printed, and the reason stands where the value would be.</p>
+        {capability_table}
+        """
+
+
 def _truncation_note(total: int, shown: int, noun: str) -> str:
     """Say so when a table shows fewer rows than the summary counts."""
     if total <= shown:
@@ -1010,21 +1210,25 @@ def write_html(
         report = redact_tree(report)
     summary = report["summary"]
 
+    # Each card names the measurement it prints, so the page can show the
+    # number's provenance state beside it instead of repeating the tree, the
+    # commit and the date under every one.
     metrics = [
-        ("Files", summary["total_files"]),
-        ("Legacy files", summary["legacy_files"]),
-        ("Dependencies", summary["dependencies"]),
-        ("Symbols", summary["symbols"]),
-        ("Compatibility findings", summary["compatibility_findings"]),
-        ("Risks", summary["risks"]),
-        ("Graph edges", summary.get("graph_edges", 0)),
-        ("Evidence items", summary.get("evidence_items", 0)),
-        ("Ranked findings", summary.get("priority_items", 0)),
+        ("Files", summary["total_files"], "summary.total_files"),
+        ("Legacy files", summary["legacy_files"], "summary.legacy_files"),
+        ("Dependencies", summary["dependencies"], "summary.dependencies"),
+        ("Symbols", summary["symbols"], "summary.symbols"),
+        ("Compatibility findings", summary["compatibility_findings"], "summary.compatibility_findings"),
+        ("Risks", summary["risks"], "summary.risks"),
+        ("Graph edges", summary.get("graph_edges", 0), "summary.graph_edges"),
+        ("Evidence items", summary.get("evidence_items", 0), "summary.evidence_items"),
+        ("Ranked findings", summary.get("priority_items", 0), "summary.priority_items"),
         *(
             [
                 (
                     "Of those, occurrences of the same content",
                     summary.get("finding_occurrences"),
+                    "summary.finding_occurrences",
                 )
             ]
             if summary.get("finding_occurrences")
@@ -1039,6 +1243,7 @@ def write_html(
                 f"{coverage_block.get('files_analysed', 0)} of "
                 f"{coverage_block.get('files_total', 0)} files "
                 f"({coverage_block.get('coverage_percent', 0)}%)",
+                "coverage.coverage_percent",
             )
         )
 
@@ -1066,13 +1271,7 @@ def write_html(
         coverage_html = ""
 
     metric_html = "".join(
-        f"""
-        <article class="metric">
-            <span>{escape(label)}</span>
-            <strong>{value}</strong>
-        </article>
-        """
-        for label, value in metrics
+        _metric_card(report, label, value, key) for label, value, key in metrics
     )
 
     languages = _table(
@@ -1821,6 +2020,10 @@ h3 {{ color: #c4b5fd; }}
     border-radius: 12px;
 }}
 .metric span {{ display: block; color: var(--muted); }}
+.metric small {{ display: block; margin-top: 6px; color: var(--muted); font-size: 12px; line-height: 1.4; }}
+.metric small.state-stale {{ color: var(--amber, #fbbf24); }}
+.metric small.state-unverified {{ color: var(--red); }}
+.prov-table td:first-child {{ white-space: nowrap; }}
 .metric strong {{
     display: block;
     margin-top: 8px;
@@ -1885,6 +2088,10 @@ footer {{
         <div class="metrics">{metric_html}</div>
         {coverage_html}
     </section>""",
+        f"""    <section>
+        <h2>Where every number comes from</h2>
+        {_provenance_html(report)}
+    </section>""",
         f"""    <section><h2>System overview</h2>{system_html}</section>
 """,
         f"""    <section><h2>Detected technologies</h2>{languages}</section>
@@ -1948,6 +2155,11 @@ def write_bundle(report: dict[str, Any], output: Path) -> list[Path]:
     output.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
 
+    # A report whose numbers do not resolve to a provenance entry is not
+    # written: the artefacts are what a reader keeps, and a number that cannot
+    # say where it came from is worse than a missing one.
+    _check_provenance(report)
+
     # Redact once, in place, before the first artefact is written. Every writer
     # below then works on a report that already carries no secret, so none of
     # them has to hold a second copy of it.
@@ -1998,8 +2210,13 @@ def write_bundle(report: dict[str, Any], output: Path) -> list[Path]:
         )
         written.append(output / "capability_gaps.md")
 
+    # Every row in these three tables is a fact about the tree this run read, so
+    # each carries the id of the one measurement that produced it. A CSV cell
+    # cannot hold the block, so it holds the id and the state the id resolves to.
+    measured = _provenance_id_for(report, "summary.total_files")
+
     write_csv(
-        report["files"],
+        _with_provenance(report, report["files"], measured),
         output / "files.csv",
         [
             "path",
@@ -2011,11 +2228,13 @@ def write_bundle(report: dict[str, Any], output: Path) -> list[Path]:
             "binary",
             "maturity",
             "sha256",
+            "provenance_id",
+            "provenance_state",
         ],
     )
     written.append(output / "files.csv")
     write_csv(
-        report["dependencies"],
+        _with_provenance(report, report["dependencies"], measured),
         output / "dependencies.csv",
         [
             "source",
@@ -2024,11 +2243,13 @@ def write_bundle(report: dict[str, Any], output: Path) -> list[Path]:
             "language",
             "confidence",
             "evidence",
+            "provenance_id",
+            "provenance_state",
         ],
     )
     written.append(output / "dependencies.csv")
     write_csv(
-        report["risks"],
+        _with_provenance(report, report["risks"], measured),
         output / "risks.csv",
         [
             "title",
@@ -2043,6 +2264,8 @@ def write_bundle(report: dict[str, Any], output: Path) -> list[Path]:
             "owner_action",
             "affected_components",
             "evidence",
+            "provenance_id",
+            "provenance_state",
         ],
     )
     written.append(output / "risks.csv")

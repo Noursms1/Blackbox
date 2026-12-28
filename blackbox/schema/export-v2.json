@@ -1,0 +1,680 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "blackbox.export/v2",
+  "title": "BLACKBOX export, version 2",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "schema_version",
+    "generator",
+    "run",
+    "claim_vocabulary",
+    "summary",
+    "findings",
+    "evidence",
+    "call_graph",
+    "risks",
+    "provenance",
+    "measurements"
+  ],
+  "properties": {
+    "schema": {
+      "const": "blackbox.export/v2"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "schema_read_as": {
+      "type": "string"
+    },
+    "generator": {
+      "type": "object",
+      "required": [
+        "product",
+        "version"
+      ],
+      "properties": {
+        "product": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "run": {
+      "type": "object",
+      "required": [
+        "input",
+        "exported_at",
+        "report_sha256",
+        "engine_commit"
+      ],
+      "properties": {
+        "input": {
+          "type": "string"
+        },
+        "exported_at": {
+          "type": "string"
+        },
+        "report_sha256": {
+          "type": "string"
+        },
+        "engine_commit": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false
+    },
+    "export_mode": {
+      "type": "string",
+      "enum": [
+        "compact",
+        "self-contained"
+      ]
+    },
+    "occurrence_table": {
+      "type": "array"
+    },
+    "claim_vocabulary": {
+      "type": "object"
+    },
+    "summary": {
+      "type": "object",
+      "required": [
+        "total_files",
+        "legacy_files",
+        "findings",
+        "risks",
+        "evidence",
+        "graph_nodes",
+        "graph_edges"
+      ],
+      "properties": {
+        "total_files": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "legacy_files": {
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "findings": {
+          "type": "integer"
+        },
+        "risks": {
+          "type": "integer"
+        },
+        "evidence": {
+          "type": "integer"
+        },
+        "graph_nodes": {
+          "type": "integer"
+        },
+        "graph_edges": {
+          "type": "integer"
+        }
+      },
+      "additionalProperties": false
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "finding_id",
+          "engine_id",
+          "title",
+          "file",
+          "line",
+          "severity",
+          "category",
+          "source",
+          "risk_ids",
+          "evidence_sha256",
+          "provenance"
+        ],
+        "properties": {
+          "finding_id": {
+            "type": "string"
+          },
+          "engine_id": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "severity": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "category": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "source": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "risk_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evidence_sha256": {
+            "type": "string"
+          },
+          "claim": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "probability": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "context_count": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "further_contexts": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "contexts_ref": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "input_truncated": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "contexts": {
+            "type": "array"
+          },
+          "provenance": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "evidence": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "evidence_id",
+          "file",
+          "line",
+          "excerpt_sha256",
+          "excerpt"
+        ],
+        "properties": {
+          "evidence_id": {
+            "type": "string"
+          },
+          "file": {
+            "type": "string"
+          },
+          "line": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "excerpt_sha256": {
+            "type": "string"
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "uses": {
+            "type": "array"
+          },
+          "risk": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "citations": {
+            "type": "integer"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "call_graph": {
+      "type": "object",
+      "required": [
+        "nodes",
+        "edges"
+      ],
+      "properties": {
+        "nodes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "kind"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "label": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "path": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "language": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "legacy": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "source",
+              "target"
+            ],
+            "properties": {
+              "source": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "target": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "type": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "confidence": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "ambiguous": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "candidates": {
+                "type": [
+                  "array",
+                  "null"
+                ],
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "risks": {
+      "type": "array"
+    },
+    "provenance": {
+      "type": "object",
+      "required": [
+        "scheme",
+        "states",
+        "document",
+        "entries"
+      ],
+      "properties": {
+        "scheme": {
+          "const": "blackbox.provenance-1"
+        },
+        "states": {
+          "type": "object"
+        },
+        "document": {
+          "type": "object",
+          "required": [
+            "engine",
+            "product_version",
+            "method"
+          ],
+          "properties": {
+            "engine": {
+              "type": "string"
+            },
+            "product_version": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "method": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        },
+        "entries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "provenance_id",
+              "state",
+              "subject",
+              "source",
+              "reasons",
+              "invalidated_by",
+              "last_measurement",
+              "engine_moved",
+              "note"
+            ],
+            "properties": {
+              "provenance_id": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string",
+                "enum": [
+                  "measured_this_run",
+                  "carried_verified",
+                  "unverified",
+                  "stale"
+                ]
+              },
+              "subject": {
+                "type": "string"
+              },
+              "source": {
+                "type": "object",
+                "required": [
+                  "tree",
+                  "digests",
+                  "manifest_sha256",
+                  "commit",
+                  "commit_manifest_sha256",
+                  "dirty",
+                  "vcs",
+                  "engine_version",
+                  "engine_commit",
+                  "measured_at",
+                  "config"
+                ],
+                "properties": {
+                  "tree": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "digests": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  },
+                  "manifest_sha256": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "commit": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "commit_manifest_sha256": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "dirty": {
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
+                  },
+                  "vcs": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "engine_version": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "engine_commit": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "measured_at": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "config": {
+                    "type": [
+                      "object",
+                      "null"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              },
+              "reasons": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "invalidated_by": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "what",
+                    "was",
+                    "now"
+                  ],
+                  "properties": {
+                    "what": {
+                      "type": "string",
+                      "enum": [
+                        "tree",
+                        "engine",
+                        "config"
+                      ]
+                    },
+                    "was": {
+                      "type": "string"
+                    },
+                    "now": {
+                      "type": "string"
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              },
+              "last_measurement": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "engine_moved": {
+                "type": [
+                  "object",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": "string"
+              }
+            },
+            "additionalProperties": false
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "measurements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "provenance_id",
+          "numerator",
+          "denominator",
+          "unit"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "provenance_id": {
+            "type": "string"
+          },
+          "numerator": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "denominator": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "capability_measurements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "key",
+          "provenance_id",
+          "numerator",
+          "denominator",
+          "unit"
+        ],
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "provenance_id": {
+            "type": "string"
+          },
+          "numerator": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "denominator": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "schema": "blackbox.capability_measurements.v1",
+  "note": "Every number this engine carries about its own capability, with the record it was transcribed from. A record enters this file only with the facts its source states: tree, commit, date, engine and config. Where one of those is missing the number is unverified and prints no value, which is the contract, not an omission here.",
+  "records": [
+    {
+      "id": "arsenal-2026-12-25T055855Z",
+      "corpus": "curated_arsenal",
+      "subject": "Noursms1/curated-arsenal, analysed by this engine",
+      "record": "analysis/curated-arsenal/summary.json",
+      "tree": "Noursms1/curated-arsenal",
+      "commit": "863f631790315697586cf5eff4a11573ebdbe882",
+      "measured_at": "2026-12-25T05:58:55Z",
+      "engine": {
+        "version": "0.8.6",
+        "commit": "3788f0aee96bed1e28c6ca2c3d4369017994394b"
+      },
+      "config": {
+        "command": "blackbox target --out bundle",
+        "workflow": ".github/workflows/arsenal-analysis.yml",
+        "run": "https://github.com/Noursms1/Blackbox/actions/runs/51735572216"
+      },
+      "values": [
+        {
+          "key": "capability.curated_arsenal.coverage.files_analysed",
+          "numerator": 1153,
+          "denominator": 1201,
+          "unit": "files"
+        },
+        {
+          "key": "capability.curated_arsenal.call_graph.resolved_edges",
+          "numerator": 13500,
+          "denominator": 59644,
+          "unit": "calls"
+        }
+      ],
+      "families": [
+        "coverage",
+        "call_graph"
+      ]
+    },
+    {
+      "id": "arsenal-2026-12-25T001422Z",
+      "corpus": "curated_arsenal",
+      "subject": "Noursms1/curated-arsenal, analysed by this engine",
+      "record": "analysis/curated-arsenal/history.jsonl",
+      "tree": "Noursms1/curated-arsenal",
+      "commit": "ee6df23fc3b6457bd307e928f35c016d0e662817",
+      "measured_at": "2026-12-25T00:14:22Z",
+      "engine": {
+        "version": "0.8.6",
+        "commit": "43d6cdda972393e7da9e082c24d8be7bddeb9b91"
+      },
+      "config": {
+        "command": "blackbox target --out bundle",
+        "workflow": ".github/workflows/arsenal-analysis.yml",
+        "run": "https://github.com/Noursms1/Blackbox/actions/runs/51692032559"
+      },
+      "values": [
+        {
+          "key": "capability.curated_arsenal.coverage.files_analysed",
+          "numerator": 1152,
+          "denominator": 1200,
+          "unit": "files"
+        },
+        {
+          "key": "capability.curated_arsenal.call_graph.resolved_edges",
+          "numerator": 13462,
+          "denominator": 59530,
+          "unit": "calls"
+        }
+      ],
+      "families": [
+        "coverage",
+        "call_graph"
+      ]
+    },
+    {
+      "id": "arsenal-2026-12-24T195953Z",
+      "corpus": "curated_arsenal",
+      "subject": "Noursms1/curated-arsenal, analysed by this engine",
+      "record": "analysis/curated-arsenal/history.jsonl",
+      "tree": "Noursms1/curated-arsenal",
+      "commit": "8f7f72aabcf55c346b8613e81c3996e665f31aaa",
+      "measured_at": "2026-12-24T19:59:53Z",
+      "engine": {
+        "version": "0.8.6",
+        "commit": "9eae96016ff9280f6bdbc3744c776cb42237b788"
+      },
+      "config": {
+        "command": "blackbox target --out bundle",
+        "workflow": ".github/workflows/arsenal-analysis.yml",
+        "run": "https://github.com/Noursms1/Blackbox/actions/runs/51657217169"
+      },
+      "values": [
+        {
+          "key": "capability.curated_arsenal.coverage.files_analysed",
+          "numerator": 1150,
+          "denominator": 1198,
+          "unit": "files"
+        },
+        {
+          "key": "capability.curated_arsenal.call_graph.resolved_edges",
+          "numerator": 13316,
+          "denominator": 58840,
+          "unit": "calls"
+        }
+      ],
+      "families": [
+        "coverage",
+        "call_graph"
+      ]
+    },
+    {
+      "id": "call-graph-ruby-discourse",
+      "corpus": "call_graph.ruby.discourse",
+      "subject": "Ruby call layer on discourse",
+      "record": "docs/CAPABILITY-BASELINE.md, Ownership / Call Graph row",
+      "tree": "discourse checkout, 4,660 files; the origin and the commit were never recorded",
+      "commit": null,
+      "measured_at": null,
+      "engine": null,
+      "config": {
+        "scope": "lib, app, plugins, spec",
+        "resolution": "same file and same class only; a call with a receiver is never resolved, not even self"
+      },
+      "reasons": [
+        "corpus_commit_not_recorded",
+        "remeasurement_incomplete"
+      ],
+      "attempted_at": "2026-12-25",
+      "attempt_note": "a re-measurement was attempted on 25 December 2026 and did not complete, because the clone does not fit one measurement step",
+      "last_measurement": {
+        "tree": "discourse checkout, 4,660 files",
+        "commit": null,
+        "measured_at": null,
+        "engine": null,
+        "figures": [
+          {
+            "scope": "lib",
+            "resolved_percent": 9.13,
+            "call_sites": 54143
+          },
+          {
+            "scope": "app",
+            "resolved_percent": 4.63,
+            "call_sites": 40395
+          },
+          {
+            "scope": "lib+app",
+            "resolved_percent": 7.21,
+            "call_sites": 94538
+          },
+          {
+            "scope": "plugins",
+            "resolved_percent": 2.89,
+            "call_sites": 205596
+          },
+          {
+            "scope": "spec",
+            "resolved_percent": 0.04,
+            "call_sites": 159681
+          }
+        ],
+        "note": "these figures are the ones the baseline document carries; the document records no date and no commit for them, so they are not a current value and are not comparable with a fresh run"
+      },
+      "families": [
+        "call_graph"
+      ]
+    }
+  ]
+}

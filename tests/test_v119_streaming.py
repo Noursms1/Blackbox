@@ -15,7 +15,11 @@ from blackbox.reports import write_bundle
 from blackbox.scanner import analyse_project
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "legacy_sample"
-RUN_SPECIFIC = {"analysis"}
+# `analysis` carries the run's own timestamp and platform; the provenance block
+# carries the run's measurement date and engine commit, and its rows are keyed by
+# the entry that date produced. The block's content is pinned by
+# `tests/test_v189_provenance_contract.py`, not by comparing two runs.
+RUN_SPECIFIC = {"analysis", "provenance", "measurements", "capability_measurements"}
 
 
 def test_the_streamed_report_equals_the_assembled_one(tmp_path: Path):

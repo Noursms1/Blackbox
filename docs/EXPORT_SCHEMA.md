@@ -112,3 +112,38 @@ equal, finding by finding.
   asserts the report is byte-identical after an export, a SBOM and an MCP call.
 - It does not add findings. The export's finding count equals the report's.
 - It does not claim the export is a complete inventory of a system's packages.
+
+## 4. Version 2: the provenance block
+
+Schema `blackbox.export/v2`, version `2.0.0`, shipped as
+`blackbox/schema/export-v2.json`. v2 adds two required fields and changes what
+one of them holds:
+
+| Field | What it holds |
+| --- | --- |
+| `provenance` | the report's provenance block: `scheme`, the four `states` and their meanings, `document` (the origin object v1 carried at the top level) and `entries` (one per measurement) |
+| `measurements` | one row per number the report prints: `key`, `provenance_id`, `numerator`, `denominator`, `unit` |
+| `capability_measurements` | the same rows for the numbers the engine carries about itself |
+
+`docs/REPORT_PROVENANCE.md` states the contract those fields carry.
+
+### Which version a document is
+
+The exporter follows the report, it does not assign a version retroactively:
+
+- a report that carries a provenance block is exported under **v2**;
+- a report from an engine that predates the block is exported under **v1**,
+  unchanged, and its numbers state no provenance because it has none.
+
+`read_export(document)` says which version it read, in `schema_read_as`. A v1
+document is read as v1 and its `provenance` object is kept under
+`provenance.document`; the block it returns is empty, because a reader that
+invented entries for it would be inventing provenance. A document that names no
+schema is read as v1 and says so.
+
+### What v2 refuses to write
+
+`write_export` refuses a document whose numbers do not resolve: every row must
+name an entry the block holds, an unverified entry may not carry a numerator, and
+every row must carry its unit. The engine's own report is the source, and this
+layer still re-scores nothing.
