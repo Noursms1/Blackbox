@@ -107,3 +107,79 @@ def test_a_stored_base_that_is_not_an_object_id_never_reaches_a_command_line(tmp
     with pytest.raises(GitError):
         require_full_sha("--hard", "the stored base to roll back to")
     assert calls == []
+
+
+def test_the_environment_is_an_allowlist_not_a_copy(tmp_path, monkeypatch):
+    """A redirecting variable in the ambient environment cannot reach git."""
+
+    seen: dict[str, str] = {}
+
+    class FakePopen:
+        def __init__(self, cmd, **kwargs):
+            seen.update(kwargs.get("env") or {})
+            self.pid = 1
+            self.returncode = 0
+
+        def communicate(self, input=None, timeout=None):
+            return ("", "")
+
+    monkeypatch.setattr(gitrunner.subprocess, "Popen", FakePopen)
+    for name in (
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_COMMON_DIR",
+        "GIT_INDEX_FILE",
+        "GIT_SHALLOW_FILE",
+        "GIT_CONFIG_COUNT",
+        "GIT_SSH_COMMAND",
+        "GIT_ASKPASS",
+        "SSH_ASKPASS",
+        "http_proxy",
+        "HTTPS_PROXY",
+    ):
+        monkeypatch.setenv(name, "/somewhere/else")
+
+    run_git(["status"], home=tmp_path, cwd=tmp_path, timeout=5)
+
+    for name in (
+        "GIT_DIR",
+        "GIT_WORK_TREE",
+        "GIT_OBJECT_DIRECTORY",
+        "GIT_ALTERNATE_OBJECT_DIRECTORIES",
+        "GIT_COMMON_DIR",
+        "GIT_INDEX_FILE",
+        "GIT_SHALLOW_FILE",
+        "GIT_CONFIG_COUNT",
+        "GIT_SSH_COMMAND",
+        "GIT_ASKPASS",
+        "SSH_ASKPASS",
+        "http_proxy",
+        "HTTPS_PROXY",
+    ):
+        assert name not in seen, name
+    # And what a local read does need is still there.
+    assert seen["PATH"]
+    assert seen["HOME"] == str(tmp_path)
+
+
+def test_one_manifest_build_asks_the_toplevel_once(monkeypatch):
+    """Three call sites asked git the same question; now they share one answer."""
+
+    from blackbox import input_manifest
+
+    asked: list[tuple[str, ...]] = []
+    original = input_manifest._git_text
+
+    def counting(root, *args, **kwargs):
+        asked.append(args)
+        return original(root, *args, **kwargs)
+
+    monkeypatch.setattr(input_manifest, "_git_text", counting)
+    input_manifest.build_manifest(
+        "tests/fixtures/legacy_sample",
+        engine={"parsers": [".pas", ".frm", ".asp", ".pkb", ".vbp"]},
+    )
+    toplevel_asks = [args for args in asked if args[:2] == ("rev-parse", "--show-toplevel")]
+    assert len(toplevel_asks) == 1

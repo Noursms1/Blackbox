@@ -85,6 +85,10 @@ from blackbox.repo.gitrunner import GitError, run_git
 #: ``source_kind``: recording a version is not enough if two records can be compared
 #: without checking it.
 SCHEMA_VERSION = "input-manifest/2"
+
+#: One answer per root per build. `build_manifest` clears it, so a long-lived
+#: process cannot answer today's question with yesterday's tree.
+_TOP_CACHE: dict[str, str] = {}
 HASH_ALGORITHM = "sha256"
 
 # Languages this slice has a parser for. Everything else is no_parser, which is an
@@ -286,7 +290,7 @@ def _source_kind(path: str) -> tuple[str, str]:
             raise InputContractError("unsupported_source_kind", path, "bare repository")
         raise InputContractError("unsupported_source_kind", path, "a git directory, not a working tree")
 
-    top = _git_text(real, "rev-parse", "--show-toplevel", check=False).strip()
+    top = _working_tree_top(real)
     if not top:
         # Not inside any working tree: the second contract, not a refusal. It has no
         # tracked, ignored or deleted state, so it cannot be read as a small working
@@ -481,6 +485,8 @@ def _engine_of(engine: dict | None) -> dict:
 # --------------------------------------------------------------------------- #
 
 def build_manifest(path, *, scope: dict | None = None, engine: dict | None = None) -> Manifest:
+    # One build, one answer per root: the cache lives for this call only.
+    _TOP_CACHE.clear()
     source_kind, root = _source_kind(str(path))
     scope_cfg = _scope_of(scope)
     engine_cfg = _engine_of(engine)
@@ -826,10 +832,27 @@ def build_manifest(path, *, scope: dict | None = None, engine: dict | None = Non
     )
 
 
+def _working_tree_top(root: str) -> str:
+    """The toplevel of the working tree containing `root`, asked once per root.
+
+    Three call sites in one manifest build asked git the same question - the
+    source kind, the enclosing tree, and the commit's modes - and each answer cost
+    a process. The answer cannot change inside one build, so it is asked once and
+    remembered for the life of the call.
+    """
+
+    key = os.path.realpath(root)
+    if key in _TOP_CACHE:
+        return _TOP_CACHE[key]
+    top = _git_text(root, "rev-parse", "--show-toplevel", check=False).strip()
+    _TOP_CACHE[key] = top
+    return top
+
+
 def _enclosing_working_tree(root: str) -> str:
     """The working tree this path sits in, when it is not the tree's own root."""
 
-    top = _git_text(root, "rev-parse", "--show-toplevel", check=False).strip()
+    top = _working_tree_top(root)
     if not top:
         return ""
     real_top = os.path.realpath(top)
@@ -854,7 +877,7 @@ def _committed_modes(root: str) -> dict[str, str]:
     ``git-tree`` when every one was, ``mixed`` when only some were.
     """
 
-    top = _git_text(root, "rev-parse", "--show-toplevel", check=False).strip()
+    top = _working_tree_top(root)
     if not top:
         return {}
     enclosing = os.path.realpath(top)

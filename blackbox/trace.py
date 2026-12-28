@@ -31,11 +31,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping
 
+from blackbox import limits
+
 TRACE_HEADER = "blackbox-trace v1"
 
-#: How many events the waterfall keeps. The count is the named bound in
-#: `blackbox/limits.py`; the sequence is a page, and a page is not the trace.
-SEQUENCE_LIMIT = 200
+#: How many events the waterfall keeps, read from the named bound so the number
+#: has one home. A sequence is a page, and a page is not the trace.
+SEQUENCE_LIMIT = limits.value_of("trace_events")
 TRACE_JSON_FORMAT = "blackbox-trace/v2"
 
 # What a trace can say about one line of code. Two of these are observations and

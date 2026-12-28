@@ -32,6 +32,25 @@ URL_SECRET_RE = re.compile(r"(https?://)([^@\s/]+)@")
 URL_CRED_RE = re.compile(r"(?P<scheme>[a-zA-Z][a-zA-Z0-9+.-]*://)(?P<cred>[^/\s@]+)@")
 
 
+#: The only ambient variables a local git read may see. Everything else is
+#: dropped rather than inherited, so the environment cannot redirect the read.
+ALLOWED_ENV: tuple[str, ...] = (
+    "PATH",
+    "HOME",
+    "TMPDIR",
+    "TMP",
+    "TEMP",
+    "LANG",
+    "LC_ALL",
+    "LC_CTYPE",
+    "USER",
+    "LOGNAME",
+    "SYSTEMROOT",
+    "COMSPEC",
+    "WINDIR",
+)
+
+
 class GitError(RuntimeError):
     def __init__(self, message: str, *, exit_code: int = 5, stderr: str = ""):
         super().__init__(message)
@@ -160,7 +179,20 @@ def run_git(
     base, allow_proto = _safe_base_args(home, allow_file_protocol=allow_file_protocol)
     cmd = base + [str(a) for a in args]
 
-    env = os.environ.copy()
+    # An allowlist, not a copy. `os.environ.copy()` handed git whatever the
+    # caller happened to have set, and several of those variables redirect a read
+    # rather than a connection: GIT_DIR, GIT_WORK_TREE, GIT_OBJECT_DIRECTORY,
+    # GIT_ALTERNATE_OBJECT_DIRECTORIES, GIT_COMMON_DIR, GIT_INDEX_FILE,
+    # GIT_SHALLOW_FILE and GIT_CONFIG_COUNT can each make git answer about a
+    # different object store than the tree this manifest is meant to bound, and
+    # GIT_SSH_COMMAND, GIT_ASKPASS, SSH_ASKPASS and the proxy variables hand the
+    # call to something outside the process. Only what a local read needs passes.
+    env = {name: os.environ[name] for name in ALLOWED_ENV if name in os.environ}
+    env.setdefault("PATH", "/usr/bin:/bin")
+    # The runner's own home, not the caller's: git reads a user config, an
+    # exclude file and a hooks path from it, and none of those belong to the tree
+    # being described.
+    env["HOME"] = str(home)
     env["GIT_TERMINAL_PROMPT"] = "0"
     env["GIT_ALLOW_PROTOCOL"] = allow_proto
     # Prevent git from reading system/global config that could re-enable hooks or helpers.

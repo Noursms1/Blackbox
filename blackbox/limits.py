@@ -80,6 +80,16 @@ BOUNDS: dict[str, Bound] = {
             ),
         ),
         Bound(
+            name="trace_events",
+            value=200,
+            unit="events",
+            kind="walk",
+            consequence=(
+                "the waterfall shows the first events in the order recorded and the "
+                "count beside it; the trace itself is unchanged"
+            ),
+        ),
+        Bound(
             name="answer_sources",
             value=200,
             unit="sources",
