@@ -802,6 +802,68 @@ def _dependence_cell(dependence: dict | None) -> str:
     return "; ".join(parts)
 
 
+def _trace_html(report: dict[str, Any]) -> str:
+    """The recorded events, in order, as a sequence a reader can check.
+
+    A waterfall is normally a picture of time. This trace format records events
+    and not timings, so what is drawn is the order the events ran in and the page
+    says so in the same breath as the drawing. Each row is a location the trace
+    recorded executing, which is the one thing static analysis cannot state.
+    """
+
+    waterfall = report.get("trace_waterfall") or {}
+    if not waterfall.get("available"):
+        return (
+            '<p class="empty">'
+            + escape(str(waterfall.get("why_not") or "no trace was supplied"))
+            + "</p>"
+        )
+
+    rows = waterfall.get("rows") or []
+    total = max(len(rows), 1)
+    body = ""
+    for row in rows:
+        offset = round(100 * (int(row["index"]) - 1) / total, 1)
+        body += (
+            "<tr>"
+            f"<td>{int(row['index'])}</td>"
+            f"<td>{escape(str(row['file']))}:{escape(str(row['line']))}</td>"
+            '<td><span class="trace-track">'
+            f'<span class="trace-bar" style="margin-left:{offset}%"></span>'
+            "</span></td>"
+            f"<td>{escape(str(row['state']))}</td>"
+            "</tr>"
+        )
+    coverage = waterfall.get("coverage") or {}
+    coverage_line = ""
+    if coverage:
+        watched = ", ".join(coverage.get("watched") or []) or "nothing named"
+        coverage_line = (
+            f'<p class="empty">Watched: {escape(watched)}. '
+            f"Complete: {'yes' if coverage.get('complete') else 'no'}."
+            + (
+                f" Limits: {escape(str(coverage.get('limits')))}."
+                if coverage.get("limits")
+                else ""
+            )
+            + "</p>"
+        )
+    truncation = (
+        f'<p class="empty">Showing the first {len(rows)} of '
+        f"{escape(str(waterfall.get('records')))} recorded events.</p>"
+        if waterfall.get("truncated")
+        else ""
+    )
+    return (
+        f'<p class="empty">{escape(str(waterfall.get("note") or ""))}</p>'
+        '<div class="table-wrap"><table><thead><tr>'
+        "<th>#</th><th>Location</th><th>Position in the run</th><th>State</th>"
+        f"</tr></thead><tbody>{body}</tbody></table></div>"
+        + truncation
+        + coverage_line
+    )
+
+
 def _data_file_keys_html(report: dict) -> str:
     """The data files, the keys they define, and the code that reads them."""
 
@@ -1888,6 +1950,20 @@ th {{ color: #93c5fd; background: #0b1220; }}
     border-left: 4px solid var(--red);
     background: #240b0b;
 }}
+.trace-track {{
+    display: block;
+    background: var(--border);
+    border-radius: 3px;
+    height: 10px;
+    width: 160px;
+}}
+.trace-bar {{
+    display: block;
+    background: var(--blue);
+    border-radius: 3px;
+    height: 10px;
+    width: 6px;
+}}
 footer {{
     padding: 24px;
     color: var(--muted);
@@ -1928,6 +2004,10 @@ footer {{
         f"""    <section><h2>Data files and the keys read from them</h2>{_data_file_keys_html(report)}</section>
 """,
         _graphs_html(report),
+        f"""    <section>
+        <h2>Execution trace: what was observed to run</h2>
+        {_trace_html(report)}
+    </section>""",
         _vb6_dependencies_html(report),
         f"""    <section>
         <h2>Compatibility findings</h2>

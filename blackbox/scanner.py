@@ -187,6 +187,40 @@ def _inventory_inputs(project_path: Path):
         return None, f"{error.code}: {reason}"
 
 
+def _trace_waterfall(trace: Any) -> dict[str, Any]:
+    """The recorded events in order, bounded, or the reason there are none."""
+
+    if trace is None:
+        return {
+            "available": False,
+            "why_not": (
+                "no execution trace was supplied, so nothing in this report is an "
+                "observation of a run; every statement is static"
+            ),
+            "rows": [],
+            "truncated": False,
+        }
+    sequence = list(getattr(trace, "sequence", ()) or ())
+    records = int(getattr(trace, "records", 0) or 0)
+    coverage = getattr(trace, "coverage", None)
+    return {
+        "available": True,
+        "why_not": "",
+        "rows": [
+            {"index": index, "file": file, "line": line, "state": "OBSERVED_EXECUTION"}
+            for index, (file, line) in enumerate(sequence, start=1)
+        ],
+        "truncated": records > len(sequence),
+        "records": records,
+        "note": (
+            "Order is the order the trace records the events, which is the order "
+            "they ran. This format carries no timestamp and no duration, so a bar "
+            "here is a position in the sequence and never a length of time."
+        ),
+        "coverage": coverage.as_dict() if coverage is not None else {},
+    }
+
+
 def _spool_call_layer(call_graph: dict[str, Any], directory: Path) -> Any:
     """Write the call layer's report section and artefact, and shrink what is left.
 
@@ -1085,6 +1119,10 @@ def analyse_project(
         "truncated_files": truncated,
         "analysis_errors": analysis_errors,
         "limits": budgets.section(),
+        # The trace in the order it was recorded, so a reader can see what ran
+        # before what. It is a sequence and not a duration: this format records
+        # events, not timings, and the section says so where it is read.
+        "trace_waterfall": _trace_waterfall(trace),
         "coverage": {
             "files_total": files_total,
             "files_analysed": files_analysed,

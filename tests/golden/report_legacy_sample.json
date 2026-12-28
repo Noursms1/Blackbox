@@ -4404,6 +4404,12 @@
    }
   ]
  },
+ "trace_waterfall": {
+  "available": false,
+  "rows": [],
+  "truncated": false,
+  "why_not": "no execution trace was supplied, so nothing in this report is an observation of a run; every statement is static"
+ },
  "truncated_files": [],
  "unreadable_files": [],
  "vb6_dependencies": {
