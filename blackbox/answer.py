@@ -96,6 +96,17 @@ def _source_rows(report: Mapping[str, Any]) -> list[dict[str, Any]]:
     return rows[:bound]
 
 
+def source_rows(report: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The report's numbered locations, for any section that has to cite them.
+
+    The perspective layer numbers the same places with the same function, so a
+    reader comparing an answer panel with a perspective panel is comparing two
+    readings of one list rather than two lists that happen to look alike.
+    """
+
+    return _source_rows(report)
+
+
 def _numbers_for(sources: list[dict[str, Any]], finding_ids: set[str], limit: int = 8) -> list[int]:
     """The numbers of the places these findings point at, and nothing else.
 

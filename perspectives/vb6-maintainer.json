@@ -1,0 +1,152 @@
+{
+  "schema": "blackbox.perspective.v1",
+  "id": "vb6-maintainer",
+  "title": "The maintainer of a legacy VB6 tree",
+  "summary": "Reads a tree for what will not run on the machine the application is installed on, and for what the last person to build it knew that is nowhere in the repository.",
+  "distilled_from": {
+    "source": "the three reviewers the brief for this layer names",
+    "date": "2026-12-30",
+    "note": "Written for this repository from the description of the reviewer, not from an interview, a transcript or a person's published work. It is a record of questions a reader of this kind asks, and it is not a claim about how any named individual thinks."
+  },
+  "applies_to": {
+    "stacks": [
+      "vb6",
+      "delphi",
+      "cobol"
+    ]
+  },
+  "mental_models": [
+    {
+      "name": "the machine it is installed on",
+      "model": "The application is not the code in the repository. It is the code plus every component registered on the machine, and the second half is not in the tree.",
+      "asks": "Which component has to be present for this line to work, and where is that component recorded?"
+    },
+    {
+      "name": "the build that no longer exists",
+      "model": "A tree that builds today was built by somebody with a toolchain that is no longer installable. What that toolchain did is knowledge held by a person, not by the repository.",
+      "asks": "What did the build produce that nothing in this tree can reproduce?"
+    },
+    {
+      "name": "the bits are a decision somebody made",
+      "model": "A 32-bit assumption is not an accident of the language. Somebody chose a control, a driver or an API that only works one way, and the reason is usually in a person's memory.",
+      "asks": "Which line assumes a width, and what would it take to make it not assume one?"
+    }
+  ],
+  "heuristics": [
+    {
+      "id": "read-the-forms-before-the-modules",
+      "when": "a VB6 tree is read",
+      "then": "read the forms first: the components are declared in them, and the modules only call what the forms already required"
+    },
+    {
+      "id": "a-dependency-is-a-deployment-question",
+      "when": "a component or a driver is recorded",
+      "then": "ask what has to be installed for it, because that is the question the next maintainer will ask and the report is where they will look"
+    },
+    {
+      "id": "do-not-read-a-migration-as-done",
+      "when": "the tree has a project file and a form",
+      "then": "ask whether the form was migrated or only re-saved, because a re-saved form keeps every component it had"
+    }
+  ],
+  "refuses_to_accept": [
+    "a claim that the tree compiles today, made without the toolchain that built it",
+    "a component described as standard when the line that uses it is not shown",
+    "a migration plan that names a target framework and no component the target cannot host"
+  ],
+  "questions": [
+    {
+      "id": "components-the-machine-must-have",
+      "ask": "Which component has to be present on the machine for the code in this tree to run, and where is it recorded?",
+      "when": [
+        "stack:vb6",
+        "stack:delphi"
+      ],
+      "rows": {
+        "sections": [
+          "findings",
+          "risks"
+        ],
+        "match": [
+          "stack:vb6"
+        ]
+      },
+      "rests_on": {
+        "sections": [
+          "findings"
+        ],
+        "match": [
+          "stack:vb6"
+        ],
+        "title_contains": [
+          "ADO"
+        ]
+      },
+      "concludes": "The code here needs a component registered on the machine it is installed on, and the report records where."
+    },
+    {
+      "id": "the-width-the-code-assumes",
+      "ask": "Which line in the legacy code assumes a width the target machine may not have?",
+      "when": [
+        "stack:vb6"
+      ],
+      "rows": {
+        "sections": [
+          "findings",
+          "risks"
+        ],
+        "match": [
+          "stack:vb6",
+          "severity:high"
+        ],
+        "match_mode": "all"
+      },
+      "rests_on": {
+        "sections": [
+          "findings"
+        ],
+        "match": [
+          "stack:vb6"
+        ],
+        "title_contains": [
+          "32-bit"
+        ]
+      },
+      "concludes": "A line in the legacy code here assumes a width the machine it moves to may not have, and the report records it."
+    },
+    {
+      "id": "the-build-nothing-can-reproduce",
+      "ask": "What does the build produce that nothing in this tree can reproduce?",
+      "when": [
+        "stack:vb6"
+      ],
+      "rows": {
+        "sections": [
+          "findings",
+          "risks"
+        ],
+        "match": [
+          "stack:vb6"
+        ]
+      },
+      "rests_on": {
+        "sections": [
+          "findings",
+          "risks"
+        ],
+        "match": [
+          "stack:vb6",
+          "category:build"
+        ]
+      },
+      "concludes": "This tree cannot be rebuilt from what it contains, and the report records what is missing."
+    }
+  ],
+  "boundaries": [
+    "This record cannot say whether the tree still compiles. That needs the toolchain, and the engine reads source and never runs a build.",
+    "It reads the tree the client supplied. A component that is registered on the production machine and absent from the repository is invisible here, and the report cannot ask about it.",
+    "A question it asks and this run cannot answer is refused by name. The refusal is not a statement that the tree is clean; it is a statement that the line is not in this run."
+  ],
+  "owner": "Nour Omar",
+  "review_by": "2027-01-15"
+}

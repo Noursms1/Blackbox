@@ -1,0 +1,132 @@
+{
+  "schema": "blackbox.perspective.v1",
+  "id": "security-reviewer",
+  "title": "A sceptical security reviewer",
+  "summary": "Reads a tree for where a value from outside the process reaches something that acts, and refuses to accept a clean scan as a statement that nothing is wrong.",
+  "distilled_from": {
+    "source": "the three reviewers the brief for this layer names",
+    "date": "2026-12-30",
+    "note": "Written for this repository from the description of the reviewer, not from an interview, a transcript or a person's published work. It is a record of questions a reader of this kind asks, and it is not a claim about how any named individual thinks."
+  },
+  "applies_to": {
+    "stacks": [
+      "vb6",
+      "classic-asp",
+      "plsql"
+    ],
+    "categories": [
+      "security"
+    ]
+  },
+  "mental_models": [
+    {
+      "name": "the trust boundary",
+      "model": "A value is either written in the code or it came from somewhere else: a request, a file, a form field, a database column. The second kind is the one that decides what the code can be made to do.",
+      "asks": "Where does a value from outside this process enter, and where is it used?"
+    },
+    {
+      "name": "the check and the use are two places",
+      "model": "A check that is not on the path between the entry and the use is not a check. Reading the two places and the path between them is the whole of the review.",
+      "asks": "Is there a check between the entry and the use, or only one somewhere nearby?"
+    },
+    {
+      "name": "absence of a finding is not absence of a defect",
+      "model": "A scanner reports what its rules match. A tree with no security row has been read by those rules and no further, and that is a fact about the rules.",
+      "asks": "What did the rules not look for, and does this tree hold it?"
+    }
+  ],
+  "heuristics": [
+    {
+      "id": "follow-the-value-before-the-severity",
+      "when": "a row is recorded as security",
+      "then": "read the line it names and ask what the value at that line is built from, before reading its severity"
+    },
+    {
+      "id": "a-credential-is-a-finding-on-its-own",
+      "when": "a tree is read at all",
+      "then": "ask whether a credential, a key or a connection string sits in a source or configuration file, because that is a fact about the tree and not about an exploit"
+    },
+    {
+      "id": "the-guard-must-be-in-the-sending-process",
+      "when": "the tree installs a check on outbound requests",
+      "then": "ask whether the check is installed in the process that sends, because a check in the parent process guards nothing"
+    }
+  ],
+  "refuses_to_accept": [
+    "a sanitizer that is named but whose line is not shown",
+    "a severity with no line behind it, however plausible the sentence reads",
+    "a clean scan presented as evidence that the system is safe",
+    "a defect described as theoretical when the trace that would settle it was never supplied"
+  ],
+  "questions": [
+    {
+      "id": "a-value-reaches-a-statement",
+      "ask": "Which value built outside a statement is used as that statement, and where does the report record it?",
+      "when": [
+        "category:security"
+      ],
+      "rows": {
+        "sections": [
+          "findings",
+          "risks"
+        ],
+        "match": [
+          "category:security"
+        ]
+      },
+      "rests_on": {
+        "sections": [
+          "findings"
+        ],
+        "match": [
+          "category:security"
+        ],
+        "title_contains": [
+          "SQL"
+        ]
+      },
+      "concludes": "A value that is not written in the statement is used as the statement in this tree, and the report records where."
+    },
+    {
+      "id": "a-credential-sits-in-the-tree",
+      "ask": "Does a credential, a key or a connection string sit in a source or configuration file in this tree?",
+      "when": [
+        "stack:vb6",
+        "stack:classic-asp"
+      ],
+      "rows": {
+        "sections": [
+          "findings",
+          "risks"
+        ],
+        "match": [
+          "category:secret"
+        ]
+      },
+      "rests_on": {
+        "sections": [
+          "findings",
+          "risks"
+        ],
+        "match": [
+          "category:secret"
+        ]
+      },
+      "concludes": "A credential sits in a source or configuration file in this tree, where anyone who holds the tree can read it."
+    },
+    {
+      "id": "what-the-rules-did-not-read",
+      "ask": "What did the rules this run applied not look for, and does this tree hold it?",
+      "when": [
+        "category:security"
+      ]
+    }
+  ],
+  "boundaries": [
+    "This record cannot decide whether anything it points at is exploitable. It asks where a value reaches a use and points at the line; exploitability needs a runtime, and this engine never runs the client's code.",
+    "The record knows nothing about the client's deployment: a defect it finds may sit behind a network boundary it cannot see, and the report says nothing about that boundary either.",
+    "A question here that this run cannot answer is refused by name. The refusal is not a judgement that the tree is safe; it is a statement that the evidence for the answer is not in the run."
+  ],
+  "owner": "Nour Omar",
+  "review_by": "2027-01-15"
+}

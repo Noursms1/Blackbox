@@ -1,0 +1,134 @@
+{
+  "schema": "blackbox.perspective.v1",
+  "id": "compliance-reviewer",
+  "title": "A compliance reviewer",
+  "summary": "Reads a tree for what has to be declared: the components it depends on, the data it stores, and the parts of it that nobody in the room can describe.",
+  "distilled_from": {
+    "source": "the three reviewers the brief for this layer names",
+    "date": "2026-12-30",
+    "note": "Written for this repository from the description of the reviewer, not from an interview, a transcript or a person's published work. It is a record of questions a reader of this kind asks, and it is not a claim about how any named individual thinks."
+  },
+  "applies_to": {
+    "stacks": [
+      "vb6",
+      "delphi",
+      "plsql",
+      "cobol",
+      "classic-asp"
+    ]
+  },
+  "mental_models": [
+    {
+      "name": "a declaration is a list, not a sentence",
+      "model": "A declaration names items. An item is a component, a data category or a location, and a sentence that summarises several items cannot be checked against any of them.",
+      "asks": "What is the item, and where is it in the tree?"
+    },
+    {
+      "name": "what the tree cannot show",
+      "model": "The tree shows what the code does with data. It does not show what the organisation does with the output, and a declaration that reads the second from the first is wrong in a way nobody notices until an audit.",
+      "asks": "Is this a fact about the code, or a fact about the business that the code cannot answer?"
+    },
+    {
+      "name": "the undocumented component",
+      "model": "A component nobody can describe is the one an audit asks about. Its presence in a form or a project file is a fact the tree does hold.",
+      "asks": "Which dependency in this tree has no owner in this tree?"
+    }
+  ],
+  "heuristics": [
+    {
+      "id": "list-before-you-summarise",
+      "when": "a dependency is recorded",
+      "then": "list it with its line, and let the summary be a count of the list rather than a sentence about it"
+    },
+    {
+      "id": "data-categories-are-the-owner-s",
+      "when": "a question is about personal or regulated data",
+      "then": "ask the owner, and record the answer as the owner's, because the tree cannot classify its own data"
+    },
+    {
+      "id": "absence-needs-a-scope",
+      "when": "a question would be answered by finding nothing",
+      "then": "state what was read before saying nothing was found, because an absence over a partial reading is not an absence"
+    }
+  ],
+  "refuses_to_accept": [
+    "a declaration item with no location in the tree",
+    "a statement that a tree holds no personal data, made from a code reading alone",
+    "a summary count that cannot be walked back to the rows it counts"
+  ],
+  "questions": [
+    {
+      "id": "third-party-components",
+      "ask": "Which third-party component does this tree depend on, and where is each one recorded?",
+      "when": [
+        "stack:vb6",
+        "stack:delphi",
+        "stack:classic-asp"
+      ],
+      "rows": {
+        "sections": [
+          "findings",
+          "risks"
+        ],
+        "match": [
+          "category:compatibility"
+        ]
+      },
+      "rests_on": {
+        "sections": [
+          "findings"
+        ],
+        "match": [
+          "category:compatibility"
+        ],
+        "title_contains": [
+          "COM",
+          "ActiveX"
+        ]
+      },
+      "concludes": "This tree depends on a third-party component a declaration has to name, and the report records where it is used."
+    },
+    {
+      "id": "personal-data-in-the-tree",
+      "ask": "Does this tree store personal data in a source or configuration file?",
+      "when": [
+        "stack:vb6",
+        "stack:plsql"
+      ],
+      "rows": {
+        "sections": [
+          "findings",
+          "risks"
+        ],
+        "match": [
+          "category:personal-data"
+        ]
+      },
+      "rests_on": {
+        "sections": [
+          "findings",
+          "risks"
+        ],
+        "match": [
+          "category:personal-data"
+        ]
+      },
+      "concludes": "This tree stores personal data in a file that travels with the code, and the report records where."
+    },
+    {
+      "id": "what-was-read-before-any-absence",
+      "ask": "Which files were read before this report says nothing was found, and which were not read at all?",
+      "when": [
+        "language:INI Configuration",
+        "stack:vb6"
+      ]
+    }
+  ],
+  "boundaries": [
+    "This record cannot classify data. Whether a column or a field holds personal or regulated data is the owner's answer, and the engine records it as the owner's, never as its own reading.",
+    "It reads one tree. A declaration that has to cover several systems cannot be made from a report about one of them.",
+    "A question it asks and this run cannot answer is refused by name, and the refusal says what was missing. It is not a statement that the tree complies."
+  ],
+  "owner": "Nour Omar",
+  "review_by": "2027-01-15"
+}
