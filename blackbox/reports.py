@@ -1002,8 +1002,8 @@ def _perspective_html(report: dict[str, Any]) -> str:
         for conclusion in conclusions:
             body += (
                 f'<li>{escape(str(conclusion.get("statement")))}'
-                f'<br><span class="empty">{escape(str(conclusion.get("evidence")))}</span> '
-                f'{cite(conclusion.get("sources") or [])}</li>'
+                f'<br><span class="empty">{escape(str(conclusion.get("rests_on")))}</span>'
+                f'<br>{cite(conclusion.get("sources") or [])}</li>'
             )
         body += "</ul>"
 
