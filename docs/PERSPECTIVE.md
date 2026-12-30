@@ -43,6 +43,29 @@ A refusal is not a weaker answer. It is the answer this layer is allowed to give
 when the record would otherwise speak for the code, and it is the shape the
 owner will test first.
 
+### What these locks do not do
+
+The locks are formal, and the limit is worth stating in the paper rather than
+leaving to a reader to find:
+
+- The field check is a check on names. It refuses `verdict`, `conclusion`,
+  `claim`, `finding` and `answer`. It does not read the wording of a question,
+  and a question can carry a judgement inside its own phrasing without any of
+  those fields - *does this tree leak credentials?* presupposes one, and the
+  presupposition is the leak.
+- The `rests_on` lock binds only the questions that declare `concludes`. A
+  record that declares no conclusion is never asked to name what it rests on,
+  and its questions are still printed for a reader to act on.
+- `check` proves a conclusion sits beside a located row. It cannot prove the
+  sentence is a fair reading of that row.
+
+So what the locks buy is this, and it is worth having: leaking a judgement
+through a record now takes a deliberate shape - a named field, or a question
+worded to presuppose its answer - and that shape is visible to anyone reading
+the record. The cost of leaking one is raised and the attempt is made visible.
+The layer does not make a perspective incapable of leaking a judgement, and no
+sentence in this repository should say that it does.
+
 ## The record
 
 One JSON document per perspective, in `perspectives/` or any directory a run is
@@ -171,8 +194,5 @@ holds beside the refusal tests.
   names a category this engine never emits will refuse on every tree, and the
   refusal will say so; that is a gap in the record or in the engine, and the
   section does not hide which.
-- `check` proves a conclusion sits beside a located row. It cannot prove the
-  sentence is a fair reading of that row; that is why a conclusion must name its
-  own rows and why a reader is shown the row rather than a count of rows.
 - A perspective that no run invokes is listed as not invoked. It is not an
   error, and it is not a pass.

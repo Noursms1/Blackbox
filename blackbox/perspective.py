@@ -40,6 +40,15 @@ paper while being broken in the sentence:
   that does not say what was missing is refused. `check` runs inside `review`,
   so a caller cannot produce a section that skips it.
 
+The locks are formal, and the limit belongs beside them rather than in a
+footnote. The field check is a check on names: it refuses `verdict`,
+`conclusion`, `claim`, `finding` and `answer`, and it does not read the wording
+of a question. A question can carry a judgement inside its own phrasing without
+any of those fields - "does this tree leak credentials?" presupposes one - and
+`rests_on` binds only the questions that declare `concludes`. What the locks buy
+is that leaking a judgement takes a deliberate shape and that shape is visible;
+they do not make a perspective incapable of leaking one.
+
 What this layer does not do, stated because a reader will ask: it does not
 decide anything. It adds questions to the run and refuses to let a perspective
 answer one of them itself. Every conclusion it emits is a sentence the record
