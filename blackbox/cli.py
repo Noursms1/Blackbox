@@ -91,6 +91,18 @@ def _legacy_parser() -> argparse.ArgumentParser:
             "it exists). Answers are matched to this project only."
         ),
     )
+    parser.add_argument(
+        "--perspective",
+        type=Path,
+        default=None,
+        help=(
+            "A perspective record, or a directory of them, for the reviewer whose "
+            "questions this report has to answer. A record adds questions and "
+            "never a conclusion: a question the record would have concluded and "
+            "the run cannot locate a line for is withheld and refused by name. Off "
+            "by default, so a report with no perspective is unchanged."
+        ),
+    )
     return parser
 
 
@@ -130,6 +142,7 @@ def _run_legacy(
     facts_path: Path | None = None,
     business_rules: bool = False,
     allow_over_budget: set[str] | None = None,
+    perspectives: Path | None = None,
 ) -> int:
     from blackbox.ownerfacts import OwnerFacts, default_path
 
@@ -163,6 +176,17 @@ def _run_legacy(
             f"{len(trace.hits)} file(s))"
         )
 
+    if perspectives is not None:
+        # Loaded before the analysis so a record that does not validate stops the
+        # run before a tree is read, and the field it is wrong in is the message.
+        from blackbox.perspective import load as load_perspectives
+
+        loaded = load_perspectives(perspectives)
+        print(
+            f"Perspectives: {len(loaded)} record(s) from {perspectives} "
+            f"({', '.join(str(record['id']) for record in loaded)})"
+        )
+
     report = analyse_project(
         project,
         trace=trace,
@@ -171,6 +195,7 @@ def _run_legacy(
         spool_dir=output,
         business_rules=business_rules,
         allow_over_budget=allow_over_budget,
+        perspectives=perspectives,
     )
 
     # The report is the last large object a run holds, and the writer builds the
@@ -222,6 +247,28 @@ def _run_legacy(
             f"{summary['unresolved_calls']} unresolved"
         )
     print(f"Evidence items: {summary['evidence_items']}")
+    perspective = report.get("perspective_review")
+    if perspective is not None:
+        # The refusals are printed with the counts and not after them: a reader
+        # who sees "2 conclusions" and stops has read a report that withheld one.
+        invoked = [
+            item["id"]
+            for item in perspective.get("perspectives") or []
+            if item["state"] == "invoked"
+        ]
+        print(
+            f"Perspectives: {len(invoked)} invoked"
+            + (f" ({', '.join(invoked)})" if invoked else "")
+            + f", {len(perspective.get('conclusions') or [])} conclusion(s), "
+            f"{len(perspective.get('refusals') or [])} refused"
+        )
+        for refusal in perspective.get("refusals") or []:
+            print(
+                f"  Refused: {refusal['perspective']}/{refusal['question']} - "
+                f"no row with a file and a line; "
+                f"{refusal['missing']['rows_matched']} row(s) matched, "
+                f"{refusal['missing']['rows_with_a_location']} located"
+            )
     print(f"HTML report: {output / 'report.html'}")
     print(f"JSON report: {output / 'report.json'}")
     print(f"Dependency graph: {output / 'dependency_graph.json'}")
@@ -1799,6 +1846,7 @@ def main(argv: list[str] | None = None) -> int:
                 for part in str(getattr(args, "allow_over_budget", "") or "").split(",")
                 if part.strip()
             },
+            getattr(args, "perspective", None),
         )
 
     except (FileNotFoundError, NotADirectoryError, ValueError, RuntimeError) as exc:

@@ -100,6 +100,17 @@ BOUNDS: dict[str, Bound] = {
             ),
         ),
         Bound(
+            name="perspective_sources",
+            value=8,
+            unit="sources",
+            kind="walk",
+            consequence=(
+                "a perspective conclusion or panel cites the first locations found "
+                "and says how many more the question matched; the count is printed "
+                "beside the citation, so the citation is a sample and not the whole"
+            ),
+        ),
+        Bound(
             name="rule_candidates",
             value=200,
             unit="candidates",

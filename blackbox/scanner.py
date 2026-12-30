@@ -354,6 +354,7 @@ def analyse_project(
     spool_dir: Path | None = None,
     business_rules: bool = False,
     allow_over_budget: set[str] | None = None,
+    perspectives: Path | None = None,
 ) -> dict[str, object]:
     """Analyse a project and return the report.
 
@@ -1552,4 +1553,17 @@ def analyse_project(
         report["finding_review"] = finding_review(report)
         report["six_question_check"] = six_question_check(report)
         report["criteria_status"] = criteria_status(report)
+    if perspectives is not None:
+        # The records are loaded and the section is built last, after every number
+        # the section cites is settled. A record that does not validate raises
+        # before a section is built, and the caller refuses the run with the field
+        # named: a perspective the engine half-understands would ask questions in
+        # a shape nobody wrote, and an answer to a question nobody asked is worse
+        # than no answer.
+        from blackbox.perspective import load as load_perspectives
+        from blackbox.perspective import review as perspective_review
+
+        report["perspective_review"] = perspective_review(
+            report, load_perspectives(perspectives)
+        )
     return report

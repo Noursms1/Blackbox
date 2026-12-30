@@ -915,6 +915,108 @@ def _answer_html(report: dict[str, Any]) -> str:
     )
 
 
+def _perspective_html(report: dict[str, Any]) -> str:
+    """The perspective section: the questions asked, the lines cited, the refusals.
+
+    The refusals are printed before the conclusions, because the point of the
+    section is that a perspective never speaks for the code: a reader who sees
+    two conclusions and stops has read a page that withheld a third, and this
+    order makes that impossible to do by scrolling.
+    """
+
+    section = report.get("perspective_review") or {}
+    perspectives = section.get("perspectives") or []
+    if not perspectives:
+        return (
+            '<p class="empty">No perspective record was loaded for this run, so no '
+            "reviewer's questions were asked. A report with no perspective is "
+            "unchanged by this layer.</p>"
+        )
+
+    sources = {row["number"]: row for row in section.get("sources") or []}
+
+    def cite(numbers: list[int]) -> str:
+        # The numbers are the answer's own source list, built from the same rows by
+        # the same function, so a reader compares the two sections by number and
+        # not by looking a place up twice.
+        listed = [str(number) for number in numbers if number in sources]
+        return f'<span class="citation">Sources: {escape(", ".join(listed))}</span>'
+
+    refused = section.get("refusals") or []
+    body = ""
+    if refused:
+        body += '<h3>Refused: a conclusion the run could not stand behind</h3><ul class="panels">'
+        for refusal in refused:
+            missing = refusal.get("missing") or {}
+            body += (
+                "<li>"
+                f'<b>{escape(str(refusal.get("perspective")))}</b>'
+                f' / <code>{escape(str(refusal.get("question")))}</code><br>'
+                f'<span class="empty">{escape(str(refusal.get("ask") or ""))}</span><br>'
+                f'Would have concluded: <i>{escape(str(refusal.get("would_have_concluded") or ""))}</i>'
+                f'<br><span class="empty">Withheld because nothing in this run '
+                f'locates it: {escape(str(missing.get("rows_matched")))} row(s) matched '
+                f'in {escape(", ".join(missing.get("sections_searched") or []))}, '
+                f'{escape(str(missing.get("rows_with_a_location")))} of them carry a '
+                "file and a line.</span></li>"
+            )
+        body += "</ul>"
+
+    for record in perspectives:
+        heading = (
+            f'<h3>{escape(str(record.get("title") or record.get("id")))}'
+            f' <span class="empty">({escape(str(record.get("id")))})</span></h3>'
+        )
+        if record.get("state") != "invoked":
+            body += heading + (
+                '<p class="empty">Not invoked: '
+                + escape(str(record.get("reason") or ""))
+                + "</p>"
+            )
+            continue
+        body += heading + '<ul class="panels">'
+        for question in record.get("questions") or []:
+            state = str(question.get("state"))
+            if state == "answered":
+                body += (
+                    f'<li><b>{escape(str(question.get("ask")))}</b><br>'
+                    f'{cite(question.get("sources") or [])}</li>'
+                )
+            elif state == "not asked":
+                body += (
+                    f'<li><b>{escape(str(question.get("ask")))}</b><br>'
+                    f'<span class="empty">Not asked: '
+                    f'{escape(str(question.get("reason") or ""))}</span></li>'
+                )
+            else:
+                body += (
+                    f'<li><b>{escape(str(question.get("ask")))}</b><br>'
+                    f'<span class="empty">{escape(state.capitalize())}: '
+                    f'{escape(str(question.get("reason") or ""))}</span></li>'
+                )
+        body += "</ul>"
+
+    conclusions = section.get("conclusions") or []
+    if conclusions:
+        body += '<h3>What a perspective concluded, beside the line it rests on</h3><ul class="panels">'
+        for conclusion in conclusions:
+            body += (
+                f'<li>{escape(str(conclusion.get("statement")))}'
+                f'<br><span class="empty">{escape(str(conclusion.get("rests_on")))}</span>'
+                f'<br>{cite(conclusion.get("sources") or [])}</li>'
+            )
+        body += "</ul>"
+
+    body += (
+        '<p class="empty">A perspective shapes what is looked for and how it is '
+        "asked. Every conclusion above is a sentence the record supplied, printed "
+        "beside the rows of this run that stand behind it, and a question the run "
+        "could not locate an answer to was refused rather than answered. Nothing "
+        "in this section adds or changes a finding.</p>"
+    )
+    return body
+
+
 def _business_rules_html(report: dict[str, Any]) -> str:
     """The candidates as a list, grouped by file, in source order.
 
@@ -2493,6 +2595,16 @@ footer {{
     </section>"""
             ]
             if report.get("business_rules") is not None
+            else []
+        ),
+        *(
+            [
+                f"""    <section>
+        <h2>The reviewer's questions, and what could not be answered</h2>
+        {_perspective_html(report)}
+    </section>"""
+            ]
+            if report.get("perspective_review") is not None
             else []
         ),
         f"""    <section><h2>Risk assessment</h2>
