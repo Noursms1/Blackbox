@@ -4,6 +4,13 @@ The product exists to answer one question: what does a change affect? A baseline
 freezes one analysis so a later one can be compared with it, and a delta says
 what moved between them.
 
+> **The limit of this claim, and where it is recorded.** The engine reads one tree at a
+> time. Comparing two trees is what a baseline and a delta are for, and it is not yet
+> built, so this file describes a comparison the product cannot make today. The owner's
+> ruling of 31 December 2026 keeps that gap as a deferred, gated plan item -
+> `docs/PROGRAMME.md` section 13 - and keeps the claim above unchanged until the
+> six-fixture package named there passes.
+
 A delta that overstates what changed is worse than no delta: it reports a fix
 nobody made, a defect nobody introduced, or both. So most of this file is about
 what a delta may not say, and the code is arranged the same way:

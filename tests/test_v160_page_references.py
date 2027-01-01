@@ -262,3 +262,85 @@ def test_every_done_ledger_row_cites_a_commit_that_shows_its_evidence() -> None:
                 "row %s: no cited commit touches %s" % (number, ", ".join(sorted(set(named))))
             )
     assert not problems, "; ".join(problems)
+
+
+def _programme_items() -> list[str]:
+    """Every `### ` item in the programme, as its own block of text."""
+    text = PROGRAMME.read_text(encoding="utf-8")
+    return re.split(r"(?m)^### ", text)[1:]
+
+
+def _item_state(block: str) -> str | None:
+    """The state an item's own state line names, normalised, or None if it has none."""
+    match = re.search(r"State at `034cdfe`[^\n]*", block)
+    if not match:
+        return None
+    rest = re.sub(r"^State at `034cdfe`[^.]*\.?\*{0,2}", "", match.group(0)).strip().lower()
+    for key in ("deferred", "blocked", "in flight", "not started", "partial", "done"):
+        if rest.startswith(key):
+            return key
+    return "recorded in prose"
+
+
+def test_the_programme_counts_every_state_including_deferred() -> None:
+    """Deferred is a state of its own, and the table is derived from the items.
+
+    The owner's ruling of 31 December 2026 added `deferred` to the vocabulary: an item
+    accepted into the plan and deliberately inactive, with entry conditions recorded -
+    not `blocked`, because no external obstacle stands on it, and not `not started`,
+    because that word does not separate an item nobody decided about from one decided
+    and deferred. It counts in the denominator as its own state, so the totals
+    reconcile without it being counted active or done.
+    """
+    counts: dict[str, int] = {}
+    for block in _programme_items():
+        state = _item_state(block)
+        if state is None:
+            continue
+        counts[state] = counts.get(state, 0) + 1
+
+    text = PROGRAMME.read_text(encoding="utf-8")
+    start = text.index("## 14. The states, counted")
+    table = text[start:]
+    rows = dict(
+        (label.strip(), int(number))
+        for label, number in re.findall(r"^\| ([^|*]+?) \| (\d+) \|$", table, flags=re.M)
+    )
+    labels = {
+        "done": "done",
+        "partial": "partial",
+        "not started": "not started",
+        "in flight": "in flight",
+        "blocked": "blocked",
+        "deferred": "deferred",
+        "recorded in prose, not in the vocabulary": "recorded in prose",
+    }
+    for label, state in labels.items():
+        assert rows.get(label) == counts.get(state, 0), (
+            "the table says %r for %s and the items say %d"
+            % (rows.get(label), state, counts.get(state, 0))
+        )
+    total = int(re.search(r"\*\*total items with a state line\*\* \| \*\*(\d+)\*\*", table).group(1))
+    assert total == sum(counts.values()), (
+        "the table's total is %d and the items count %d" % (total, sum(counts.values()))
+    )
+    assert rows["deferred"] + sum(v for k, v in counts.items() if k != "deferred") == total
+
+
+def test_a_deferred_item_carries_its_reason_entry_conditions_predecessors_and_claim() -> None:
+    """The label is not enough: a deferred item must carry what deferring it costs.
+
+    Missing any of the four is what makes "deferred" a place to put work rather than a
+    decision, so each one is required to be present and non-empty.
+    """
+    deferred = [b for b in _programme_items() if _item_state(b) == "deferred"]
+    assert deferred, "no item carries the deferred state; the ruling named one"
+    assert [b.split("\n", 1)[0].strip() for b in deferred] == ["1. Base/head drift"], (
+        "an item took the deferred state without an explicit decision: %s"
+        % [b.split("\n", 1)[0].strip() for b in deferred]
+    )
+    for block in deferred:
+        for label in ("Why deferred", "Entry conditions", "Predecessors", "Claim while deferred"):
+            match = re.search(r"\*\*%s\.\*\* (.+)" % re.escape(label), block)
+            assert match, "a deferred item has no %s field" % label
+            assert len(match.group(1).strip()) > 20, "%s is empty" % label

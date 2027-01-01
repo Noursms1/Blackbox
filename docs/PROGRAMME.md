@@ -90,7 +90,14 @@ Each item has five lines, and none of them is optional:
 | **Accepted by** | The evidence that accepts it: numerator, denominator, tree, commit, and the test. Where the owner set a number, his number is used and no other |
 | **Named refusal** | The refusal the item must produce, by name, when it cannot answer - not a silent zero, not a crash |
 | **Depends on** | What has to be true first, from the binding order in section 11 |
-| **State at `034cdfe`** | Done, partial, in flight or not started, with the commit that shows it, or with what is missing |
+| **State at `034cdfe`** | Done, partial, in flight, not started, blocked or deferred, with the commit that shows it, or with what is missing |
+
+`deferred` is one of the six state words and it is narrow on purpose. His definition,
+verbatim: «مؤجل: بند مقبول في الخطة، غير نشط عمدا، وله شروط دخول مسجلة» - an item accepted
+into the plan, deliberately not active, with its entry conditions recorded. It is not
+`blocked`, because no external obstacle stands on it. It is not `not started` either,
+because that word does not separate an item nobody has decided about from an item decided
+and deferred behind a gate. Section 13 holds the deferred items and the rules they carry.
 
 Two rules keep this honest:
 
@@ -914,3 +921,116 @@ item whose dependency is open.
 - It carries no test of its own. A document that describes work is not a
   capability, so the first rule does not reach it; what would make it checkable is a
   machine-readable item list, and the owner has not asked for one.
+
+## 13. Section six: deferred items
+
+An item here is accepted into the programme and deliberately not active. Its state is
+`deferred`, defined in section 1: not `blocked`, because no external obstacle stands on
+it, and not `not started`, because that word does not separate an item nobody has decided
+about from an item decided and deferred behind a gate. base/head drift is the first item
+to carry the state, by the owner's ruling of 31 December 2026, and no other item takes it
+without an explicit deferral decision from him - nothing is reclassified by this section.
+
+### 1. Base/head drift
+
+- **Outcome.** Two trees can be compared and the comparison says what moved between them,
+  claim by claim, without inventing a change: the manifest of each tree (commit and tree
+  hash, extractor versions, scope of the scan, files, symbols, edges, and the unknowns
+  stated as unknown), a stable identity for a symbol and a file with move and rename as
+  their own states, a diff separate from an impact map, an impact map with named depth and
+  breadth bounds whose truncations are recorded in the output, and a transition verdict
+  per claim: appeared, fixed, persisted, returned after a fix, or cannot be determined.
+- **Accepted by.** Six fixtures, measured and not asserted: no change, an added call, a
+  deleted guard, a rename, a file move, and an incomplete scope. The commercial claim does
+  not change before this package passes - his condition, not a suggestion.
+- **Named refusal.** `cannot_determine`, in three places: an ambiguous match between two
+  trees is refused rather than guessed; a difference in extractor version or in scan scope
+  between the two trees blocks the comparative verdict unless it is recorded and handled;
+  and a bound that truncates the impact map is recorded in the output rather than reported
+  as completeness.
+- **Depends on.** The SARIF spike (one sitting, a reference and not a dependency) and the
+  Arsenal schemas (a day or two, already open). Then a discovery phase that runs base/head
+  for real and measures it, because the current weeks estimate is read from the shape of
+  the work and not from a run.
+- **State at `034cdfe`.** Deferred, by the owner's ruling of 31 December 2026.
+- **Why deferred.** An item left open is the widest known gap with no owner and no gate,
+  and that is against what this product is. Without a base there is no way to prove that a
+  proposal introduced a problem, fixed one, or left it exactly as it was, and that is not
+  a presentation feature but the limit of the judgement claim. So the gap is named, owned
+  by this item, and gated rather than carried as an open hole.
+- **Entry conditions.** The contract and the fixtures first: the per-tree manifest, the
+  stable identity, the diff separate from the impact map, and the six-fixture package. The
+  comparative verdict stays blocked whenever the two trees were read by different
+  extractor versions or over different scopes, unless that difference is recorded and
+  handled. Nothing heavy starts before the SARIF spike and the Arsenal schemas are done,
+  and before a discovery phase has run base/head for real and measured it.
+- **Predecessors.** None recorded: the SARIF spike and the Arsenal schemas are the two the
+  owner named as the work that comes before it, and both are open elsewhere in the
+  programme rather than items this one blocks on by number.
+- **Claim while deferred.** The commercial claim stays as it is, single-tree analysis. It
+  moves only when the six fixtures pass, measured. A gate row in `GATES.md` is written
+  when implementation actually starts and the comparison claim becomes part of a delivery
+  or a sale; until then the gate is the entry conditions above, and the state is what is
+  checked mechanically.
+
+#### His words on deferring it
+
+```text
+تدخل خطة Blackbox، بس كبند مخطط مؤجل، مش مهمة تنفيذ تبدأ دلوقتي.
+
+تفضل «مفتوحة» معناها أوسع فجوة معروفة بلا مالك ولا بوابة دخول، وده ضد طبيعة Blackbox نفسه: من غير أساس للمقارنة، ما يقدرش يثبت إن اقتراحا أدخل مشكلة أو أصلحها أو خلاها زي ما هي. دي مش ميزة عرض، دي حدود ادعاء الحكم.
+
+شكل دخولها الخطة:
+
+- العقد والفيكستشرز الأول: مانيفست لكل شجرة فيه هاش الكوميت والشجرة، وإصدارات المستخرجات، ونطاق الفحص، والملفات والرموز والحواف، والمجهولات صريحة.
+- المطابقة قبل الـdiff: هوية مستقرة للرمز والملف، والنقل وإعادة التسمية حالات مستقلة. المطابقة الملتبسة تطلع cannot_determine، ما تتخمنش.
+- الـdiff منفصل عن الأثر: الأول إيه اتضاف واتشال واتغير واتنقل، وبعده خريطة أثر بحدود عمق واتساع مسماة، وأي قطع بسبب الحد يتسجل في الناتج.
+- حكم الانتقال لكل ادعاء: ظهر، اتصلح، استمر، رجع بعد إصلاح، أو لا يمكن التحديد. اختلاف إصدار المستخرج أو نطاق الفحص بين الشجرتين يمنع الحكم المقارن ما لم يتسجل ويتعالج.
+- القبول برقم مقاس: فيكستشرز للا تغيير، وإضافة استدعاء، وحذف حارس، وإعادة تسمية، ونقل ملف، ونطاق ناقص. الادعاء التجاري ما يتغيرش قبل ما الحزمة دي تعدي.
+
+الترتيب: الـSARIF spike عصر واحد ويدي مرجعا سريعا، ومخططات Arsenal يوم أو يومين وشغلها مفتوح أصلا. دول قبل التنفيذ الثقيل. وبعدهم تبدأ مرحلة اكتشاف base/head بتشغيل فعلي وقياس، لأن تقدير الأسابيع الحالي من قراية الشكل، مش من تجربة.
+
+وممنوعاتك قائمة زي ما هي: لا vendoring، لا IR بموديل، لا Node عند التسليم، لا MCP. اللي يتاخد فكرة الـdelta guard كمرجع، والتنفيذ عندنا بعقدنا واختباراتنا.
+
+فالحالة المسجلة: base/head في الخطة، مؤجلة ببوابة، والادعاء الحالي يفضل تحليل شجرة واحدة لحد ما تتبني وتتقاس
+```
+
+#### His words on the state itself
+
+```text
+أضف حالة deferred، وما تضيفش صف في GATES.md.
+
+السبب فرق نوع: deferred حالة بند في البرنامج، أما GATES.md فبوابات منتج ودليل بمعايير نجاح وفشل. base/head حاليا قرار تخطيط وتسلسل، مش بوابة إصدار. لو دخل صف بوابة دلوقتي، هنخلط «مش هنبدأه قبل شروط» بـ«المنتج ما يعديش إلا بكذا»، ودول مش نفس الحاجة.
+
+تعريف الحالة يكون ضيقا:
+
+مؤجل: بند مقبول في الخطة، غير نشط عمدا، وله شروط دخول مسجلة.
+مش متعطل، لأن مفيش مانع خارجي واقف عليه.
+ومش ما بدأش بس، لأن «ما بدأش» ما بتفرقش بين بند لسه ما اتقررش وبند اتقرر تأجيله ببوابة.
+
+والاختبار ما يعدّش الحالة بس؛ يتحقق إن أي بند deferred له سبب تأجيل، وشروط دخول، وبنود سابقة لو موجودة، وحالة الادعاء أثناء التأجيل. ويدخل في مقام عدّ البرنامج كحالة مستقلة، فالمجموع تتصالح من غير ما يتحسب نشطا أو منجزا.
+
+إعادة تصنيف البنود القديمة ما تحصلش تلقائيا؛ base/head هو أول بند ياخد الحالة، وأي بند تاني يحتاج قرار تأجيل صريح.
+
+لما يبدأ تنفيذ base/head فعلا ويبقى ادعاء المقارنة جزءا من تسليم أو بيع، ساعتها يتعمل له صف بوابة في GATES.md بمعايير قياس. لحد وقتها، البوابة شروط دخول مكتوبة على البند المؤجل، والحالة هي اللي تتفحص آليا
+```
+
+## 14. The states, counted
+
+Deferred is its own state in this denominator: it is counted neither active nor done, and
+the total is the number of items in this document that carry a state line. The counts
+below are read from the items themselves by
+`tests/test_v160_page_references.py::test_the_programme_counts_every_state_including_deferred`,
+so a state that changes without the table changing fails there. An item whose state line
+is not one of the six words is counted in the last row rather than reclassified.
+
+| State | Count |
+| --- | --- |
+| done | 4 |
+| partial | 7 |
+| not started | 28 |
+| in flight | 0 |
+| blocked | 0 |
+| deferred | 1 |
+| recorded in prose, not in the vocabulary | 3 |
+| **total items with a state line** | **43** |
