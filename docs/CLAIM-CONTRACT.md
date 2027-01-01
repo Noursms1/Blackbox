@@ -1,14 +1,18 @@
 # The claim and the verdict
 
 Status: draft for the owner's review, 1 January 2027, written against master
-`8b9d759` (engine 0.8.6). No part of it is implemented in this tree. It is the
-contract the implementation has to satisfy, and the places where the tree is
-silent are named as gaps rather than filled in with a plausible sentence.
+`8b9d759` (engine 0.8.6). Revision 2 of the same day: the seven decisions this
+page had left open are ruled, and section 10 records them as settled rather than
+as questions.
+
+No part of this page is implemented in this tree. It is the contract the
+implementation has to satisfy, and the places where the tree is silent are named
+as gaps rather than filled in with a plausible sentence.
 
 Scope: the seam where Blackbox judges a claim that Arsenal produced. The page
 answers five questions: what a claim record carries, what each verdict means,
 the rule that closes a claim, what crosses the seam and what comes back, and
-what is left to the owner.
+what is ruled and what is not.
 
 Every statement about the two repositories is tied to a path and a line. The
 rulings this page rests on are the owner's, and they are listed with their dates
@@ -25,6 +29,7 @@ in section 0.
 | 27 Dec, 03:21 | The minimum binding (target, time, claim, hash, blockability) enters the claim schema now, not at the packaging stage. A first real claim passes with `cannot_determine` and a named missing. The closure criterion, in four lines, is section 5. |
 | 30 Dec, 11:48 to 12:05 | A verdict is two parts: the result, and the place of failure. The result words stay bound to the object judged: Blackbox judges a claim, Arsenal judges a finding. The place values are `event`, `arrival`, `understanding`, `none`. |
 | 30 Dec, 12:26 to 12:29 | The two class fields, `engine_class` and `asserted_class`, are separate, and a finding's class stays open with an inventory of its producers as the first deliverable. |
+| 1 Jan, 15:40 | The seven decisions this page left open, ruled. Section 10 records each one as settled. |
 
 ## 1. What exists today
 
@@ -60,9 +65,13 @@ boundary has an object to act on.
 
 ## 2. The claim record
 
-One record per claim, written by Arsenal, judged by Blackbox. A claim is a
-sentence plus the evidence that the sentence is real; nothing else enters the
-record.
+One record per claim. Blackbox is the canonical owner of that record, and the
+store is append-only per engagement. Arsenal writes the claim and the references
+to its evidence, reads the verdict back by id and hash, and keeps no second copy
+of the record.
+
+A claim is a sentence plus the evidence that the sentence is real; nothing else
+enters the record.
 
 ### 2.1 Identity
 
@@ -70,6 +79,7 @@ record.
 | --- | --- | --- | --- |
 | `schema` | yes | the claim schema name and version, `blackbox-claim/1` | the name or the version is absent |
 | `claim_id` | yes | a stable id, assigned once and never reused across revisions | it moves between revisions of the same claim |
+| `engagement` | yes | the engagement the claim belongs to; the store is append-only within it | it is absent, or it changes across revisions of one claim |
 | `record_type` | yes | `claim` | it names any other type, or a finding's verdict appears in it |
 | `revision` | yes | the revision number, with `previous` linking the one before it | the link is absent, or does not name the revision before it |
 
@@ -99,7 +109,7 @@ that asserts reachability while the engine found no path is a coherent record:
 | `target` | yes | the asset the sentence is about, as it appears in the scope list |
 | `program` | yes | the program handle, with the profile version it was read from |
 | `scope_snapshot` | yes | the hash of the scope list the target was matched against |
-| `scope_verdict` | yes | `allowed`, the time it was recorded, and the asset and action it was recorded for |
+| `scope_verdict` | yes | `allowed` or not, the time it was recorded, and the asset and action it was recorded for |
 | `policy_quote` | yes | the sentence in the program's policy that allowed the step, or a recorded silence |
 
 A silence is recorded as a silence and never as a permission; that rule is
@@ -111,7 +121,14 @@ unchanged.
 | Field | Required | Holds |
 | --- | --- | --- |
 | `observed_at` | yes | when the effect was observed, with its offset |
-| `clock_source` | yes | whose clock produced `observed_at`, and how it was synchronised |
+| `claimed_as_of` | yes | the moment the sentence speaks about, which is not always the moment of observation |
+| `clock_source` | yes | whose clock produced both, and how it was synchronised |
+
+`observed_at` and `claimed_as_of` are two fields because they answer two
+questions: when we saw it, and what moment the sentence is a sentence about. A
+verdict that cannot tell them apart will certify a sentence about last week on
+the strength of a reading taken today, and the verdict pins `claimed_as_of` for
+that reason.
 
 A temporal claim is the class where a screenshot cannot settle anything: a race,
 a webhook, a reset link, an expiry. Those claims are not decidable without a
@@ -156,28 +173,45 @@ the thing and a pin set with a hole is refused rather than written.
 
 Blockability is the property the owner asked for on 27 December: a claim can be
 shown to a third party with its sensitive part withheld and still be judged. It
-is a check, not a word. A withheld entry that removes a required field makes the
-claim unjudgeable, and the record says so instead of being judged on the
-remainder.
+is a check, not a word.
 
-### 2.8 What refuses a claim
+A withheld entry that removes a decisive field does not make the record
+malformed and is not a silent refusal. The claim is judged, and the verdict is
+`cannot_determine` with a reason that names the withheld field, because the
+judging conditions are incomplete and that is exactly what `cannot_determine`
+exists to say.
 
-A claim record is refused, not written with a hole, when any of these holds. The
-first is the rule the execution record already follows: a missing field is a
-refusal to write, not a hole (`docs/EXECUTION-RECORD.md:28`).
+### 2.8 What refuses a claim, and what is judged instead
 
-1. A required field is absent.
+Refusal before judgment is for a record that cannot define a claim at all, or
+that is malformed. Everything else is judged and lands on a verdict with a named
+reason. The first rule is the one the execution record already follows: a
+missing field is a refusal to write, not a hole (`docs/EXECUTION-RECORD.md:28`).
+
+Refused as a record:
+
+1. A field that defines the claim is absent: `claim_id`, `engagement`,
+   `record_type`, `revision`, `sentence`, `subject`, `asserted_class`,
+   `engine_class`, `target`, `program`, `observed_at`, `claimed_as_of`,
+   `clock_source`, `evidence_set`, `bundle_hash`, `pins`.
 2. A verdict is already inside the record. A verdict is computed from the
    evidence, never declared by the producer; the pack already refuses a claim
    that arrives with a verdict (`docs/PROOF-PACK.md:70-72`,
    `engine/proof_pack.py:335`).
 3. `bundle_hash` does not cover the record's contents.
-4. `observed_at` has no `clock_source`.
-5. `scope_verdict` was recorded after the observation, is not `allowed`, or is
-   not bound to the asset and the action the sentence is about.
-6. `withheld[]` removes a field the verdict depends on.
-7. `evidence_set` names bytes the store does not hold.
-8. `asserted_class` or `engine_class` is outside its set for this record type.
+4. `scope_verdict` was recorded after the observation, or is not bound to the
+   asset and the action the sentence is about.
+5. `evidence_set` names bytes the store does not hold.
+6. `asserted_class` or `engine_class` is outside its set for this record type.
+
+Judged, not refused:
+
+7. `decisive_fields_intact` is false: the verdict is `cannot_determine` with a
+   named reason, never a silent refusal and never `supported` or `not_supported`.
+8. `scope_verdict` is recorded at the observation and says the program would not
+   accept it: the claim stops in Arsenal with its admissibility record beside it,
+   which is a recorded stop under the closure rule and not a verdict about the
+   target (`engine/observation/admissibility.py:2-21`).
 
 ## 3. The verdict record
 
@@ -193,9 +227,10 @@ One record per claim, per revision of the claim, written by Blackbox.
 | `failure_places_rest[]` | no | the other places of failure, without repeating the primary |
 | `missing[]` | when `cannot_determine` | the named missing facts, from a closed table |
 | `assumptions[]` | yes | the named assumptions the verdict rests on |
-| `pins` | yes | the claim's pin set, plus the judge version and the assumptions version |
+| `pins` | yes | the claim's pin set, plus `claimed_as_of`, the judge version and the assumptions version |
 | `judge_version` | yes | the version of the rules that produced this verdict |
 | `decided_at` | yes | when the verdict was written |
+| `status` | yes | `current`, `superseded` or `withdrawn` |
 | `hash` | yes | the canonical hash of this record, covering its contents |
 | `previous` | from revision 2 | the revision and hash of the verdict before it |
 
@@ -204,6 +239,12 @@ One record per claim, per revision of the claim, written by Blackbox.
 record whose type is `finding`. The two never share a field, because a reader
 who sees one word cannot tell which object it is about; that is the confusion
 the owner closed on 30 December at 11:55 and 12:01.
+
+`not_supported` is the canonical spelling for a claim verdict. Arsenal's
+`unsupported` stays the spelling of its own record vocabulary until that record
+is migrated by a decision of its own, and no silent alias is created between the
+two: a reader who finds `unsupported` on a claim verdict is reading a record
+that predates this contract or a defect, not a synonym.
 
 ### 3.1 The place of failure
 
@@ -237,6 +278,19 @@ and Arsenal's refusal reasons do the same (`engine/observation/reasons.py:19-50`
 The table is closed: a reason the table does not name is a defect, not a new
 kind of missing.
 
+### 3.3 A verdict is history, and is not rewritten
+
+A verdict is bound to the policy version, the policy hash and `claimed_as_of`,
+and it stays what it was. When the policy moves, the old verdict is not edited
+and not recomputed in place: a re-evaluation under the new policy is a new
+verdict that replaces the old one through an explicit record. If the new policy
+retires the method the claim rested on, the old verdict is marked `superseded`
+or `withdrawn` by a new record, never by a modification of the old one.
+
+That is the same rule the tree already applies to measurements, where a change
+in the tree, the engine or the config invalidates a number instead of quietly
+replacing it (`blackbox/provenance.py:1-24`).
+
 ## 4. The three verdicts, and what each one assumes
 
 | Verdict | Says | Does not say |
@@ -251,9 +305,9 @@ field rather than left to the reader:
 | Assumption | Carried by | Checked by |
 | --- | --- | --- |
 | the evidence is authentic and is what it says it is | `evidence_set`, `pins` | the bytes are the ones the id names; the pins resolve |
-| the clock is sound | `observed_at`, `clock_source` | a source is recorded, and the offset is stated |
+| the clock is sound | `observed_at`, `claimed_as_of`, `clock_source` | a source is recorded, and both moments are stated |
 | identity is bound to the actor | `exchanges[].actor` | each exchange names an actor |
-| withholding did not remove a decisive field | `withheld[]`, `decisive_fields_intact` | the withheld list removes no required field |
+| withholding did not remove a decisive field | `withheld[]`, `decisive_fields_intact` | the withheld list is checked against the fields the verdict depends on |
 | nothing was re-executed | `exchanges[]`, `control` | the exchanges are the ones the run recorded, and the control is a recorded run, not a repeat |
 
 A verdict that cannot name one of the five is not written. An assumption that
@@ -291,13 +345,27 @@ real finding was disproved when the program simply would not accept it
 (`engine/observation/admissibility.py:2-21`).
 
 **Out.** The verdict record of section 3, and nothing else. The judge writes a
-verdict; it does not edit the claim, the evidence, or the scope record.
+verdict; it does not edit the claim, the evidence, or the scope record. Arsenal
+reads the verdict by id and hash.
+
+**One verdict reaches the client.** A client sees one claim verdict, and it is
+Blackbox's. Arsenal's pack verdict is an internal readiness reading: it is shown
+as an evidence inventory and a state of completeness, without the word verdict
+attached, so a reader never sees two `supported` verdicts about two different
+things in one document.
 
 **The judge is deterministic.** The same bundle judged by the same declared judge
 gives the same verdict and the same hash. That is why the verdict pins the claim
 schema version, the judge version and the assumptions version: the same bundle
 with a different judge may give a different verdict, so reproducibility means
 the same inputs and the same declared judge, not the same inputs alone.
+
+**No signature yet.** The verdict is deterministic, versioned and recomputable
+from its inputs, so the hash and the chain of input hashes are enough while the
+verdict stays inside the two systems. A signature enters only if a verdict
+crosses to a client or an outside party, and then with a named signer and a
+published key management, because a signature without those is a picture of a
+lock.
 
 **The AI does not issue a verdict.** The model may read, search, summarise and
 draft; it does not produce the word. The verdict is computed from the recorded
@@ -345,9 +413,11 @@ follows what exists rather than inventing a third field.
 On a claim record both fields are closed. On a finding record `engine_class` is
 open, because a finding's category is a free string with a default
 (`blackbox/models.py:78`) whose values come from scattered producers and from
-rule packs, and closing a list from the values seen so far would miss one
-generated elsewhere. The first deliverable before any closing is an inventory of
-the producers: who writes the category, from what, and which values are
+rule packs. The class is a record fixed by version: a value is added by adding a
+producer and its fixtures, and an unknown class is never mapped to a near class
+by resemblance. Closing a list from the values seen so far would miss one
+generated elsewhere, so the first deliverable before any closing is an inventory
+of the producers: who writes the category, from what, and which values are
 rule-generated. `FileRecord.category` is a different thing with the same name
 (`blackbox/models.py:16-18`) and is not part of that inventory.
 
@@ -357,33 +427,46 @@ Out of scope for the page, and named so it is not assumed settled:
 
 - the price of a judged claim, and the shape of the delivery;
 - how a program's acceptance is modelled, which is `engine/acceptance.py`'s;
-- whether the pack's own verdict survives beside the Blackbox verdict, and which
-  of the two a customer sees;
 - the retention of evidence against the life of the verdict, beyond the rule
   that a tombstone keeps the id and the reason
-  (`engine/observation/evidence.py:18-22`).
+  (`engine/observation/evidence.py:18-22`);
+- the migration of Arsenal's own record vocabulary, which is its own decision
+  and not a consequence of this page.
 
-## 10. Decisions that need the owner's word
+## 10. The seven decisions, as ruled
 
-1. **The spelling of the second value.** The owner's written identifiers on 30
-   December are `supported`, `not_supported`, `cannot_determine`. The code in
-   Arsenal says `unsupported` (`engine/observation/claims.py:41`,
-   `engine/proof_pack.py:84`). One spelling has to win, and the other is renamed.
-2. **Where the claim record lives.** In Blackbox as a schema, in Arsenal as an
-   export, or in a third package both import. The contract is the same either
-   way; the pin set and the hash are not.
-3. **Who signs a verdict.** The record carries a hash today in this design. A
-   signature over the verdict is a different object and needs its own decision.
-4. **Whether Arsenal's own pack verdict is shown to a customer beside the
-   Blackbox verdict**, or only the Blackbox verdict is.
-5. **The finding's class closing**, which stays migration step 6 until the
-   inventory of producers exists.
-6. **Whether a claim can be judged with `decisive_fields_intact` false**, and if
-   so under what verdict. The default in this page is that it cannot be judged
-   at all.
-7. **The life of a verdict when the policy moves.** The pins make the movement
-   visible; whether a verdict on a moved policy is `cannot_determine`, or stands
-   with the movement named, is not decided here.
+Ruled by the owner on 1 January 2027. Each one is settled here and is not a
+question in this page.
+
+1. **The spelling of the second value.** `not_supported` is canonical for a claim
+   verdict, as recorded on 30 December. Arsenal's `unsupported` stays the
+   spelling of its own record vocabulary until that record is migrated by a
+   decision of its own, and no silent alias exists between the two.
+2. **Where the claim record lives.** Blackbox is the canonical owner: one
+   append-only record per engagement. Arsenal sends the claim and the evidence
+   references and reads the verdict by id and hash, and keeps no second copy.
+3. **The signature over the hash.** Not now. The verdict is deterministic,
+   versioned and recomputable from its inputs, so the hash and the chain of
+   input hashes are enough internally. A signature enters only if a verdict
+   crosses to a client or an outside party, and then with a named signer and a
+   published key management.
+4. **Arsenal's pack verdict beside the Blackbox verdict.** No. The client sees
+   one claim verdict, from Blackbox. The pack verdict is internal readiness,
+   shown as an evidence inventory and a state of completeness without the word
+   verdict, so two `supported` verdicts about two different things never appear
+   in one document.
+5. **Closing the finding's class.** Not before the inventory of producers. The
+   class is a record fixed by version, a value enters with a producer and its
+   fixtures, and an unknown class is not mapped to a near class by resemblance.
+6. **`decisive_fields_intact` false.** The claim is judged, and the verdict is
+   `cannot_determine` with a named reason: not a silent refusal, and not
+   `supported` or `not_supported`. Refusal before judgment is kept for fields
+   whose absence prevents defining the claim at all, identity and time.
+7. **The policy moves.** The old verdict is not rewritten. It is bound to the
+   policy version, the policy hash and `claimed_as_of`, and it stays historical
+   as issued. A re-evaluation under a new policy is a new verdict that replaces
+   it through an explicit record, and a policy that retires the method marks the
+   old verdict `superseded` or `withdrawn` by a new record, never by an edit.
 
 ## 11. Evidence index
 
@@ -393,6 +476,7 @@ Out of scope for the page, and named so it is not assumed settled:
 | The claim field on a row carries the class, and reachability is its own fact | `blackbox/probability.py:816-819` |
 | A refused run's report says `cannot_determine` | `blackbox/scanner.py:1345` |
 | The four provenance states, and reasons that name a missing fact | `blackbox/provenance.py:56`, `:82-112` |
+| A number that moved is invalidated and named, not silently replaced | `blackbox/provenance.py:1-24` |
 | A missing field is a refusal to write, not a hole | `docs/EXECUTION-RECORD.md:28` |
 | One claim vocabulary, shared and tested for drift | `docs/DECISIONS.md:21` |
 | Capability statuses are derived, and claim ids never move | `docs/CLAIMS-VIEW.md:37-46`, `:87-89` |
