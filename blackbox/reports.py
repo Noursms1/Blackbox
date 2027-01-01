@@ -11,6 +11,7 @@ from typing import Any
 from blackbox.gaps import gap_markdown
 from blackbox.ledger.mapping import redact_secret
 from blackbox.redact import active_marks, marks_active
+from blackbox.redaction_marks import MarksRequired
 from blackbox.redaction_marks import declaration as redaction_declaration
 
 def redact_tree(value: Any) -> Any:
@@ -2572,20 +2573,34 @@ footer {{
 
 
 def write_bundle(
-    report: dict[str, Any], output: Path, marks: Any = None
+    report: dict[str, Any], output: Path, marks: Any = None, unlabeled: bool = False
 ) -> list[Path]:
     """Write every artefact of a report, redacted, and return their paths.
 
     The returned list is the enumeration callers and tests use, so a new
     artefact cannot be added without appearing in the redaction check.
 
-    `marks` is the engagement's register, when the run has one: every hidden value then
-    carries the number it holds in that engagement, and the report declares the scheme.
-    Without one the plain marker is written and the report says why. The register is set
-    as the active one for the whole write, so the second redaction pass over the evidence
-    index and the mermaid graph carries the same numbers as the first.
+    A bundle is written for an engagement or not at all: `marks` is the engagement's
+    register, and every hidden value then carries the number it holds there. A caller with
+    no engagement has to say `unlabeled=True`, which writes the plain marker and a report
+    that declares `unlabeled/1`. Neither is a default, because a report that silently
+    carries no number looks complete and is not - the numbers of a report written before
+    its values had fingerprints cannot be recovered afterwards.
+
+    The register is set as the active one for the whole write, so the second redaction
+    pass over the evidence index and the mermaid graph carries the same numbers as the
+    first.
     """
 
+    if marks is None and not unlabeled:
+        raise MarksRequired(
+            "redaction_marks_required: this report has no engagement, so its values would"
+            " carry no number, and a report without numbers is not one that can be"
+            " compared with the next one. Write it for an engagement (open its register"
+            " with `open_marks`, or run `blackbox <path> --out <dir> --engagement"
+            " <name>`), or pass `unlabeled=True` for an internal report that says it"
+            " carries no numbers"
+        )
     if marks is None:
         return _write_bundle(report, output)
     with marks_active(marks):

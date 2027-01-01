@@ -36,7 +36,12 @@ from blackbox.redact import redact_text
 from blackbox.redaction_marks import (
     MARK_DEFINITION,
     SCHEME,
+    MarksEngagementNameRefused,
+    MarksEngagementUnknown,
     MarksKeyMissing,
+    MarksKeyRotated,
+    MarksRequired,
+    create_engagement,
     engagement_marks,
     key_path,
     open_marks,
@@ -72,12 +77,19 @@ def _two_files(tmp_path: Path) -> Path:
 
 
 def _bundle(
-    tmp_path: Path, project: Path, engagement: str | None, name: str = "out"
+    tmp_path: Path,
+    project: Path,
+    engagement: str | None,
+    name: str = "out",
+    unlabeled: bool = False,
 ) -> dict:
     db = tmp_path / "home" / "blackbox.db"
+    if engagement:
+        # Opening the engagement is its own step: a report never creates one.
+        create_engagement(engagement, db=db)
     with engagement_marks(engagement, db=db) as marks:
         report = analyse_project(project)
-        write_bundle(report, tmp_path / name, marks=marks)
+        write_bundle(report, tmp_path / name, marks=marks, unlabeled=unlabeled)
     return report
 
 
@@ -105,6 +117,7 @@ def _number(mark: str) -> int:
 def test_the_same_value_carries_one_number_and_a_new_value_takes_the_next(tmp_path: Path):
     project = _two_files(tmp_path)
     db = tmp_path / "home" / "blackbox.db"
+    create_engagement("acme", db=db)
     with engagement_marks("acme", db=db) as marks:
         assert marks is not None
         env = iter_secret_findings((project / "app.env").read_text(encoding="utf-8"))
@@ -214,11 +227,9 @@ def test_two_engagements_never_share_a_sequence_or_a_key(tmp_path: Path):
     assert linkdigest.key_id(key_a) != linkdigest.key_id(key_b)
 
 
-def test_a_run_without_an_engagement_prints_the_plain_marker_and_invents_no_number(
-    tmp_path: Path,
-):
+def test_an_unlabeled_run_prints_the_plain_marker_and_invents_no_number(tmp_path: Path):
     project = _two_files(tmp_path)
-    report = _bundle(tmp_path, project, None)
+    report = _bundle(tmp_path, project, None, unlabeled=True)
 
     assert report["redaction"]["scheme"] == "unlabeled/1"
     assert "engagement" not in report["redaction"]
@@ -244,6 +255,7 @@ def test_a_register_that_lost_its_key_refuses_instead_of_renumbering(tmp_path: P
 
 def test_a_mark_is_not_a_secret_so_a_second_pass_does_not_number_it(tmp_path: Path):
     db = tmp_path / "home" / "blackbox.db"
+    create_engagement("acme", db=db)
     with engagement_marks("acme", db=db) as marks:
         assert marks is not None
         first = redact_text(f"password = '{SECRET_A}'")
@@ -260,6 +272,18 @@ def test_the_cli_numbers_the_report_when_it_is_given_an_engagement(tmp_path: Pat
     home.mkdir()
     out = tmp_path / "cli-out"
 
+    env = {**os.environ, "BLACKBOX_HOME": str(home)}
+    opened = subprocess.run(
+        [sys.executable, "-m", "blackbox", "engagement", "create", "acme"],
+        cwd=Path(__file__).resolve().parents[1],
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=180,
+    )
+    assert opened.returncode == 0, opened.stderr
+    assert "State: created" in opened.stdout
+
     completed = subprocess.run(
         [
             sys.executable,
@@ -272,7 +296,7 @@ def test_the_cli_numbers_the_report_when_it_is_given_an_engagement(tmp_path: Pat
             "acme",
         ],
         cwd=Path(__file__).resolve().parents[1],
-        env={**os.environ, "BLACKBOX_HOME": str(home)},
+        env=env,
         capture_output=True,
         text=True,
         timeout=180,
@@ -283,3 +307,82 @@ def test_the_cli_numbers_the_report_when_it_is_given_an_engagement(tmp_path: Pat
     report = json.loads((out / "report.json").read_text(encoding="utf-8"))
     assert report["redaction"]["scheme"] == SCHEME
     assert "[REDACTED-1]" in json.dumps(report)
+
+
+def test_the_bundle_refuses_without_an_engagement_or_an_explicit_unlabeled_choice(
+    tmp_path: Path,
+):
+    project = _two_files(tmp_path)
+    with pytest.raises(MarksRequired) as refused:
+        write_bundle(analyse_project(project), tmp_path / "out")
+    assert "redaction_marks_required" in str(refused.value)
+    assert not (tmp_path / "out").exists(), "a refused bundle wrote an artefact"
+
+
+def test_an_unknown_engagement_is_refused_and_nothing_is_written(tmp_path: Path):
+    project = _two_files(tmp_path)
+    db = tmp_path / "home" / "blackbox.db"
+    create_engagement("acme", db=db)
+
+    # A mistyped name is not a second engagement: it is a refusal, before a mark or a
+    # report, so the numbers of the real engagement cannot fork.
+    with pytest.raises(MarksEngagementUnknown) as refused:
+        with engagement_marks("acmee", db=db):
+            pytest.fail("the report path opened an engagement it did not find")
+    assert "redaction_marks_engagement_unknown" in str(refused.value)
+    conn = sqlite3.connect(db)
+    try:
+        names = [row[0] for row in conn.execute("SELECT name FROM redaction_engagements")]
+    finally:
+        conn.close()
+    assert names == ["acme"], "a report opened an engagement of its own"
+
+
+def test_opening_an_engagement_is_its_own_step_and_changes_nothing_the_second_time(
+    tmp_path: Path,
+):
+    db = tmp_path / "home" / "blackbox.db"
+    first = create_engagement("acme", db=db)
+    assert first["created"] is True and first["marks"] == 0
+    assert Path(first["key_path"]).exists()
+    second = create_engagement("acme", db=db)
+    assert second["created"] is False
+    assert second["algorithm"] == first["algorithm"]
+
+
+def test_a_replaced_key_refuses_before_any_mark_or_report(tmp_path: Path):
+    project = _two_files(tmp_path)
+    _bundle(tmp_path, project, "acme")
+    db = tmp_path / "home" / "blackbox.db"
+    key = key_path("acme", db)
+    before = _rows(db)
+
+    # A key of the right shape, the right length and the right mode, that is not the key
+    # the register's rows were written under.
+    key.write_bytes(os.urandom(32))
+    os.chmod(key, 0o600)
+
+    with pytest.raises(MarksKeyRotated) as refused:
+        open_marks("acme", db=db)
+    assert "redaction_marks_key_rotated" in str(refused.value)
+    with pytest.raises(MarksKeyRotated):
+        _bundle(tmp_path, project, "acme", name="out2")
+    assert not (tmp_path / "out2").exists()
+    assert _rows(db) == before, "a refused rotation wrote a mark"
+
+
+@pytest.mark.parametrize(
+    "name", ["../escape", "a/b", "a..b", "", " ", ".hidden", "-dash", "x" * 65, "a\\b"]
+)
+def test_an_engagement_name_cannot_leave_the_key_directory(tmp_path: Path, name: str):
+    db = tmp_path / "home" / "blackbox.db"
+    with pytest.raises(MarksEngagementNameRefused):
+        create_engagement(name, db=db)
+    with pytest.raises(MarksEngagementNameRefused):
+        key_path(name, db)
+
+
+def test_a_well_formed_engagement_name_stays_inside_the_key_directory(tmp_path: Path):
+    db = tmp_path / "home" / "blackbox.db"
+    keys = key_path("acme-retail_2027.01", db).parent.resolve()
+    assert key_path("acme-retail_2027.01", db).resolve().parent == keys

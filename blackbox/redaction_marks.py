@@ -69,6 +69,36 @@ class MarksError(RuntimeError):
     """The register cannot do what the run needs, with the reason a caller can print."""
 
 
+class MarksRequired(MarksError):
+    """A client report was written with no engagement and no explicit unlabeled choice.
+
+    A report that silently carries no number looks complete and is not: the numbers of a
+    report written before its values had fingerprints cannot be recovered later, so the
+    writer refuses instead of producing one.
+    """
+
+
+class MarksEngagementUnknown(MarksError):
+    """The report named an engagement the register does not have.
+
+    Creating one here would turn a typo in a name into a second sequence for the same
+    client, so the report path refuses and creating an engagement stays its own step.
+    """
+
+
+class MarksEngagementNameRefused(MarksError):
+    """The engagement name is not one this build will turn into a file name."""
+
+
+class MarksKeyRotated(MarksError):
+    """The key file is not the generation the register's rows were written under.
+
+    A rotation does not split an engagement's history: it refuses, before a mark or a
+    report, because every number after it would name a different value than the same
+    number before it.
+    """
+
+
 class MarksKeyMissing(MarksError):
     """A register holds marks and its key is gone.
 
@@ -89,16 +119,38 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
-def _slug(engagement: str) -> str:
-    readable = re.sub(r"[^A-Za-z0-9._-]+", "-", engagement).strip("-.")[:40] or "engagement"
-    tag = hashlib.sha256(engagement.encode("utf-8")).hexdigest()[:12]
-    return f"{readable}-{tag}"
+#: The characters an engagement name may use, and nothing else. The name is a file name in
+#: the key directory, so the set is closed and a name outside it is refused rather than
+#: rewritten: a name this build silently rewrote would be a name whose report cannot be
+#: found again, and rewriting is how `../` leaves a directory.
+ENGAGEMENT_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
+
+
+def validate_engagement(name: str) -> str:
+    """The name, if this build will use it as a file name; a named refusal otherwise."""
+
+    candidate = (name or "").strip()
+    if not candidate:
+        raise MarksEngagementNameRefused(
+            "redaction_marks_engagement_missing: numbers are assigned per engagement, so"
+            " a run that wants them has to name the engagement it belongs to"
+        )
+    if ".." in candidate or not ENGAGEMENT_NAME_RE.fullmatch(candidate):
+        raise MarksEngagementNameRefused(
+            f"redaction_marks_engagement_name_refused: {candidate!r} is not an engagement"
+            " name this build will write. A name is 1 to 64 characters from"
+            " [A-Za-z0-9._-], starts with a letter or a digit, and contains no '..': the"
+            " name is a file name in the key directory, and a name that could leave it is"
+            " refused rather than rewritten"
+        )
+    return candidate
 
 
 def key_path(engagement: str, db: str | Path | None = None) -> Path:
     """The engagement's key lives beside the database, not in it."""
 
-    return storage.resolve_db_path(db).parent / KEY_DIRECTORY / f"{_slug(engagement)}.key"
+    name = validate_engagement(engagement)
+    return storage.resolve_db_path(db).parent / KEY_DIRECTORY / f"{name}.key"
 
 
 def algorithm(key: bytes) -> str:
@@ -162,6 +214,7 @@ class EngagementMarks:
     def __init__(
         self,
         engagement: str,
+        engagement_id: int,
         conn: sqlite3.Connection,
         key: bytes,
         *,
@@ -175,7 +228,7 @@ class EngagementMarks:
         self._owns_connection = owns_connection
         self._cache: dict[str, int] = {}
         self._pending: dict[str, int] = {}
-        self._engagement_id = self._resolve_engagement()
+        self._engagement_id = engagement_id
         self._load()
 
     def __len__(self) -> int:
@@ -184,19 +237,6 @@ class EngagementMarks:
     @property
     def engagement_id(self) -> int:
         return self._engagement_id
-
-    def _resolve_engagement(self) -> int:
-        row = self._conn.execute(
-            "SELECT id FROM redaction_engagements WHERE name = ?", (self.engagement,)
-        ).fetchone()
-        if row is not None:
-            return int(row["id"])
-        cursor = self._conn.execute(
-            "INSERT INTO redaction_engagements(name, created_at) VALUES (?, ?)",
-            (self.engagement, _now()),
-        )
-        self._conn.commit()
-        return int(cursor.lastrowid)
 
     def _load(self) -> None:
         rows = self._conn.execute(
@@ -279,40 +319,125 @@ class EngagementMarks:
                 self._conn.close()
 
 
-def open_marks(
-    engagement: str, *, db: str | Path | None = None, platform: str | None = None
-) -> EngagementMarks:
-    """Open the register for one engagement, creating its key only when it has no marks."""
+def _refuse_another_generation(
+    conn: sqlite3.Connection, engagement_id: int, name: str, key: bytes
+) -> None:
+    """Refuse a key that is not the generation this engagement's rows were written under."""
 
-    name = (engagement or "").strip()
-    if not name:
-        raise MarksError(
-            "redaction_marks_engagement_missing: numbers are assigned per engagement, so"
-            " a run that wants them has to name the engagement it belongs to"
+    current = algorithm(key)
+    stale = sorted(
+        {
+            str(row[0])
+            for row in conn.execute(
+                "SELECT DISTINCT alg FROM redaction_marks WHERE engagement_id = ?",
+                (engagement_id,),
+            )
+        }
+        - {current}
+    )
+    if stale:
+        raise MarksKeyRotated(
+            "redaction_marks_key_rotated: the register for this engagement was written"
+            f" under {', '.join(stale)} and the key at {name}.key is {current}. A rotation"
+            " is not applied to an engagement that holds marks: every value would be seen"
+            " as new and every number would name something else. Restore the key, or open"
+            " a new engagement for the new key"
         )
+
+
+def _open_register(
+    name: str, db: str | Path | None, *, create_engagement: bool
+) -> tuple[sqlite3.Connection, int, bool]:
     conn = storage.open_db(db)
     try:
-        recorded = conn.execute(
-            "SELECT COUNT(*) FROM redaction_marks m"
-            " JOIN redaction_engagements e ON e.id = m.engagement_id"
-            " WHERE e.name = ?",
-            (name,),
-        ).fetchone()[0]
-        key = load_key(name, create=int(recorded) == 0, db=db, platform=platform)
-        return EngagementMarks(name, conn, key)
+        row = conn.execute(
+            "SELECT id FROM redaction_engagements WHERE name = ?", (name,)
+        ).fetchone()
+        if row is not None:
+            return conn, int(row["id"]), False
+        if not create_engagement:
+            raise MarksEngagementUnknown(
+                f"redaction_marks_engagement_unknown: no engagement is named {name!r} in"
+                " this register, and a report does not create one: creating it here would"
+                " turn a mistyped name into a second sequence for the same client. Create"
+                " it with `blackbox engagement create <name>`, then write the report"
+            )
+        cursor = conn.execute(
+            "INSERT INTO redaction_engagements(name, created_at) VALUES (?, ?)",
+            (name, _now()),
+        )
+        conn.commit()
+        return conn, int(cursor.lastrowid), True
     except BaseException:
         conn.close()
         raise
+
+
+def open_marks(
+    engagement: str,
+    *,
+    db: str | Path | None = None,
+    platform: str | None = None,
+    create_engagement: bool = False,
+) -> EngagementMarks:
+    """Open the register for an engagement that exists, creating its key when it holds none."""
+
+    name = validate_engagement(engagement)
+    conn, engagement_id, _ = _open_register(name, db, create_engagement=create_engagement)
+    try:
+        recorded = conn.execute(
+            "SELECT COUNT(*) FROM redaction_marks WHERE engagement_id = ?",
+            (engagement_id,),
+        ).fetchone()[0]
+        key = load_key(name, create=int(recorded) == 0, db=db, platform=platform)
+        _refuse_another_generation(conn, engagement_id, name, key)
+        return EngagementMarks(name, engagement_id, conn, key)
+    except BaseException:
+        conn.close()
+        raise
+
+
+def create_engagement(
+    engagement: str, *, db: str | Path | None = None, platform: str | None = None
+) -> dict[str, Any]:
+    """Open an engagement for a client: its own name, its own key, its own numbering.
+
+    This is the one explicit step that creates one. A report never does it, so a typo in
+    a name is refused by the report instead of opening a second sequence beside the real
+    engagement. Running it for an engagement that already exists changes nothing and says
+    so.
+    """
+
+    name = validate_engagement(engagement)
+    conn, engagement_id, created = _open_register(name, db, create_engagement=True)
+    try:
+        recorded = conn.execute(
+            "SELECT COUNT(*) FROM redaction_marks WHERE engagement_id = ?",
+            (engagement_id,),
+        ).fetchone()[0]
+        key = load_key(name, create=int(recorded) == 0, db=db, platform=platform)
+        _refuse_another_generation(conn, engagement_id, name, key)
+        return {
+            "engagement": name,
+            "created": created,
+            "marks": int(recorded),
+            "algorithm": algorithm(key),
+            "key_id": linkdigest.key_id(key),
+            "key_path": str(key_path(name, db)),
+        }
+    finally:
+        conn.close()
 
 
 @contextlib.contextmanager
 def engagement_marks(
     engagement: str | None, *, db: str | Path | None = None
 ) -> Iterator[EngagementMarks | None]:
-    """The marks for this run, or None when the run names no engagement.
+    """The marks for this run, or None when the run asked for an unlabeled report.
 
-    None is not a failure: a report written without an engagement carries the plain
-    marker and says so. What it never carries is a number invented from the value.
+    None is not a failure: `--unlabeled` is the explicit choice of a report that carries
+    the plain marker and says so. What it never carries is a number invented from the
+    value, or an engagement created by a typo.
     """
 
     if not engagement or not str(engagement).strip():

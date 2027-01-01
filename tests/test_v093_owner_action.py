@@ -43,7 +43,7 @@ def test_owner_action_is_not_part_of_the_evidence(tmp_path: Path):
             assert "Rotate this credential" not in excerpt
 
     out = tmp_path / "out"
-    written = write_bundle(report, out)
+    written = write_bundle(report, out, unlabeled=True)
     html = (out / "report.html").read_text(encoding="utf-8")
     assert "protects the report, not the system" in html
     assert all("Qz7#Lm2vRt" not in path.read_text(encoding="utf-8") for path in written)

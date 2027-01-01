@@ -34,7 +34,7 @@ RUN_SPECIFIC = {
 def test_the_streamed_report_equals_the_assembled_one(tmp_path: Path):
     streamed = analyse_project(FIXTURE, include_review=False)
     assert "finding_review" not in streamed
-    write_bundle(streamed, tmp_path / "out")
+    write_bundle(streamed, tmp_path / "out", unlabeled=True)
 
     written = json.loads((tmp_path / "out" / "report.json").read_text(encoding="utf-8"))
     assembled = analyse_project(FIXTURE)
@@ -49,7 +49,7 @@ def test_the_streamed_report_equals_the_assembled_one(tmp_path: Path):
 
 def test_the_derived_sections_are_the_last_three_keys(tmp_path: Path):
     report = analyse_project(FIXTURE, include_review=False)
-    write_bundle(report, tmp_path / "out")
+    write_bundle(report, tmp_path / "out", unlabeled=True)
     written = json.loads((tmp_path / "out" / "report.json").read_text(encoding="utf-8"))
     assert list(written)[-3:] == [
         "finding_review",

@@ -59,8 +59,33 @@ redaction_marks(engagement_id, ordinal, fingerprint, alg, value_definition,
 The register is per engagement, not per project or per scan, because the number has to
 survive a re-scan of the same code. `blackbox <path> --out <dir> --engagement <name>`
 opens it, keeps it open across the analysis and the write, and prints how many distinct
-values it recorded. A run that names no engagement opens no register: it prints the plain
-`[REDACTED]` and its report says `unlabeled/1`.
+values it recorded.
+
+## A client bundle is written for an engagement, or it is not written
+
+The writer refuses a bundle that has neither an engagement nor an explicit choice
+(`redaction_marks_required`), and the command refuses a run that has neither
+`--engagement` nor `--unlabeled`. Neither is a default, because a report that silently
+carries no number looks complete and is not: the numbers of a report written before its
+values had fingerprints cannot be recovered afterwards, and a client comparing it with the
+next report has nothing to compare.
+
+- `--unlabeled` is the explicit internal report: plain `[REDACTED]`, and the report
+  declares `unlabeled/1` so nobody reads it as a numbered one.
+- `--engagement <name>` is the client report.
+- Both at once is refused (`report_engagement_and_unlabeled`).
+
+**Opening an engagement is its own step.** `blackbox engagement create <name>` opens one:
+its own row, its own key, its own numbering. A report never creates an engagement, so a
+mistyped name is refused on the report path (`redaction_marks_engagement_unknown`) before a
+mark or an artefact is written, instead of opening a second sequence beside the real one.
+Running `engagement create` again for a name that exists changes nothing and says so.
+
+**An engagement name is a file name, and the set is closed.** A name is 1 to 64 characters
+from `[A-Za-z0-9._-]`, starts with a letter or a digit, and contains no `..`. Anything else
+is refused by name (`redaction_marks_engagement_name_refused`) rather than rewritten: a
+name this build silently rewrote would be a name whose report cannot be found again, and
+rewriting is how `../` leaves a directory.
 
 ## The value definition is pinned
 
@@ -86,16 +111,20 @@ the report shows it without either side ever holding a comparable token.
 
 ## What it cannot do
 
-- **A lost or rotated key splits the history.** Every value is then seen as new: numbers
-  keep climbing and an old number stops naming the same value. The register refuses to
-  run without its key rather than quietly making a second one, and the cost is why keys
-  are per engagement and rotated only between engagements, never during one.
+- **A key that is not the one the rows were written under is refused, not applied.** If
+  the key file is gone, the register refuses (`redaction_marks_key_missing`); if it is
+  present but its key id is not the generation its rows record, it refuses
+  (`redaction_marks_key_rotated`) before a single new mark or artefact. Either way the
+  answer is to restore the key or open a new engagement for the new key: a rotation
+  applied to an engagement that holds marks would see every value as new and make every
+  old number name something else.
 - **Numbers are not a global counter.** Two engagements both start at 1. A number quoted
   without its engagement means nothing.
 - **It is not every artefact yet.** The numbered mark is written by the report bundle
   (`blackbox <path> --out <dir> --engagement <name>`). The ledger export and the proposal
   patches keep the plain marker until they are bound to an engagement; they are internal
-  or single-finding documents, and the register is not consulted there.
+  or single-finding documents, and the register is not consulted there. The bundle's
+  refusal to be unnumbered is not a claim that those are numbered.
 - **A rotation of the mark scheme is a change of format.** Old reports carry `[REDACTED]`
   with no number. `blackbox compare` reads two reports of the same project; a comparison
   that crosses the change is comparing two different formats, and the `redaction` block in
@@ -106,6 +135,9 @@ the report shows it without either side ever holding a comparable token.
 `tests/test_v190_ordinal_marks.py` holds the properties: one number per value, the same
 number wherever the value appears, a new value taking the next number, a second run
 keeping its numbers, two engagements sharing neither a sequence nor a key, the report
-carrying no fingerprint and no key, the key outside the database file, a run without an
-engagement inventing no number, a register without its key refusing, and a second pass
+carrying no fingerprint and no key, the key outside the database file, an unlabeled run
+inventing no number, a bundle refusing to be neither, an unknown engagement refused
+without opening one, opening an engagement changing nothing the second time, a replaced
+key of the right shape and mode refused before any mark, engagement names refused when
+they could leave the key directory, a register without its key refusing, and a second pass
 over an already-marked line not numbering the mark itself.

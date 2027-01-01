@@ -29,7 +29,7 @@ def test_the_fixture_still_matches_its_approved_golden():
 
 
 def test_no_synthetic_value_reaches_any_artefact(tmp_path: Path):
-    write_bundle(analyse_project(FIXTURE), tmp_path / "bundle")
+    write_bundle(analyse_project(FIXTURE), tmp_path / "bundle", unlabeled=True)
     files = [path for path in (tmp_path / "bundle").rglob("*") if path.is_file()]
     assert files
     for path in files:

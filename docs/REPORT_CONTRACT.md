@@ -141,8 +141,12 @@ the page:
 - a report written before this scheme carries `[REDACTED]` with no number, so a
   new number beside an old mark is not a changed value.
 
-A run that names no engagement (`--engagement`) prints the plain marker and says
-so; it does not invent a number. `docs/REDACTION-MARKS.md` states the rule, the
+A bundle is written for an engagement or it is not written: the writer refuses
+one that has neither an engagement nor an explicit `unlabeled` choice, and the
+command requires `--engagement <name>` or `--unlabeled`. An unlabeled run prints
+the plain marker and says so; it never invents a number. Opening an engagement is
+its own step (`blackbox engagement create`), so a mistyped name is refused rather
+than opening a second sequence. `docs/REDACTION-MARKS.md` states the rule, the
 pinned definition of the value that is fingerprinted, and what the scheme cannot
 do.
 

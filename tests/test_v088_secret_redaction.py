@@ -33,7 +33,7 @@ def test_secret_never_reaches_any_report_file(tmp_path: Path):
     report = analyse_project(project)
 
     out = tmp_path / "out"
-    write_bundle(report, out)
+    write_bundle(report, out, unlabeled=True)
 
     written = sorted(path for path in out.rglob("*") if path.is_file())
     assert written
