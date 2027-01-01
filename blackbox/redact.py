@@ -2,8 +2,11 @@ from __future__ import annotations
 
 import base64
 import binascii
+import contextlib
+import contextvars
 import re
 from dataclasses import dataclass
+from typing import Any, Iterator
 
 REDACTED = "[REDACTED]"
 
@@ -11,6 +14,68 @@ REDACTED = "[REDACTED]"
 #: the tool has already redacted is not a new finding, and a scan that kept reporting it
 #: would mean a redaction could never verify as a fix.
 TOOL_MARKERS = frozenset({REDACTED, "<REDACTED_SECRET>", "REDACTED_SECRET"})
+
+#: The numbered form of the marker, `[REDACTED-1]`, is a marker too. Without this a second
+#: pass over an already redacted report would read the number as a value and hide the
+#: number inside a new one, so one secret would end up carrying two.
+_NUMBERED_MARK_RE = re.compile(r"^\[REDACTED(?:-\d+)?\]$")
+
+#: The shape placeholders `blackbox.identity` writes where a literal was, so a template can
+#: be compared between two readings of the same code. `password = "<str>"` is a shape, not
+#: a credential, and a report that numbered it would be numbering its own placeholder.
+_SHAPE_PLACEHOLDER_RE = re.compile(r"^<(?:str|num)>$")
+
+
+def is_tool_marker(value: str) -> bool:
+    """Whether this text is a marker or a shape placeholder this tool wrote."""
+
+    if not value:
+        return False
+    return (
+        value in TOOL_MARKERS
+        or bool(_NUMBERED_MARK_RE.fullmatch(value))
+        or bool(_SHAPE_PLACEHOLDER_RE.fullmatch(value))
+    )
+
+
+#: The register that assigns the number a mark carries, when a run has an engagement. It is
+#: a context variable rather than an argument because redaction happens in dozens of places
+#: that do not know what an engagement is, and threading one through all of them would put
+#: the report's audience into the detector. No register means no number: the plain marker,
+#: never one derived from the value.
+_ACTIVE_MARKS: contextvars.ContextVar[Any] = contextvars.ContextVar(
+    "blackbox_active_redaction_marks", default=None
+)
+
+
+def active_marks() -> Any:
+    """The register this run is writing under, or None."""
+
+    return _ACTIVE_MARKS.get()
+
+
+@contextlib.contextmanager
+def marks_active(marks: Any) -> Iterator[Any]:
+    """Run with this register assigning the marks, and put the previous one back after."""
+
+    token = _ACTIVE_MARKS.set(marks)
+    try:
+        yield marks
+    finally:
+        _ACTIVE_MARKS.reset(token)
+
+
+def mark_for(value: str) -> str:
+    """The mark that stands where this value was.
+
+    With a register, the value's own number: the same number wherever the same value
+    appears, and never a number computed from the value. Without one, the plain marker.
+    """
+
+    marks = _ACTIVE_MARKS.get()
+    if marks is None:
+        return REDACTED
+    return marks.label(value)
 
 # Told to the system owner on every secret finding, in its own field so it
 # never mixes with the evidence text.
@@ -169,7 +234,7 @@ def find_secret_spans(
             continue
         if is_safe_indirection(value):
             continue
-        if inner in TOOL_MARKERS:
+        if is_tool_marker(inner):
             continue
         if inner in protect:
             # A name that holds a secret elsewhere in the file is a reference to
@@ -192,16 +257,17 @@ def redact_spans(text: str, spans: list[SecretSpan]) -> str:
     out = text
     for span in sorted(spans, key=lambda item: item.start, reverse=True):
         value = out[span.start:span.end]
-        if _unquote(value).strip() in {"", REDACTED, "<REDACTED_SECRET>"}:
+        if is_tool_marker(_unquote(value).strip()):
             continue
+        marker = mark_for(span.inner)
         if len(value) >= 2 and value[0] == value[-1] and value[0] in ("'", '"', "`"):
-            replacement = value[0] + REDACTED + value[-1]
+            replacement = value[0] + marker + value[-1]
         else:
-            replacement = REDACTED
+            replacement = marker
         out = out[:span.start] + replacement + out[span.end:]
     return out
 
-_BEARER_RE = re.compile(r"(?i)\bBearer\s+[A-Za-z0-9._\-+/=]{8,}")
+_BEARER_RE = re.compile(r"(?i)\bBearer\s+([A-Za-z0-9._\-+/=]{8,})")
 
 _PRIVATE_KEY_RE = re.compile(
     r"(?s)-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----"
@@ -219,9 +285,10 @@ _CREDENTIAL_HINT_RE = re.compile(
 
 def _redact_assignment(match: re.Match[str]) -> str:
     value = match.group(3)
-    if value.strip("\"'") in {"", REDACTED, "<REDACTED_SECRET>"}:
+    inner = value.strip("\"'")
+    if not inner or is_tool_marker(inner):
         return match.group(0)
-    return f"{match.group(1)}{match.group(2)}{REDACTED}"
+    return f"{match.group(1)}{match.group(2)}{mark_for(inner)}"
 
 
 def _redact_base64(match: re.Match[str]) -> str:
@@ -236,7 +303,7 @@ def _redact_base64(match: re.Match[str]) -> str:
     except Exception:
         return blob
     if _CREDENTIAL_HINT_RE.search(text):
-        return REDACTED
+        return mark_for(blob)
     return blob
 
 
@@ -253,9 +320,11 @@ def redact_text(
     if not value:
         return value
 
-    text = _PRIVATE_KEY_RE.sub("[REDACTED PRIVATE KEY BLOCK]", value)
-    text = _BEARER_RE.sub(f"Bearer {REDACTED}", text)
+    text = _PRIVATE_KEY_RE.sub(lambda match: mark_for(match.group(0)), value)
+    text = _BEARER_RE.sub(
+        lambda match: f"Bearer {mark_for(match.group(1))}", text
+    )
     text = redact_spans(text, find_secret_spans(text, language, protect))
-    text = _AWS_KEY_RE.sub(REDACTED, text)
+    text = _AWS_KEY_RE.sub(lambda match: mark_for(match.group(0)), text)
     text = _BASE64_RE.sub(_redact_base64, text)
     return text

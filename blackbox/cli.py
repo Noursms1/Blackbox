@@ -54,6 +54,18 @@ def _legacy_parser() -> argparse.ArgumentParser:
         help="Report directory. Default: blackbox-output",
     )
     parser.add_argument(
+        "--engagement",
+        default=None,
+        help=(
+            "The client engagement this report belongs to. Each distinct secret then "
+            "carries an ordinal - [REDACTED-1], [REDACTED-2] - assigned once per "
+            "engagement and kept in the evidence register, so the same value keeps its "
+            "number across runs and the client can see it repeated. Numbers are not "
+            "comparable across engagements. Without this flag values carry [REDACTED] "
+            "and no number is invented."
+        ),
+    )
+    parser.add_argument(
         "--trace",
         type=Path,
         default=None,
@@ -130,8 +142,10 @@ def _run_legacy(
     facts_path: Path | None = None,
     business_rules: bool = False,
     allow_over_budget: set[str] | None = None,
+    engagement: str | None = None,
 ) -> int:
     from blackbox.ownerfacts import OwnerFacts, default_path
+    from blackbox.redaction_marks import engagement_marks
 
     output = out.resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -163,24 +177,35 @@ def _run_legacy(
             f"{len(trace.hits)} file(s))"
         )
 
-    report = analyse_project(
-        project,
-        trace=trace,
-        include_review=False,
-        facts=facts,
-        spool_dir=output,
-        business_rules=business_rules,
-        allow_over_budget=allow_over_budget,
-    )
+    # The register is open across the analysis and the write, because the marks are
+    # assigned where the values are first seen - in the findings, as they are read - and
+    # the report must print the number the register gave, not a second one. A run that
+    # names no engagement gets no register and prints the plain marker.
+    marks_summary: dict[str, object] | None = None
+    with engagement_marks(engagement) as marks:
+        report = analyse_project(
+            project,
+            trace=trace,
+            include_review=False,
+            facts=facts,
+            spool_dir=output,
+            business_rules=business_rules,
+            allow_over_budget=allow_over_budget,
+        )
 
-    # The report is the last large object a run holds, and the writer builds the
-    # page and the CSV views from it. Both are inside the budget check, so a
-    # tree whose report does not fit is refused with this stage named instead of
-    # being killed while a file is half written.
-    memory.check("the report, before it is written")
-    write_bundle(report, output)
-    memory.check("the report, after it is written")
-
+        # The report is the last large object a run holds, and the writer builds the
+        # page and the CSV views from it. Both are inside the budget check, so a
+        # tree whose report does not fit is refused with this stage named instead of
+        # being killed while a file is half written.
+        memory.check("the report, before it is written")
+        write_bundle(report, output, marks=marks)
+        memory.check("the report, after it is written")
+        if marks is not None:
+            marks_summary = {
+                "engagement": marks.engagement,
+                "marks": len(marks),
+                "alg": marks.alg,
+            }
     summary = report["summary"]
 
     print("")
@@ -222,6 +247,12 @@ def _run_legacy(
             f"{summary['unresolved_calls']} unresolved"
         )
     print(f"Evidence items: {summary['evidence_items']}")
+    if marks_summary is not None:
+        print(
+            "Redaction marks: "
+            f"[{marks_summary['engagement']}] {marks_summary['marks']} distinct value(s), "
+            f"[REDACTED-n] per engagement ({marks_summary['alg']})"
+        )
     print(f"HTML report: {output / 'report.html'}")
     print(f"JSON report: {output / 'report.json'}")
     print(f"Dependency graph: {output / 'dependency_graph.json'}")
@@ -1711,7 +1742,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"BLACKBOX v{__version__}")
             print("")
             print("Legacy mode:")
-            print("  blackbox <path> --out <dir>")
+            print("  blackbox <path> --out <dir> [--engagement <name>] [--trace <file>]")
             print("")
             print("Scan mode:")
             print("  blackbox answer <report.json> [--out answer.json]")
@@ -1799,6 +1830,7 @@ def main(argv: list[str] | None = None) -> int:
                 for part in str(getattr(args, "allow_over_budget", "") or "").split(",")
                 if part.strip()
             },
+            getattr(args, "engagement", None),
         )
 
     except (FileNotFoundError, NotADirectoryError, ValueError, RuntimeError) as exc:

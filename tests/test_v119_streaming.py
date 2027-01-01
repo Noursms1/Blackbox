@@ -19,7 +19,16 @@ FIXTURE = Path(__file__).resolve().parent / "fixtures" / "legacy_sample"
 # carries the run's measurement date and engine commit, and its rows are keyed by
 # the entry that date produced. The block's content is pinned by
 # `tests/test_v189_provenance_contract.py`, not by comparing two runs.
-RUN_SPECIFIC = {"analysis", "provenance", "measurements", "capability_measurements"}
+# `redaction` is the writer's declaration of the mark scheme, which is decided when the
+# bundle is written (a run without an engagement has no numbers to declare), so analysis
+# cannot produce it and it is not part of the document's own order.
+RUN_SPECIFIC = {
+    "analysis",
+    "provenance",
+    "measurements",
+    "capability_measurements",
+    "redaction",
+}
 
 
 def test_the_streamed_report_equals_the_assembled_one(tmp_path: Path):
@@ -35,7 +44,7 @@ def test_the_streamed_report_equals_the_assembled_one(tmp_path: Path):
     }
     # The order is the report's own order, with the derived sections last,
     # which is where they already were.
-    assert list(written) == list(assembled)
+    assert [key for key in written if key != "redaction"] == list(assembled)
 
 
 def test_the_derived_sections_are_the_last_three_keys(tmp_path: Path):
