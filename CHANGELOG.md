@@ -25,6 +25,10 @@ not who made the commit or when.
 
 ## 0.8.7 — in progress, not yet tagged
 
+### The demo asks for the unnumbered report it is (CI caught it)
+
+- The demo's scan called the engine as `blackbox <source> --out <out>` and named neither an engagement nor `--unlabeled`, so once a bundle could not be written without one, every upload failed with `report_needs_engagement`. The call now passes `--unlabeled`, and nothing else changes: the demo's report is an internal one about the visitor's own zip, and its `HOME` is the job's directory, so an engagement there would open a register and a key inside the job. `demo/tests/test_demo_scan_is_unlabeled.py` observes the argument list the demo actually sends and fails on the tree before this commit with the argv in hand. Found by CI run 53217646352 on 858af3f (`suite (3.11)` and `suite (3.12)`, both at the step "Run the suite"), which was the first run to execute the demo tests after the bundle refusal landed: the local `tests/` runs never included `demo/tests`. `b944b73`
+
 ### The client bundle cannot be written without an engagement (owner's condition, 2 Jan 2027)
 
 - A bundle with no engagement is refused (`redaction_marks_required`), and the report command requires one of `--engagement <name>` or `--unlabeled`: the unnumbered report stays available, but only by asking for it, and it declares `unlabeled/1`. Neither is a default any more, because a report that silently carries no number looks complete and is not - the numbers of a report written before its values had fingerprints cannot be recovered afterwards. Asking for both is refused by name. Every internal caller in this tree (the tests, the scale measurement) now says `--unlabeled` or `unlabeled=True`, which is the point: the choice is written where it is made.
