@@ -74,7 +74,7 @@ def test_every_written_artefact_is_redacted(tmp_path: Path):
     (project / "Inventory.vbp").write_text("Type=Exe\n", encoding="utf-8")
 
     report = analyse_project(project)
-    written = write_bundle(report, tmp_path / "out")
+    written = write_bundle(report, tmp_path / "out", unlabeled=True)
 
     names = {path.name for path in written}
     assert names == {

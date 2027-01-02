@@ -95,7 +95,7 @@ def test_analysis_is_deterministic_for_same_input():
 
 def test_cli_exports_graph_and_evidence_files(tmp_path: Path):
     out = tmp_path / "out"
-    code = main([str(FIXTURE), "--out", str(out)])
+    code = main([str(FIXTURE), "--out", str(out), "--unlabeled"])
 
     assert code == 0
     assert (out / "report.json").exists()

@@ -517,6 +517,42 @@ MIGRATIONS: list[tuple[int, str]] = [
         ALTER TABLE scans ADD COLUMN tree_manifest_sha256 TEXT;
         """,
     ),
+    (
+        16,
+        """
+        -- The mark a client report carries where a secret was is an ordinal, and the
+        -- register that assigns it belongs to the evidence, not to the report. A number
+        -- is per engagement: the same value takes the same number wherever it appears in
+        -- one engagement, and two engagements never share a sequence.
+        -- fingerprint is keyed per engagement (the key lives beside this database, not in
+        -- it), so a stolen database is not an offline guessing oracle for a weak value.
+        -- value_definition names what was fingerprinted and alg names the key generation,
+        -- so a row written under another definition or another key is read as what it is
+        -- rather than matched as if it were the same.
+        CREATE TABLE IF NOT EXISTS redaction_engagements (
+            id INTEGER PRIMARY KEY,
+            name TEXT NOT NULL UNIQUE,
+            created_at TEXT NOT NULL
+        );
+
+        CREATE TABLE IF NOT EXISTS redaction_marks (
+            id INTEGER PRIMARY KEY,
+            engagement_id INTEGER NOT NULL REFERENCES redaction_engagements(id),
+            ordinal INTEGER NOT NULL,
+            fingerprint TEXT NOT NULL,
+            alg TEXT NOT NULL,
+            value_definition TEXT NOT NULL,
+            first_seen_at TEXT NOT NULL,
+            last_seen_at TEXT NOT NULL,
+            sightings INTEGER NOT NULL DEFAULT 1,
+            UNIQUE(engagement_id, ordinal),
+            UNIQUE(engagement_id, fingerprint)
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_redaction_marks_engagement
+            ON redaction_marks(engagement_id);
+        """,
+    ),
 ]
 
 

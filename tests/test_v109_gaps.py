@@ -103,7 +103,7 @@ def test_the_pipeline_says_which_stages_are_built(tmp_path: Path):
 
 def test_the_gap_record_is_written_as_a_file(tmp_path: Path):
     report = analyse_project(_project(tmp_path / "proj"))
-    written = write_bundle(report, tmp_path / "out")
+    written = write_bundle(report, tmp_path / "out", unlabeled=True)
     names = {path.name for path in written}
     assert "capability_gaps.json" in names
     assert "capability_gaps.md" in names

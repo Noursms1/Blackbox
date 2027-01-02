@@ -103,7 +103,7 @@ def measure_one(size: int, functions_per_file: int, workdir: Path | None = None)
         before = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
         started = time.time()
         completed = subprocess.run(
-            [sys.executable, "-m", "blackbox", str(source), "--out", str(out)],
+            [sys.executable, "-m", "blackbox", str(source), "--out", str(out), "--unlabeled"],
             capture_output=True,
             text=True,
         )

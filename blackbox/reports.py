@@ -10,6 +10,9 @@ from typing import Any
 
 from blackbox.gaps import gap_markdown
 from blackbox.ledger.mapping import redact_secret
+from blackbox.redact import active_marks, marks_active
+from blackbox.redaction_marks import MarksRequired
+from blackbox.redaction_marks import declaration as redaction_declaration
 
 def redact_tree(value: Any) -> Any:
     """Redact secrets in every string a report emits.
@@ -1511,6 +1514,27 @@ def _table(
         "</table></div>"
     )
 
+def _redaction_html(report: dict[str, Any]) -> str:
+    """What the page says about the marks: the scheme, the mark, and what a number means."""
+
+    block = report.get("redaction") or {}
+    if not block:
+        return ""
+    rows = [("Scheme", block.get("scheme", "")), ("Mark", block.get("mark", ""))]
+    if block.get("engagement"):
+        rows.append(("Engagement", block["engagement"]))
+    if block.get("value_definition"):
+        rows.append(("What is identified", block["value_definition"]))
+    if block.get("fingerprint"):
+        rows.append(("Fingerprint", block["fingerprint"]))
+    table = "".join(
+        f"<tr><th>{escape(str(name))}</th><td>{escape(str(value))}</td></tr>"
+        for name, value in rows
+    )
+    note = escape(str(block.get("note", "")))
+    return f"<table>{table}</table><p>{note}</p>"
+
+
 def write_html(
     report: dict[str, Any], output: Path, already_redacted: bool = False
 ) -> None:
@@ -2268,6 +2292,20 @@ def write_html(
         f"<li>{escape(item)}</li>" for item in report["limitations"]
     )
 
+    # A report written before the mark carried a number and one written after it are not
+    # the same document about the same value, so the page says which scheme it is and
+    # what a number means. A report with no declaration prints no section rather than an
+    # empty one.
+    redaction_section = (
+        f'''    <section id="redaction-marks">
+        <h2>How a hidden value is marked</h2>
+        {_redaction_html(report)}
+    </section>
+'''
+        if report.get("redaction")
+        else ""
+    )
+
     chunks: list[str] = [
         f"""<!doctype html>
 <html lang="en">
@@ -2514,6 +2552,7 @@ footer {{
 """,
         f"""    <section><h2>Modernization plans</h2>{plans}</section>
 """,
+        redaction_section,
         f"""    <section>
         <h2>Limitations</h2>
         <div class="warning">
@@ -2533,15 +2572,48 @@ footer {{
     _write_document(report, output, chunks)
 
 
-def write_bundle(report: dict[str, Any], output: Path) -> list[Path]:
+def write_bundle(
+    report: dict[str, Any], output: Path, marks: Any = None, unlabeled: bool = False
+) -> list[Path]:
     """Write every artefact of a report, redacted, and return their paths.
 
     The returned list is the enumeration callers and tests use, so a new
     artefact cannot be added without appearing in the redaction check.
+
+    A bundle is written for an engagement or not at all: `marks` is the engagement's
+    register, and every hidden value then carries the number it holds there. A caller with
+    no engagement has to say `unlabeled=True`, which writes the plain marker and a report
+    that declares `unlabeled/1`. Neither is a default, because a report that silently
+    carries no number looks complete and is not - the numbers of a report written before
+    its values had fingerprints cannot be recovered afterwards.
+
+    The register is set as the active one for the whole write, so the second redaction
+    pass over the evidence index and the mermaid graph carries the same numbers as the
+    first.
     """
 
+    if marks is None and not unlabeled:
+        raise MarksRequired(
+            "redaction_marks_required: this report has no engagement, so its values would"
+            " carry no number, and a report without numbers is not one that can be"
+            " compared with the next one. Write it for an engagement (open its register"
+            " with `open_marks`, or run `blackbox <path> --out <dir> --engagement"
+            " <name>`), or pass `unlabeled=True` for an internal report that says it"
+            " carries no numbers"
+        )
+    if marks is None:
+        return _write_bundle(report, output)
+    with marks_active(marks):
+        return _write_bundle(report, output)
+
+
+def _write_bundle(report: dict[str, Any], output: Path) -> list[Path]:
     output.mkdir(parents=True, exist_ok=True)
     written: list[Path] = []
+
+    # What the report says about its own marks is part of the report, so it is decided
+    # before the first artefact is written and before any value is replaced.
+    report["redaction"] = redaction_declaration(active_marks())
 
     # A report whose numbers do not resolve to a provenance entry is not
     # written: the artefacts are what a reader keeps, and a number that cannot

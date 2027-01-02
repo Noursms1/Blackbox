@@ -63,7 +63,7 @@ def test_write_bundle_redacts_every_artefact_and_leaves_one_report(tmp_path: Pat
     )
     report = analyse_project(project)
     out = tmp_path / "out"
-    paths = write_bundle(report, out)
+    paths = write_bundle(report, out, unlabeled=True)
     assert paths
     for path in paths:
         text = path.read_text(encoding="utf-8", errors="replace")

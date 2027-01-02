@@ -85,7 +85,7 @@ def test_the_writers_refuse_a_report_whose_numbers_do_not_resolve(report, tmp_pa
     broken = dict(report)
     broken["measurements"] = report["measurements"][1:]
     with pytest.raises(ValueError):
-        write_bundle(broken, tmp_path / "bundle")
+        write_bundle(broken, tmp_path / "bundle", unlabeled=True)
 
     dangling = dict(report)
     dangling["measurements"] = [
@@ -303,7 +303,7 @@ def test_the_page_shows_the_state_and_the_reason_and_prints_no_unverified_value(
 
 def test_the_csv_and_sarif_carry_the_id_or_the_essential_fields(report, tmp_path):
     bundle = tmp_path / "bundle"
-    written = write_bundle(report, bundle)
+    written = write_bundle(report, bundle, unlabeled=True)
     files_csv = (bundle / "files.csv").read_text(encoding="utf-8-sig").splitlines()
     header = files_csv[0].split(",")
     assert "provenance_id" in header and "provenance_state" in header

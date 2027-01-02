@@ -4,7 +4,7 @@ import re
 from typing import Any
 
 from blackbox.ledger.reasons import ReasonCode
-from blackbox.redact import _ASSIGNMENT_RE, find_secret_spans, redact_text
+from blackbox.redact import _ASSIGNMENT_RE, find_secret_spans, mark_for, redact_text
 
 # Kept for callers that only want the key pattern; the value rules that decide
 # whether a value is a secret live in blackbox.redact, next to the span.
@@ -162,7 +162,7 @@ def iter_secret_findings(text: str, language: str = "") -> list[dict[str, Any]]:
         finding = {
             "line": line,
             "excerpt": redact_secret(_line_at(text, span.start), language, protected),
-            "match": "[REDACTED]",
+            "match": mark_for(span.inner),
             "uses": [],
             # A placeholder is reported, redacted and located like any other
             # value, but it is not a credential claim: the report says so.

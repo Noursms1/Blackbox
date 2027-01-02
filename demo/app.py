@@ -471,7 +471,7 @@ def _run_scan(token: str, job_dir: Path, source_dir: Path, out_dir: Path) -> Non
         env["HOME"] = str(job_dir)
         env["PYTHONUNBUFFERED"] = "1"
         completed = subprocess.run(
-            [sys.executable, "-m", "blackbox", str(source_dir), "--out", str(out_dir)],
+            [sys.executable, "-m", "blackbox", str(source_dir), "--out", str(out_dir), "--unlabeled"],
             cwd=str(Path(__file__).resolve().parent),
             env=env,
             capture_output=True,

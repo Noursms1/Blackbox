@@ -54,6 +54,27 @@ def _legacy_parser() -> argparse.ArgumentParser:
         help="Report directory. Default: blackbox-output",
     )
     parser.add_argument(
+        "--unlabeled",
+        action="store_true",
+        help=(
+            "Write an internal report with no numbers: values carry [REDACTED] and the "
+            "report declares the unlabeled scheme. A client report needs --engagement "
+            "instead; one of the two is required."
+        ),
+    )
+    parser.add_argument(
+        "--engagement",
+        default=None,
+        help=(
+            "The client engagement this report belongs to. Each distinct secret then "
+            "carries an ordinal - [REDACTED-1], [REDACTED-2] - assigned once per "
+            "engagement and kept in the evidence register, so the same value keeps its "
+            "number across runs and the client can see it repeated. Numbers are not "
+            "comparable across engagements. Without this flag values carry [REDACTED] "
+            "and no number is invented."
+        ),
+    )
+    parser.add_argument(
         "--trace",
         type=Path,
         default=None,
@@ -130,8 +151,28 @@ def _run_legacy(
     facts_path: Path | None = None,
     business_rules: bool = False,
     allow_over_budget: set[str] | None = None,
+    engagement: str | None = None,
+    unlabeled: bool = False,
 ) -> int:
     from blackbox.ownerfacts import OwnerFacts, default_path
+    from blackbox.redaction_marks import engagement_marks
+
+    # A client report is written for an engagement or not at all. The unnumbered report is
+    # still available, but only by asking for it: an absent flag used to mean "no numbers",
+    # which produced a report that looked complete and could never be compared with the
+    # next one.
+    if engagement and unlabeled:
+        raise ValueError(
+            "report_engagement_and_unlabeled: this run names an engagement and asks for an"
+            " unlabeled report; a report is one or the other, so choose"
+        )
+    if not engagement and not unlabeled:
+        raise ValueError(
+            "report_needs_engagement: a client report is written for an engagement, so"
+            " each hidden value carries a number that can be read back later. Pass"
+            " --engagement <name> (create it once with `blackbox engagement create`), or"
+            " --unlabeled for an internal report that declares it carries no numbers"
+        )
 
     output = out.resolve()
     output.mkdir(parents=True, exist_ok=True)
@@ -163,24 +204,35 @@ def _run_legacy(
             f"{len(trace.hits)} file(s))"
         )
 
-    report = analyse_project(
-        project,
-        trace=trace,
-        include_review=False,
-        facts=facts,
-        spool_dir=output,
-        business_rules=business_rules,
-        allow_over_budget=allow_over_budget,
-    )
+    # The register is open across the analysis and the write, because the marks are
+    # assigned where the values are first seen - in the findings, as they are read - and
+    # the report must print the number the register gave, not a second one. A run that
+    # names no engagement gets no register and prints the plain marker.
+    marks_summary: dict[str, object] | None = None
+    with engagement_marks(engagement) as marks:
+        report = analyse_project(
+            project,
+            trace=trace,
+            include_review=False,
+            facts=facts,
+            spool_dir=output,
+            business_rules=business_rules,
+            allow_over_budget=allow_over_budget,
+        )
 
-    # The report is the last large object a run holds, and the writer builds the
-    # page and the CSV views from it. Both are inside the budget check, so a
-    # tree whose report does not fit is refused with this stage named instead of
-    # being killed while a file is half written.
-    memory.check("the report, before it is written")
-    write_bundle(report, output)
-    memory.check("the report, after it is written")
-
+        # The report is the last large object a run holds, and the writer builds the
+        # page and the CSV views from it. Both are inside the budget check, so a
+        # tree whose report does not fit is refused with this stage named instead of
+        # being killed while a file is half written.
+        memory.check("the report, before it is written")
+        write_bundle(report, output, marks=marks, unlabeled=unlabeled)
+        memory.check("the report, after it is written")
+        if marks is not None:
+            marks_summary = {
+                "engagement": marks.engagement,
+                "marks": len(marks),
+                "alg": marks.alg,
+            }
     summary = report["summary"]
 
     print("")
@@ -222,6 +274,12 @@ def _run_legacy(
             f"{summary['unresolved_calls']} unresolved"
         )
     print(f"Evidence items: {summary['evidence_items']}")
+    if marks_summary is not None:
+        print(
+            "Redaction marks: "
+            f"[{marks_summary['engagement']}] {marks_summary['marks']} distinct value(s), "
+            f"[REDACTED-n] per engagement ({marks_summary['alg']})"
+        )
     print(f"HTML report: {output / 'report.html'}")
     print(f"JSON report: {output / 'report.json'}")
     print(f"Dependency graph: {output / 'dependency_graph.json'}")
@@ -257,6 +315,35 @@ def _run_answer(argv: list[str]) -> int:
     print(f"Answer: {answer['answered']} of {len(answer['panels'])} questions answered, "
           f"{len(answer['sources'])} numbered sources")
     print(f"Written: {out}")
+    return 0
+
+
+def _run_engagement(argv: list[str]) -> int:
+    """Open an engagement: the one explicit step that creates one.
+
+    A report never creates an engagement. A mistyped name on the report path is refused
+    there, before a mark or a report, instead of opening a second sequence beside the real
+    one - and the sequence is what a client's next report is read against.
+    """
+
+    from blackbox.redaction_marks import create_engagement
+
+    parser = argparse.ArgumentParser(prog="blackbox engagement")
+    sub = parser.add_subparsers(dest="engagement_command", required=True)
+    create = sub.add_parser(
+        "create", help="Open an engagement: its own name, its own key, its own numbering."
+    )
+    create.add_argument("name", help="The engagement's name, as the client engagement is called.")
+    _add_db_arg(create)
+    args = parser.parse_args(argv)
+
+    if args.engagement_command != "create":
+        return 2
+    result = create_engagement(args.name, db=args.db)
+    print(f"Engagement: {result['engagement']}")
+    print(f"State: {'created' if result['created'] else 'already open'}")
+    print(f"Marks: {result['marks']}")
+    print(f"Key: {result['key_path']} ({result['algorithm']})")
     return 0
 
 
@@ -1694,6 +1781,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if argv and argv[0] == "answer":
             return _run_answer(argv[1:])
+        if argv and argv[0] == "engagement":
+            return _run_engagement(argv[1:])
         if argv and argv[0] == "scan":
             return _run_scan(argv[1:])
         if argv and argv[0] == "scans":
@@ -1711,7 +1800,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"BLACKBOX v{__version__}")
             print("")
             print("Legacy mode:")
-            print("  blackbox <path> --out <dir>")
+            print("  blackbox <path> --out <dir> (--engagement <name> | --unlabeled) [--trace <file>]")
+            print("  blackbox engagement create <name> [--db <file>]")
             print("")
             print("Scan mode:")
             print("  blackbox answer <report.json> [--out answer.json]")
@@ -1799,6 +1889,8 @@ def main(argv: list[str] | None = None) -> int:
                 for part in str(getattr(args, "allow_over_budget", "") or "").split(",")
                 if part.strip()
             },
+            getattr(args, "engagement", None),
+            bool(getattr(args, "unlabeled", False)),
         )
 
     except (FileNotFoundError, NotADirectoryError, ValueError, RuntimeError) as exc:

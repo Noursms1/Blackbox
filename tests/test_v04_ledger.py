@@ -326,7 +326,7 @@ def test_t16_legacy_command_does_not_write_db(tmp_path: Path):
     home = tmp_path / "home"
     home.mkdir()
     out = tmp_path / "out"
-    res = run_bb([str(FIXTURE), "--out", str(out)], home=home)
+    res = run_bb([str(FIXTURE), "--out", str(out), "--unlabeled"], home=home)
     assert res.returncode == 0, res.stderr + res.stdout
     assert not (home / "blackbox.db").exists()
 

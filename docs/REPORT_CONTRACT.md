@@ -124,6 +124,32 @@ on a VB6 fixture, that every counter equals the length of its collection and
 that the page prints that many rows. The tests fail on the tree before commit
 `b41e4e2`.
 
+## The mark a hidden value carries
+
+Where a value was replaced, the report prints `[REDACTED-1]`, `[REDACTED-2]` and
+so on: one number per distinct value within one engagement, the same number
+wherever that value appears, and a new number only for a value not seen before
+in that engagement. The number is not derived from the value in any way, and the
+report carries no fingerprint of it: the keyed fingerprint and the number live
+in the evidence register (`redaction_marks`), keyed per engagement.
+
+Two consequences the report states about itself, in its `redaction` block and on
+the page:
+
+- a number is meaningful only inside its own engagement, and is never comparable
+  across engagements or clients;
+- a report written before this scheme carries `[REDACTED]` with no number, so a
+  new number beside an old mark is not a changed value.
+
+A bundle is written for an engagement or it is not written: the writer refuses
+one that has neither an engagement nor an explicit `unlabeled` choice, and the
+command requires `--engagement <name>` or `--unlabeled`. An unlabeled run prints
+the plain marker and says so; it never invents a number. Opening an engagement is
+its own step (`blackbox engagement create`), so a mistyped name is refused rather
+than opening a second sequence. `docs/REDACTION-MARKS.md` states the rule, the
+pinned definition of the value that is fingerprinted, and what the scheme cannot
+do.
+
 ## Coverage has three levels, and the report names which one each file got
 
 `files_analysed` counts files that at least one rule read. A file whose language
